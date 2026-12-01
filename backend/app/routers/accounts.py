@@ -8,12 +8,15 @@ from ..core.auth import owner
 from ..core.config import JAKARTA
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import AccountEdit, AccountIn, AccountReconcileIn
+from ..schemas import AccountEdit, AccountIn, AccountReconcileIn, AssetValuationIn
 from ..services.accounts import (
     create_account,
     delete_account,
+    delete_asset_valuation,
     list_accounts_with_stats,
+    list_asset_valuations,
     reconcile_account,
+    record_asset_valuation,
     update_account_with_stats,
 )
 
@@ -67,3 +70,34 @@ def reconcile_account_route(
     if payload["changed"]:
         realtime_notify(user, "account:reconciled", "Saldo dompet disesuaikan.")
     return payload
+
+
+@router.get("/accounts/{key}/valuations")
+def list_valuations_route(key: str, db: Session = Depends(get_db), user: str = Depends(owner)):
+    return list_asset_valuations(db, user, key)
+
+
+@router.post("/accounts/{key}/valuations", status_code=201)
+def record_valuation_route(
+    key: str,
+    data: AssetValuationIn,
+    db: Session = Depends(get_db),
+    user: str = Depends(owner),
+):
+    payload = record_asset_valuation(db, user, key, data, datetime.now(JAKARTA).date())
+    db.commit()
+    realtime_notify(user, "asset:valued", "Nilai pasar aset diperbarui.")
+    return payload
+
+
+@router.delete("/accounts/{key}/valuations/{valuation_id}", status_code=204)
+def delete_valuation_route(
+    key: str,
+    valuation_id: str,
+    db: Session = Depends(get_db),
+    user: str = Depends(owner),
+):
+    delete_asset_valuation(db, user, key, valuation_id)
+    db.commit()
+    realtime_notify(user, "asset:valued", "Riwayat valuasi aset dihapus.")
+    return Response(status_code=204)

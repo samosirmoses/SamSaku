@@ -1,0 +1,270 @@
+"""Multi-cycle (3-12) trend analytics, category trajectories, net worth history, and cashflow projection (O(1) SQL queries, zero locks)."""
+from collections import defaultdict
+from datetime import date, datetime
+import re
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ..core.config import JAKARTA
+from ..models import Account, AssetValuation, Category, Entry, Split, Transaction
+from .accounts import is_asset_account
+from .bills import list_recurring_bills, sum_unpaid_bills_cycle
+from .common import rows
+from .settings import cycle_month_for_date, get_settings, period_for_month, shift_month_str
+
+
+def _locate_cycle(day: date, periods: list[tuple[str, date, date]]) -> int:
+    for idx, (_m, start, end) in enumerate(periods):
+        if start <= day <= end:
+            return idx
+    return -1
+
+
+def _compute_net_worth_history(
+    db: Session,
+    owner_id: str,
+    accounts_orm: list[Account],
+    periods: list[tuple[str, date, date]],
+    today_date: date,
+) -> list[dict]:
+    """Compute liquid, mark-to-market asset, and net worth balances at the close of each cycle in O(1) queries."""
+    if not accounts_orm or not periods:
+        return [
+            {"month": m, "liquid_balance": 0, "asset_balance": 0, "net_worth": 0}
+            for m, _s, _e in periods
+        ]
+
+    as_of_dates = [min(end, today_date) for _m, _s, end in periods]
+    max_as_of = max(as_of_dates)
+
+    # 1 query: all entries on or before max_as_of for owner's accounts
+    entry_rows = db.execute(
+        select(Entry.account_id, Transaction.date, Entry.delta)
+        .join(Transaction, Transaction.id == Entry.transaction_id)
+        .where(
+            Entry.owner_id == owner_id,
+            Transaction.owner_id == owner_id,
+            Transaction.date <= max_as_of,
+        )
+    ).all()
+    entries_by_acc: dict[str, list[tuple[date, int]]] = defaultdict(list)
+    for acc_id, tx_date, delta in entry_rows:
+        entries_by_acc[acc_id].append((tx_date, int(delta or 0)))
+
+    # Optional 1 query: asset valuations only when owner has asset accounts
+    asset_ids = [a.id for a in accounts_orm if is_asset_account(a)]
+    vals_by_acc: dict[str, list[tuple[date, int]]] = defaultdict(list)
+    if asset_ids:
+        val_rows = db.execute(
+            select(AssetValuation.account_id, AssetValuation.valued_at, AssetValuation.market_value)
+            .where(
+                AssetValuation.owner_id == owner_id,
+                AssetValuation.account_id.in_(asset_ids),
+                AssetValuation.valued_at <= max_as_of,
+            )
+            .order_by(AssetValuation.valued_at.asc(), AssetValuation.created_at.asc())
+        ).all()
+        for acc_id, v_date, mv in val_rows:
+            vals_by_acc[acc_id].append((v_date, int(mv or 0)))
+
+    series: list[dict] = []
+    for idx, (month_str, _start, _end) in enumerate(periods):
+        cutoff = as_of_dates[idx]
+        liquid = 0
+        asset = 0
+        for acc in accounts_orm:
+            book_bal: int | None = None
+            if acc.opening_date is not None and cutoff >= acc.opening_date:
+                flow = sum(d for td, d in entries_by_acc.get(acc.id, ()) if acc.opening_date <= td <= cutoff)
+                book_bal = (acc.opening_balance or 0) + flow
+
+            if is_asset_account(acc):
+                # Latest valuation on or before cutoff
+                latest_val = None
+                for v_date, mv in vals_by_acc.get(acc.id, ()):
+                    if v_date <= cutoff:
+                        latest_val = (v_date, mv)
+                    else:
+                        break
+                if latest_val is not None:
+                    v_date, mv = latest_val
+                    post_flow = sum(d for td, d in entries_by_acc.get(acc.id, ()) if v_date < td <= cutoff)
+                    asset += max(0, mv + post_flow)
+                elif book_bal is not None:
+                    asset += book_bal
+            elif book_bal is not None:
+                liquid += book_bal
+        series.append(
+            {
+                "month": month_str,
+                "as_of": cutoff.isoformat(),
+                "liquid_balance": liquid,
+                "asset_balance": asset,
+                "net_worth": liquid + asset,
+            }
+        )
+    return series
+
+
+def build_trends_analytics(
+    db: Session,
+    owner_id: str,
+    *,
+    cycles: int = 6,
+    anchor_month: str | None = None,
+    today_date: date | None = None,
+) -> dict:
+    """Build multi-cycle income/expense/savings trends, top-5 category trajectories, net worth history, and projection."""
+    day = today_date or datetime.now(JAKARTA).date()
+    user_settings = get_settings(db, owner_id)
+    start_day = user_settings.get("monthly_start_day", 1)
+
+    if anchor_month:
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", anchor_month):
+            raise HTTPException(422, "Format bulan harus YYYY-MM dengan bulan 01–12.")
+        end_month = anchor_month
+    else:
+        end_month = cycle_month_for_date(day, start_day)
+
+    span = max(3, min(12, int(cycles)))
+    month_list = [shift_month_str(end_month, -(span - 1 - i)) for i in range(span)]
+    periods = [(m, *period_for_month(m, start_day)) for m in month_list]
+    first_start = periods[0][1]
+    last_end = periods[-1][2]
+
+    accounts_orm = list(rows(db, Account, owner_id))
+    categories_orm = list(rows(db, Category, owner_id))
+    accounts_map = {a.id: a for a in accounts_orm}
+    categories_map = {c.id: c for c in categories_orm}
+    cat_names = {c.id: c.name for c in categories_orm}
+
+    # Single indexed GROUP BY query across all 6-12 cycles (anti N+1!)
+    agg_rows = db.execute(
+        select(
+            Transaction.date,
+            Split.role,
+            Split.category_id,
+            func.coalesce(func.sum(Split.amount), 0),
+        )
+        .join(Transaction, Transaction.id == Split.transaction_id)
+        .where(
+            Split.owner_id == owner_id,
+            Transaction.owner_id == owner_id,
+            Transaction.date.between(first_start, last_end),
+        )
+        .group_by(Transaction.date, Split.role, Split.category_id)
+    ).all()
+
+    inc_by_idx = [0] * span
+    exp_by_idx = [0] * span
+    cat_by_name: dict[str, list[int]] = defaultdict(lambda: [0] * span)
+
+    for tx_date, role, cat_id, raw_total in agg_rows:
+        idx = _locate_cycle(tx_date, periods)
+        if idx < 0:
+            continue
+        val = int(raw_total or 0)
+        if role == "income":
+            inc_by_idx[idx] += val
+        else:
+            exp_by_idx[idx] += val
+            c_name = "Biaya admin" if role == "fee" else cat_names.get(cat_id, "Belum dikategorikan")
+            cat_by_name[c_name][idx] += val
+
+    cycle_series: list[dict] = []
+    for idx, (m_str, c_start, c_end) in enumerate(periods):
+        inc = inc_by_idx[idx]
+        exp = exp_by_idx[idx]
+        net = inc - exp
+        save_rate = round(100 * net / inc) if inc > 0 else 0
+        cycle_series.append(
+            {
+                "month": m_str,
+                "start": c_start.isoformat(),
+                "end": c_end.isoformat(),
+                "income": inc,
+                "expense": exp,
+                "net": net,
+                "saving_rate": save_rate,
+            }
+        )
+
+    category_trends = sorted(
+        (
+            {"name": name, "total": sum(series), "series": series}
+            for name, series in cat_by_name.items()
+            if sum(series) > 0
+        ),
+        key=lambda item: (-item["total"], item["name"]),
+    )[:5]
+
+    net_worth_series = _compute_net_worth_history(db, owner_id, accounts_orm, periods, day)
+
+    # Cashflow projection for the latest (active) cycle
+    active_m, active_start, active_end = periods[-1]
+    bills_active = list_recurring_bills(
+        db,
+        owner_id,
+        today_date=day,
+        period_end=active_end,
+        include_inactive=False,
+        accounts_map=accounts_map,
+        categories_map=categories_map,
+    )
+    unpaid_bills = sum_unpaid_bills_cycle(bills_active)
+
+    days_total = max(1, (active_end - active_start).days + 1)
+    if day < active_start:
+        days_elapsed, days_remaining = 0, days_total
+    elif day > active_end:
+        days_elapsed, days_remaining = days_total, 0
+    else:
+        days_elapsed = (day - active_start).days + 1
+        days_remaining = (active_end - day).days
+
+    curr_inc = inc_by_idx[-1]
+    curr_exp = exp_by_idx[-1]
+    avg_daily_exp = (curr_exp // days_elapsed) if days_elapsed > 0 else 0
+    projected_remaining_exp = (avg_daily_exp * days_remaining) + unpaid_bills if days_remaining > 0 else unpaid_bills
+    projected_expense = curr_exp + projected_remaining_exp
+    projected_net = curr_inc - projected_expense
+    curr_liquid = net_worth_series[-1]["liquid_balance"] if net_worth_series else 0
+    projected_end_liquid = curr_liquid - projected_remaining_exp
+
+    populated_cycles = [c for c in cycle_series if c["income"] > 0 or c["expense"] > 0]
+    income_cycles = [c for c in cycle_series if c["income"] > 0]
+    avg_income = round(sum(c["income"] for c in populated_cycles) / len(populated_cycles)) if populated_cycles else 0
+    avg_expense = round(sum(c["expense"] for c in populated_cycles) / len(populated_cycles)) if populated_cycles else 0
+    avg_saving_rate = (
+        round(sum(c["saving_rate"] for c in income_cycles) / len(income_cycles)) if income_cycles else 0
+    )
+
+    return {
+        "cycles": span,
+        "anchor_month": end_month,
+        "monthly_start_day": start_day,
+        "series": cycle_series,
+        "category_trends": category_trends,
+        "net_worth_series": net_worth_series,
+        "averages": {
+            "income": avg_income,
+            "expense": avg_expense,
+            "saving_rate": avg_saving_rate,
+        },
+        "projection": {
+            "month": active_m,
+            "days_total": days_total,
+            "days_elapsed": days_elapsed,
+            "days_remaining": days_remaining,
+            "current_income": curr_inc,
+            "current_expense": curr_exp,
+            "unpaid_bills_cycle": unpaid_bills,
+            "avg_daily_expense": avg_daily_exp,
+            "projected_expense": projected_expense,
+            "projected_net": projected_net,
+            "current_liquid_balance": curr_liquid,
+            "projected_end_liquid": projected_end_liquid,
+        },
+    }

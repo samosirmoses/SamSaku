@@ -33,6 +33,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `GET` / `POST` | `/v1/accounts` | Daftar dompet (termasuk `account_number`, `balance`, `reserved`, `free_balance`, `tx_count` via batch query) / tambah dompet |
 | `PATCH` / `DELETE` | `/v1/accounts/{key}` | Ubah dompet / hapus dompet (`?transfer_to=<id>` atau `?cascade=true`) |
 | `POST` | `/v1/accounts/{key}/reconcile` | Opname / sesuaikan saldo aktual dompet dalam 2 mode: `transaction` (catat transaksi penyesuaian `source="reconcile"`) atau `opening_balance` (koreksi saldo awal tanpa masuk laporan pengeluaran) |
+| `GET` / `POST` / `DELETE` | `/v1/accounts/{key}/valuations` & `/{valuation_id}` | Riwayat, catat, atau hapus valuasi nilai pasar (*mark-to-market*) khusus akun aset/investasi (`investment`, `gold`, `deposit`, `asset`) untuk memperbarui `market_value`, `unrealized_gain`, dan `net_worth` |
 | `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id`) |
 | `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori / hapus kategori (`?transfer_to=<id>`) |
 | `GET` / `POST` | `/v1/merchants` | Daftar kamus merchant *auto-learn* beserta alias (O(1) batch query bebas lock) / tambah atau perbarui aturan merchant → kategori default |
@@ -43,7 +44,8 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 ### Ringkasan, Anggaran & Pengaturan
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` | `/v1/summary` | Ringkasan arus kas lengkap, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `unbudgeted_categories` (akurat terhadap `splits`), `pacing` siklus, `wealth_overview`, `smart_insights`, `category_deltas`, periode pembanding, daftar transaksi, dan saldo per dompet |
+| `GET` | `/v1/summary` | Ringkasan arus kas lengkap, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `unbudgeted_categories` (akurat terhadap `splits`), `pacing` siklus, `wealth_overview` (termasuk `asset_cost_basis` & `unrealized_gain`), `smart_insights`, `category_deltas`, periode pembanding, daftar transaksi, dan saldo per dompet |
+| `GET` | `/v1/analytics/trends` | Analitik tren multi-siklus (`cycles=3..12`, `month` opsional) berbasis 1 batch query `GROUP BY` bebas lock: seri Pemasukan/Pengeluaran/Rasio Tabungan, 5 tren kategori teratas, riwayat Kekayaan Bersih, rata-rata, dan proyeksi akhir siklus aktif |
 | `GET` / `POST` | `/v1/budgets` | Daftar progres anggaran periode / buat atau ubah anggaran kategori |
 | `DELETE` | `/v1/budgets/{key}` | Hapus anggaran |
 | `GET` / `PUT` | `/v1/settings` | Baca atau simpan `monthly_start_day`, `weekly_start_day`, `default_account_id` |
@@ -70,6 +72,8 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `POST` | `/v1/receipts/scan` | Scan struk & bukti transfer via **Gemini Vision AI** untuk auto-fill form (otomatis deteksi `expense`/`income`/`transfer`, dompet asal/tujuan, biaya admin, jenis transaksi, berita & kategori) |
 | `POST` | `/v1/receipts`, `/v1/receipts/{job_id}/process`, `/v1/receipts/{job_id}/confirm` | Alur unggah → proses AI → konfirmasi struk berbasis job (`Evidence.status` konsisten `"posted"` vs `"linked"`, `409 Conflict` pada replay konfirmasi berbeda) |
 | `GET` | `/v1/reports/{format}` | Unduh laporan `csv` (dengan proteksi *formula injection*) atau `pdf` (`start`, `end`, `details=true\|false`) — PDF dirender di subprocess terisolasi dengan semaphore tunggal (`429` bila sibuk), batas rentang `<= 366` selisih hari, dan maks `500` baris rincian (`422`) |
+| `POST` | `/v1/backups/encrypted` | Unduh snapshot buku kas lengkap terenkripsi `AES-256-GCM` (`PBKDF2-HMAC-SHA256`, body `passphrase` min 8 karakter → file `.samsaku.enc`) |
+| `GET` | `/v1/backups/workbook` | Unduh arsip buku kas lengkap multi-sheet Excel (`.xlsx`, 7 sheet, `write_only` hemat RAM, proteksi *formula injection*) |
 | `POST` | `/v1/jobs/tick` | Bersihkan file sementara kedaluwarsa, proses tagihan rutin jatuh tempo (`auto_post`/pengingat), lanjutkan job tertunda, dan kirim rekap harian Telegram pukul 21:00 WIB (bila diaktifkan) |
 
 ### Tagihan Rutin & Cicilan Tetap

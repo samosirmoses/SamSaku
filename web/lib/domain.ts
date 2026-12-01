@@ -36,6 +36,64 @@ export type Account = {
     reserved?: number;
     free_balance?: number | null;
     tx_count?: number;
+    is_asset?: boolean;
+    cost_basis?: number | null;
+    market_value?: number | null;
+    unrealized_gain?: number | null;
+    valuation_date?: string | null;
+};
+
+export type AssetValuation = {
+    id: string;
+    account_id: string;
+    valued_at: string;
+    market_value: number;
+    note?: string;
+    created_at?: string;
+};
+
+export type TrendsCyclePoint = {
+    month: string;
+    start: string;
+    end: string;
+    income: number;
+    expense: number;
+    net: number;
+    saving_rate: number;
+};
+
+export type TrendsData = {
+    cycles: number;
+    anchor_month: string;
+    monthly_start_day: number;
+    series: TrendsCyclePoint[];
+    category_trends: { name: string; total: number; series: number[] }[];
+    net_worth_series: {
+        month: string;
+        as_of?: string;
+        liquid_balance: number;
+        asset_balance: number;
+        net_worth: number;
+    }[];
+    averages: {
+        income: number;
+        expense: number;
+        saving_rate: number;
+    };
+    projection: {
+        month: string;
+        days_total: number;
+        days_elapsed: number;
+        days_remaining: number;
+        current_income: number;
+        current_expense: number;
+        unpaid_bills_cycle: number;
+        avg_daily_expense: number;
+        projected_expense: number;
+        projected_net: number;
+        current_liquid_balance: number;
+        projected_end_liquid: number;
+    };
 };
 
 export function maskAccountNumber(num?: string | null): string {
@@ -218,6 +276,8 @@ export type WealthOverview = {
     unpaid_bills_cycle: number;
     free_liquid_balance: number;
     asset_balance: number;
+    asset_cost_basis?: number;
+    unrealized_gain?: number;
     net_worth: number;
     unconfigured_accounts: number;
 };

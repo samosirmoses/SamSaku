@@ -10,6 +10,7 @@ from ..core.db import lock_owner
 from ..models import (
     Account,
     Allocation,
+    AssetValuation,
     Entry,
     Evidence,
     RecurringBill,
@@ -19,8 +20,14 @@ from ..models import (
     Transaction,
     UserSettings,
 )
-from ..schemas import AccountEdit, AccountIn, AccountReconcileIn, TransactionIn
+from ..schemas import AccountEdit, AccountIn, AccountReconcileIn, AssetValuationIn, TransactionIn
 from .common import columns, fail, owned, rows
+
+ASSET_ACCOUNT_KINDS = frozenset({"investment", "gold", "deposit", "asset"})
+
+
+def is_asset_account(account: Account) -> bool:
+    return (account.kind or "wallet").lower() in ASSET_ACCOUNT_KINDS
 
 
 def balance(db: Session, account: Account, as_of: date | None = None) -> int | None:
@@ -132,6 +139,63 @@ def active_reserves(db: Session, owner_id: str, account_id: str, day: date):
     ).all()
 
 
+def batch_asset_market_values(
+    db: Session,
+    owner_id: str,
+    accounts_list: list[Account],
+    as_of: date,
+) -> dict[str, dict]:
+    """Resolve latest mark-to-market value (+ post-valuation transfer flows) for asset accounts in O(1) queries."""
+    asset_ids = [a.id for a in accounts_list if is_asset_account(a)]
+    if not asset_ids:
+        return {}
+    val_rows = list(
+        db.scalars(
+            select(AssetValuation)
+            .where(
+                AssetValuation.owner_id == owner_id,
+                AssetValuation.account_id.in_(asset_ids),
+                AssetValuation.valued_at <= as_of,
+            )
+            .order_by(AssetValuation.valued_at.desc(), AssetValuation.created_at.desc())
+        ).all()
+    )
+    latest_by_acc: dict[str, AssetValuation] = {}
+    for row in val_rows:
+        if row.account_id not in latest_by_acc:
+            latest_by_acc[row.account_id] = row
+    if not latest_by_acc:
+        return {}
+
+    min_val_date = min(v.valued_at for v in latest_by_acc.values())
+    flow_rows = db.execute(
+        select(Entry.account_id, Transaction.date, Entry.delta)
+        .join(Transaction, Transaction.id == Entry.transaction_id)
+        .where(
+            Entry.owner_id == owner_id,
+            Transaction.owner_id == owner_id,
+            Entry.account_id.in_(list(latest_by_acc.keys())),
+            Transaction.date > min_val_date,
+            Transaction.date <= as_of,
+        )
+    ).all()
+    post_flows: dict[str, int] = {aid: 0 for aid in latest_by_acc}
+    for acc_id, tx_date, delta in flow_rows:
+        if tx_date > latest_by_acc[acc_id].valued_at:
+            post_flows[acc_id] += int(delta or 0)
+
+    out: dict[str, dict] = {}
+    for acc_id, val in latest_by_acc.items():
+        effective_mv = max(0, int(val.market_value) + post_flows.get(acc_id, 0))
+        out[acc_id] = {
+            "market_value": effective_mv,
+            "raw_market_value": int(val.market_value),
+            "valuation_date": val.valued_at.isoformat(),
+            "valuation_note": val.note,
+        }
+    return out
+
+
 def list_accounts_with_stats(
     db: Session,
     owner_id: str,
@@ -142,10 +206,19 @@ def list_accounts_with_stats(
     balances = batch_balances(db, owner_id, accounts_list, as_of)
     reserves = batch_reserved_totals(db, owner_id, as_of)
     tx_counts = batch_account_tx_counts(db, owner_id)
+    valuations = batch_asset_market_values(db, owner_id, accounts_list, as_of)
     result = []
     for account in accounts_list:
         money = balances.get(account.id)
         reserved = reserves.get(account.id, 0)
+        asset_flag = is_asset_account(account)
+        val_info = valuations.get(account.id) if asset_flag else None
+        market_val = (val_info["market_value"] if val_info else money) if asset_flag else None
+        unrealized_gain = (
+            (market_val - money)
+            if (asset_flag and market_val is not None and money is not None)
+            else None
+        )
         result.append(
             {
                 **columns(account),
@@ -153,9 +226,81 @@ def list_accounts_with_stats(
                 "reserved": reserved,
                 "free_balance": money - reserved if money is not None else None,
                 "tx_count": tx_counts.get(account.id, 0),
+                "is_asset": asset_flag,
+                "cost_basis": money if asset_flag else None,
+                "market_value": market_val,
+                "unrealized_gain": unrealized_gain,
+                "valuation_date": val_info["valuation_date"] if val_info else None,
             }
         )
     return result
+
+
+def list_asset_valuations(db: Session, owner_id: str, key: str) -> list[dict]:
+    account = owned(db, Account, owner_id, key)
+    rows_val = list(
+        db.scalars(
+            select(AssetValuation)
+            .where(AssetValuation.owner_id == owner_id, AssetValuation.account_id == account.id)
+            .order_by(AssetValuation.valued_at.desc(), AssetValuation.created_at.desc())
+        ).all()
+    )
+    return [
+        {
+            "id": v.id,
+            "account_id": v.account_id,
+            "valued_at": v.valued_at.isoformat(),
+            "market_value": int(v.market_value),
+            "note": v.note,
+            "created_at": v.created_at.isoformat(),
+        }
+        for v in rows_val
+    ]
+
+
+def record_asset_valuation(
+    db: Session,
+    owner_id: str,
+    key: str,
+    data: AssetValuationIn,
+    as_of: date,
+) -> dict:
+    lock_owner(db, owner_id)
+    account = owned(db, Account, owner_id, key)
+    if not is_asset_account(account):
+        fail("Valuasi nilai pasar hanya untuk akun aset/investasi. Untuk dompet kas likuid, gunakan Opname Saldo.")
+    val_date = data.valued_at or as_of
+    entry = AssetValuation(
+        owner_id=owner_id,
+        account_id=account.id,
+        valued_at=val_date,
+        market_value=data.market_value,
+        note=(data.note or "").strip()[:300],
+    )
+    db.add(entry)
+    db.flush()
+    stats = list_accounts_with_stats(db, owner_id, as_of, preloaded_accounts=[account])[0]
+    return {
+        "valuation": {
+            "id": entry.id,
+            "account_id": entry.account_id,
+            "valued_at": entry.valued_at.isoformat(),
+            "market_value": int(entry.market_value),
+            "note": entry.note,
+            "created_at": entry.created_at.isoformat(),
+        },
+        "account": stats,
+    }
+
+
+def delete_asset_valuation(db: Session, owner_id: str, key: str, valuation_id: str) -> None:
+    lock_owner(db, owner_id)
+    account = owned(db, Account, owner_id, key)
+    entry = owned(db, AssetValuation, owner_id, valuation_id)
+    if entry.account_id != account.id:
+        fail("Valuasi tidak terkait dengan akun ini.")
+    db.delete(entry)
+    db.flush()
 
 
 def create_account(db: Session, owner_id: str, data: AccountIn, as_of: date) -> dict:
@@ -415,6 +560,12 @@ def delete_account(
         update(RecurringBill)
         .where(RecurringBill.owner_id == owner_id, RecurringBill.account_id == key)
         .values(account_id=transfer_to if transfer_to else None)
+    )
+    db.execute(
+        delete(AssetValuation).where(
+            AssetValuation.owner_id == owner_id,
+            AssetValuation.account_id == key,
+        )
     )
     db.flush()
     db.delete(account)

@@ -13,6 +13,7 @@ erDiagram
     accounts ||--o{ reserves : "account_id"
     accounts ||--o{ user_settings : "default_account_id"
     accounts ||--o{ recurring_bills : "account_id"
+    accounts ||--o{ asset_valuations : "account_id"
 
     categories ||--o{ categories : "parent_id"
     categories ||--o{ transactions : "category_id"
@@ -59,6 +60,7 @@ erDiagram
 | `budgets` | `Budget` | Batas anggaran bulanan per kategori pengeluaran | `(owner_id, category_id)` |
 | `recurring_bills` | `RecurringBill` | Jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan tetap ber-tenor (`total_installments`, `paid_installments`, `auto_post`) | — |
 | `recurring_bill_logs` | `RecurringBillLog` | Jejak pengingat, pembayaran, atau lewati per jatuh tempo tagihan secara idempoten | `(owner_id, bill_id, due_date)` |
+| `asset_valuations` | `AssetValuation` | Riwayat valuasi nilai pasar (*mark-to-market*) untuk akun aset & investasi tanpa mengotori laporan bulanan | — |
 | `goals` | `Goal` | Target tabungan untuk alokasi pos & amplop langsung (termasuk `target_date` opsional) | — |
 | `schemes` | `Scheme` | Definisi aturan pembagian pemasukan | `(owner_id, code)` |
 | `scheme_applications` | `Allocation` | Snapshot penerapan skema (idempoten via `request_id`) | `(owner_id, request_id)` |
@@ -82,6 +84,7 @@ erDiagram
 | `0007` | `0007_goals_target_date_and_direct_reserves.py` | Menambahkan kolom opsional `goals.target_date (DATE)`, menjadikan `reserves.application_id`, `scheme_id`, dan `income_id` nullable untuk alokasi target langsung, serta menambahkan `CHECK` constraint `ck_reserves_origin`. |
 | `0008` | `0008_recurring_bills.py` | Menambahkan tabel `recurring_bills` & `recurring_bill_logs` lengkap dengan `CHECK` constraints moneter/tenor, composite index `(owner_id, active, next_due_date)` & `(owner_id, bill_id, due_date)`, serta RLS PostgreSQL. |
 | `0009` | `0009_merchant_default_category.py` | Menambahkan kolom opsional `merchants.default_category_id (VARCHAR(36), FK categories.id)` dan index `ix_merchants_owner_default_cat` untuk kamus kategori *auto-learn*. |
+| `0010` | `0010_asset_valuations.py` | Menambahkan tabel `asset_valuations` dengan `CHECK (market_value >= 0)`, composite index `ix_asset_valuations_owner_account_date`, dan RLS PostgreSQL untuk pelacakan *Net Worth* aset/investasi. |
 
 ### Index Performa (Migrasi `0004`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.

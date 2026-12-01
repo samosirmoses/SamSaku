@@ -1,10 +1,11 @@
 """Lightweight in-process asyncio scheduler for recurring bills, Telegram reminders, daily recap, and job cleanup."""
 import asyncio
+import hashlib
 import logging
 import os
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..core.auth import configured_owner
@@ -12,8 +13,9 @@ from ..core.config import JAKARTA, is_test_env
 from ..core.db import SessionLocal, lock_owner
 from ..core.http_client import get_http_client
 from ..core.realtime import notify as realtime_notify
-from ..models import Account, Category, FileJob, RecurringBill, RecurringBillLog, job_now
+from ..models import Account, Category, Evidence, FileJob, RecurringBill, RecurringBillLog, job_now
 from ..schemas import RecurringBillPayIn
+from .backup_export import encrypt_owner_snapshot
 from .bills import pay_recurring_bill
 from .jobs import purge_remote_file
 from .settings import get_settings
@@ -308,14 +310,209 @@ def purge_expired_file_jobs(db: Session, owner_id: str, *, limit: int = 5) -> in
     return purged_count
 
 
-def run_scheduled_cycle(
+def is_telegram_backup_enabled() -> bool:
+    raw = (os.environ.get("SAMSAKU_TELEGRAM_BACKUP_ENABLED") or "0").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
+def telegram_backup_interval_days() -> int:
+    raw = (os.environ.get("SAMSAKU_TELEGRAM_BACKUP_DAYS") or "7").strip()
+    try:
+        return max(1, min(30, int(raw)))
+    except ValueError:
+        return 7
+
+
+def connector_stale_days() -> int:
+    raw = (os.environ.get("SAMSAKU_CONNECTOR_STALE_DAYS") or "7").strip()
+    try:
+        return max(0, min(60, int(raw)))
+    except ValueError:
+        return 7
+
+
+def send_telegram_document(chat_id: str, filename: str, content: bytes, caption: str) -> bool:
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    target_chat = (chat_id or os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    if not token or not target_chat:
+        return False
+    res = get_http_client().post(
+        f"https://api.telegram.org/bot{token}/sendDocument",
+        data={"chat_id": target_chat, "caption": caption},
+        files={"document": (filename, content, "application/octet-stream")},
+        timeout=30,
+    )
+    res.raise_for_status()
+    return True
+
+
+def maybe_send_scheduled_backup(
+    db: Session,
+    owner_id: str,
+    *,
+    now_dt: datetime | None = None,
+    document_sender=None,
+) -> dict:
+    """Send scheduled AES-256 encrypted ledger snapshot to owner's private Telegram chat (idempotent)."""
+    if not is_telegram_backup_enabled():
+        return {"sent": False, "reason": "disabled"}
+    passphrase = (os.environ.get("SAMSAKU_BACKUP_PASSPHRASE") or "").strip()
+    if len(passphrase) < 8:
+        return {"sent": False, "reason": "missing_passphrase"}
+
+    current = now_dt or datetime.now(JAKARTA)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=JAKARTA)
+    now_wib = current.astimezone(JAKARTA)
+    now_utc = now_wib.astimezone(timezone.utc)
+    day = now_wib.date()
+    interval = telegram_backup_interval_days()
+
+    lock_owner(db, owner_id)
+    last_backup = db.scalar(
+        select(func.max(Evidence.occurred_at)).where(
+            Evidence.owner_id == owner_id,
+            Evidence.source == "telegram_backup",
+        )
+    )
+    if last_backup is not None:
+        if last_backup.tzinfo is None:
+            last_backup = last_backup.replace(tzinfo=timezone.utc)
+        if (now_utc - last_backup) < timedelta(days=interval):
+            db.rollback()
+            return {"sent": False, "reason": "recent_backup"}
+
+    blob = encrypt_owner_snapshot(db, owner_id, passphrase)
+    db.rollback()  # Never hold advisory lock during outbound Telegram file upload
+
+    filename = f"SamSaku_backup_{day.isoformat()}.samsaku.enc"
+    caption = f"🔐 Backup Terenkripsi SamSaku · {day.isoformat()} (AES-256-GCM · {len(blob):,} byte)"
+    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    if document_sender is not None:
+        document_sender(chat_id or "0", filename, blob, caption)
+    else:
+        if not send_telegram_document(chat_id, filename, blob, caption):
+            return {"sent": False, "reason": "not_configured"}
+
+    marker_id = f"backup:{day.isoformat()}"
+    lock_owner(db, owner_id)
+    exists = db.scalar(
+        select(Evidence.id).where(
+            Evidence.owner_id == owner_id,
+            Evidence.source == "telegram_backup",
+            Evidence.external_id == marker_id,
+        )
+    )
+    if not exists:
+        db.add(
+            Evidence(
+                owner_id=owner_id,
+                source="telegram_backup",
+                external_id=marker_id,
+                digest=hashlib.sha256(blob).hexdigest(),
+                occurred_at=now_utc,
+                text=caption,
+                status="posted",
+                parsed={"date": day.isoformat(), "size_bytes": len(blob)},
+            )
+        )
+    db.commit()
+    return {"sent": True, "date": day.isoformat(), "size_bytes": len(blob)}
+
+
+def maybe_send_connector_health_alert(
     db: Session,
     owner_id: str,
     *,
     now_dt: datetime | None = None,
     sender=None,
 ) -> dict:
-    """Single idempotent scheduler pass: auto-post bills, Telegram reminders, daily recap, file cleanup."""
+    """Alert owner at most once per ISO week if a previously active BCA/GoPay connector goes silent."""
+    stale_limit = connector_stale_days()
+    if stale_limit <= 0:
+        return {"sent": False, "reason": "disabled"}
+
+    current = now_dt or datetime.now(JAKARTA)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=JAKARTA)
+    now_wib = current.astimezone(JAKARTA)
+    now_utc = now_wib.astimezone(timezone.utc)
+    iso_year, iso_week, _ = now_wib.date().isocalendar()
+    marker_id = f"health:{iso_year}-W{iso_week:02d}"
+
+    latest = dict(
+        db.execute(
+            select(Evidence.source, func.max(Evidence.received_at))
+            .where(Evidence.owner_id == owner_id, Evidence.source.in_(["bca", "gopay"]))
+            .group_by(Evidence.source)
+        ).all()
+    )
+    stale_sources: list[tuple[str, int]] = []
+    for src, ts in latest.items():
+        if ts is None:
+            continue
+        ts_utc = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts.astimezone(timezone.utc)
+        age_days = int((now_utc - ts_utc).total_seconds() // 86400)
+        if age_days >= stale_limit:
+            stale_sources.append((src.upper(), age_days))
+    if not stale_sources:
+        return {"sent": False, "reason": "healthy"}
+
+    lock_owner(db, owner_id)
+    already = db.scalar(
+        select(Evidence.id).where(
+            Evidence.owner_id == owner_id,
+            Evidence.source == "telegram_health",
+            Evidence.external_id == marker_id,
+        )
+    )
+    db.rollback()
+    if already:
+        return {"sent": False, "reason": "already_alerted"}
+
+    details = " · ".join(f"{name} ({days} hari pasif)" for name, days in sorted(stale_sources))
+    text = f"🩺 Pantauan Konektor SamSaku\n{details}\nPeriksa skrip Gmail / aplikasi Android jika Anda mengharapkan mutasi otomatis."
+    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    if sender is not None:
+        sender(chat_id or "0", text, None)
+    else:
+        if not send_telegram_message(chat_id, text, None):
+            return {"sent": False, "reason": "not_configured"}
+
+    lock_owner(db, owner_id)
+    again = db.scalar(
+        select(Evidence.id).where(
+            Evidence.owner_id == owner_id,
+            Evidence.source == "telegram_health",
+            Evidence.external_id == marker_id,
+        )
+    )
+    if not again:
+        db.add(
+            Evidence(
+                owner_id=owner_id,
+                source="telegram_health",
+                external_id=marker_id,
+                digest=hashlib.sha256(marker_id.encode()).hexdigest(),
+                occurred_at=now_utc,
+                text=text,
+                status="posted",
+                parsed={"stale": [{"source": s, "days": d} for s, d in stale_sources]},
+            )
+        )
+    db.commit()
+    return {"sent": True, "stale": [s for s, _ in stale_sources]}
+
+
+def run_scheduled_cycle(
+    db: Session,
+    owner_id: str,
+    *,
+    now_dt: datetime | None = None,
+    sender=None,
+    document_sender=None,
+) -> dict:
+    """Single idempotent scheduler pass: auto-post bills, Telegram reminders, daily recap, backups, health alert, file cleanup."""
     bills_result = process_recurring_bills_tick(db, owner_id, now_dt=now_dt, sender=sender)
 
     recap_result: dict = {"sent": False, "reason": "disabled"}
@@ -328,6 +525,25 @@ def run_scheduled_cycle(
             logger.warning("Scheduled daily recap failed: %s", exc)
             recap_result = {"sent": False, "reason": "error"}
 
+    backup_result: dict = {"sent": False, "reason": "disabled"}
+    if is_telegram_backup_enabled():
+        try:
+            backup_result = maybe_send_scheduled_backup(
+                db, owner_id, now_dt=now_dt, document_sender=document_sender
+            )
+        except Exception as exc:
+            db.rollback()
+            logger.warning("Scheduled Telegram backup failed: %s", exc)
+            backup_result = {"sent": False, "reason": "error"}
+
+    health_result: dict = {"sent": False, "reason": "skipped"}
+    try:
+        health_result = maybe_send_connector_health_alert(db, owner_id, now_dt=now_dt, sender=sender)
+    except Exception as exc:
+        db.rollback()
+        logger.warning("Scheduled connector health check failed: %s", exc)
+        health_result = {"sent": False, "reason": "error"}
+
     purged = 0
     try:
         purged = purge_expired_file_jobs(db, owner_id)
@@ -339,6 +555,8 @@ def run_scheduled_cycle(
         "auto_posted": bills_result["auto_posted"],
         "reminded": bills_result["reminded"],
         "recap": recap_result,
+        "backup": backup_result,
+        "connector_health": health_result,
         "purged_jobs": purged,
     }
 

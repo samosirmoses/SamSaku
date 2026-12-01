@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, Coins, Landmark, Smartphone, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Coins, Gem, Landmark, PiggyBank, Smartphone, Trash2, TrendingUp } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Account, type Data, formatSignedDots, parseSignedDigits, today } from "../../lib/domain";
@@ -142,26 +142,26 @@ export function MasterForm({
         <form onSubmit={submit} className="form">
             {mode === "account" && (
                 <div className="field">
-                    <span>Jenis dompet</span>
+                    <span>Jenis dompet / aset</span>
                     <div className="selector-grid three">
                         {[
-                            { id: "bank", label: "Rekening Bank", icon: Landmark },
+                            { id: "bank", label: "Bank", icon: Landmark },
                             { id: "ewallet", label: "E-Wallet", icon: Smartphone },
-                            { id: "cash", label: "Uang Tunai", icon: Coins },
-                        ].map(item => {
-                            const Icon = item.icon;
-                            return (
-                                <button
-                                    type="button"
-                                    key={item.id}
-                                    className={"selector-card " + (accountKind === item.id ? "active" : "")}
-                                    onClick={() => setAccountKind(item.id)}
-                                >
-                                    <Icon size={18} />
-                                    <strong>{item.label}</strong>
-                                </button>
-                            );
-                        })}
+                            { id: "cash", label: "Tunai", icon: Coins },
+                            { id: "investment", label: "Investasi", icon: TrendingUp },
+                            { id: "gold", label: "Emas", icon: Gem },
+                            { id: "deposit", label: "Deposito", icon: PiggyBank },
+                        ].map(({ id, label, icon: Icon }) => (
+                            <button
+                                type="button"
+                                key={id}
+                                className={"selector-card " + (accountKind === id ? "active" : "")}
+                                onClick={() => setAccountKind(id)}
+                            >
+                                <Icon size={17} />
+                                <strong>{label}</strong>
+                            </button>
+                        ))}
                     </div>
                 </div>
             )}

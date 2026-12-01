@@ -1,5 +1,6 @@
 import {
     Account,
+    AssetValuation,
     Budget,
     Category,
     CategoryDelta,
@@ -15,6 +16,7 @@ import {
     SmartInsight,
     Summary,
     Transaction,
+    TrendsData,
     UnbudgetedCategory,
     WealthOverview,
     cycleMonthForDate,
@@ -58,6 +60,7 @@ type DemoStore = {
     schemes?: Scheme[];
     recurringBills?: DemoBillRecord[];
     merchants?: MerchantRule[];
+    valuations?: AssetValuation[];
     settings: Settings;
 };
 
@@ -193,6 +196,15 @@ function initialStore(): DemoStore {
             opening_balance: 500000,
             balance: 320000,
         },
+        {
+            id: "rdpu",
+            code: "RDPU",
+            name: "Reksadana Pasar Uang",
+            kind: "investment",
+            opening_date: "2026-01-01",
+            opening_balance: 5000000,
+            balance: 5000000,
+        },
     ];
 
     const categories: Category[] = [
@@ -298,6 +310,15 @@ function initialStore(): DemoStore {
         schemes,
         recurringBills: defaultDemoBills(),
         merchants: defaultDemoMerchants(),
+        valuations: [
+            {
+                id: "val-rdpu-1",
+                account_id: "rdpu",
+                valued_at: today(),
+                market_value: 5320000,
+                note: "Cek nilai pasar portofolio",
+            },
+        ],
         settings,
     };
 }
@@ -374,33 +395,74 @@ function computeDemoGoals(store: DemoStore): Goal[] {
 }
 
 function computeAccounts(store: DemoStore, asOf?: string): Account[] {
+    const cutoff = asOf || today();
     const allocs = effectiveGoalAllocations(store);
     const reservedByAcc = new Map<string, number>();
     for (const a of allocs) {
         reservedByAcc.set(a.account_id, (reservedByAcc.get(a.account_id) || 0) + a.amount);
     }
+    const vals = (store.valuations || []).filter(v => v.valued_at <= cutoff);
     return store.accounts.map(a => {
         const txCount = store.transactions.filter(
             t => t.account_id === a.id || t.to_account_id === a.id
         ).length;
         const reserved = reservedByAcc.get(a.id) || 0;
-        if (a.opening_balance == null || !a.opening_date) {
-            const bal = a.balance ?? null;
-            return { ...a, balance: bal, reserved, free_balance: bal == null ? null : bal - reserved, tx_count: txCount };
-        }
-        let bal = a.opening_balance;
-        for (const t of store.transactions) {
-            if (t.date < a.opening_date) continue;
-            if (asOf && t.date > asOf) continue;
-            if (t.kind === "transfer") {
-                if (t.account_id === a.id) bal -= t.amount + (t.fee || 0);
-                if (t.to_account_id === a.id) bal += t.amount;
-            } else if (t.account_id === a.id) {
-                if (t.kind === "income" || t.kind === "refund") bal += t.amount;
-                else bal -= t.amount;
+        const assetFlag = isAssetAccount(a);
+        let bal: number | null;
+        if (a.opening_balance == null || !a.opening_date || cutoff < a.opening_date) {
+            bal = a.opening_balance == null ? (a.balance ?? null) : null;
+        } else {
+            bal = a.opening_balance;
+            for (const t of store.transactions) {
+                if (t.date < a.opening_date) continue;
+                if (t.date > cutoff) continue;
+                if (t.kind === "transfer") {
+                    if (t.account_id === a.id) bal -= t.amount + (t.fee || 0);
+                    if (t.to_account_id === a.id) bal += t.amount;
+                } else if (t.account_id === a.id) {
+                    if (t.kind === "income" || t.kind === "refund") bal += t.amount;
+                    else bal -= t.amount;
+                }
             }
         }
-        return { ...a, balance: bal, reserved, free_balance: bal - reserved, tx_count: txCount };
+        let market_value: number | null = null;
+        let valuation_date: string | null = null;
+        if (assetFlag) {
+            const accVals = vals
+                .filter(v => v.account_id === a.id)
+                .sort((x, y) => y.valued_at.localeCompare(x.valued_at) || y.id.localeCompare(x.id));
+            if (accVals.length) {
+                const latest = accVals[0];
+                valuation_date = latest.valued_at;
+                let postFlows = 0;
+                for (const t of store.transactions) {
+                    if (t.date <= latest.valued_at || t.date > cutoff) continue;
+                    if (t.kind === "transfer") {
+                        if (t.account_id === a.id) postFlows -= t.amount + (t.fee || 0);
+                        if (t.to_account_id === a.id) postFlows += t.amount;
+                    } else if (t.account_id === a.id) {
+                        if (t.kind === "income" || t.kind === "refund") postFlows += t.amount;
+                        else postFlows -= t.amount;
+                    }
+                }
+                market_value = Math.max(0, latest.market_value + postFlows);
+            } else {
+                market_value = bal;
+            }
+        }
+        const unrealized_gain = assetFlag && market_value != null && bal != null ? market_value - bal : null;
+        return {
+            ...a,
+            balance: bal,
+            reserved,
+            free_balance: bal == null ? null : bal - reserved,
+            tx_count: txCount,
+            is_asset: assetFlag,
+            cost_basis: assetFlag ? bal : null,
+            market_value,
+            unrealized_gain,
+            valuation_date,
+        };
     });
 }
 
@@ -535,15 +597,22 @@ function computeDemoWealthOverview(accounts: Account[], unpaidBillsCycle = 0): W
     let liquid_balance = 0;
     let reserved_balance = 0;
     let asset_balance = 0;
+    let asset_cost_basis = 0;
     let unconfigured_accounts = 0;
     for (const acc of accounts) {
-        if (acc.balance == null) {
-            unconfigured_accounts += 1;
-            continue;
-        }
         if (isAssetAccount(acc)) {
-            asset_balance += acc.balance;
+            const effective = acc.market_value ?? acc.balance;
+            if (effective == null) {
+                unconfigured_accounts += 1;
+                continue;
+            }
+            asset_balance += effective;
+            asset_cost_basis += acc.balance ?? effective;
         } else {
+            if (acc.balance == null) {
+                unconfigured_accounts += 1;
+                continue;
+            }
             liquid_balance += acc.balance;
             reserved_balance += Math.max(0, acc.reserved || 0);
         }
@@ -555,8 +624,97 @@ function computeDemoWealthOverview(accounts: Account[], unpaidBillsCycle = 0): W
         unpaid_bills_cycle: unpaid,
         free_liquid_balance: Math.max(0, liquid_balance - reserved_balance - unpaid),
         asset_balance,
+        asset_cost_basis,
+        unrealized_gain: asset_balance - asset_cost_basis,
         net_worth: liquid_balance + asset_balance,
         unconfigured_accounts,
+    };
+}
+
+function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | null): TrendsData {
+    const startDay = store.settings.monthly_start_day || 1;
+    const todayIso = today();
+    const endMonth = anchorMonth || cycleMonthForDate(todayIso, startDay);
+    const span = Math.max(3, Math.min(12, cycles));
+    const months = Array.from({ length: span }, (_, i) => shiftMonth(endMonth, -(span - 1 - i)));
+    const catTotals = new Map<string, number[]>();
+    const series = months.map((m, idx) => {
+        const range = period(m, startDay);
+        const s = computeSummary(store, range.start, range.end);
+        for (const c of s.categories || []) {
+            const arr = catTotals.get(c.name) || Array(span).fill(0);
+            arr[idx] = c.amount;
+            catTotals.set(c.name, arr);
+        }
+        const net = s.income - s.expense;
+        return {
+            month: m,
+            start: range.start,
+            end: range.end,
+            income: s.income,
+            expense: s.expense,
+            net,
+            saving_rate: s.income > 0 ? Math.round((100 * net) / s.income) : 0,
+        };
+    });
+    const category_trends = Array.from(catTotals.entries())
+        .map(([name, arr]) => ({ name, total: arr.reduce((a, b) => a + b, 0), series: arr }))
+        .filter(x => x.total > 0)
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5);
+    const net_worth_series = series.map(pt => {
+        const cutoff = pt.end < todayIso ? pt.end : todayIso;
+        const accs = computeAccounts(store, cutoff);
+        const w = computeDemoWealthOverview(accs);
+        return {
+            month: pt.month,
+            as_of: cutoff,
+            liquid_balance: w.liquid_balance,
+            asset_balance: w.asset_balance,
+            net_worth: w.net_worth,
+        };
+    });
+    const last = series[series.length - 1];
+    const lastNw = net_worth_series[net_worth_series.length - 1];
+    const startMs = new Date(last.start + "T12:00:00").getTime();
+    const endMs = new Date(last.end + "T12:00:00").getTime();
+    const todayMs = new Date(todayIso + "T12:00:00").getTime();
+    const daysTotal = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
+    const daysElapsed =
+        todayIso < last.start ? 0 : todayIso > last.end ? daysTotal : Math.max(1, Math.round((todayMs - startMs) / 86400000) + 1);
+    const daysRemaining = todayIso < last.start ? daysTotal : todayIso > last.end ? 0 : Math.max(0, daysTotal - daysElapsed);
+    const bills = computeDemoBills(store, last.end);
+    const unpaid = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
+    const avgDaily = daysElapsed > 0 ? Math.floor(last.expense / daysElapsed) : 0;
+    const remExp = daysRemaining > 0 ? avgDaily * daysRemaining + unpaid : unpaid;
+    const populated = series.filter(c => c.income > 0 || c.expense > 0);
+    const withInc = series.filter(c => c.income > 0);
+    return {
+        cycles: span,
+        anchor_month: endMonth,
+        monthly_start_day: startDay,
+        series,
+        category_trends,
+        net_worth_series,
+        averages: {
+            income: populated.length ? Math.round(populated.reduce((a, b) => a + b.income, 0) / populated.length) : 0,
+            expense: populated.length ? Math.round(populated.reduce((a, b) => a + b.expense, 0) / populated.length) : 0,
+            saving_rate: withInc.length ? Math.round(withInc.reduce((a, b) => a + b.saving_rate, 0) / withInc.length) : 0,
+        },
+        projection: {
+            month: last.month,
+            days_total: daysTotal,
+            days_elapsed: daysElapsed,
+            days_remaining: daysRemaining,
+            current_income: last.income,
+            current_expense: last.expense,
+            unpaid_bills_cycle: unpaid,
+            avg_daily_expense: avgDaily,
+            projected_expense: last.expense + remExp,
+            projected_net: last.income - (last.expense + remExp),
+            current_liquid_balance: lastNw?.liquid_balance ?? 0,
+            projected_end_liquid: (lastNw?.liquid_balance ?? 0) - remExp,
+        },
     };
 }
 
@@ -1679,6 +1837,44 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         }
         if (method === "DELETE") {
             store.merchants = list.filter(m => m.id !== id);
+            saveStore(store);
+            return null;
+        }
+    }
+
+    // Analytics trends (6-12 cycles)
+    if (pathname === "/analytics/trends" && method === "GET") {
+        const cycles = Number(url.searchParams.get("cycles") || 6);
+        const anchorMonth = url.searchParams.get("month");
+        return computeDemoTrends(store, cycles, anchorMonth);
+    }
+
+    // Asset valuations (mark-to-market)
+    if (pathname.startsWith("/accounts/") && pathname.includes("/valuations")) {
+        const parts = pathname.split("/").filter(Boolean); // ["accounts", id, "valuations", valId?]
+        const accId = decodeURIComponent(parts[1] || "");
+        const list = Array.isArray(store.valuations) ? [...store.valuations] : [];
+        if (parts.length === 3 && method === "GET") {
+            return list
+                .filter(v => v.account_id === accId)
+                .sort((a, b) => b.valued_at.localeCompare(a.valued_at) || b.id.localeCompare(a.id));
+        }
+        if (parts.length === 3 && method === "POST") {
+            const val: AssetValuation = {
+                id: "val-" + Date.now(),
+                account_id: accId,
+                valued_at: body.valued_at || today(),
+                market_value: Number(body.market_value ?? 0),
+                note: String(body.note || ""),
+            };
+            list.unshift(val);
+            store.valuations = list;
+            saveStore(store);
+            return { valuation: val, account: computeAccounts(store).find(a => a.id === accId) };
+        }
+        if (parts.length === 4 && method === "DELETE") {
+            const valId = decodeURIComponent(parts[3]);
+            store.valuations = list.filter(v => v.id !== valId);
             saveStore(store);
             return null;
         }

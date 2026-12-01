@@ -1,6 +1,6 @@
 "use client";
-import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, Wallet } from "lucide-react";
-import { type Account, type Data, accountKindLabels, maskAccountNumber, money } from "../../lib/domain";
+import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, TrendingUp, Wallet } from "lucide-react";
+import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber, money } from "../../lib/domain";
 
 export function AccountsSection({
     data,
@@ -60,14 +60,24 @@ export function AccountsSection({
             {data.accounts.length ? (
                 <div className={"wallet-cards-grid" + (horizontal ? " horizontal" : "")}>
                     {data.accounts.map(a => {
-                        const kindKey =
-                            a.kind === "bank" || /bca|bank|mandiri|bri|bni|jago/i.test(a.name)
-                                ? "bank"
-                                : a.kind === "cash" || /tunai|cash/i.test(a.name)
-                                  ? "cash"
-                                  : "ewallet";
-                        const Icon = kindKey === "bank" ? Landmark : kindKey === "cash" ? Coins : Smartphone;
+                        const assetFlag = isAssetAccount(a);
+                        const kindKey = assetFlag
+                            ? "bank"
+                            : a.kind === "bank" || /bca|bank|mandiri|bri|bni|jago/i.test(a.name)
+                              ? "bank"
+                              : a.kind === "cash" || /tunai|cash/i.test(a.name)
+                                ? "cash"
+                                : "ewallet";
+                        const Icon = assetFlag
+                            ? TrendingUp
+                            : kindKey === "bank"
+                              ? Landmark
+                              : kindKey === "cash"
+                                ? Coins
+                                : Smartphone;
                         const isDefault = data.settings?.default_account_id === a.id;
+                        const displayVal = assetFlag ? (a.market_value ?? a.balance) : a.balance;
+                        const gain = assetFlag ? (a.unrealized_gain ?? 0) : 0;
 
                         return (
                             <div
@@ -146,9 +156,17 @@ export function AccountsSection({
                                     title={onFilterAccount ? `Klik untuk filter transaksi ${a.name}` : undefined}
                                 >
                                     <span className="wvc-balance">
-                                        {a.balance == null ? "Saldo belum diatur" : money(a.balance)}
+                                        {displayVal == null ? "Saldo belum diatur" : money(displayVal)}
                                     </span>
-                                    {a.reserved ? (
+                                    {assetFlag && gain !== 0 ? (
+                                        <small
+                                            className={gain > 0 ? "income" : "expense-amt"}
+                                            style={{ display: "block", marginTop: 2 }}
+                                        >
+                                            Imbal hasil {gain > 0 ? "+" : "−"}
+                                            {money(Math.abs(gain))}
+                                        </small>
+                                    ) : a.reserved ? (
                                         <small className="muted" style={{ display: "block", marginTop: 2 }}>
                                             Bebas {money(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
                                         </small>

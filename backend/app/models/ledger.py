@@ -267,3 +267,16 @@ class RecurringBillLog(Owned, Base):
     paid_amount: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AssetValuation(Owned, Base):
+    __tablename__ = "asset_valuations"
+    __table_args__ = (
+        Index("ix_asset_valuations_owner_account_date", "owner_id", "account_id", "valued_at"),
+        CheckConstraint("market_value >= 0", name="ck_asset_valuations_value_nonnegative"),
+    )
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    valued_at: Mapped[CalendarDate] = mapped_column(Date)
+    market_value: Mapped[int] = mapped_column(BigInteger)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

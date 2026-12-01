@@ -49,7 +49,7 @@ backend/app/
 │   ├── http_client.py       # Shared pooled httpx.Client untuk integrasi eksternal
 │   └── realtime.py          # WebSocket hub (/v1/ws) dengan batas koneksi per pemilik/global & cek Origin
 ├── models/
-│   ├── ledger.py            # 16 model buku kas termasuk RecurringBill & RecurringBillLog (SQLAlchemy 2.0 Mapped style)
+│   ├── ledger.py            # 17 model buku kas termasuk RecurringBill, RecurringBillLog & AssetValuation (SQLAlchemy 2.0 Mapped style)
 │   └── jobs.py              # FileJob & ImportEntry (SQLAlchemy 2.0 Mapped style)
 ├── schemas/
 │   ├── ledger.py            # Validasi Pydantic untuk dompet, kategori, transaksi, dll.
@@ -64,6 +64,8 @@ backend/app/
 │   ├── merchants.py         # Kamus merchant auto-learn (normalisasi label, upsert alias & default_category_id, O(1) read)
 │   ├── transactions.py      # Posting double-entry, refund, idempotensi, batch serialize_transactions
 │   ├── summary.py           # Summary, pacing siklus, wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
+│   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth & proyeksi akhir siklus (O(1) batch query, bebas lock)
+│   ├── backup_export.py     # Ekspor snapshot terenkripsi AES-256-GCM (.samsaku.enc) & arsip Excel 7-sheet write_only hemat RAM
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
 │   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) batch query, pay/skip idempoten)
 │   ├── scheduler.py         # Coroutine asyncio ringan pada lifespan FastAPI (auto-post, pengingat Telegram H-3/Hari-H, rekap 21:00 WIB, cleanup FileJob)
@@ -85,6 +87,7 @@ backend/app/
     ├── transactions.py      # Thin routes /v1/transactions
     ├── budgets.py           # Thin routes /v1/budgets, /v1/settings & /v1/data/reset
     ├── bills.py             # Thin routes /v1/recurring-bills*
+    ├── analytics.py         # Thin route GET /v1/analytics/trends
     ├── summary.py           # Thin route /v1/summary
     ├── reviews.py           # Thin routes /v1/reviews, /v1/connections, /v1/events/{source}
     ├── planning.py          # Thin routes /v1/goals & /v1/schemes
@@ -130,12 +133,12 @@ web/
     ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
     ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
     ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
-    ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, NetWorthPanel, DonutChart
+    ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart
     ├── reports/             # ReportsView (di dalam Pengaturan & Data)
     ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
-    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
+    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
     ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
-    └── settings/            # SettingsView (Pengaturan & Data 3 tab), DangerZone
+    └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), BackupCard (AES-256 & Excel), DangerZone
 ```
 
 ---

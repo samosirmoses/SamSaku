@@ -25,20 +25,27 @@ def _fmt_rp(amount: int) -> str:
 
 
 def compute_wealth_overview(accounts_data: list[dict], *, unpaid_bills_cycle: int = 0) -> dict:
-    """Compute canonical liquid, reserved, free liquid, asset, and net worth totals in exact IDR."""
+    """Compute canonical liquid, reserved, free liquid, asset (mark-to-market), and net worth totals in exact IDR."""
     liquid_balance = 0
     reserved_balance = 0
     asset_balance = 0
+    asset_cost_basis = 0
     unconfigured_accounts = 0
     for acc in accounts_data:
-        bal = acc.get("balance")
-        if bal is None:
-            unconfigured_accounts += 1
-            continue
         kind = str(acc.get("kind") or "wallet").lower()
+        bal = acc.get("balance")
         if kind in ASSET_ACCOUNT_KINDS:
-            asset_balance += int(bal)
+            mv = acc.get("market_value")
+            effective = mv if mv is not None else bal
+            if effective is None:
+                unconfigured_accounts += 1
+                continue
+            asset_balance += int(effective)
+            asset_cost_basis += int(bal) if bal is not None else int(effective)
         else:
+            if bal is None:
+                unconfigured_accounts += 1
+                continue
             liquid_balance += int(bal)
             reserved_balance += max(0, int(acc.get("reserved") or 0))
     unpaid = max(0, int(unpaid_bills_cycle))
@@ -49,6 +56,8 @@ def compute_wealth_overview(accounts_data: list[dict], *, unpaid_bills_cycle: in
         "unpaid_bills_cycle": unpaid,
         "free_liquid_balance": free_liquid_balance,
         "asset_balance": asset_balance,
+        "asset_cost_basis": asset_cost_basis,
+        "unrealized_gain": asset_balance - asset_cost_basis,
         "net_worth": liquid_balance + asset_balance,
         "unconfigured_accounts": unconfigured_accounts,
     }

@@ -20,6 +20,7 @@ from .core.rate_limit import (
 from .core.realtime import hub as realtime_hub, router as realtime_router
 from .routers import (
     accounts_router,
+    analytics_router,
     bills_router,
     bootstrap_router,
     budgets_router,
@@ -117,6 +118,7 @@ for _router in (
     transactions_router,
     budgets_router,
     bills_router,
+    analytics_router,
     summary_router,
     reviews_router,
     planning_router,

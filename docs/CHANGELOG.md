@@ -4,6 +4,23 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.2.0] — 2026-12-01 — Analitik Tren 6–12 Siklus, Kekayaan Bersih (*Mark-to-Market*) & Backup Terenkripsi Mandiri (Fase 4)
+
+### Akun Aset/Investasi & Valuasi *Mark-to-Market* (`0010`, `accounts.py`, `summary.py`, `NetWorthPanel.tsx`, `ValuationModal.tsx`, `MasterForm.tsx`)
+- **Migrasi `0010_asset_valuations.py`:** Menambahkan tabel `asset_valuations` dengan `CHECK (market_value >= 0)`, composite index `ix_asset_valuations_owner_account_date`, dan RLS PostgreSQL, serta pembersihan FK aman pada hapus akun & `reset_owner_data`.
+- **Pelacakan *Net Worth* Akurat Tanpa Mengotori Belanja Bulanan:** Menambahkan `/v1/accounts/{key}/valuations` (`GET`, `POST`, `DELETE`) dan kalkulasi batch `batch_asset_market_values()` (menjumlahkan otomatis mutasi `transfer` pasca-valuasi), sehingga `wealth_overview` menampilkan `asset_balance` (*mark-to-market*), `asset_cost_basis`, `unrealized_gain`, dan `net_worth` akurat.
+- **UI Aset & Investasi:** Menambahkan pilihan akun **Investasi, Emas, Deposito** pada `MasterForm`, tampilan nilai pasar & imbal hasil pada `AccountsSection`, serta panel interaktif `NetWorthPanel` & `ValuationModal`.
+
+### Analitik Tren 6–12 Siklus & Proyeksi (`analytics.py`, `routers/analytics.py`, `TrendsPanel.tsx`)
+- **Endpoint `GET /v1/analytics/trends?cycles=6|12`:** Menggunakan 1 batch query `GROUP BY` terindeks (O(1) query, bebas lock) untuk mengembalikan seri Pemasukan/Pengeluaran/Rasio Tabungan (`%`), tren 5 kategori terbesar, riwayat pertumbuhan Kekayaan Bersih, rata-rata, dan proyeksi akhir siklus aktif (memperhitungkan laju harian + sisa `unpaid_bills_cycle`).
+- **Grafik SVG Ringan (`TrendsPanel.tsx`):** Mengganti placeholder tab **Wawasan → Tren 6–12 Bulan** dengan grafik batang & garis SVG ringan interaktif + sparkline tren kategori dan paritas penuh di Sandbox (`demo.ts`).
+
+### Backup Terenkripsi Mandiri & Pantauan Kesehatan Konektor (`backup_export.py`, `tools.py`, `scheduler.py`, `BackupCard.tsx`, `SettingsView.tsx`)
+- **Unduh 1-Klik dari Browser:** Menambahkan `POST /v1/backups/encrypted` (`PBKDF2-HMAC-SHA256` + `AES-256-GCM`, file `.samsaku.enc`), `GET /v1/backups/workbook` (arsip 7-sheet `.xlsx` mode `write_only` anti *formula injection*), dan komponen `BackupCard.tsx` pada **Pengaturan & Data → Impor & Data**.
+- **Scheduler Telegram Backup & Kesehatan Konektor:** Menambahkan pengiriman cadangan terenkripsi terjadwal via `sendDocument` (`SAMSAKU_TELEGRAM_BACKUP_ENABLED=1`, `SAMSAKU_BACKUP_PASSPHRASE`, `SAMSAKU_TELEGRAM_BACKUP_DAYS`) dan pengingat mingguan jika konektor aktif `bca`/`gopay` pasif (`SAMSAKU_CONNECTOR_STALE_DAYS`), plus lencana status kesehatan konektor di `SettingsView`.
+
+---
+
 ## [3.1.0] — 2026-12-01 — Auto-Learn Kamus Merchant, Input Multi-Baris Telegram & PWA Web Share Target (Fase 3)
 
 ### Auto-Learn Kategori & Kamus Merchant (`0009`, `merchants.py`, `receipt_text.py`, `MerchantRulesPanel.tsx`)

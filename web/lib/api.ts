@@ -108,6 +108,11 @@ export async function download(path: string, filename: string): Promise<void> {
     saveBlob(blob, filename);
 }
 
+export async function postDownload(path: string, body: unknown, filename: string): Promise<void> {
+    const blob = (await request(path, { method: "POST", body: JSON.stringify(body) }, true)) as Blob;
+    saveBlob(blob, filename);
+}
+
 export function saveBlob(blob: Blob, name: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

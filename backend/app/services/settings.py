@@ -14,6 +14,7 @@ from ..models import (
     Account,
     Alias,
     Allocation,
+    AssetValuation,
     Budget,
     Category,
     Entry,
@@ -164,6 +165,7 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
         "schemes": 0,
         "goals": 0,
         "recurring_bills": 0,
+        "asset_valuations": 0,
     }
     zeroed_accounts = 0
 
@@ -194,6 +196,7 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
             db.execute(delete(ImportEntry).where(ImportEntry.job_id.in_(job_ids)))
         deleted["file_jobs"] = _del(FileJob)
         deleted["evidence"] = _del(Evidence)
+        deleted["asset_valuations"] = _del(AssetValuation)
         _del(RecurringBillLog)
         deleted["recurring_bills"] = _del(RecurringBill)
         _del(ReserveMovement)

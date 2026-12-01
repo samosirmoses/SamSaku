@@ -17,6 +17,7 @@ import { type Data, compactMoney, money, period, weekdayShort } from "../../lib/
 import { CashflowChartCard } from "./CashflowChartCard";
 import { DonutChart } from "./DonutChart";
 import { NetWorthPanel } from "./NetWorthPanel";
+import { TrendsPanel } from "./TrendsPanel";
 
 export function StatisticsView({
     data,
@@ -24,12 +25,16 @@ export function StatisticsView({
     tab,
     setTab,
     onSelectCategory,
+    onAddAsset,
+    onDone,
 }: {
     data: Data;
     month: string;
     tab: StatsTab;
     setTab: (next: StatsTab) => void;
     onSelectCategory?: (name: string) => void;
+    onAddAsset?: () => void;
+    onDone?: (msg?: string) => void;
 }) {
     const [donutKind, setDonutKind] = useState<"expense" | "income">("expense");
 
@@ -313,25 +318,9 @@ export function StatisticsView({
                 </>
             )}
 
-            {tab === "trends" && (
-                <section className="card upcoming-panel">
-                    <div className="section-title">
-                        <div>
-                            <h2>Tren 6–12 Siklus &amp; Proyeksi Arus Kas</h2>
-                            <small className="muted">
-                                Dijadwalkan pada Fase 4 (v3.2.0) — agregasi multi-siklus dalam 1 query SQL.
-                            </small>
-                        </div>
-                        <TrendingUp size={18} />
-                    </div>
-                    <p className="empty">
-                        Tab ini akan menyajikan grafik tren Pemasukan, Pengeluaran, Rasio Tabungan (%) lintas 6–12
-                        siklus beserta estimasi proyeksi saldo akhir bulan berdasarkan laju belanja harian.
-                    </p>
-                </section>
-            )}
+            {tab === "trends" && <TrendsPanel month={month} />}
 
-            {tab === "networth" && <NetWorthPanel data={data} />}
+            {tab === "networth" && <NetWorthPanel data={data} onAddAsset={onAddAsset} onDone={onDone} />}
         </div>
     );
 }

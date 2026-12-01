@@ -24,6 +24,7 @@ import {
     today,
     weekdayNames,
 } from "../../lib/domain";
+import { BackupCard } from "./BackupCard";
 import { DangerZone } from "./DangerZone";
 
 const LoadingPanel = () => (
@@ -244,18 +245,37 @@ export function SettingsView({
                                     <Wifi size={18} />
                                 </div>
                                 <div className="flat-list">
-                                    {data.connections.map(c => (
-                                        <div key={c.source} className="paper-line">
-                                            <strong>{c.source.toUpperCase()}</strong>
-                                            <small>
-                                                {c.last_received_at
-                                                    ? new Date(c.last_received_at).toLocaleString("id-ID", {
-                                                          timeZone: "Asia/Jakarta",
-                                                      })
-                                                    : "Belum ada aktivitas"}
-                                            </small>
-                                        </div>
-                                    ))}
+                                    {data.connections.map(c => {
+                                        const lastMs = c.last_received_at ? new Date(c.last_received_at).getTime() : null;
+                                        const staleDays = lastMs ? Math.floor((Date.now() - lastMs) / 86400000) : null;
+                                        const badgeCls =
+                                            staleDays == null
+                                                ? "neutral"
+                                                : staleDays >= 7
+                                                  ? "due_soon"
+                                                  : "completed";
+                                        const badgeLabel =
+                                            staleDays == null
+                                                ? "Belum aktif"
+                                                : staleDays >= 7
+                                                  ? `Pasif ${staleDays} hr`
+                                                  : "Aktif";
+                                        return (
+                                            <div key={c.source} className="paper-line">
+                                                <span>
+                                                    <strong>{c.source.toUpperCase()}</strong>{" "}
+                                                    <span className={"bill-badge " + badgeCls}>{badgeLabel}</span>
+                                                </span>
+                                                <small>
+                                                    {c.last_received_at
+                                                        ? new Date(c.last_received_at).toLocaleString("id-ID", {
+                                                              timeZone: "Asia/Jakarta",
+                                                          })
+                                                        : "Belum ada aktivitas"}
+                                                </small>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </section>
                         )}
@@ -269,6 +289,7 @@ export function SettingsView({
 
             {tab === "data" && (
                 <div className="stack">
+                    <BackupCard demoMode={demoMode} />
                     <ImporterView data={data} demoMode={demoMode} onLogin={onOpenLogin} onDone={() => onDone()} />
 
                     {demoMode ? (

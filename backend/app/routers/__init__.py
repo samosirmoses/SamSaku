@@ -1,5 +1,6 @@
 """FastAPI router exports."""
 from .accounts import router as accounts_router
+from .analytics import router as analytics_router
 from .bills import router as bills_router
 from .bootstrap import router as bootstrap_router
 from .budgets import router as budgets_router
@@ -14,6 +15,7 @@ from .transactions import router as transactions_router
 
 __all__ = [
     "accounts_router",
+    "analytics_router",
     "bills_router",
     "bootstrap_router",
     "budgets_router",

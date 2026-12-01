@@ -1,5 +1,5 @@
 """Workbook import, Gemini receipt scanning, report downloads, and pending job tick routes."""
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
@@ -7,10 +7,12 @@ from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from ..core.auth import configured_owner, owner, secret_matches
+from ..core.config import JAKARTA
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import Commit, ConfirmReceipt, Preview
+from ..schemas import Commit, ConfirmReceipt, EncryptedBackupIn, Preview
 from ..services import imports
+from ..services.backup_export import encrypt_owner_snapshot, export_owner_workbook_xlsx
 from ..services.jobs import store_file, tick_pending_jobs
 from ..services.ocr import confirm_receipt_job, create_receipt, process_receipt, scan_receipt_auto
 from ..services.reports import csv_bytes, report_csv, report_pdf
@@ -153,3 +155,21 @@ def process_pending(x_job_token: str = Header(""), db: Session = Depends(get_db)
     if not secret_matches(x_job_token, "JOB_RUNNER_TOKEN"):
         raise HTTPException(403, "Pemicu tidak diizinkan.")
     return tick_pending_jobs(db, configured_owner())
+
+
+@router.post("/backups/encrypted")
+def download_encrypted_backup(
+    body: EncryptedBackupIn,
+    user=Depends(owner),
+    db: Session = Depends(get_db),
+):
+    blob = encrypt_owner_snapshot(db, user, body.passphrase)
+    today_iso = datetime.now(JAKARTA).date().isoformat()
+    return attachment(blob, f"SamSaku_backup_{today_iso}.samsaku.enc", "application/octet-stream")
+
+
+@router.get("/backups/workbook")
+def download_workbook_archive(user=Depends(owner), db: Session = Depends(get_db)):
+    data = export_owner_workbook_xlsx(db, user)
+    today_iso = datetime.now(JAKARTA).date().isoformat()
+    return attachment(data, f"SamSaku_arsip_{today_iso}.xlsx", XLSX)

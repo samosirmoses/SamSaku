@@ -211,6 +211,14 @@ export function PageContent({
                     onNav("transactions", "daily");
                     setFilter(catName);
                 }}
+                onAddAsset={() => {
+                    onSelectAccount(null);
+                    onOpenDialog("account");
+                }}
+                onDone={msg => {
+                    onRefresh(true);
+                    if (msg) onShowToast(msg);
+                }}
             />
         );
     }

@@ -168,7 +168,7 @@ flowchart TD
 
 ---
 
-### Fase 4 (`v3.2.0`) — Analitik Tren 6–12 Bulan, Kekayaan Bersih (*Net Worth*) & Backup Mandiri
+### ✅ Fase 4 (`v3.2.0` — Selesai) — Analitik Tren 6–12 Bulan, Kekayaan Bersih (*Net Worth*) & Backup Mandiri
 **Fokus:** Visibilitas kesehatan finansial jangka panjang, pemisahan investasi dari belanja konsumtif, dan backup mandiri *less-coding*.
 
 - **Analitik Tren & Proyeksi (Tab `Wawasan → Tren 6–12 Bulan`):**

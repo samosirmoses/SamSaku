@@ -248,3 +248,13 @@ class MerchantRuleEdit(BaseModel):
     default_category_id: str | None = None
     clear_default_category: bool = False
     aliases: list[str] | None = Field(default=None, max_length=25)
+
+
+class AssetValuationIn(BaseModel):
+    market_value: Nonnegative
+    valued_at: Date | None = None
+    note: str = Field(default="", max_length=300)
+
+
+class EncryptedBackupIn(BaseModel):
+    passphrase: str = Field(min_length=8, max_length=128)
