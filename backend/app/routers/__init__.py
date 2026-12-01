@@ -4,6 +4,7 @@ from .bills import router as bills_router
 from .bootstrap import router as bootstrap_router
 from .budgets import router as budgets_router
 from .categories import router as categories_router
+from .merchants import router as merchants_router
 from .planning import router as planning_router
 from .reviews import router as reviews_router
 from .summary import router as summary_router
@@ -17,6 +18,7 @@ __all__ = [
     "bootstrap_router",
     "budgets_router",
     "categories_router",
+    "merchants_router",
     "planning_router",
     "reviews_router",
     "start_telegram_poller_if_enabled",

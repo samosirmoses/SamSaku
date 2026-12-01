@@ -61,6 +61,7 @@ backend/app/
 │   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, bebas advisory lock, bebas duplikasi summary)
 │   ├── accounts.py          # Batch balance/reserves/tx_count (3 query total, anti N+1) & CRUD
 │   ├── categories.py        # CRUD kategori & validasi hirarki 2 tingkat
+│   ├── merchants.py         # Kamus merchant auto-learn (normalisasi label, upsert alias & default_category_id, O(1) read)
 │   ├── transactions.py      # Posting double-entry, refund, idempotensi, batch serialize_transactions
 │   ├── summary.py           # Summary, pacing siklus, wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
@@ -80,6 +81,7 @@ backend/app/
     ├── bootstrap.py         # Thin route GET /v1/bootstrap
     ├── accounts.py          # Thin routes /v1/accounts
     ├── categories.py        # Thin routes /v1/categories
+    ├── merchants.py         # Thin routes /v1/merchants
     ├── transactions.py      # Thin routes /v1/transactions
     ├── budgets.py           # Thin routes /v1/budgets, /v1/settings & /v1/data/reset
     ├── bills.py             # Thin routes /v1/recurring-bills*
@@ -113,6 +115,7 @@ web/
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── domain.ts            # Tipe data (termasuk Goal, CyclePacing, CategoryDelta) & logika periode/filter
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback & tanggal terpusat
+│   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
 │   └── demo.ts              # Sandbox interaktif di localStorage (hanya dimuat jika belum login)
 ├── hooks/
 │   ├── useAuth.ts           # Status login Supabase / dev token + registrasi service worker
@@ -130,7 +133,7 @@ web/
     ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, NetWorthPanel, DonutChart
     ├── reports/             # ReportsView (di dalam Pengaturan & Data)
     ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
-    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, ReconcileAccountModal (Opname 2-mode), CategoryEdit
+    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
     ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
     └── settings/            # SettingsView (Pengaturan & Data 3 tab), DangerZone
 ```

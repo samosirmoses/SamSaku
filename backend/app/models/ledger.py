@@ -62,9 +62,13 @@ class Category(Owned, Base):
 
 class Merchant(Owned, Base):
     __tablename__ = "merchants"
-    __table_args__ = (UniqueConstraint("owner_id", "code"),)
+    __table_args__ = (
+        UniqueConstraint("owner_id", "code"),
+        Index("ix_merchants_owner_default_cat", "owner_id", "default_category_id"),
+    )
     code: Mapped[str] = mapped_column(String(80))
     name: Mapped[str] = mapped_column(String(160))
+    default_category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
 
 
 class Alias(Owned, Base):

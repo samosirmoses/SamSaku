@@ -8,6 +8,7 @@ from ..models import Evidence, Transaction
 from ..schemas import EventIn, ResolveIn
 from .common import columns, fail, owned
 from .intake import ingest_with_status
+from .merchants import learn_merchant_category
 from .transactions import post_transaction, transaction_matches_input
 
 
@@ -65,6 +66,9 @@ def resolve_review(db: Session, owner_id: str, key: str, data: ResolveIn) -> tup
         ref = data.transaction.source_ref or item.parsed.get("source_ref") or f"event:{item.id}"
         tx = post_transaction(db, owner_id, data.transaction, item.source, ref)
         item.transaction_id, item.status = tx.id, "posted"
+        if data.transaction.kind in ("expense", "income") and data.transaction.category_id:
+            label = (item.parsed or {}).get("merchant_name") or data.transaction.description
+            learn_merchant_category(db, owner_id, label, data.transaction.category_id)
     else:
         item.status = "ignored"
     db.flush()

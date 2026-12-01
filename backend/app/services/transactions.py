@@ -11,6 +11,7 @@ from ..models import Account, Allocation, Category, Entry, Evidence, Merchant, R
 from ..schemas import TransactionIn
 from .accounts import active_reserves
 from .common import columns, fail, owned, rows
+from .merchants import learn_merchant_category
 
 
 def splits(db: Session, tx: Transaction) -> list[Split]:
@@ -270,11 +271,13 @@ def post_transaction_with_status(
         owner_id=owner_id,
         source=source,
         source_ref=reference,
-        **data.model_dump(exclude={"source_ref", "splits"}),
+        **data.model_dump(exclude={"source_ref", "splits", "learn_merchant"}),
     )
     db.add(tx)
     db.flush()
     _write_entries_and_splits(db, owner_id, tx, data, portions)
+    if data.learn_merchant and data.kind in ("expense", "income") and data.category_id and data.description:
+        learn_merchant_category(db, owner_id, data.description, data.category_id)
     db.flush()
     return tx, True
 
@@ -351,13 +354,21 @@ def update_transaction(db: Session, owner_id: str, key: str, data: TransactionIn
     portions = _validate_and_prepare_tx(db, owner_id, data, exclude_tx_id=tx.id)
     _validate_parent_expense_update(db, owner_id, tx, data, portions)
     _validate_allocated_income_update(db, owner_id, tx, data)
+    old_cat_id = tx.category_id
     _reverse_reserve_movements(db, owner_id, tx.id)
     db.execute(delete(Entry).where(Entry.owner_id == owner_id, Entry.transaction_id == tx.id))
     db.execute(delete(Split).where(Split.owner_id == owner_id, Split.transaction_id == tx.id))
-    for field, value in data.model_dump(exclude={"source_ref", "splits"}).items():
+    for field, value in data.model_dump(exclude={"source_ref", "splits", "learn_merchant"}).items():
         setattr(tx, field, value)
     db.flush()
     _write_entries_and_splits(db, owner_id, tx, data, portions)
+    if (
+        data.kind in ("expense", "income")
+        and data.category_id
+        and tx.description
+        and (data.category_id != old_cat_id or data.learn_merchant)
+    ):
+        learn_merchant_category(db, owner_id, tx.description, data.category_id)
     db.flush()
     return tx
 

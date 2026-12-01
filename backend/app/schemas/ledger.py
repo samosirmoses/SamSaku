@@ -103,6 +103,7 @@ class TransactionIn(BaseModel):
     original_id: str | None = None
     splits: list[SplitIn] = Field(default_factory=list, max_length=100)
     source_ref: str | None = Field(default=None, max_length=512)
+    learn_merchant: bool = False
 
 
 class BudgetIn(BaseModel):
@@ -234,3 +235,16 @@ class RecurringBillPayIn(BaseModel):
     amount: Money | None = None
     date: Date | None = None
     description: str | None = Field(default=None, max_length=500)
+
+
+class MerchantRuleIn(BaseModel):
+    name: Name
+    default_category_id: str
+    aliases: list[str] = Field(default_factory=list, max_length=25)
+
+
+class MerchantRuleEdit(BaseModel):
+    name: Name | None = None
+    default_category_id: str | None = None
+    clear_default_category: bool = False
+    aliases: list[str] | None = Field(default=None, max_length=25)

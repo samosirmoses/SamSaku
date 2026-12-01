@@ -7,6 +7,7 @@ import {
     CyclePacing,
     Data,
     Goal,
+    MerchantRule,
     RecurringBill,
     Scheme,
     SchemeRule,
@@ -56,8 +57,28 @@ type DemoStore = {
     goalAllocations?: { goal_id: string; account_id: string; amount: number }[];
     schemes?: Scheme[];
     recurringBills?: DemoBillRecord[];
+    merchants?: MerchantRule[];
     settings: Settings;
 };
+
+function defaultDemoMerchants(): MerchantRule[] {
+    return [
+        {
+            id: "merch-tuku",
+            code: "learn-tuku",
+            name: "Kopi Tuku",
+            default_category_id: "food",
+            aliases: ["kopi tuku", "tuku"],
+        },
+        {
+            id: "merch-spbu",
+            code: "learn-spbu",
+            name: "SPBU Pertamina",
+            default_category_id: "transport",
+            aliases: ["spbu pertamina", "pertamax"],
+        },
+    ];
+}
 
 function offsetIsoDate(baseIso: string, deltaDays: number): string {
     const d = new Date(baseIso + "T12:00:00");
@@ -276,6 +297,7 @@ function initialStore(): DemoStore {
         goalAllocations,
         schemes,
         recurringBills: defaultDemoBills(),
+        merchants: defaultDemoMerchants(),
         settings,
     };
 }
@@ -382,7 +404,45 @@ function computeAccounts(store: DemoStore, asOf?: string): Account[] {
     });
 }
 
-function buildDemoCategoryHints(categories: Category[]): CategoryHint[] {
+function computeDemoMerchants(store: DemoStore): MerchantRule[] {
+    const raw = Array.isArray(store.merchants) ? store.merchants : defaultDemoMerchants();
+    return raw
+        .map(m => {
+            const cat = m.default_category_id ? store.categories.find(c => c.id === m.default_category_id) : null;
+            return {
+                ...m,
+                category_name: cat?.name || null,
+                category_kind: cat?.kind || null,
+                aliases: Array.isArray(m.aliases) ? m.aliases : [m.name.toLowerCase()],
+            };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "id"));
+}
+
+function escapeDemoRegex(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function buildDemoCategoryHints(categories: Category[], merchants: MerchantRule[] = []): CategoryHint[] {
+    const hints: CategoryHint[] = [];
+    for (const m of merchants) {
+        const cat = m.default_category_id
+            ? categories.find(c => c.id === m.default_category_id && !c.archived)
+            : null;
+        if (!cat) continue;
+        const terms = Array.from(
+            new Set([m.name, ...(m.aliases || [])].map(t => t.trim().toLowerCase()).filter(t => t.length >= 3))
+        ).sort((a, b) => b.length - a.length);
+        if (!terms.length) continue;
+        hints.push({
+            kind: cat.kind,
+            category_id: cat.id,
+            category_name: cat.name,
+            pattern: `(?<!\\w)(?:${terms.map(escapeDemoRegex).join("|")})(?!\\w)`,
+            source: "learned",
+        });
+    }
+
     const rules: ["expense" | "income", RegExp, string][] = [
         [
             "expense",
@@ -407,11 +467,10 @@ function buildDemoCategoryHints(categories: Category[]): CategoryHint[] {
         ["income", /gaji|salary|upah|payroll/i, "\\b(gaji|salary|payroll|upah)\\b"],
         ["income", /bonus|thr|freelance|proyek|komisi/i, "\\b(bonus|thr|freelance|project|proyek|komisi|insentif)\\b"],
     ];
-    const hints: CategoryHint[] = [];
     for (const [kind, catRx, pattern] of rules) {
         const match = categories.find(c => c.kind === kind && !c.archived && catRx.test(c.name));
         if (match) {
-            hints.push({ kind, category_id: match.id, category_name: match.name, pattern });
+            hints.push({ kind, category_id: match.id, category_name: match.name, pattern, source: "default" });
         }
     }
     return hints;
@@ -899,6 +958,7 @@ export function demo(month: string, customSettings?: Settings): Data {
         unbudgeted_categories: full.unbudgeted_categories || [],
         goals: computeDemoGoals(store),
         recurring_bills: bills,
+        merchants: computeDemoMerchants(store),
         wealth_overview,
         smart_insights: computeDemoInsights(
             full.budget_alerts || [],
@@ -909,7 +969,7 @@ export function demo(month: string, customSettings?: Settings): Data {
             full.expense,
             dueBills
         ),
-        category_hints: buildDemoCategoryHints(store.categories),
+        category_hints: buildDemoCategoryHints(store.categories, computeDemoMerchants(store)),
         settings: store.settings,
         reviews: [],
         summary: compactSummary,
@@ -962,6 +1022,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             unbudgeted_categories: full.unbudgeted_categories || [],
             goals: computeDemoGoals(store),
             recurring_bills: bills,
+            merchants: computeDemoMerchants(store),
             wealth_overview,
             smart_insights: computeDemoInsights(
                 full.budget_alerts || [],
@@ -972,7 +1033,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
                 full.expense,
                 dueBills
             ),
-            category_hints: buildDemoCategoryHints(store.categories),
+            category_hints: buildDemoCategoryHints(store.categories, computeDemoMerchants(store)),
             summary: compactSummary,
             connections: [
                 { source: "bca", last_received_at: null },
@@ -1565,6 +1626,64 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         }
     }
 
+    // Merchant auto-learn dictionary
+    if (pathname === "/merchants") {
+        if (method === "GET") return computeDemoMerchants(store);
+        if (method === "POST") {
+            const list = Array.isArray(store.merchants) ? [...store.merchants] : defaultDemoMerchants();
+            const label = String(body.name || "").trim();
+            const lower = label.toLowerCase();
+            const aliases = Array.from(
+                new Set([lower, ...(Array.isArray(body.aliases) ? body.aliases : [])].map(s => String(s).trim().toLowerCase()).filter(s => s.length >= 2))
+            );
+            const idx = list.findIndex(m => m.name.toLowerCase() === lower || m.aliases.includes(lower));
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], name: label, default_category_id: body.default_category_id, aliases };
+                store.merchants = list;
+                saveStore(store);
+                return computeDemoMerchants(store).find(m => m.id === list[idx].id);
+            }
+            const rec: MerchantRule = {
+                id: "merch-" + Date.now(),
+                code: "rule-" + Date.now(),
+                name: label,
+                default_category_id: body.default_category_id,
+                aliases,
+            };
+            list.push(rec);
+            store.merchants = list;
+            saveStore(store);
+            return computeDemoMerchants(store).find(m => m.id === rec.id);
+        }
+    }
+    if (pathname.startsWith("/merchants/")) {
+        const id = decodeURIComponent(pathname.slice("/merchants/".length));
+        const list = Array.isArray(store.merchants) ? [...store.merchants] : defaultDemoMerchants();
+        if (method === "PATCH") {
+            const idx = list.findIndex(m => m.id === id);
+            if (idx >= 0) {
+                const cur = { ...list[idx] };
+                if (body.name !== undefined) cur.name = String(body.name).trim();
+                if (body.clear_default_category) cur.default_category_id = null;
+                else if (body.default_category_id !== undefined) cur.default_category_id = body.default_category_id;
+                if (Array.isArray(body.aliases)) {
+                    cur.aliases = Array.from(
+                        new Set([cur.name.toLowerCase(), ...body.aliases.map((s: string) => String(s).trim().toLowerCase())].filter(s => s.length >= 2))
+                    );
+                }
+                list[idx] = cur;
+                store.merchants = list;
+                saveStore(store);
+                return computeDemoMerchants(store).find(m => m.id === id);
+            }
+        }
+        if (method === "DELETE") {
+            store.merchants = list.filter(m => m.id !== id);
+            saveStore(store);
+            return null;
+        }
+    }
+
     // Summary
     if (pathname === "/summary") {
         const start = url.searchParams.get("start") || today().slice(0, 7) + "-01";
@@ -1592,7 +1711,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             merchant,
             store.categories,
             store.transactions,
-            buildDemoCategoryHints(store.categories)
+            buildDemoCategoryHints(store.categories, computeDemoMerchants(store))
         );
         const cat = store.categories.find(c => c.id === catId);
         return {

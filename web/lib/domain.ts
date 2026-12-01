@@ -240,11 +240,22 @@ export type SmartInsight = {
     action_label?: string;
 };
 
+export type MerchantRule = {
+    id: string;
+    code: string;
+    name: string;
+    default_category_id: string | null;
+    category_name?: string | null;
+    category_kind?: "expense" | "income" | null;
+    aliases: string[];
+};
+
 export type CategoryHint = {
     kind: "expense" | "income";
     category_id: string;
     category_name: string;
     pattern: string;
+    source?: "learned" | "default";
 };
 
 export type Settings = {
@@ -297,6 +308,7 @@ export type Data = {
     unbudgeted_categories?: UnbudgetedCategory[];
     goals?: Goal[];
     recurring_bills?: RecurringBill[];
+    merchants?: MerchantRule[];
     wealth_overview?: WealthOverview;
     smart_insights?: SmartInsight[];
     category_hints?: CategoryHint[];
@@ -450,6 +462,17 @@ export function matchCategoryClient(
     const hay = text.trim().toLowerCase();
     if (hay.length < 2) return "";
 
+    // 1. Highest priority: auto-learned merchant dictionary rules from backend
+    for (const hint of hints) {
+        if (hint.source !== "learned" || hint.kind !== kind) continue;
+        if (!activeCats.some(c => c.id === hint.category_id)) continue;
+        try {
+            if (new RegExp(hint.pattern, "i").test(hay)) {
+                return hint.category_id;
+            }
+        } catch {}
+    }
+
     for (const tx of transactions) {
         if (tx.kind === kind && tx.category_id && tx.description) {
             const d = tx.description.trim().toLowerCase();
@@ -470,7 +493,7 @@ export function matchCategoryClient(
     }
 
     for (const hint of hints) {
-        if (hint.kind !== kind) continue;
+        if (hint.source === "learned" || hint.kind !== kind) continue;
         if (!activeCats.some(c => c.id === hint.category_id)) continue;
         try {
             if (new RegExp(hint.pattern, "i").test(hay)) {

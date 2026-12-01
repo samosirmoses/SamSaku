@@ -33,6 +33,7 @@ export function EntryForm({
     onSavedKeepOpen,
     tx,
     autoScan = false,
+    initialFile,
     submitPath,
     wrap,
     initial = {},
@@ -42,6 +43,7 @@ export function EntryForm({
     onSavedKeepOpen?: () => void;
     tx?: Transaction | null;
     autoScan?: boolean;
+    initialFile?: File | null;
     submitPath?: string;
     wrap?: (t: Record<string, unknown>) => unknown;
     initial?: {
@@ -97,7 +99,7 @@ export function EntryForm({
     const sourceRef = useRef("");
     const keepOpenAfterSubmit = useRef(false);
 
-    const { scanning, scanInfo, receiptPreviewUrl, amountOptions, fileInputRef, handleReceiptFile, resetScan } =
+    const { scanning, usedScan, scanInfo, receiptPreviewUrl, amountOptions, fileInputRef, handleReceiptFile, resetScan } =
         useReceiptAutoFill({
             accounts: data.accounts,
             categories,
@@ -105,6 +107,7 @@ export function EntryForm({
             categoryHints: data.category_hints || [],
             accountId,
             toAccountId,
+            initialFile,
             onDetectedKind: setKind,
             onAmount: setAmount,
             onDate: setTxDate,
@@ -172,6 +175,7 @@ export function EntryForm({
             splitAmount,
             splitCatId,
             originalId,
+            learnMerchant: usedScan && userPickedCat,
         });
         if ("error" in built) {
             setError(built.error);

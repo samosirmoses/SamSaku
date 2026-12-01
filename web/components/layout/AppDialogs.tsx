@@ -34,6 +34,8 @@ export type EntryPreset = {
     kind?: Transaction["kind"];
     account_id?: string;
     autoScan?: boolean;
+    sharedFile?: File | null;
+    sharedNote?: string;
 };
 
 export function AppDialogs({
@@ -169,8 +171,13 @@ export function AppDialogs({
                     {dialog === "receipt" && (
                         <EntryForm
                             data={data}
-                            initial={{ date: entryPreset.date, kind: "expense" }}
+                            initial={{
+                                date: entryPreset.date,
+                                kind: "expense",
+                                description: entryPreset.sharedNote,
+                            }}
                             autoScan={true}
+                            initialFile={entryPreset.sharedFile}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}
                         />

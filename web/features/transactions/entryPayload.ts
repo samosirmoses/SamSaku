@@ -54,6 +54,7 @@ export type EntryPayloadInput = {
     splitAmount: string;
     splitCatId: string;
     originalId: string;
+    learnMerchant?: boolean;
 };
 
 export function buildTransactionPayload(
@@ -72,6 +73,7 @@ export function buildTransactionPayload(
         account_id: input.accountId,
         amount: numAmount,
         category_id: input.kind === "transfer" ? null : input.catId || null,
+        learn_merchant: input.learnMerchant ? true : undefined,
     };
 
     if (input.split && input.kind !== "transfer" && input.kind !== "refund") {

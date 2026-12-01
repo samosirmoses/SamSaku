@@ -24,7 +24,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | Method | Path | Deskripsi |
 | --- | --- | --- |
 | `GET` | `/health` | Cek status server (`{"status": "ok"}`) |
-| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `recurring_bills`, `wealth_overview`, `smart_insights`, `category_hints`, `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
+| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `recurring_bills`, `merchants`, `wealth_overview`, `smart_insights`, `category_hints` (diprioritaskan aturan `learned` di depan `default`), `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
 | `WS` | `/v1/ws` | WebSocket realtime (auth wajib lewat pesan pertama `{"type":"auth", ...}`; token query parameter ditolak). Memvalidasi `Origin` bila `CORS_ORIGINS` eksplisit (`4403`), membatasi koneksi per pemilik & global (`4429`), dan mendorong event `{"type":"sync","event":"..."}` saat ada mutasi. |
 
 ### Dompet, Kategori & Transaksi
@@ -35,6 +35,8 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `POST` | `/v1/accounts/{key}/reconcile` | Opname / sesuaikan saldo aktual dompet dalam 2 mode: `transaction` (catat transaksi penyesuaian `source="reconcile"`) atau `opening_balance` (koreksi saldo awal tanpa masuk laporan pengeluaran) |
 | `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id`) |
 | `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori / hapus kategori (`?transfer_to=<id>`) |
+| `GET` / `POST` | `/v1/merchants` | Daftar kamus merchant *auto-learn* beserta alias (O(1) batch query bebas lock) / tambah atau perbarui aturan merchant → kategori default |
+| `PATCH` / `DELETE` | `/v1/merchants/{key}` | Ubah nama, kategori default, atau alias merchant / hapus aturan kamus merchant |
 | `GET` / `POST` | `/v1/transactions` | Daftar & pencarian lintas siklus (`start`, `end`, `q`, `account_id`, `category_id` termasuk subkategori/`splits`, `kind`, `min_amount`, `max_amount`, `limit`, `offset`) bebas lock dengan serialisasi batch / catat transaksi baru (mendukung header `Idempotency-Key`, menolak replay berbeda dengan `409 Conflict`, dan menekan siaran WS ganda saat retry) |
 | `PUT` / `PATCH` / `DELETE` | `/v1/transactions/{key}` | Ubah atau hapus transaksi |
 
@@ -54,7 +56,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `POST` | `/v1/reviews/{key}/resolve` | Selesaikan bukti: `link`, `post`, atau `ignore` (`409 Conflict` jika replay berbeda setelah selesai) |
 | `GET` | `/v1/connections` | Waktu terakhir menerima bukti dari `bca`, `gopay`, `telegram` |
 | `POST` | `/v1/events/{source}` | Terima mutasi dari konektor (`bca`, `gopay`, `telegram`) |
-| `POST` | `/v1/webhooks/telegram` | Terima update pesan/foto/callback tombol inline Telegram (instant auto-save + tombol `[Ganti Kategori]`/`[Ganti Dompet]`/`[Hapus]`, tombol pengingat tagihan `[✓ Tandai Lunas]` `bpay|...` & `[Lewati]` `bskip|...`, dedup `update_id` & SHA-256 foto, atau antrean `review` bila ambigu/duplikat) |
+| `POST` | `/v1/webhooks/telegram` | Terima update pesan/foto/callback tombol inline Telegram (instant auto-save tunggal & **batch multi-baris** `{update_id}:{line_no}`, tombol `[Ganti Kategori]` yang otomatis melatih kamus merchant / `[Ganti Dompet]` / `[Hapus]`, tombol pengingat tagihan `[✓ Tandai Lunas]` `bpay|...` & `[Lewati]` `bskip|...`, dedup `update_id` & SHA-256 foto, atau antrean `review` bila ambigu/duplikat) |
 
 ### Impor Excel, Scan Struk AI & Laporan
 | Method | Path | Deskripsi |

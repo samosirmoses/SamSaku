@@ -3,6 +3,7 @@ import { FileSpreadsheet, Pencil, Plus, Tags, Wallet } from "lucide-react";
 import type { MastersTab } from "../../components/layout/navigation";
 import { type Account, type Category, type Data, kindLabels } from "../../lib/domain";
 import { AccountsSection } from "../dashboard/AccountsSection";
+import { MerchantRulesPanel } from "./MerchantRulesPanel";
 
 export function MastersView({
     data,
@@ -16,6 +17,7 @@ export function MastersView({
     onAddCategory,
     onEditCategory,
     onOpenImport,
+    onDone,
 }: {
     data: Data;
     tab: MastersTab;
@@ -28,6 +30,7 @@ export function MastersView({
     onAddCategory: () => void;
     onEditCategory: (c: Category) => void;
     onOpenImport: () => void;
+    onDone: (msg?: string) => void;
 }) {
     return (
         <div className="stack">
@@ -48,7 +51,7 @@ export function MastersView({
                     className={tab === "categories" ? "active" : ""}
                     onClick={() => setTab("categories")}
                 >
-                    <Tags size={15} /> Kategori
+                    <Tags size={15} /> Kategori &amp; Kamus
                 </button>
             </div>
 
@@ -106,6 +109,8 @@ export function MastersView({
                     </div>
                 </section>
             )}
+
+            {tab === "categories" && <MerchantRulesPanel data={data} onDone={onDone} />}
         </div>
     );
 }

@@ -155,7 +155,7 @@ flowchart TD
 
 ---
 
-### Fase 3 (`v3.1.0`) — Otomasi Input Pintar (Auto-Learn, Multi-Baris Telegram & Share Target)
+### ✅ Fase 3 (`v3.1.0` — Selesai) — Otomasi Input Pintar (Auto-Learn, Multi-Baris Telegram & Share Target)
 **Fokus:** Memangkas ketikan input harian melalui pembelajaran koreksi kategori, chat batch, dan *Share Bukti* langsung dari layar HP.
 
 - **Auto-Learn Kategori & Panel Kamus Merchant (`Dompet & Kategori → Kategori & Kamus`):**

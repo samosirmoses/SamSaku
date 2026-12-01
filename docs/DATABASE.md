@@ -19,6 +19,7 @@ erDiagram
     categories ||--o{ transaction_allocations : "category_id"
     categories ||--o| budgets : "category_id"
     categories ||--o{ recurring_bills : "category_id"
+    categories ||--o{ merchants : "default_category_id"
 
     merchants ||--o{ merchant_aliases : "merchant_id"
     merchants ||--o{ transactions : "merchant_id"
@@ -48,8 +49,8 @@ erDiagram
 | --- | --- | --- | --- |
 | `accounts` | `Account` | Dompet/rekening, identitas opsional (`account_number` non-unik untuk pencocokan bukti transfer), dan titik saldo awal (`opening_date`, `opening_balance`) | `(owner_id, code)` |
 | `categories` | `Category` | Kategori pemasukan/pengeluaran (maksimal 2 tingkat via `parent_id`) | `(owner_id, code)` |
-| `merchants` | `Merchant` | Master toko/merchant | `(owner_id, code)` |
-| `merchant_aliases` | `Alias` | Nama alias merchant saat impor | `(owner_id, name)` |
+| `merchants` | `Merchant` | Master toko/merchant & kategori default hasil *auto-learn* (`default_category_id`) | `(owner_id, code)` |
+| `merchant_aliases` | `Alias` | Nama alias/kata kunci merchant untuk pencocokan otomatis & impor | `(owner_id, name)` |
 | `transactions` | `Transaction` | Header transaksi (`income`, `expense`, `transfer`, `refund`) | `(owner_id, source, source_ref)` |
 | `account_entries` | `Entry` | Baris mutasi saldo per dompet (`delta` bertanda +/-) | — |
 | `transaction_allocations` | `Split` | Rincian nominal pelaporan per kategori atau biaya admin (`role`: `income`/`expense`/`fee`) | — |
@@ -80,6 +81,7 @@ erDiagram
 | `0006` | `0006_integrity_constraints.py` | Menambahkan DB-level `CHECK` constraints pada `categories`, `transactions`, `goals`, `reserves`, dan `budgets` (`amount > 0`, `fee >= 0`, `0 <= remaining <= amount`, enum `kind`, transfer dua dompet berbeda, dan anti self-parent). |
 | `0007` | `0007_goals_target_date_and_direct_reserves.py` | Menambahkan kolom opsional `goals.target_date (DATE)`, menjadikan `reserves.application_id`, `scheme_id`, dan `income_id` nullable untuk alokasi target langsung, serta menambahkan `CHECK` constraint `ck_reserves_origin`. |
 | `0008` | `0008_recurring_bills.py` | Menambahkan tabel `recurring_bills` & `recurring_bill_logs` lengkap dengan `CHECK` constraints moneter/tenor, composite index `(owner_id, active, next_due_date)` & `(owner_id, bill_id, due_date)`, serta RLS PostgreSQL. |
+| `0009` | `0009_merchant_default_category.py` | Menambahkan kolom opsional `merchants.default_category_id (VARCHAR(36), FK categories.id)` dan index `ix_merchants_owner_default_cat` untuk kamus kategori *auto-learn*. |
 
 ### Index Performa (Migrasi `0004`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.

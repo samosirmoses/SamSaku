@@ -244,6 +244,10 @@ export function PageContent({
                     onOpenDialog("edit-category");
                 }}
                 onOpenImport={() => onNav("settings", "data")}
+                onDone={msg => {
+                    onRefresh(true);
+                    if (msg) onShowToast(msg);
+                }}
             />
         );
     }

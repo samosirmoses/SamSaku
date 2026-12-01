@@ -18,8 +18,9 @@ from ..models import Account, Category, Evidence, Transaction
 from ..schemas import ConfirmReceipt
 from .common import owned
 from .jobs import get_job, load_remote_file, now, purge_remote_file, store_file
+from .merchants import learn_merchant_category, list_merchant_rules
 from .receipt_matching import format_receipt_description, resolve_receipt_classification
-from .receipt_text import extract, infer_category
+from .receipt_text import extract, infer_category, match_learned_merchant
 from .settings import get_settings
 from .transactions import post_transaction, transaction_matches_input
 
@@ -244,6 +245,18 @@ def _enrich_category(
 ) -> tuple[str | None, str | None]:
     if kind == "transfer":
         return None, None
+    learned_rules = list_merchant_rules(db, owner_id)
+    learned_id, learned_name = match_learned_merchant(
+        cats,
+        learned_rules,
+        text=raw_text,
+        merchant=parsed.get("merchant"),
+        note=note,
+        kind=kind,
+    )
+    if learned_id:
+        return learned_id, learned_name
+
     cat_id, cat_name = None, None
     hint = (parsed.get("category_hint") or "").strip().lower()
     if hint:
@@ -267,7 +280,15 @@ def _enrich_category(
                 .limit(100)
             ).all()
         ]
-        cat_id, cat_name = infer_category(cats, recent_tx, raw_text, parsed.get("merchant"), kind=kind, note=note)
+        cat_id, cat_name = infer_category(
+            cats,
+            recent_tx,
+            raw_text,
+            parsed.get("merchant"),
+            kind=kind,
+            note=note,
+            learned_rules=learned_rules,
+        )
 
     return cat_id, cat_name
 
@@ -551,6 +572,9 @@ def confirm_receipt_job(db: Session, owner_id: str, job_id: str, body: ConfirmRe
     elif body.transaction:
         tx = post_transaction(db, owner_id, body.transaction, source="receipt", source_ref=job.id)
         evidence.transaction_id, evidence.status = tx.id, "posted"
+        if body.transaction.kind in ("expense", "income") and body.transaction.category_id:
+            label = (evidence.parsed or {}).get("merchant_name") or body.transaction.description
+            learn_merchant_category(db, owner_id, label, body.transaction.category_id)
     else:
         tx = owned(db, Transaction, owner_id, body.transaction_id)
         evidence.transaction_id, evidence.status = tx.id, "linked"

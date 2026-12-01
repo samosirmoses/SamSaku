@@ -4,6 +4,21 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.1.0] — 2026-12-01 — Auto-Learn Kamus Merchant, Input Multi-Baris Telegram & PWA Web Share Target (Fase 3)
+
+### Auto-Learn Kategori & Kamus Merchant (`0009`, `merchants.py`, `receipt_text.py`, `MerchantRulesPanel.tsx`)
+- **Migrasi `0009_merchant_default_category.py`:** Menambahkan kolom `merchants.default_category_id` (FK `categories.id`) beserta index `ix_merchants_owner_default_cat`, plus pembersihan FK aman saat kategori dihapus.
+- **Pembelajaran Otomatis & Prioritas Tertinggi:** Koreksi kategori pemilik dari Telegram (`[Ganti Kategori]`), resolusi tab **Tinjauan**, simpan/konfirmasi struk AI (`learn_merchant`), maupun ubah kategori transaksi otomatis melatih `merchants` & `merchant_aliases`. Kamus hasil belajar diprioritaskan pertama oleh `infer_category()`, scan struk Gemini Vision (`ocr.py`), dan `category_hints` (`source="learned"`) di `GET /v1/bootstrap` (O(1) query).
+- **Panel Kamus Merchant (`Dompet & Kategori → Kategori & Kamus`):** Menambahkan endpoint `/v1/merchants` (`GET`, `POST`, `PATCH`, `DELETE`) dan komponen modular `MerchantRulesPanel.tsx` (+ paritas penuh di Sandbox `demo.ts`) agar pemilik dapat meninjau, menambah, mengubah kategori/alias, atau menghapus aturan kamus.
+
+### Input Chat Multi-Baris Telegram (`telegram.py`)
+- Satu pesan berisi beberapa baris transaksi (mis. `parkir 5rb\nmakan siang 35k\nkopi 22k bca`, maks 20 baris) otomatis diparse, divalidasi, dan dicatat sekaligus dengan `source_ref` unik `{update_id}:{line_no}` dalam 1 balasan ringkas beserta saldo dompet terbaru (baris ambigu/duplikat masuk ke **Tinjauan** tanpa menggagalkan baris valid, dan idempoten saat retry).
+
+### PWA Web Share Target (`manifest.webmanifest`, `sw.js`, `shareTarget.ts`, `EntryForm.tsx`)
+- Menambahkan deklarasi `share_target` (`POST /?share-target=1`, `multipart/form-data`) yang diintersep Service Worker `samsaku-public-v3` ke Cache Storage lokal (`samsaku-share-v1`) lalu mengarahkan ke `/?shared=receipt` sehingga gambar bukti yang dibagikan dari aplikasi bank/e-wallet/galeri HP langsung membuka `EntryForm` dan memindai otomatis dengan Gemini Vision (`/v1/receipts/scan`) tanpa container tambahan.
+
+---
+
 ## [3.0.0] — 2026-12-01 — Tagihan Rutin, Cicilan Tetap Ber-Tenor & In-Process `asyncio` Scheduler (Fase 2)
 
 ### Skema & API Tagihan Rutin / Cicilan Tetap (`0008`, `bills.py`, `routers/bills.py`, `summary.py`, `bootstrap.py`)

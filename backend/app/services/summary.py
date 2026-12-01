@@ -516,16 +516,19 @@ def summary(
         splits_by_tx=splits_by_tx,
     )
 
-    begin = datetime.combine(start, time.min, JAKARTA) if start > date.min else None
-    finish = datetime.combine(end, time.max, JAKARTA)
-    pending = select(func.count()).select_from(Evidence).where(
-        Evidence.owner_id == owner_id,
-        Evidence.status == "review",
-        Evidence.occurred_at <= finish.astimezone(timezone.utc),
-    )
-    if begin:
-        pending = pending.where(Evidence.occurred_at >= begin.astimezone(timezone.utc))
-    reviews = int(db.scalar(pending) or 0)
+    if pending_reviews_count == 0:
+        reviews = 0
+    else:
+        begin = datetime.combine(start, time.min, JAKARTA) if start > date.min else None
+        finish = datetime.combine(end, time.max, JAKARTA)
+        pending = select(func.count()).select_from(Evidence).where(
+            Evidence.owner_id == owner_id,
+            Evidence.status == "review",
+            Evidence.occurred_at <= finish.astimezone(timezone.utc),
+        )
+        if begin:
+            pending = pending.where(Evidence.occurred_at >= begin.astimezone(timezone.utc))
+        reviews = int(db.scalar(pending) or 0)
 
     span_days = (end - start).days + 1
     prev_summary = None

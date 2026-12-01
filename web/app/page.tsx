@@ -17,6 +17,7 @@ import { useLedgerData } from "../hooks/useLedgerData";
 import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
+import { consumeSharedReceipt } from "../lib/shareTarget";
 
 type ToastState = {
     text: string;
@@ -123,6 +124,33 @@ export default function SamSakuApp() {
         const timer = setTimeout(() => setToast(null), 5000);
         return () => clearTimeout(timer);
     }, [toast]);
+
+    const hasData = !!data;
+    useEffect(() => {
+        if (!ready || !hasData) return;
+        let active = true;
+        const checkShared = async () => {
+            const shared = await consumeSharedReceipt();
+            if (!active || !shared) return;
+            setEntryPreset({
+                kind: "expense",
+                autoScan: true,
+                sharedFile: shared.file,
+                sharedNote: shared.note,
+            });
+            setDialog("receipt");
+            showToast("Bukti diterima dari menu Share — memindai otomatis…");
+        };
+        void checkShared();
+        const onVisible = () => {
+            if (document.visibilityState === "visible") void checkShared();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            active = false;
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, [ready, hasData, showToast]);
 
     function openDialog(nextDialog: Dialog) {
         setDialog(nextDialog);

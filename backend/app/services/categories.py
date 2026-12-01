@@ -6,7 +6,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from ..core.db import lock_owner
-from ..models import Budget, Category, RecurringBill, Reserve, ReserveMovement, Scheme, Split, Transaction
+from ..models import Budget, Category, Merchant, RecurringBill, Reserve, ReserveMovement, Scheme, Split, Transaction
 from ..schemas import CategoryEdit, CategoryIn
 from .common import columns, fail, owned, rows
 
@@ -169,6 +169,11 @@ def delete_category(db: Session, owner_id: str, key: str, transfer_to: str | Non
         update(RecurringBill)
         .where(RecurringBill.owner_id == owner_id, RecurringBill.category_id == key)
         .values(category_id=target_id)
+    )
+    db.execute(
+        update(Merchant)
+        .where(Merchant.owner_id == owner_id, Merchant.default_category_id == key)
+        .values(default_category_id=target_id)
     )
     db.execute(delete(Budget).where(Budget.owner_id == owner_id, Budget.category_id == key))
     db.flush()

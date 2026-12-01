@@ -10,6 +10,7 @@ from ..models import Account, Category
 from .accounts import list_accounts_with_stats
 from .bills import list_recurring_bills
 from .common import columns, rows
+from .merchants import list_merchant_rules
 from .planning import list_goals_with_reserves
 from .receipt_text import build_category_hints
 from .reviews import list_connections, list_reviews
@@ -87,6 +88,8 @@ def build_bootstrap(
         if k not in ("transactions", "budgets", "accounts", "wealth_overview", "unbudgeted_categories", "smart_insights")
     }
 
+    merchants_data = list_merchant_rules(db, owner_id, categories_map=categories_map)
+
     return {
         "month": active_month,
         "settings": user_settings,
@@ -98,9 +101,10 @@ def build_bootstrap(
         "unbudgeted_categories": summary_data["unbudgeted_categories"],
         "goals": list_goals_with_reserves(db, owner_id, today_date, accounts_map=accounts_map),
         "recurring_bills": bills_data,
+        "merchants": merchants_data,
         "wealth_overview": summary_data["wealth_overview"],
         "smart_insights": summary_data["smart_insights"],
-        "category_hints": build_category_hints(categories_data),
+        "category_hints": build_category_hints(categories_data, learned_rules=merchants_data),
         "summary": compact_summary,
         "connections": list_connections(db, owner_id),
     }

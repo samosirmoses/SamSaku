@@ -37,6 +37,7 @@ export function useReceiptAutoFill({
     categoryHints = [],
     accountId,
     toAccountId,
+    initialFile,
     onDetectedKind,
     onAmount,
     onDate,
@@ -54,6 +55,7 @@ export function useReceiptAutoFill({
     categoryHints?: CategoryHint[];
     accountId: string;
     toAccountId: string;
+    initialFile?: File | null;
     onDetectedKind: (kind: Transaction["kind"]) => void;
     onAmount: (val: string) => void;
     onDate: (val: string) => void;
@@ -66,10 +68,12 @@ export function useReceiptAutoFill({
     onError: (msg: string) => void;
 }) {
     const [scanning, setScanning] = useState(false);
+    const [usedScan, setUsedScan] = useState(false);
     const [scanInfo, setScanInfo] = useState("");
     const [receiptPreviewUrl, setReceiptPreviewUrl] = useState("");
     const [amountOptions, setAmountOptions] = useState<number[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const consumedInitialRef = useRef<File | null>(null);
 
     useEffect(() => {
         return () => {
@@ -77,9 +81,8 @@ export function useReceiptAutoFill({
         };
     }, [receiptPreviewUrl]);
 
-    async function handleReceiptFile(e: ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    async function scanFile(file: File) {
+        setUsedScan(true);
         if (receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);
         setReceiptPreviewUrl(URL.createObjectURL(file));
         setScanning(true);
@@ -149,13 +152,28 @@ export function useReceiptAutoFill({
         }
     }
 
+    async function handleReceiptFile(e: ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        await scanFile(file);
+    }
+
+    useEffect(() => {
+        if (initialFile && consumedInitialRef.current !== initialFile) {
+            consumedInitialRef.current = initialFile;
+            void scanFile(initialFile);
+        }
+    }, [initialFile]);
+
     function resetScan() {
         setScanInfo("");
         setAmountOptions([]);
+        setUsedScan(false);
     }
 
     return {
         scanning,
+        usedScan,
         scanInfo,
         receiptPreviewUrl,
         amountOptions,

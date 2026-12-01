@@ -14,6 +14,7 @@ from ..core.db import lock_owner
 from ..models import Account, Category, Evidence, Transaction
 from ..schemas import EventIn, TransactionIn
 from .calculations import rupiah
+from .merchants import list_merchant_rules
 from .receipt_text import _extract_date, infer_category
 from .settings import get_settings
 from .transactions import post_transaction
@@ -83,7 +84,8 @@ def draft(db: Session, owner_id: str, source: str, text: str, event_date) -> tup
                 .limit(100)
             ).all()
         ]
-        cat_id, cat_name = infer_category(cats, recent_tx, text, text, kind=kind)
+        learned_rules = list_merchant_rules(db, owner_id)
+        cat_id, cat_name = infer_category(cats, recent_tx, text, text, kind=kind, learned_rules=learned_rules)
         payload = {
             "date": event_date.isoformat(),
             "description": text[:500],
@@ -160,7 +162,8 @@ def draft(db: Session, owner_id: str, source: str, text: str, event_date) -> tup
                 {"id": c.id, "name": c.name, "kind": c.kind, "archived": c.archived}
                 for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()
             ]
-            cat_id, _ = infer_category(cats, [], text, merchant_desc)
+            learned_rules = list_merchant_rules(db, owner_id)
+            cat_id, _ = infer_category(cats, [], text, merchant_desc, learned_rules=learned_rules)
             if cat_id:
                 result["category_id"] = cat_id
         date_ok = parsed_date is not None or (not groups.get("date") and rule.get("use_delivery_date") is True)

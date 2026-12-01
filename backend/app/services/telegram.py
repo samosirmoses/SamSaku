@@ -26,6 +26,7 @@ from .calculations import cycle
 from .common import owned
 from .intake import ingest_with_status
 from .jobs import get_job
+from .merchants import learn_merchant_category
 from .ocr import create_receipt, process_receipt
 from .settings import get_settings
 from .summary import list_budgets, summary as build_summary
@@ -525,6 +526,8 @@ def confirm(db, owner_id: str, callback: dict, chat_id) -> dict:
             if not cat:
                 return {"method": "answerCallbackQuery", "callback_query_id": callback["id"], "text": "Kategori tidak ditemukan."}
             tx = update_transaction(db, owner_id, tx.id, _tx_to_input(db, tx, category_id=cat.id, replace_category=True))
+            if tx.kind in ("expense", "income") and tx.description:
+                learn_merchant_category(db, owner_id, tx.description, cat.id)
         else:
             acc = _resolve_prefixed(db, Account, owner_id, target_prefix)
             if not acc:
@@ -590,6 +593,146 @@ def confirm(db, owner_id: str, callback: dict, chat_id) -> dict:
     }
 
 
+_BATCH_AMOUNT_RX = re.compile(r"(?<!\w)(?:rp\s*)?\d[\d.]*(?:,00)?(?:rb|jt|k)?(?!\w)", re.I)
+MAX_BATCH_LINES = 20
+
+
+def _split_batch_lines(text: str) -> list[str]:
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return []
+    amount_lines = sum(1 for ln in lines if _BATCH_AMOUNT_RX.search(ln))
+    if amount_lines < 2:
+        return []
+    return lines[:MAX_BATCH_LINES]
+
+
+def _handle_multiline_batch(db, owner_id: str, update: dict, msg: dict, chat_id, lines: list[str]) -> dict:
+    occurred_at = datetime.fromtimestamp(msg["date"], timezone.utc)
+    update_id = str(update["update_id"])
+    accounts_map = {a.id: a for a in db.scalars(select(Account).where(Account.owner_id == owner_id)).all()}
+    cats_map = {c.id: c for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()}
+
+    saved_rows: list[tuple[int, Transaction]] = []
+    review_rows: list[tuple[int, str, str]] = []
+    any_new_tx = False
+    any_new_review = False
+    touched_account_ids: list[str] = []
+
+    for line_no, line_text in enumerate(lines, start=1):
+        ext_id = f"{update_id}:{line_no}"
+        ev, created = ingest_with_status(
+            db,
+            owner_id,
+            "telegram",
+            EventIn(external_id=ext_id, text=line_text, occurred_at=occurred_at),
+        )
+        if ev.status == "posted" and ev.transaction_id:
+            existing_tx = db.scalar(
+                select(Transaction).where(Transaction.owner_id == owner_id, Transaction.id == ev.transaction_id)
+            )
+            if existing_tx:
+                saved_rows.append((line_no, existing_tx))
+                if existing_tx.account_id not in touched_account_ids:
+                    touched_account_ids.append(existing_tx.account_id)
+            continue
+
+        if ev.status != "review":
+            review_rows.append((line_no, line_text, "sudah diproses"))
+            continue
+
+        parsed = dict(ev.parsed or {})
+        kind = parsed.get("kind") or "expense"
+        amount = parsed.get("amount")
+        acc = accounts_map.get(parsed.get("account_id")) if parsed.get("account_id") else None
+        to_acc = accounts_map.get(parsed.get("to_account_id")) if parsed.get("to_account_id") else None
+        candidates = _find_duplicate_candidates(
+            db,
+            owner_id,
+            kind=kind,
+            account_id=parsed.get("account_id"),
+            amount=amount,
+            tx_date_iso=parsed.get("date"),
+            window_days=0,
+        )
+        parsed["candidates"] = candidates
+        transfer_ready = kind != "transfer" or (acc is not None and to_acc is not None and to_acc.id != acc.id)
+        can_autosave = bool(isinstance(amount, int) and amount > 0 and acc is not None and transfer_ready and not candidates)
+
+        if can_autosave:
+            tx_input = TransactionIn.model_validate(_prepare_tx_payload(parsed))
+            tx, tx_created = post_transaction_with_status(
+                db,
+                owner_id,
+                tx_input,
+                source="telegram",
+                source_ref=ext_id,
+            )
+            ev.status = "posted"
+            ev.transaction_id = tx.id
+            ev.parsed = parsed
+            saved_rows.append((line_no, tx))
+            if tx.account_id not in touched_account_ids:
+                touched_account_ids.append(tx.account_id)
+            if tx_created:
+                any_new_tx = True
+        else:
+            ev.parsed = parsed
+            reasons = []
+            if not amount:
+                reasons.append("nominal belum terbaca")
+            if not acc:
+                reasons.append("dompet belum terpilih")
+            if candidates:
+                reasons.append("mirip transaksi ada")
+            review_rows.append((line_no, line_text, "; ".join(reasons) or "perlu dicek"))
+            if created:
+                any_new_review = True
+
+    db.commit()
+
+    if any_new_tx:
+        realtime_notify(owner_id, "telegram:posted", f"{len(saved_rows)} transaksi batch tercatat dari Telegram.")
+    elif any_new_review:
+        realtime_notify(owner_id, "telegram:new", "Draf transaksi batch masuk ke Tinjauan.")
+
+    total_exp = sum(tx.amount for _, tx in saved_rows if tx.kind == "expense")
+    total_inc = sum(tx.amount for _, tx in saved_rows if tx.kind == "income")
+    header_parts = []
+    if saved_rows:
+        totals = []
+        if total_exp:
+            totals.append(f"−{_fmt_rp(total_exp)}")
+        if total_inc:
+            totals.append(f"+{_fmt_rp(total_inc)}")
+        total_suffix = f" ({' · '.join(totals)})" if totals else ""
+        header_parts.append(f"✓ {len(saved_rows)} transaksi batch tercatat{total_suffix}")
+    if review_rows:
+        header_parts.append(f"⚠️ {len(review_rows)} masuk Tinjauan")
+
+    out_lines = [" · ".join(header_parts) or "Tidak ada baris transaksi valid."]
+    for line_no, tx in saved_rows:
+        sign = "+" if tx.kind == "income" else "−"
+        cat_name = cats_map[tx.category_id].name if tx.category_id in cats_map else None
+        acc_name = accounts_map[tx.account_id].name if tx.account_id in accounts_map else "-"
+        meta = " · ".join(p for p in (cat_name, acc_name) if p)
+        out_lines.append(f"{line_no}. ✓ {sign}{_fmt_rp(tx.amount)} · {tx.description} ({meta})")
+    for line_no, line_text, reason in review_rows:
+        out_lines.append(f"{line_no}. ⚠️ {line_text[:60]} ({reason} → Tinjauan)")
+
+    today_wib = datetime.now(JAKARTA).date()
+    bal_parts = []
+    for aid in touched_account_ids[:4]:
+        acc = accounts_map.get(aid)
+        if acc:
+            bal = balance(db, acc, today_wib)
+            if bal is not None:
+                bal_parts.append(f"{acc.name}: {_fmt_rp(bal)}")
+    if bal_parts:
+        out_lines.append("Saldo: " + " · ".join(bal_parts))
+    return reply(chat_id, "\n".join(out_lines))
+
+
 def handle_webhook_update(
     update: dict,
     db,
@@ -618,7 +761,14 @@ def handle_webhook_update(
     photos = msg.get("photo", [])
     text = (msg.get("text") or msg.get("caption") or "").strip()[:2000]
     if text.startswith("/start") or not (text or photos):
-        return reply(chat_id, "Kirim “kopi 35k tunai” atau foto struk dengan nama dompet pada keterangannya.")
+        return reply(
+            chat_id,
+            "Kirim “kopi 35k tunai”, beberapa baris sekaligus, atau foto struk dengan nama dompet pada keterangannya.",
+        )
+    if not photos:
+        batch_lines = _split_batch_lines(text)
+        if batch_lines:
+            return _handle_multiline_batch(db, owner_id, update, msg, chat_id, batch_lines)
     event_text = text or "Foto struk"
     event, created = ingest_with_status(
         db,

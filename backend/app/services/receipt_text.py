@@ -150,6 +150,46 @@ def extract(text: str) -> dict:
     }
 
 
+def match_learned_merchant(
+    categories: list[dict],
+    learned_rules: list[dict] | None,
+    *,
+    text: str = "",
+    merchant: str | None = None,
+    note: str | None = None,
+    kind: str = "expense",
+) -> tuple[str | None, str | None]:
+    """Match owner's learned merchant dictionary (longest phrase wins, active category matching kind)."""
+    if not learned_rules:
+        return None, None
+    target_cats = {
+        c["id"]: c for c in categories if c.get("kind") == kind and not c.get("archived")
+    }
+    if not target_cats:
+        return None, None
+
+    candidates: list[tuple[str, str]] = []
+    for rule in learned_rules:
+        cid = rule.get("default_category_id")
+        if not cid or cid not in target_cats:
+            continue
+        terms = [rule.get("name") or "", *(rule.get("aliases") or [])]
+        for term in terms:
+            clean = re.sub(r"\s+", " ", (term or "").strip()).casefold()
+            if len(clean) >= 3:
+                candidates.append((clean, cid))
+
+    if not candidates:
+        return None, None
+
+    candidates.sort(key=lambda item: len(item[0]), reverse=True)
+    haystack = f"{note or ''}\n{merchant or ''}\n{text or ''}".casefold()
+    for term, cid in candidates:
+        if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", haystack):
+            return cid, target_cats[cid]["name"]
+    return None, None
+
+
 def infer_category(
     categories: list[dict],
     history: list[dict],
@@ -157,15 +197,28 @@ def infer_category(
     merchant: str | None,
     kind: str = "expense",
     note: str | None = None,
+    learned_rules: list[dict] | None = None,
 ) -> tuple[str | None, str | None]:
-    """Automatically determine expense or income category from note, history, and receipt text."""
+    """Automatically determine expense or income category (learned merchant rules prioritized first)."""
     target_cats = [c for c in categories if c.get("kind") == kind and not c.get("archived")]
     if not target_cats:
         return None, None
     cat_by_id = {c["id"]: c for c in target_cats}
     rules = INCOME_CATEGORY_RULES if kind == "income" else CATEGORY_RULES
 
-    # 1. Highest priority: explicit transfer note (berita)
+    # 0. Highest priority: owner's auto-learned merchant dictionary
+    learned_id, learned_name = match_learned_merchant(
+        categories,
+        learned_rules,
+        text=text,
+        merchant=merchant,
+        note=note,
+        kind=kind,
+    )
+    if learned_id:
+        return learned_id, learned_name
+
+    # 1. Explicit transfer note (berita)
     if note:
         note_low = note.lower().strip()
         for c in target_cats:
@@ -210,9 +263,47 @@ def infer_category(
     return target_cats[0]["id"], target_cats[0]["name"]
 
 
-def build_category_hints(categories: list[dict]) -> list[dict]:
-    """Export active category keyword rules once from backend so PWA and backend share one rule source."""
+def build_category_hints(
+    categories: list[dict],
+    learned_rules: list[dict] | None = None,
+) -> list[dict]:
+    """Export learned merchant rules first, followed by active default category keyword rules."""
     hints: list[dict] = []
+    active_by_id = {c["id"]: c for c in categories if not c.get("archived")}
+
+    if learned_rules:
+        learned_entries: list[tuple[int, dict]] = []
+        for rule in learned_rules:
+            cid = rule.get("default_category_id")
+            cat = active_by_id.get(cid) if cid else None
+            if not cat:
+                continue
+            terms: list[str] = []
+            seen: set[str] = set()
+            for raw in [rule.get("name") or "", *(rule.get("aliases") or [])]:
+                clean = re.sub(r"\s+", " ", (raw or "").strip()).casefold()
+                if len(clean) >= 3 and clean not in seen:
+                    seen.add(clean)
+                    terms.append(clean)
+            if not terms:
+                continue
+            terms.sort(key=len, reverse=True)
+            pattern = "(?<!\\w)(?:" + "|".join(re.escape(t) for t in terms) + ")(?!\\w)"
+            learned_entries.append(
+                (
+                    len(terms[0]),
+                    {
+                        "kind": cat["kind"],
+                        "category_id": cat["id"],
+                        "category_name": cat["name"],
+                        "pattern": pattern,
+                        "source": "learned",
+                    },
+                )
+            )
+        learned_entries.sort(key=lambda item: item[0], reverse=True)
+        hints.extend(entry for _, entry in learned_entries)
+
     for kind, rules in (("expense", CATEGORY_RULES), ("income", INCOME_CATEGORY_RULES)):
         target_cats = [c for c in categories if c.get("kind") == kind and not c.get("archived")]
         if not target_cats:
@@ -226,6 +317,7 @@ def build_category_hints(categories: list[dict]) -> list[dict]:
                         "category_id": matched["id"],
                         "category_name": matched["name"],
                         "pattern": text_pattern,
+                        "source": "default",
                     }
                 )
     return hints
