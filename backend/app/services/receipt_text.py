@@ -208,3 +208,24 @@ def infer_category(
     if other:
         return other["id"], other["name"]
     return target_cats[0]["id"], target_cats[0]["name"]
+
+
+def build_category_hints(categories: list[dict]) -> list[dict]:
+    """Export active category keyword rules once from backend so PWA and backend share one rule source."""
+    hints: list[dict] = []
+    for kind, rules in (("expense", CATEGORY_RULES), ("income", INCOME_CATEGORY_RULES)):
+        target_cats = [c for c in categories if c.get("kind") == kind and not c.get("archived")]
+        if not target_cats:
+            continue
+        for cat_pattern, text_pattern in rules:
+            matched = next((c for c in target_cats if re.search(cat_pattern, c["name"], re.I)), None)
+            if matched:
+                hints.append(
+                    {
+                        "kind": kind,
+                        "category_id": matched["id"],
+                        "category_name": matched["name"],
+                        "pattern": text_pattern,
+                    }
+                )
+    return hints

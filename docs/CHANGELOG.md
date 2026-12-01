@@ -4,6 +4,20 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [2.8.0] — 2026-12-01 — Fondasi UI/UX Minimalis 6-Menu, Anti-Overlap Frontend–Backend & Gaya Flat-Clean (Fase 0)
+
+### Kebenaran Tunggal Backend & Deduplikasi `/v1/bootstrap` (`summary.py`, `bootstrap.py`, `receipt_text.py`, `demo.ts`, `domain.ts`)
+- **Pemangkasan Duplikasi Payload `/v1/bootstrap`:** Menghapus salinan kembar `transactions`, `budgets`, dan `accounts` di dalam `bootstrap.summary` (cukup sekali di root response untuk menghemat payload JSON), sembari menjaga endpoint mandiri `GET /v1/summary` tetap mengembalikan struktur penuh untuk laporan PDF/CSV dan kompatibilitas `/v1/*`.
+- **Single Source of Truth Metrik WIB:** Menambahkan `compute_wealth_overview()` (`liquid_balance`, `reserved_balance`, `unpaid_bills_cycle`, `free_liquid_balance`, `asset_balance`, `net_worth`), `compute_unbudgeted_categories()` (akurat 100% terhadap transaksi `splits`), `compute_smart_insights()` (maks. 3 sorotan terprioritas), dan `build_category_hints()` (sumber tunggal aturan kategori backend & `EntryForm`), dengan paritas penuh di Sandbox (`web/lib/demo.ts`) dan penghapusan rumus *fallback* klien.
+
+### Arsitektur Informasi 6-Menu, Gaya *Flat-Clean* & Modularisasi `< 400` Baris (`web/`)
+- **Konsolidasi 9 Menu → 6 Menu Fokus:** Merampingkan navigasi Sidebar menjadi `Ringkasan`, `Transaksi` (+ tab kontekstual `Tinjauan (N)`), `Perencanaan` (tab `Anggaran | Tagihan Rutin | Target & Gaji` ber-form Modal *on-demand*), `Wawasan` (tab `Pola Siklus Ini | Tren 6–12 Bulan | Kekayaan Bersih`, menghapus pengulangan widget Anggaran), `Dompet & Kategori`, serta `Pengaturan & Data` (tab `Preferensi & Konektor | Laporan PDF/CSV | Impor & Data` dengan *Status Konektor* di 1 tempat tunggal).
+- **Ringkasan 3-Lapis Tenang & Ergonomi Mobile 1-Tap:** Mengganti tumpukan banner atas dengan 1 `SmartInsightStrip` tunggal, menambahkan `WalletStrip` horizontal *flat-clean*, memperbarui `BottomNav` mobile ke 5 slot 1-tap (`Ringkasan · Transaksi · [+ Catat] · Rencana · Wawasan`), serta menghapus `QuickFab` desktop ganda.
+- **Pembersihan Kode/CSS Mati & Modularisasi:** Memecah `TransactionsView.tsx` (687 → 5 modul), `ImporterView.tsx` (656 → 4 modul), dan `StatisticsView.tsx` (→ 3 modul) agar seluruh komponen `< 400` baris, menghapus komponen mati (`SpendingLine.tsx`, `PendingDraftsBanner.tsx`) beserta CSS yatim, serta menyelaraskan warna tema `web/public/manifest.webmanifest` (`#0f172a` / `#f4f6f9`) dengan `tokens.css`.
+- **Dokumentasi & Roadmap Terpadu:** Menambahkan [docs/ROADMAP.md](ROADMAP.md) (`v2.8`–`v3.2`) dan menyinkronkan `SPEC.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, serta `test_docs_sync.py`.
+
+---
+
 ## [2.7.0] — 2026-11-28 — Analitik Pacing & Target, Pengerasan Keamanan VPS & Modularisasi Frontend (Milestone 3)
 
 ### Analitik Pacing, Peringatan Proaktif & Target Tabungan (`summary.py`, `planning.py`, `bootstrap.py`, `BudgetsView.tsx`, `GoalsPanel.tsx`, `StatisticsView.tsx`)

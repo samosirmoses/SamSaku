@@ -75,7 +75,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                 const startDay = res.settings?.monthly_start_day || 1;
                 const resolvedMonth = res.month || cycleMonthForDate(today(), startDay);
 
-                const nextTxs = res.summary?.transactions || res.transactions || [];
+                const nextTxs = res.transactions || res.summary?.transactions || [];
                 const nextReviews = res.reviews || [];
                 const currentIds = new Set<string>([
                     ...nextTxs.map(t => t.id),
@@ -101,7 +101,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                     ...res,
                     reviews: nextReviews,
                     transactions: nextTxs,
-                    budgets: res.summary?.budgets || res.budgets || [],
+                    budgets: res.budgets || res.summary?.budgets || [],
                 });
 
                 if (!userPickedMonth.current && resolvedMonth !== month) {

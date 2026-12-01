@@ -3,15 +3,21 @@ import {
     Budget,
     Category,
     CategoryDelta,
+    CategoryHint,
     CyclePacing,
     Data,
     Goal,
     Settings,
+    SmartInsight,
     Summary,
     Transaction,
+    UnbudgetedCategory,
+    WealthOverview,
     cycleMonthForDate,
     expense,
     inferCategoryClient,
+    isAssetAccount,
+    money,
     period,
     shiftMonth,
     today,
@@ -171,12 +177,16 @@ export function resetDemoStore() {
 }
 
 function computeAccounts(store: DemoStore, asOf?: string): Account[] {
+    const totalGoalReserved = (store.goals || []).reduce((sum, g) => sum + Math.max(0, g.reserved || 0), 0);
+    const reserveTargetId = store.settings.default_account_id || store.accounts[0]?.id;
     return store.accounts.map(a => {
         const txCount = store.transactions.filter(
             t => t.account_id === a.id || t.to_account_id === a.id
         ).length;
+        const reserved = a.id === reserveTargetId ? totalGoalReserved : 0;
         if (a.opening_balance == null || !a.opening_date) {
-            return { ...a, balance: a.balance ?? null, tx_count: txCount };
+            const bal = a.balance ?? null;
+            return { ...a, balance: bal, reserved, free_balance: bal == null ? null : bal - reserved, tx_count: txCount };
         }
         let bal = a.opening_balance;
         for (const t of store.transactions) {
@@ -190,8 +200,174 @@ function computeAccounts(store: DemoStore, asOf?: string): Account[] {
                 else bal -= t.amount;
             }
         }
-        return { ...a, balance: bal, tx_count: txCount };
+        return { ...a, balance: bal, reserved, free_balance: bal - reserved, tx_count: txCount };
     });
+}
+
+function buildDemoCategoryHints(categories: Category[]): CategoryHint[] {
+    const rules: ["expense" | "income", RegExp, string][] = [
+        [
+            "expense",
+            /makan|minum|kuliner|konsumsi|food|kopi|resto|jajan/i,
+            "\\b(kopi|coffee|cafe|resto|warung|bakso|mie|ayam|nasi|sate|soto|padang|mixue|tuku|kenangan|starbucks|kfc|mcd|hokben|gofood|grabfood|makan|minum)\\b",
+        ],
+        [
+            "expense",
+            /belanja|kebutuhan|grocer|mart|rumah|pasar|shop/i,
+            "\\b(indomaret|alfamart|superindo|hypermart|transmart|minimarket|pasar|tokopedia|shopee|lazada|ikea|sabun|beras|minyak|belanja)\\b",
+        ],
+        [
+            "expense",
+            /transport|jalan|kendaraan|bensin|bbm|parkir|tol/i,
+            "\\b(pertamina|shell|spbu|pertalite|pertamax|bensin|parkir|tol|gojek|goride|gocar|grab|grabbike|grabcar|bluebird|taksi|kereta|mrt|krl|transjakarta)\\b",
+        ],
+        [
+            "expense",
+            /tagih|utilit|listrik|air|internet|pulsa|bill|langganan/i,
+            "\\b(pln|listrik|token|pdam|air|indihome|biznet|wifi|internet|telkomsel|indosat|xl|pulsa|bpjs|netflix|spotify|youtube|icloud|tagihan)\\b",
+        ],
+        ["income", /gaji|salary|upah|payroll/i, "\\b(gaji|salary|payroll|upah)\\b"],
+        ["income", /bonus|thr|freelance|proyek|komisi/i, "\\b(bonus|thr|freelance|project|proyek|komisi|insentif)\\b"],
+    ];
+    const hints: CategoryHint[] = [];
+    for (const [kind, catRx, pattern] of rules) {
+        const match = categories.find(c => c.kind === kind && !c.archived && catRx.test(c.name));
+        if (match) {
+            hints.push({ kind, category_id: match.id, category_name: match.name, pattern });
+        }
+    }
+    return hints;
+}
+
+function computeDemoWealthOverview(accounts: Account[]): WealthOverview {
+    let liquid_balance = 0;
+    let reserved_balance = 0;
+    let asset_balance = 0;
+    let unconfigured_accounts = 0;
+    for (const acc of accounts) {
+        if (acc.balance == null) {
+            unconfigured_accounts += 1;
+            continue;
+        }
+        if (isAssetAccount(acc)) {
+            asset_balance += acc.balance;
+        } else {
+            liquid_balance += acc.balance;
+            reserved_balance += Math.max(0, acc.reserved || 0);
+        }
+    }
+    return {
+        liquid_balance,
+        reserved_balance,
+        unpaid_bills_cycle: 0,
+        free_liquid_balance: Math.max(0, liquid_balance - reserved_balance),
+        asset_balance,
+        net_worth: liquid_balance + asset_balance,
+        unconfigured_accounts,
+    };
+}
+
+function computeDemoUnbudgeted(
+    store: DemoStore,
+    budgets: Budget[],
+    start: string,
+    end: string
+): UnbudgetedCategory[] {
+    const budgetedIds = new Set(budgets.map(b => b.category_id));
+    const inRange = store.transactions.filter(t => t.date >= start && t.date <= end);
+    const spentByCat = new Map<string, number>();
+    for (const t of inRange) {
+        if (t.splits?.length) {
+            for (const sp of t.splits) {
+                if (sp.role !== "income" && sp.category_id) {
+                    spentByCat.set(sp.category_id, (spentByCat.get(sp.category_id) || 0) + sp.amount);
+                }
+            }
+        } else if (t.category_id && (t.kind === "expense" || t.kind === "refund")) {
+            spentByCat.set(t.category_id, (spentByCat.get(t.category_id) || 0) + expense(t));
+        }
+    }
+    return store.categories
+        .filter(c => c.kind === "expense" && !c.archived && !budgetedIds.has(c.id) && !(c.parent_id && budgetedIds.has(c.parent_id)))
+        .map(c => {
+            const childIds = store.categories.filter(ch => ch.parent_id === c.id && !budgetedIds.has(ch.id)).map(ch => ch.id);
+            const spent = Math.max(0, [c.id, ...childIds].reduce((s, id) => s + (spentByCat.get(id) || 0), 0));
+            return {
+                category_id: c.id,
+                category_name: c.name,
+                parent_id: c.parent_id || null,
+                spent,
+                suggested_amount: spent > 0 ? Math.ceil(spent / 100000) * 100000 : 500000,
+            };
+        })
+        .sort((a, b) => b.spent - a.spent || a.category_name.localeCompare(b.category_name, "id"));
+}
+
+function computeDemoInsights(
+    budgetAlerts: Budget[],
+    pacing: CyclePacing,
+    categoryDeltas: CategoryDelta[],
+    wealth: WealthOverview,
+    income: number,
+    exp: number
+): SmartInsight[] {
+    const out: SmartInsight[] = [];
+    if (budgetAlerts.length) {
+        const over = budgetAlerts.filter(b => b.status === "over");
+        const top = budgetAlerts
+            .slice(0, 2)
+            .map(b => `${b.category_name} (${b.percent}%)`)
+            .join(" · ");
+        out.push({
+            id: over.length ? "budget-over" : "budget-warning",
+            severity: "warning",
+            title: over.length
+                ? `${over.length} pos anggaran melewati batas siklus`
+                : `${budgetAlerts.length} pos anggaran mendekati batas (≥80%)`,
+            detail: top,
+            action_page: "budgets",
+            action_tab: "budgets",
+            action_label: "Cek Perencanaan",
+        });
+    }
+    const topDelta = categoryDeltas.find(d => d.previous > 0 && Math.abs(d.delta) >= 50000 && Math.abs(d.percent_change) >= 15);
+    if (topDelta) {
+        out.push({
+            id: `delta-${topDelta.name}`,
+            severity: topDelta.delta > 0 ? "warning" : "positive",
+            title:
+                topDelta.delta > 0
+                    ? `Pos ${topDelta.name} naik ${topDelta.percent_change}% (+${money(topDelta.delta)})`
+                    : `Pos ${topDelta.name} lebih hemat ${Math.abs(topDelta.percent_change)}% (−${money(Math.abs(topDelta.delta))})`,
+            detail: `Siklus lalu ${money(topDelta.previous)} → sekarang ${money(topDelta.current)}.`,
+            action_page: "stats",
+            action_tab: "cycle",
+            action_label: "Lihat Wawasan",
+        });
+    }
+    if (out.length < 3 && pacing.total_budget > 0 && pacing.pacing_status === "on_track") {
+        out.push({
+            id: "pacing-on-track",
+            severity: "positive",
+            title: `Laju belanja sesuai jalur (${pacing.budget_spent_percent}% anggaran di ${pacing.elapsed_percent}% siklus)`,
+            detail: `Batas aman ${money(pacing.safe_daily_allowance)}/hari untuk ${pacing.days_remaining} hari tersisa.`,
+            action_page: "budgets",
+            action_tab: "budgets",
+            action_label: "Detail",
+        });
+    } else if (out.length < 3 && income > 0 && exp <= income) {
+        const pct = Math.round(((income - exp) * 100) / income);
+        out.push({
+            id: "saving-rate",
+            severity: "positive",
+            title: `Rasio tabungan siklus ini ${pct}%`,
+            detail: `Arus kas bersih +${money(income - exp)} · Uang bebas siap pakai ${money(wealth.free_liquid_balance)}.`,
+            action_page: "stats",
+            action_tab: "cycle",
+            action_label: "Wawasan",
+        });
+    }
+    return out.slice(0, 3);
 }
 
 function decorateTx(t: Transaction, store: DemoStore): Transaction {
@@ -394,6 +570,10 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
                     : "on_track",
     };
 
+    const wealth_overview = computeDemoWealthOverview(accounts);
+    const unbudgeted_categories = computeDemoUnbudgeted(store, budgets, start, end);
+    const smart_insights = computeDemoInsights(budget_alerts, pacing, category_deltas, wealth_overview, inc, ex);
+
     return {
         start,
         end,
@@ -404,7 +584,10 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
         income_categories,
         budgets,
         budget_alerts,
+        unbudgeted_categories,
         pacing,
+        wealth_overview,
+        smart_insights,
         category_deltas,
         previous: {
             start: prevStart,
@@ -426,16 +609,37 @@ export function demo(month: string, customSettings?: Settings): Data {
     }
     const { start, end } = period(month, store.settings.monthly_start_day || 1);
     const accounts = computeAccounts(store);
-    const summary = computeSummary(store, start, end);
+    const full = computeSummary(store, start, end);
+    const wealth_overview = computeDemoWealthOverview(accounts);
+    const {
+        transactions: _t,
+        budgets: _b,
+        accounts: _a,
+        wealth_overview: _w,
+        unbudgeted_categories: _u,
+        smart_insights: _i,
+        ...compactSummary
+    } = full;
     return {
         accounts,
         categories: store.categories,
-        transactions: summary.transactions,
-        budgets: summary.budgets || [],
+        transactions: full.transactions || [],
+        budgets: full.budgets || [],
+        unbudgeted_categories: full.unbudgeted_categories || [],
         goals: store.goals || [],
+        wealth_overview,
+        smart_insights: computeDemoInsights(
+            full.budget_alerts || [],
+            full.pacing!,
+            full.category_deltas || [],
+            wealth_overview,
+            full.income,
+            full.expense
+        ),
+        category_hints: buildDemoCategoryHints(store.categories),
         settings: store.settings,
         reviews: [],
-        summary,
+        summary: compactSummary,
     };
 }
 
@@ -451,7 +655,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
               ? init.body
               : {};
 
-    // Single-request bootstrap (matches GET /v1/bootstrap)
+    // Single-request bootstrap (matches deduplicated GET /v1/bootstrap)
     if (pathname === "/bootstrap" && method === "GET") {
         const startDay = store.settings.monthly_start_day || 1;
         const reqMonth = url.searchParams.get("month");
@@ -459,17 +663,39 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         const range = period(activeMonth, startDay);
         const start = url.searchParams.get("start") || range.start;
         const end = url.searchParams.get("end") || range.end;
-        const summary = computeSummary(store, start, end);
+        const full = computeSummary(store, start, end);
+        const accounts = computeAccounts(store);
+        const wealth_overview = computeDemoWealthOverview(accounts);
+        const {
+            transactions: _t,
+            budgets: _b,
+            accounts: _a,
+            wealth_overview: _w,
+            unbudgeted_categories: _u,
+            smart_insights: _i,
+            ...compactSummary
+        } = full;
         return {
             month: activeMonth,
             settings: store.settings,
-            accounts: computeAccounts(store),
+            accounts,
             categories: store.categories,
-            transactions: summary.transactions,
+            transactions: full.transactions || [],
             reviews: [],
-            budgets: summary.budgets || computeBudgets(store, start, end),
+            budgets: full.budgets || computeBudgets(store, start, end),
+            unbudgeted_categories: full.unbudgeted_categories || [],
             goals: store.goals || [],
-            summary,
+            wealth_overview,
+            smart_insights: computeDemoInsights(
+                full.budget_alerts || [],
+                full.pacing!,
+                full.category_deltas || [],
+                wealth_overview,
+                full.income,
+                full.expense
+            ),
+            category_hints: buildDemoCategoryHints(store.categories),
+            summary: compactSummary,
             connections: [
                 { source: "bca", last_received_at: null },
                 { source: "gopay", last_received_at: null },
@@ -736,7 +962,12 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             clean && !/^(img|dsc|image|photo|struk|whatsapp)/i.test(clean)
                 ? clean
                 : "Kopi Kenangan & Bakery";
-        const catId = inferCategoryClient(merchant, store.categories, store.transactions);
+        const catId = inferCategoryClient(
+            merchant,
+            store.categories,
+            store.transactions,
+            buildDemoCategoryHints(store.categories)
+        );
         const cat = store.categories.find(c => c.id === catId);
         return {
             merchant,

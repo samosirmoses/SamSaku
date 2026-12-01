@@ -1,119 +1,97 @@
 "use client";
-import { AlertTriangle, ArrowDownLeft, ArrowRight, ArrowUpRight, Plus, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { TxList } from "../../components/ui";
-import { type Account, type Data, type Review, type Transaction, money, period } from "../../lib/domain";
-import { PendingDraftsBanner } from "../reviews/PendingDraftsBanner";
-import { AccountsSection } from "./AccountsSection";
+import { type Data, type SmartInsight, type Transaction, money } from "../../lib/domain";
 import { CategoriesBreakdown } from "./CategoriesBreakdown";
+import { SmartInsightStrip } from "./SmartInsightStrip";
+import { WalletStrip } from "./WalletStrip";
 
 export function DashboardView({
     data,
-    month,
     highlightIds,
     onCategory,
     onTx,
     onAll,
-    onAccounts,
-    onEditAccount,
+    onNavigate,
     onAddAccount,
     onFilterAccount,
-    onNewTx,
     onTransfer,
-    onBudgets,
-    onStats,
-    onSelectReview,
-    onReview,
     onReviewResolved,
     onError,
 }: {
     data: Data;
-    month: string;
     highlightIds?: Set<string>;
     onCategory: (c: string) => void;
     onTx: (t: Transaction) => void;
     onAll: () => void;
-    onAccounts: () => void;
-    onEditAccount?: (a: Account) => void;
-    onAddAccount?: () => void;
-    onFilterAccount?: (accountId: string) => void;
-    onNewTx?: () => void;
+    onNavigate: (page: SmartInsight["action_page"], tab?: string) => void;
+    onAddAccount: () => void;
+    onFilterAccount: (accountId: string) => void;
     onTransfer?: (fromAccountId?: string) => void;
-    onBudgets?: () => void;
-    onStats?: () => void;
-    onSelectReview: (r: Review) => void;
-    onReview: () => void;
     onReviewResolved: (msg: string) => void;
     onError?: (msg: string) => void;
 }) {
     const s = data.summary;
-    const startDay = data.settings?.monthly_start_day || 1;
-    const range = period(month, startDay);
-    const totalWalletBalance = data.accounts.reduce((acc, a) => acc + (a.balance || 0), 0);
-
-    const budgets = data.budgets || [];
-    const alerts = s.budget_alerts || budgets.filter(b => b.status === "warning" || b.status === "over");
     const pacing = s.pacing;
-    const totalBudget = pacing?.total_budget ?? budgets.reduce((sum, b) => sum + b.amount, 0);
-    const totalBudgetSpent = pacing?.total_budget_spent ?? budgets.reduce((sum, b) => sum + b.spent, 0);
-    const budgetRemaining = pacing?.budget_remaining ?? totalBudget - totalBudgetSpent;
-    const endMs = new Date(range.end + "T23:59:59").getTime();
-    const remainingDays = pacing?.days_remaining ?? Math.max(1, Math.ceil((endMs - Date.now()) / 86400000));
-    const safeDaily =
-        pacing && pacing.allowance_basis !== "none"
-            ? pacing.safe_daily_allowance
-            : totalBudget > 0 && budgetRemaining > 0
-              ? Math.floor(budgetRemaining / Math.max(1, remainingDays))
-              : null;
+    const wealth = data.wealth_overview;
+    const budgets = data.budgets || [];
+
+    const hasAllocationOrBills = !!wealth && (wealth.reserved_balance > 0 || wealth.unpaid_bills_cycle > 0);
+    const heroLabel = hasAllocationOrBills ? "Uang Bebas Siap Pakai" : "Total Kas Likuid";
+    const heroBalance = wealth ? (hasAllocationOrBills ? wealth.free_liquid_balance : wealth.liquid_balance) : 0;
+    const showSafeDaily = !!pacing && pacing.allowance_basis !== "none";
 
     return (
         <div className="dashboard-clean-stack">
-            {/* ZONA 1: Alert Draf Tinjauan + Peringatan Anggaran + Kartu Ringkasan Utama */}
-            <PendingDraftsBanner
+            {/* LAPIS 1: 1 Smart Insight Strip Tunggal + Hero Kas Bebas & Arus Kas */}
+            <SmartInsightStrip
                 data={data}
-                highlightIds={highlightIds}
-                onSelectReview={onSelectReview}
-                onOpenAllReviews={onReview}
+                onNavigate={onNavigate}
                 onResolved={onReviewResolved}
                 onError={onError}
             />
 
-            {alerts.length > 0 && (
-                <div className={"budget-alert-banner " + (alerts.some(a => a.status === "over") ? "over" : "warning")}>
-                    <div className="budget-alert-text">
-                        {alerts.some(a => a.status === "over") ? <ShieldAlert size={16} /> : <AlertTriangle size={16} />}
-                        <span>
-                            <strong>{alerts.length} pos anggaran perlu perhatian:</strong>{" "}
-                            {alerts
-                                .slice(0, 3)
-                                .map(a => `${a.category_name} (${a.percent}%)`)
-                                .join(" · ")}
-                        </span>
-                    </div>
-                    {onBudgets && (
-                        <button type="button" className="btn sm" onClick={onBudgets}>
-                            Cek Anggaran <ArrowRight size={13} />
-                        </button>
-                    )}
-                </div>
-            )}
-
             <section className="hero clean-hero">
                 <div className="clean-hero-main">
                     <div>
-                        <p className="hero-eyebrow">Total Saldo Seluruh Dompet</p>
-                        <h2>{money(totalWalletBalance)}</h2>
+                        <p className="hero-eyebrow">{heroLabel}</p>
+                        <h2>{money(heroBalance)}</h2>
+                        {wealth && (hasAllocationOrBills || wealth.asset_balance > 0) && (
+                            <div className="hero-wealth-meta">
+                                {hasAllocationOrBills && (
+                                    <button type="button" onClick={() => onNavigate("masters", "wallets")}>
+                                        Kas Likuid {money(wealth.liquid_balance)}
+                                    </button>
+                                )}
+                                {wealth.reserved_balance > 0 && (
+                                    <button type="button" onClick={() => onNavigate("budgets", "goals")}>
+                                        Amplop Target {money(wealth.reserved_balance)}
+                                    </button>
+                                )}
+                                {wealth.unpaid_bills_cycle > 0 && (
+                                    <button type="button" onClick={() => onNavigate("budgets", "bills")}>
+                                        Tagihan Siklus Ini {money(wealth.unpaid_bills_cycle)}
+                                    </button>
+                                )}
+                                {wealth.asset_balance > 0 && (
+                                    <button type="button" onClick={() => onNavigate("stats", "networth")}>
+                                        Kekayaan Bersih {money(wealth.net_worth)}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
-                    {safeDaily !== null && (
+                    {showSafeDaily && pacing && (
                         <button
                             type="button"
                             className="hero-safe-pill"
-                            onClick={onBudgets}
-                            title={`Sisa anggaran aman per hari (${remainingDays} hari tersisa)`}
+                            onClick={() => onNavigate("budgets", "budgets")}
+                            title={`Sisa aman harian (${pacing.days_remaining} hari tersisa)`}
                         >
                             <Sparkles size={13} />
                             <span>
-                                Aman {money(safeDaily)} / hr
-                                {pacing && totalBudget > 0
+                                Aman {money(pacing.safe_daily_allowance)} / hr
+                                {pacing.total_budget > 0
                                     ? ` · ${pacing.budget_spent_percent}% anggaran (${pacing.elapsed_percent}% siklus)`
                                     : ""}
                             </span>
@@ -150,32 +128,23 @@ export function DashboardView({
                 </p>
             )}
 
-            {/* ZONA 2: Deretan Dompet Saya (Sejajar & Ringkas) */}
-            <AccountsSection
+            {/* LAPIS 2: Strip Ringkas Dompet Likuid */}
+            <WalletStrip
                 data={data}
-                horizontal
-                onOpen={onAccounts}
-                onEdit={onEditAccount}
-                onTransfer={onTransfer}
                 onFilterAccount={onFilterAccount}
-                onAdd={onAddAccount}
+                onTransfer={onTransfer}
+                onAddAccount={onAddAccount}
+                onOpenMasters={() => onNavigate("masters", "wallets")}
             />
 
-            {/* ZONA 3: Dua Kolom Seimbang (Transaksi Terakhir & Pantauan Anggaran / Pos Terbesar) */}
+            {/* LAPIS 3: 2 Kolom Seimbang (Transaksi Terakhir & Fokus Siklus Ini) */}
             <div className="dashboard-grid">
                 <section className="card recent">
                     <div className="section-title">
                         <h2>Transaksi Terakhir</h2>
-                        <div className="btns">
-                            {onNewTx && (
-                                <button type="button" className="btn sm" onClick={onNewTx}>
-                                    <Plus size={14} /> Catat
-                                </button>
-                            )}
-                            <button className="text-btn" onClick={onAll} aria-label="Semua transaksi">
-                                Lihat semua <ArrowRight size={15} />
-                            </button>
-                        </div>
+                        <button className="text-btn" onClick={onAll} aria-label="Semua transaksi">
+                            Lihat semua <ArrowRight size={15} />
+                        </button>
                     </div>
                     <TxList
                         rows={data.transactions.slice(0, 6)}
@@ -185,22 +154,20 @@ export function DashboardView({
                     />
                 </section>
 
-                <div className="stack">
-                    {budgets.length > 0 && (
-                        <section className="card">
+                <section className="card">
+                    {budgets.length > 0 ? (
+                        <>
                             <div className="section-title">
-                                <h2>Pantauan Anggaran</h2>
-                                {onBudgets && (
-                                    <button className="text-btn" onClick={onBudgets}>
-                                        Kelola <ArrowRight size={15} />
-                                    </button>
-                                )}
+                                <h2>Fokus Anggaran Siklus Ini</h2>
+                                <button className="text-btn" onClick={() => onNavigate("budgets", "budgets")}>
+                                    Perencanaan <ArrowRight size={15} />
+                                </button>
                             </div>
-                            <div className="budget-mini-list">
-                                {budgets.slice(0, 4).map(b => (
+                            <div className="budget-mini-list flat-list">
+                                {budgets.slice(0, 5).map(b => (
                                     <div
                                         key={b.id}
-                                        className="budget-mini-row clickable"
+                                        className="budget-mini-row flat-row clickable"
                                         onClick={() => onCategory(b.category_name)}
                                         title={`Klik untuk lihat transaksi ${b.category_name}`}
                                     >
@@ -232,21 +199,19 @@ export function DashboardView({
                                     </div>
                                 ))}
                             </div>
-                        </section>
-                    )}
-
-                    <section className="card">
-                        <div className="section-title">
-                            <h2>Pos Pengeluaran Terbesar</h2>
-                            {onStats && (
-                                <button className="text-btn" onClick={onStats}>
-                                    Statistik <ArrowRight size={15} />
+                        </>
+                    ) : (
+                        <>
+                            <div className="section-title">
+                                <h2>Pos Pengeluaran Terbesar</h2>
+                                <button className="text-btn" onClick={() => onNavigate("stats", "cycle")}>
+                                    Wawasan <ArrowRight size={15} />
                                 </button>
-                            )}
-                        </div>
-                        <CategoriesBreakdown data={data} limit={5} onSelect={onCategory} />
-                    </section>
-                </div>
+                            </div>
+                            <CategoriesBreakdown data={data} limit={5} onSelect={onCategory} />
+                        </>
+                    )}
+                </section>
             </div>
         </div>
     );

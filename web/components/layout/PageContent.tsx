@@ -1,19 +1,25 @@
 "use client";
 import dynamic from "next/dynamic";
 import { DashboardView } from "../../features/dashboard/DashboardView";
-import type { TxViewMode } from "../../features/transactions/TransactionsView";
 import {
     type Account,
     type Category,
     type Data,
     type Review,
+    type SmartInsight,
     type Transaction,
     cycleMonthForDate,
     today,
 } from "../../lib/domain";
-import type { EntryPreset } from "./AppDialogs";
-import type { Dialog } from "./AppDialogs";
-import type { Page } from "./navigation";
+import type { Dialog, EntryPreset } from "./AppDialogs";
+import type {
+    MastersTab,
+    Page,
+    PlanTab,
+    SettingsTab,
+    StatsTab,
+    TxViewMode,
+} from "./navigation";
 
 const LoadingCard = () => (
     <div role="status" className="card loading">
@@ -31,19 +37,10 @@ const BudgetsView = dynamic(() => import("../../features/budgets/BudgetsView").t
 const StatisticsView = dynamic(() => import("../../features/statistics/StatisticsView").then(m => m.StatisticsView), {
     loading: LoadingCard,
 });
-const ReportsView = dynamic(() => import("../../features/reports/ReportsView").then(m => m.ReportsView), {
-    loading: LoadingCard,
-});
-const ImporterView = dynamic(() => import("../../features/importer/ImporterView").then(m => m.ImporterView), {
-    loading: LoadingCard,
-});
 const MastersView = dynamic(() => import("../../features/masters/MastersView").then(m => m.MastersView), {
     loading: LoadingCard,
 });
 const SettingsView = dynamic(() => import("../../features/settings/SettingsView").then(m => m.SettingsView), {
-    loading: LoadingCard,
-});
-const ReviewsView = dynamic(() => import("../../features/reviews/ReviewsView").then(m => m.ReviewsView), {
     loading: LoadingCard,
 });
 
@@ -55,6 +52,14 @@ export function PageContent({
     theme,
     txView,
     setTxView,
+    planTab,
+    setPlanTab,
+    statsTab,
+    setStatsTab,
+    mastersTab,
+    setMastersTab,
+    settingsTab,
+    setSettingsTab,
     recentIds,
     filter,
     setFilter,
@@ -82,6 +87,14 @@ export function PageContent({
     theme: "light" | "dark";
     txView: TxViewMode;
     setTxView: (next: TxViewMode) => void;
+    planTab: PlanTab;
+    setPlanTab: (next: PlanTab) => void;
+    statsTab: StatsTab;
+    setStatsTab: (next: StatsTab) => void;
+    mastersTab: MastersTab;
+    setMastersTab: (next: MastersTab) => void;
+    settingsTab: SettingsTab;
+    setSettingsTab: (next: SettingsTab) => void;
     recentIds: Set<string>;
     filter: string;
     setFilter: (v: string) => void;
@@ -89,7 +102,7 @@ export function PageContent({
     setAccountFilter: (v: string) => void;
     search: string;
     setSearch: (v: string) => void;
-    onNav: (nextPage: Page) => void;
+    onNav: (nextPage: Page, tab?: string) => void;
     onOpenDialog: (d: Dialog) => void;
     onOpenEntry: (opts?: EntryPreset) => void;
     onPickMonth: (month: string, manual?: boolean) => void;
@@ -106,39 +119,26 @@ export function PageContent({
         return (
             <DashboardView
                 data={data}
-                month={month}
                 highlightIds={recentIds}
                 onCategory={name => {
-                    onNav("transactions");
+                    onNav("transactions", "daily");
                     setFilter(name);
                 }}
                 onTx={t => {
                     onSelectTx(t);
                     onOpenDialog("detail");
                 }}
-                onAccounts={() => onNav("masters")}
-                onEditAccount={a => {
-                    onSelectAccount(a);
-                    onOpenDialog("edit-account");
-                }}
+                onAll={() => onNav("transactions", "daily")}
+                onNavigate={(targetPage: SmartInsight["action_page"], tab?: string) => onNav(targetPage, tab)}
                 onAddAccount={() => {
                     onSelectAccount(null);
                     onOpenDialog("account");
                 }}
                 onFilterAccount={accId => {
-                    onNav("transactions");
+                    onNav("transactions", "daily");
                     setAccountFilter(accId);
                 }}
-                onNewTx={() => onOpenEntry({ kind: "expense" })}
                 onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
-                onBudgets={() => onNav("budgets")}
-                onStats={() => onNav("stats")}
-                onAll={() => onNav("transactions")}
-                onSelectReview={r => {
-                    onSelectReview(r);
-                    onOpenDialog("review");
-                }}
-                onReview={() => onNav("reviews")}
                 onReviewResolved={msg => {
                     onRefresh(true);
                     onShowToast(msg);
@@ -174,12 +174,10 @@ export function PageContent({
                     onSelectReview(r);
                     onOpenDialog("review");
                 }}
-                onOpenAllReviews={() => onNav("reviews")}
                 onReviewResolved={msg => {
                     onRefresh(true);
                     onShowToast(msg);
                 }}
-                onError={onError}
             />
         );
     }
@@ -188,14 +186,15 @@ export function PageContent({
         return (
             <BudgetsView
                 data={data}
-                month={month}
+                tab={planTab}
+                setTab={setPlanTab}
                 onSelectCategory={catName => {
-                    onNav("transactions");
+                    onNav("transactions", "daily");
                     setFilter(catName);
                 }}
                 onDone={() => {
                     onRefresh(true);
-                    onShowToast("Anggaran & target diperbarui.");
+                    onShowToast("Perencanaan diperbarui.");
                 }}
             />
         );
@@ -206,25 +205,12 @@ export function PageContent({
             <StatisticsView
                 data={data}
                 month={month}
+                tab={statsTab}
+                setTab={setStatsTab}
                 onSelectCategory={catName => {
-                    onNav("transactions");
+                    onNav("transactions", "daily");
                     setFilter(catName);
                 }}
-            />
-        );
-    }
-
-    if (page === "reports") {
-        return <ReportsView data={data} month={month} demoMode={demoMode} setMonth={m => onPickMonth(m, true)} />;
-    }
-
-    if (page === "import") {
-        return (
-            <ImporterView
-                data={data}
-                demoMode={demoMode}
-                onLogin={() => onOpenDialog("login")}
-                onDone={() => onRefresh(true)}
             />
         );
     }
@@ -233,6 +219,8 @@ export function PageContent({
         return (
             <MastersView
                 data={data}
+                tab={mastersTab}
+                setTab={setMastersTab}
                 onEditAccount={a => {
                     onSelectAccount(a);
                     onOpenDialog("edit-account");
@@ -243,7 +231,7 @@ export function PageContent({
                 }}
                 onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
                 onFilterAccount={accId => {
-                    onNav("transactions");
+                    onNav("transactions", "daily");
                     setAccountFilter(accId);
                 }}
                 onAddCategory={() => onOpenDialog("category")}
@@ -251,42 +239,28 @@ export function PageContent({
                     onSelectCategory(c);
                     onOpenDialog("edit-category");
                 }}
-                onOpenImport={() => onNav("import")}
-            />
-        );
-    }
-
-    if (page === "settings") {
-        return (
-            <SettingsView
-                data={data}
-                month={month}
-                demoMode={demoMode}
-                theme={theme}
-                onToggleTheme={onToggleTheme}
-                onDone={nextStartDay => {
-                    if (typeof nextStartDay === "number") {
-                        onPickMonth(cycleMonthForDate(today(), nextStartDay), false);
-                    }
-                    onRefresh(true);
-                    onShowToast("Pengaturan disimpan.");
-                }}
+                onOpenImport={() => onNav("settings", "data")}
             />
         );
     }
 
     return (
-        <ReviewsView
+        <SettingsView
             data={data}
-            reviews={data.reviews}
-            highlightIds={recentIds}
-            onSelect={r => {
-                onSelectReview(r);
-                onOpenDialog("review");
-            }}
-            onResolved={msg => {
+            month={month}
+            demoMode={demoMode}
+            theme={theme}
+            tab={settingsTab}
+            setTab={setSettingsTab}
+            onPickMonth={m => onPickMonth(m, true)}
+            onOpenLogin={() => onOpenDialog("login")}
+            onToggleTheme={onToggleTheme}
+            onDone={nextStartDay => {
+                if (typeof nextStartDay === "number") {
+                    onPickMonth(cycleMonthForDate(today(), nextStartDay), false);
+                }
                 onRefresh(true);
-                onShowToast(msg);
+                onShowToast("Pengaturan & data diperbarui.");
             }}
         />
     );

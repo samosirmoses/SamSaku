@@ -1,81 +1,56 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
     AlertTriangle,
     ArrowRight,
+    CalendarClock,
     CheckCircle2,
     Pencil,
     Plus,
     ShieldAlert,
     Sparkles,
+    Target,
     Trash2,
     Wallet,
 } from "lucide-react";
+import type { PlanTab } from "../../components/layout/navigation";
 import { CatIcon, ErrorNote } from "../../components/ui";
-import { del, post } from "../../lib/api";
-import { type Budget, type Data, expense, formatDots, money, parseDigits, period } from "../../lib/domain";
+import { del } from "../../lib/api";
+import { type Budget, type Data, money } from "../../lib/domain";
+import { BudgetFormModal } from "./BudgetFormModal";
 import { GoalsPanel } from "./GoalsPanel";
 
 export function BudgetsView({
     data,
-    month,
+    tab,
+    setTab,
     onSelectCategory,
     onDone,
 }: {
     data: Data;
-    month: string;
+    tab: PlanTab;
+    setTab: (next: PlanTab) => void;
     onSelectCategory?: (name: string) => void;
     onDone: () => void;
 }) {
     const expenseCategories = data.categories.filter(c => c.kind === "expense" && !c.archived);
     const budgets = data.budgets || [];
-    const [catId, setCatId] = useState<string>(expenseCategories[0]?.id || "");
-    const [amount, setAmount] = useState<string>("");
-    const [busy, setBusy] = useState(false);
+    const unbudgeted = data.unbudgeted_categories || [];
+    const pacing = data.summary?.pacing;
+
+    const [modalSpec, setModalSpec] = useState<{ catId?: string; amount?: number } | null>(null);
+    const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState("");
 
-    const startDay = data.settings?.monthly_start_day || 1;
-    const range = period(month, startDay);
-    const endMs = new Date(range.end + "T23:59:59").getTime();
-    const pacing = data.summary?.pacing;
-    const remainingDays = pacing?.days_remaining ?? Math.max(1, Math.ceil((endMs - Date.now()) / 86400000));
-    const alerts = data.summary?.budget_alerts || budgets.filter(b => b.status === "warning" || b.status === "over");
-
-    const totalBudget = pacing?.total_budget ?? budgets.reduce((sum, b) => sum + b.amount, 0);
-    const totalSpent = pacing?.total_budget_spent ?? budgets.reduce((sum, b) => sum + b.spent, 0);
-    const totalRemaining = pacing?.budget_remaining ?? totalBudget - totalSpent;
-    const totalPct = pacing?.budget_spent_percent ?? (totalBudget > 0 ? Math.round((100 * totalSpent) / totalBudget) : 0);
-    const safeDailyTotal =
-        pacing && totalBudget > 0
-            ? pacing.safe_daily_allowance
-            : totalRemaining > 0
-              ? Math.floor(totalRemaining / Math.max(1, remainingDays))
-              : 0;
-
-    const unbudgetedCategories = expenseCategories.filter(c => !budgets.some(b => b.category_id === c.id));
-
-    async function saveBudget(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const num = parseDigits(amount);
-        if (!catId || !num || num <= 0) {
-            setError("Pilih kategori pengeluaran dan isi nominal anggaran.");
-            return;
-        }
-        setBusy(true);
-        setError("");
-        try {
-            await post("/budgets", { category_id: catId, amount: num });
-            setAmount("");
-            onDone();
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal menyimpan anggaran.");
-        } finally {
-            setBusy(false);
-        }
-    }
+    const totalBudget = pacing?.total_budget ?? 0;
+    const totalSpent = pacing?.total_budget_spent ?? 0;
+    const totalRemaining = pacing?.budget_remaining ?? 0;
+    const totalPct = pacing?.budget_spent_percent ?? 0;
+    const remainingDays = pacing?.days_remaining ?? 0;
+    const safeDailyTotal = pacing?.safe_daily_allowance ?? 0;
 
     async function removeBudget(b: Budget) {
-        setBusy(true);
+        setBusyId(b.id);
         setError("");
         try {
             await del("/budgets/" + b.id);
@@ -83,295 +58,292 @@ export function BudgetsView({
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal menghapus anggaran.");
         } finally {
-            setBusy(false);
+            setBusyId(null);
         }
-    }
-
-    function selectForEdit(categoryId: string, currentAmount?: number) {
-        setCatId(categoryId);
-        setAmount(currentAmount ? String(currentAmount) : "");
-        window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     return (
         <div className="stack">
-            <section className="budget-hero card">
-                <div className="budget-hero-grid">
-                    <div>
-                        <small className="muted">Total anggaran bulanan</small>
-                        <h2>{money(totalBudget)}</h2>
-                    </div>
-                    <div>
-                        <small className="muted">Terpakai siklus ini</small>
-                        <h2 className="expense-amt">−{money(totalSpent)}</h2>
-                    </div>
-                    <div>
-                        <small className="muted">{totalRemaining >= 0 ? "Sisa anggaran" : "Melebihi anggaran"}</small>
-                        <h2 className={totalRemaining >= 0 ? "income" : "expense-amt"}>
-                            {money(Math.abs(totalRemaining))}
-                        </h2>
-                        {totalRemaining > 0 && (
-                            <small className="safe-daily-pill">
-                                <Sparkles size={12} /> Aman {money(safeDailyTotal)} / hari ({remainingDays} hari tersisa)
-                            </small>
-                        )}
-                    </div>
-                </div>
-                {totalBudget > 0 && (
-                    <div className="pacing-strip" style={{ marginTop: 14 }}>
-                        <div className="bar-line">
-                            <span className="bar-track" style={{ height: 10 }}>
-                                <span
-                                    className={
-                                        "bar " +
-                                        (totalPct > 100 ? "bar-over" : totalPct >= 80 ? "bar-warn" : "bar-safe")
-                                    }
-                                    style={{ width: Math.min(100, Math.max(2, totalPct)) + "%" }}
-                                />
-                            </span>
-                            <small>
-                                <b>{totalPct}%</b> anggaran terpakai
-                            </small>
-                        </div>
-                        {pacing && (
-                            <div className="bar-line" style={{ marginTop: 6 }}>
-                                <span className="bar-track" style={{ height: 6 }}>
-                                    <span
-                                        className="bar bar-muted"
-                                        style={{ width: Math.min(100, Math.max(2, pacing.elapsed_percent)) + "%" }}
-                                    />
-                                </span>
-                                <small className="muted">
-                                    {pacing.elapsed_percent}% waktu siklus ({pacing.days_elapsed}/{pacing.days_total} hari)
-                                </small>
+            <div className="subtab-bar" role="tablist" aria-label="Submenu Perencanaan">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "budgets"}
+                    className={tab === "budgets" ? "active" : ""}
+                    onClick={() => setTab("budgets")}
+                >
+                    <Wallet size={15} /> Anggaran
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "bills"}
+                    className={tab === "bills" ? "active" : ""}
+                    onClick={() => setTab("bills")}
+                >
+                    <CalendarClock size={15} /> Tagihan Rutin
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "goals"}
+                    className={tab === "goals" ? "active" : ""}
+                    onClick={() => setTab("goals")}
+                >
+                    <Target size={15} /> Target &amp; Gaji
+                </button>
+            </div>
+
+            {tab === "budgets" && (
+                <>
+                    <section className="budget-hero card">
+                        <div className="budget-hero-grid">
+                            <div>
+                                <small className="muted">Total anggaran siklus</small>
+                                <h2>{money(totalBudget)}</h2>
                             </div>
-                        )}
-                    </div>
-                )}
-            </section>
-
-            {alerts.length > 0 && (
-                <div className={"budget-alert-banner " + (alerts.some(a => a.status === "over") ? "over" : "warning")}>
-                    <div className="budget-alert-text">
-                        {alerts.some(a => a.status === "over") ? <ShieldAlert size={16} /> : <AlertTriangle size={16} />}
-                        <span>
-                            <strong>Peringatan Anggaran:</strong>{" "}
-                            {alerts.map(a => `${a.category_name} (${a.percent}%)`).join(" · ")}
-                        </span>
-                    </div>
-                </div>
-            )}
-
-            <div className="two-cols">
-                <section className="card">
-                    <div className="section-title">
-                        <h2>Anggaran per kategori</h2>
-                        <Wallet size={18} />
-                    </div>
-                    {budgets.length ? (
-                        <div className="budget-list">
-                            {budgets.map(b => {
-                                const statusLabel =
-                                    b.status === "over"
-                                        ? "Over-budget"
-                                        : b.status === "warning"
-                                          ? "Hampir habis"
-                                          : "Aman";
-                                const StatusIcon =
-                                    b.status === "over"
-                                        ? ShieldAlert
-                                        : b.status === "warning"
-                                          ? AlertTriangle
-                                          : CheckCircle2;
-                                const catSafeDaily = b.remaining > 0 ? Math.floor(b.remaining / remainingDays) : 0;
-
-                                return (
-                                    <div key={b.id} className="budget-card-row">
-                                        <div className="budget-row-top">
-                                            <div className="budget-cat-title">
-                                                <span className="cat-icon">
-                                                    <CatIcon name={b.category_name} />
-                                                </span>
-                                                <div>
-                                                    <strong>{b.category_name}</strong>
-                                                    <span className={"budget-badge " + b.status}>
-                                                        <StatusIcon size={12} /> {statusLabel} ({b.percent}%)
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div className="btns">
-                                                {onSelectCategory && (
-                                                    <button
-                                                        type="button"
-                                                        className="btn sm"
-                                                        title="Lihat transaksi kategori ini"
-                                                        onClick={() => onSelectCategory(b.category_name)}
-                                                    >
-                                                        Transaksi <ArrowRight size={13} />
-                                                    </button>
-                                                )}
-                                                <button
-                                                    type="button"
-                                                    className="icon-btn"
-                                                    title="Ubah anggaran"
-                                                    onClick={() => selectForEdit(b.category_id, b.amount)}
-                                                >
-                                                    <Pencil size={15} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="icon-btn"
-                                                    title="Hapus anggaran"
-                                                    disabled={busy}
-                                                    onClick={() => removeBudget(b)}
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div className="bar-line">
-                                            <span className="bar-track" style={{ height: 8 }}>
-                                                <span
-                                                    className={
-                                                        "bar " +
-                                                        (b.status === "over"
-                                                            ? "bar-over"
-                                                            : b.status === "warning"
-                                                              ? "bar-warn"
-                                                              : "bar-safe")
-                                                    }
-                                                    style={{ width: Math.min(100, Math.max(2, b.percent)) + "%" }}
-                                                />
-                                            </span>
-                                        </div>
-
-                                        <div className="budget-row-meta">
-                                            <span>
-                                                Terpakai: <b className="expense-amt">{money(b.spent)}</b> dari{" "}
-                                                <b>{money(b.amount)}</b>
-                                            </span>
-                                            <span className={b.remaining >= 0 ? "income" : "expense-amt"}>
-                                                {b.remaining >= 0
-                                                    ? `Sisa ${money(b.remaining)} (${money(catSafeDaily)}/hr)`
-                                                    : `Lewat ${money(Math.abs(b.remaining))}`}
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                            <div>
+                                <small className="muted">Terpakai siklus ini</small>
+                                <h2 className="expense-amt">−{money(totalSpent)}</h2>
+                            </div>
+                            <div>
+                                <small className="muted">
+                                    {totalRemaining >= 0 ? "Sisa anggaran" : "Melebihi anggaran"}
+                                </small>
+                                <h2 className={totalRemaining >= 0 ? "income" : "expense-amt"}>
+                                    {money(Math.abs(totalRemaining))}
+                                </h2>
+                                {totalRemaining > 0 && remainingDays > 0 && (
+                                    <small className="safe-daily-pill">
+                                        <Sparkles size={12} /> Aman {money(safeDailyTotal)} / hari ({remainingDays} hari
+                                        tersisa)
+                                    </small>
+                                )}
+                            </div>
                         </div>
-                    ) : (
-                        <p className="empty">
-                            Belum ada anggaran kategori. Tetapkan anggaran bulanan di panel samping untuk memantau
-                            pengeluaran.
-                        </p>
-                    )}
-                </section>
-
-                <div className="stack">
-                    <section className="card">
-                        <div className="section-title">
-                            <h2>Atur anggaran kategori</h2>
-                            <Plus size={18} />
-                        </div>
-                        {expenseCategories.length ? (
-                            <form className="form" onSubmit={saveBudget}>
-                                <div className="field">
-                                    <span>Pilih Kategori Pengeluaran</span>
-                                    <div className="cat-chip-grid">
-                                        {expenseCategories.map(c => (
-                                            <button
-                                                type="button"
-                                                key={c.id}
-                                                className={`cat-pick-chip expense ${catId === c.id ? "active" : ""}`}
-                                                onClick={() => {
-                                                    setCatId(c.id);
-                                                    const ex = budgets.find(b => b.category_id === c.id);
-                                                    if (ex) setAmount(String(ex.amount));
-                                                }}
-                                            >
-                                                <CatIcon name={c.name} size={15} />
-                                                <span>{c.name}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="amount-hero-box">
-                                    <span className="amount-hero-label">Batas Anggaran per Siklus Bulan</span>
-                                    <div className="amount-hero-input-row">
-                                        <span className="currency-prefix">Rp</span>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            required
-                                            aria-label="Batas anggaran per bulan (Rp)"
-                                            value={formatDots(amount)}
-                                            onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
-                                            placeholder="0"
+                        {totalBudget > 0 && pacing && (
+                            <div className="pacing-strip" style={{ marginTop: 14 }}>
+                                <div className="bar-line">
+                                    <span className="bar-track" style={{ height: 9 }}>
+                                        <span
+                                            className={
+                                                "bar " +
+                                                (totalPct > 100
+                                                    ? "bar-over"
+                                                    : totalPct >= 80
+                                                      ? "bar-warn"
+                                                      : "bar-safe")
+                                            }
+                                            style={{ width: Math.min(100, Math.max(2, totalPct)) + "%" }}
                                         />
-                                    </div>
-                                    <div className="quick-nominal-row">
-                                        {[300000, 500000, 1000000, 1500000, 2000000, 3000000].map(preset => (
-                                            <button
-                                                key={preset}
-                                                type="button"
-                                                className="nominal-chip"
-                                                onClick={() => setAmount(String(preset))}
-                                            >
-                                                {preset >= 1000000 ? `${preset / 1000000}jt` : `${preset / 1000}rb`}
-                                            </button>
-                                        ))}
-                                    </div>
+                                    </span>
+                                    <small>
+                                        <b>{totalPct}%</b> anggaran terpakai
+                                    </small>
                                 </div>
-
-                                <ErrorNote message={error} />
-                                <button type="submit" className="btn primary" disabled={busy}>
-                                    {busy ? "Menyimpan…" : "Simpan anggaran"}
-                                </button>
-                            </form>
-                        ) : (
-                            <p className="empty">Buat kategori pengeluaran di Master data terlebih dahulu.</p>
+                                <div className="bar-line" style={{ marginTop: 6 }}>
+                                    <span className="bar-track" style={{ height: 6 }}>
+                                        <span
+                                            className="bar bar-muted"
+                                            style={{ width: Math.min(100, Math.max(2, pacing.elapsed_percent)) + "%" }}
+                                        />
+                                    </span>
+                                    <small className="muted">
+                                        {pacing.elapsed_percent}% waktu siklus ({pacing.days_elapsed}/
+                                        {pacing.days_total} hari)
+                                    </small>
+                                </div>
+                            </div>
                         )}
                     </section>
 
-                    <GoalsPanel goals={data.goals || []} onDone={onDone} />
+                    <ErrorNote message={error} />
 
-                    {unbudgetedCategories.length > 0 && (
+                    <section className="card">
+                        <div className="section-title">
+                            <div>
+                                <h2>Anggaran per kategori</h2>
+                                <small className="muted">
+                                    Realisasi kategori induk otomatis menjumlahkan seluruh subkategorinya.
+                                </small>
+                            </div>
+                            <button
+                                type="button"
+                                className="btn primary sm"
+                                onClick={() => setModalSpec({ catId: expenseCategories[0]?.id })}
+                            >
+                                <Plus size={14} /> Atur Anggaran
+                            </button>
+                        </div>
+
+                        {budgets.length ? (
+                            <div className="flat-list">
+                                {budgets.map(b => {
+                                    const statusLabel =
+                                        b.status === "over"
+                                            ? "Terlampaui"
+                                            : b.status === "warning"
+                                              ? "Hampir habis"
+                                              : "Aman";
+                                    const StatusIcon =
+                                        b.status === "over"
+                                            ? ShieldAlert
+                                            : b.status === "warning"
+                                              ? AlertTriangle
+                                              : CheckCircle2;
+                                    const catSafeDaily =
+                                        b.remaining > 0 && remainingDays > 0
+                                            ? Math.floor(b.remaining / remainingDays)
+                                            : 0;
+
+                                    return (
+                                        <div key={b.id} className="flat-row budget-flat-row">
+                                            <div className="budget-row-top">
+                                                <div className="budget-cat-title">
+                                                    <span className="cat-icon">
+                                                        <CatIcon name={b.category_name} />
+                                                    </span>
+                                                    <div>
+                                                        <strong>{b.category_name}</strong>
+                                                        <span className={"budget-badge " + b.status}>
+                                                            <StatusIcon size={12} /> {statusLabel} ({b.percent}%)
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="btns">
+                                                    {onSelectCategory && (
+                                                        <button
+                                                            type="button"
+                                                            className="text-btn sm"
+                                                            onClick={() => onSelectCategory(b.category_name)}
+                                                        >
+                                                            Transaksi <ArrowRight size={13} />
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        className="icon-btn sm-icon"
+                                                        title="Ubah anggaran"
+                                                        onClick={() =>
+                                                            setModalSpec({ catId: b.category_id, amount: b.amount })
+                                                        }
+                                                    >
+                                                        <Pencil size={14} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="icon-btn sm-icon"
+                                                        title="Hapus anggaran"
+                                                        disabled={busyId === b.id}
+                                                        onClick={() => removeBudget(b)}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="bar-line">
+                                                <span className="bar-track" style={{ height: 7 }}>
+                                                    <span
+                                                        className={
+                                                            "bar " +
+                                                            (b.status === "over"
+                                                                ? "bar-over"
+                                                                : b.status === "warning"
+                                                                  ? "bar-warn"
+                                                                  : "bar-safe")
+                                                        }
+                                                        style={{ width: Math.min(100, Math.max(2, b.percent)) + "%" }}
+                                                    />
+                                                </span>
+                                            </div>
+
+                                            <div className="budget-row-meta">
+                                                <span>
+                                                    Terpakai <b className="expense-amt">{money(b.spent)}</b> dari{" "}
+                                                    <b>{money(b.amount)}</b>
+                                                </span>
+                                                <span className={b.remaining >= 0 ? "income" : "expense-amt"}>
+                                                    {b.remaining >= 0
+                                                        ? `Sisa ${money(b.remaining)}${catSafeDaily > 0 ? ` (${money(catSafeDaily)}/hr)` : ""}`
+                                                        : `Lewat ${money(Math.abs(b.remaining))}`}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="empty">
+                                Belum ada anggaran kategori. Klik <b>+ Atur Anggaran</b> untuk mulai memantau laju
+                                belanja.
+                            </p>
+                        )}
+                    </section>
+
+                    {unbudgeted.length > 0 && (
                         <section className="card">
                             <div className="section-title">
                                 <h2>Kategori belum beranggaran</h2>
                             </div>
-                            {unbudgetedCategories.map(c => {
-                                const spent = data.transactions
-                                    .filter(t => t.category_id === c.id)
-                                    .reduce((s, t) => s + expense(t), 0);
-                                return (
-                                    <div key={c.id} className="paper-line">
+                            <div className="flat-list">
+                                {unbudgeted.map(u => (
+                                    <div key={u.category_id} className="paper-line">
                                         <span>
-                                            <strong>{c.name}</strong>
-                                            <small>Terpakai siklus ini: {money(spent)}</small>
+                                            <strong>{u.category_name}</strong>
+                                            <small>Terpakai siklus ini: {money(u.spent)}</small>
                                         </span>
                                         <button
                                             type="button"
                                             className="btn sm"
                                             onClick={() =>
-                                                selectForEdit(
-                                                    c.id,
-                                                    spent > 0 ? Math.ceil(spent / 100000) * 100000 : 500000
-                                                )
+                                                setModalSpec({
+                                                    catId: u.category_id,
+                                                    amount: u.suggested_amount,
+                                                })
                                             }
                                         >
-                                            + Atur anggaran
+                                            <Plus size={13} /> Atur
                                         </button>
                                     </div>
-                                );
-                            })}
+                                ))}
+                            </div>
                         </section>
                     )}
-                </div>
-            </div>
+                </>
+            )}
+
+            {tab === "bills" && (
+                <section className="card upcoming-panel">
+                    <div className="section-title">
+                        <div>
+                            <h2>Tagihan Rutin &amp; Cicilan Tetap</h2>
+                            <small className="muted">
+                                Dijadwalkan pada Fase 2 (v3.0.0) — memisahkan kewajiban rutin dari transaksi lunas.
+                            </small>
+                        </div>
+                        <CalendarClock size={18} />
+                    </div>
+                    <p className="empty">
+                        Di sini Anda akan dapat menjadwalkan tagihan bulanan (listrik, internet, langganan) dan cicilan
+                        ber-tenor lengkap dengan pengingat Telegram H-3, konfirmasi 1-klik, dan pengurangan otomatis
+                        dari batas aman harian.
+                    </p>
+                </section>
+            )}
+
+            {tab === "goals" && <GoalsPanel goals={data.goals || []} onDone={onDone} />}
+
+            {modalSpec && (
+                <BudgetFormModal
+                    categories={expenseCategories}
+                    budgets={budgets}
+                    initialCategoryId={modalSpec.catId}
+                    initialAmount={modalSpec.amount}
+                    onClose={() => setModalSpec(null)}
+                    onDone={onDone}
+                />
+            )}
         </div>
     );
 }

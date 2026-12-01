@@ -102,6 +102,7 @@ export function EntryForm({
             accounts: data.accounts,
             categories,
             transactions: data.transactions,
+            categoryHints: data.category_hints || [],
             accountId,
             toAccountId,
             onDetectedKind: setKind,
@@ -331,7 +332,8 @@ export function EntryForm({
                                 val,
                                 categories,
                                 data.transactions,
-                                kind === "income" ? "income" : "expense"
+                                kind === "income" ? "income" : "expense",
+                                data.category_hints || []
                             );
                             if (guessed) {
                                 setCatId(guessed);

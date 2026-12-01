@@ -4,7 +4,7 @@ import { Check, Inbox, Pencil, X } from "lucide-react";
 import { ErrorNote } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Data, type Review, kindLabels, money, shortDate } from "../../lib/domain";
-import { buildQuickReviewPayload, sourceLabel } from "./PendingDraftsBanner";
+import { buildQuickReviewPayload, sourceLabel } from "./reviewHelpers";
 
 export function ReviewsView({
     data,

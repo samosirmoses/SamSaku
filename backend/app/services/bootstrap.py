@@ -10,6 +10,7 @@ from ..models import Account, Category
 from .accounts import list_accounts_with_stats
 from .common import columns, rows
 from .planning import list_goals_with_reserves
+from .receipt_text import build_category_hints
 from .reviews import list_connections, list_reviews
 from .settings import cycle_month_for_date, get_settings, period_for_month, resolve_period
 from .summary import summary as build_summary
@@ -49,6 +50,7 @@ def build_bootstrap(
     accounts_data = list_accounts_with_stats(db, owner_id, today_date, preloaded_accounts=accounts_orm)
     balances_as_of_today = {acc["id"]: acc["balance"] for acc in accounts_data}
     categories_data = [columns(c) for c in categories_orm]
+    reviews_data = list_reviews(db, owner_id)
 
     summary_data = build_summary(
         db,
@@ -56,11 +58,21 @@ def build_bootstrap(
         period_start,
         period_end,
         accounts_list=accounts_orm,
+        accounts_data=accounts_data,
         categories_list=categories_orm,
         settings=user_settings,
         balance_as_of=today_date,
         precomputed_balances=balances_as_of_today,
+        pending_reviews_count=len(reviews_data),
     )
+
+    # Deduplicate bootstrap payload: keep transactions, budgets, and accounts at root only.
+    # Standalone GET /v1/summary retains the complete payload for reports and API compatibility.
+    compact_summary = {
+        k: v
+        for k, v in summary_data.items()
+        if k not in ("transactions", "budgets", "accounts", "wealth_overview", "unbudgeted_categories", "smart_insights")
+    }
 
     return {
         "month": active_month,
@@ -68,9 +80,13 @@ def build_bootstrap(
         "accounts": accounts_data,
         "categories": categories_data,
         "transactions": summary_data["transactions"],
-        "reviews": list_reviews(db, owner_id),
+        "reviews": reviews_data,
         "budgets": summary_data["budgets"],
+        "unbudgeted_categories": summary_data["unbudgeted_categories"],
         "goals": list_goals_with_reserves(db, owner_id),
-        "summary": summary_data,
+        "wealth_overview": summary_data["wealth_overview"],
+        "smart_insights": summary_data["smart_insights"],
+        "category_hints": build_category_hints(categories_data),
+        "summary": compact_summary,
         "connections": list_connections(db, owner_id),
     }

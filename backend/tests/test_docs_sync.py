@@ -9,6 +9,7 @@ REQUIRED_DOCS = [
     REPO_ROOT / "README.md",
     REPO_ROOT / "SPEC.md",
     REPO_ROOT / "AGENTS.md",
+    REPO_ROOT / "docs" / "ROADMAP.md",
     REPO_ROOT / "docs" / "ARCHITECTURE.md",
     REPO_ROOT / "docs" / "DATABASE.md",
     REPO_ROOT / "docs" / "API.md",

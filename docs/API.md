@@ -24,7 +24,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | Method | Path | Deskripsi |
 | --- | --- | --- |
 | `GET` | `/health` | Cek status server (`{"status": "ok"}`) |
-| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `goals`, `summary`, `connections` dalam 1 request dengan tanggal cutoff saldo dompet yang seragam (`today`). |
+| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `wealth_overview`, `smart_insights`, `category_hints`, `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
 | `WS` | `/v1/ws` | WebSocket realtime (auth wajib lewat pesan pertama `{"type":"auth", ...}`; token query parameter ditolak). Memvalidasi `Origin` bila `CORS_ORIGINS` eksplisit (`4403`), membatasi koneksi per pemilik & global (`4429`), dan mendorong event `{"type":"sync","event":"..."}` saat ada mutasi. |
 
 ### Dompet, Kategori & Transaksi
@@ -40,7 +40,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 ### Ringkasan, Anggaran & Pengaturan
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` | `/v1/summary` | Ringkasan arus kas, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `pacing` siklus, `category_deltas`, periode pembanding, dan saldo per dompet |
+| `GET` | `/v1/summary` | Ringkasan arus kas lengkap, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `unbudgeted_categories` (akurat terhadap `splits`), `pacing` siklus, `wealth_overview`, `smart_insights`, `category_deltas`, periode pembanding, daftar transaksi, dan saldo per dompet |
 | `GET` / `POST` | `/v1/budgets` | Daftar progres anggaran periode / buat atau ubah anggaran kategori |
 | `DELETE` | `/v1/budgets/{key}` | Hapus anggaran |
 | `GET` / `PUT` | `/v1/settings` | Baca atau simpan `monthly_start_day`, `weekly_start_day`, `default_account_id` |

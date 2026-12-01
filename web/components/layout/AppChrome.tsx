@@ -1,24 +1,27 @@
 "use client";
 import {
-    ArrowLeftRight,
+    BarChart3,
     CalendarDays,
     Camera,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Home,
     Inbox,
     LogIn,
     LogOut,
     Menu,
     Moon,
     Plus,
+    ReceiptText,
     RefreshCw,
     Settings as SettingsIcon,
     Sun,
-    X,
+    Target,
+    Wallet,
 } from "lucide-react";
 import type { ThemeMode } from "../../hooks/useTheme";
-import { type Transaction, cycleMonthForDate, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
+import { cycleMonthForDate, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
 import { NAV_LINKS, PAGE_LABELS, type Page } from "./navigation";
 
 export function SidebarNav({
@@ -44,13 +47,13 @@ export function SidebarNav({
                 {NAV_LINKS.map(({ page: p, icon: Icon }, i) => (
                     <button
                         key={p}
-                        className={(page === p ? "active " : "") + (i === 5 ? "section-break" : "")}
+                        className={(page === p ? "active " : "") + (i === 4 ? "section-break" : "")}
                         aria-current={page === p ? "page" : undefined}
                         onClick={() => onNav(p)}
                     >
                         <Icon size={18} strokeWidth={1.8} />
                         <span className="side-link-label">{PAGE_LABELS[p]}</span>
-                        {p === "reviews" && reviewCount > 0 && <span className="nav-badge">{reviewCount}</span>}
+                        {p === "transactions" && reviewCount > 0 && <span className="nav-badge">{reviewCount}</span>}
                     </button>
                 ))}
             </nav>
@@ -74,6 +77,7 @@ export function Topbar({
     reviewCount = 0,
     onOpenMenu,
     onToggleTheme,
+    onOpenMasters,
     onOpenSettings,
     onOpenReviews,
     onOpenLogin,
@@ -87,6 +91,7 @@ export function Topbar({
     reviewCount?: number;
     onOpenMenu: () => void;
     onToggleTheme: (next: ThemeMode) => void;
+    onOpenMasters: () => void;
     onOpenSettings: () => void;
     onOpenReviews?: () => void;
     onOpenLogin: () => void;
@@ -95,7 +100,7 @@ export function Topbar({
         <header className="topbar">
             <div className="crumb">
                 <button className="icon-btn mobile-menu" aria-label="Buka navigasi" onClick={onOpenMenu}>
-                    <Menu size={21} />
+                    <Menu size={20} />
                 </button>
                 <span className="desktop-crumb">SamSaku</span>
                 <ChevronRight className="desktop-crumb" size={13} />
@@ -107,7 +112,7 @@ export function Topbar({
                 )}
             </div>
             <div className="top-actions">
-                {reviewCount > 0 && onOpenReviews && page !== "reviews" && (
+                {reviewCount > 0 && onOpenReviews && (
                     <button
                         type="button"
                         className="review-top-pill"
@@ -120,20 +125,30 @@ export function Topbar({
                 )}
                 <button
                     type="button"
+                    className={"icon-btn" + (page === "masters" ? " active-icon" : "")}
+                    title="Dompet & Kategori"
+                    aria-label="Dompet dan Kategori"
+                    onClick={onOpenMasters}
+                >
+                    <Wallet size={18} />
+                </button>
+                <button
+                    type="button"
+                    className={"icon-btn" + (page === "settings" ? " active-icon" : "")}
+                    title="Pengaturan & Data"
+                    aria-label="Pengaturan dan Data"
+                    onClick={onOpenSettings}
+                >
+                    <SettingsIcon size={18} />
+                </button>
+                <button
+                    type="button"
                     className="icon-btn"
                     title={theme === "dark" ? "Ganti ke Mode Terang" : "Ganti ke Mode Gelap"}
                     aria-label="Ganti tema tampilan"
                     onClick={() => onToggleTheme(theme === "dark" ? "light" : "dark")}
                 >
                     {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-                </button>
-                <button
-                    type="button"
-                    className="icon-btn"
-                    title="Pengaturan siklus & aplikasi"
-                    onClick={onOpenSettings}
-                >
-                    <SettingsIcon size={18} />
                 </button>
                 {ready && (
                     <button onClick={onOpenLogin} className="account-badge">
@@ -215,7 +230,6 @@ export function PageHeader({
     onScanReceipt: () => void;
     onNewEntry: () => void;
 }) {
-    // On "transactions", the cycle picker lives directly inside the unified Transactions toolbar for better focus.
     const showCyclePicker = ["home", "budgets", "stats"].includes(page) && !!month;
     return (
         <div className={"page-heading" + (page === "transactions" ? " compact" : "")}>
@@ -252,18 +266,12 @@ export function BottomNav({
     reviewCount = 0,
     onNav,
     onNewEntry,
-    onOpenMenu,
 }: {
     page: Page;
     reviewCount?: number;
     onNav: (p: Page) => void;
     onNewEntry: () => void;
-    onOpenMenu: () => void;
 }) {
-    const HomeIcon = NAV_LINKS[0].icon;
-    const TxIcon = NAV_LINKS[1].icon;
-    const BudgetIcon = NAV_LINKS[2].icon;
-
     return (
         <nav className="bottom-nav" aria-label="Navigasi bawah">
             <button
@@ -271,7 +279,7 @@ export function BottomNav({
                 className={page === "home" ? "active" : ""}
                 onClick={() => onNav("home")}
             >
-                <HomeIcon size={19} />
+                <Home size={19} />
                 <span>Ringkasan</span>
             </button>
             <button
@@ -279,7 +287,10 @@ export function BottomNav({
                 className={page === "transactions" ? "active" : ""}
                 onClick={() => onNav("transactions")}
             >
-                <TxIcon size={19} />
+                <span className="bottom-nav-icon-wrap">
+                    <ReceiptText size={19} />
+                    {reviewCount > 0 && <span className="bottom-nav-dot">{reviewCount}</span>}
+                </span>
                 <span>Transaksi</span>
             </button>
             <button
@@ -298,75 +309,17 @@ export function BottomNav({
                 className={page === "budgets" ? "active" : ""}
                 onClick={() => onNav("budgets")}
             >
-                <BudgetIcon size={19} />
-                <span>Anggaran</span>
+                <Target size={19} />
+                <span>Rencana</span>
             </button>
             <button
-                onClick={onOpenMenu}
-                aria-label="Menu lainnya"
-                className={["stats", "reviews", "reports", "import", "masters", "settings"].includes(page) ? "active" : ""}
+                aria-current={page === "stats" ? "page" : undefined}
+                className={page === "stats" ? "active" : ""}
+                onClick={() => onNav("stats")}
             >
-                <span className="bottom-nav-icon-wrap">
-                    <Menu size={19} />
-                    {reviewCount > 0 && <span className="bottom-nav-dot">{reviewCount}</span>}
-                </span>
-                <span>Menu</span>
+                <BarChart3 size={19} />
+                <span>Wawasan</span>
             </button>
         </nav>
-    );
-}
-
-export function QuickFab({
-    open,
-    canTransfer,
-    onToggle,
-    onOpenEntry,
-}: {
-    open: boolean;
-    canTransfer: boolean;
-    onToggle: () => void;
-    onOpenEntry: (opts: { kind?: Transaction["kind"]; autoScan?: boolean }) => void;
-}) {
-    return (
-        <div className="fab-container desktop-fab">
-            {open && (
-                <div className="fab-menu">
-                    <button
-                        type="button"
-                        className="fab-action"
-                        onClick={() => onOpenEntry({ kind: "expense", autoScan: true })}
-                    >
-                        <Camera size={16} /> Foto Struk (Auto-Fill)
-                    </button>
-                    {canTransfer && (
-                        <button
-                            type="button"
-                            className="fab-action"
-                            onClick={() => onOpenEntry({ kind: "transfer" })}
-                        >
-                            <ArrowLeftRight size={16} /> Transfer Antar Dompet
-                        </button>
-                    )}
-                    <button type="button" className="fab-action" onClick={() => onOpenEntry({ kind: "income" })}>
-                        <Plus size={16} /> Catat Pemasukan
-                    </button>
-                    <button
-                        type="button"
-                        className="fab-action primary"
-                        onClick={() => onOpenEntry({ kind: "expense" })}
-                    >
-                        <Plus size={16} /> Catat Pengeluaran
-                    </button>
-                </div>
-            )}
-            <button
-                type="button"
-                className={"fab-main " + (open ? "open" : "")}
-                aria-label="Aksi cepat transaksi"
-                onClick={onToggle}
-            >
-                {open ? <X size={22} /> : <Plus size={22} />}
-            </button>
-        </div>
     );
 }

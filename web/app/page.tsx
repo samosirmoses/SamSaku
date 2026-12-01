@@ -1,11 +1,17 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { BottomNav, PageHeader, QuickFab, SidebarNav, Topbar } from "../components/layout/AppChrome";
+import { BottomNav, PageHeader, SidebarNav, Topbar } from "../components/layout/AppChrome";
 import { AppDialogs, type Dialog, type EntryPreset } from "../components/layout/AppDialogs";
 import { PageContent } from "../components/layout/PageContent";
-import type { Page } from "../components/layout/navigation";
+import type {
+    MastersTab,
+    Page,
+    PlanTab,
+    SettingsTab,
+    StatsTab,
+    TxViewMode,
+} from "../components/layout/navigation";
 import { ErrorNote, Modal } from "../components/ui";
-import type { TxViewMode } from "../features/transactions/TransactionsView";
 import { useAuth } from "../hooks/useAuth";
 import { useLedgerData } from "../hooks/useLedgerData";
 import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
@@ -29,8 +35,12 @@ export default function SamSakuApp() {
 
     const [page, setPage] = useState<Page>("home");
     const [txView, setTxViewState] = useState<TxViewMode>("daily");
+    const [planTab, setPlanTab] = useState<PlanTab>("budgets");
+    const [statsTab, setStatsTab] = useState<StatsTab>("cycle");
+    const [mastersTab, setMastersTab] = useState<MastersTab>("wallets");
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+
     const [menuOpen, setMenuOpen] = useState(false);
-    const [fabOpen, setFabOpen] = useState(false);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [toast, setToast] = useState<ToastState>(null);
 
@@ -47,7 +57,7 @@ export default function SamSakuApp() {
     useEffect(() => {
         try {
             const saved = sessionStorage.getItem("samsaku-tx-view");
-            if (saved === "daily" || saved === "calendar" || saved === "monthly") {
+            if (saved === "daily" || saved === "calendar" || saved === "monthly" || saved === "reviews") {
                 setTxViewState(saved);
             }
         } catch {}
@@ -64,6 +74,29 @@ export default function SamSakuApp() {
         setToast(text ? { text, actionLabel, onAction } : null);
     }, []);
 
+    const nav = useCallback(
+        (nextPage: Page, tab?: string) => {
+            setPage(nextPage);
+            if (nextPage === "transactions" && (tab === "daily" || tab === "calendar" || tab === "monthly" || tab === "reviews")) {
+                setTxView(tab);
+            } else if (nextPage === "budgets" && (tab === "budgets" || tab === "bills" || tab === "goals")) {
+                setPlanTab(tab);
+            } else if (nextPage === "stats" && (tab === "cycle" || tab === "trends" || tab === "networth")) {
+                setStatsTab(tab);
+            } else if (nextPage === "masters" && (tab === "wallets" || tab === "categories")) {
+                setMastersTab(tab);
+            } else if (nextPage === "settings" && (tab === "general" || tab === "reports" || tab === "data")) {
+                setSettingsTab(tab);
+            }
+            setMenuOpen(false);
+            setFilter("");
+            setAccountFilter("");
+            setSearch("");
+            window.scrollTo({ top: 0 });
+        },
+        [setTxView]
+    );
+
     const handleRealtimeSync = useCallback(
         (info?: RealtimeSyncEvent) => {
             refresh(true);
@@ -72,7 +105,7 @@ export default function SamSakuApp() {
             if (msg) {
                 if (ev === "telegram:new" || ev.startsWith("event:")) {
                     showToast(msg, "Tinjau →", () => {
-                        setPage("reviews");
+                        nav("transactions", "reviews");
                         setToast(null);
                     });
                 } else {
@@ -80,7 +113,7 @@ export default function SamSakuApp() {
                 }
             }
         },
-        [refresh, showToast]
+        [refresh, showToast, nav]
     );
 
     const { live } = useRealtimeSync({ ready, authed, demoMode, lastFetchedAt, onSync: handleRealtimeSync });
@@ -91,23 +124,11 @@ export default function SamSakuApp() {
         return () => clearTimeout(timer);
     }, [toast]);
 
-    function nav(nextPage: Page) {
-        setPage(nextPage);
-        setMenuOpen(false);
-        setFabOpen(false);
-        setFilter("");
-        setAccountFilter("");
-        setSearch("");
-        window.scrollTo({ top: 0 });
-    }
-
     function openDialog(nextDialog: Dialog) {
-        setFabOpen(false);
         setDialog(nextDialog);
     }
 
     function openEntry(opts: EntryPreset = {}) {
-        setFabOpen(false);
         setEntryPreset(opts);
         setDialog(opts.autoScan ? "receipt" : "entry");
     }
@@ -147,7 +168,7 @@ export default function SamSakuApp() {
                     page={page}
                     authed={authed}
                     reviewCount={reviewCount}
-                    onNav={nav}
+                    onNav={p => nav(p)}
                     onAuthAction={() => (authed ? handleLogout() : setDialog("login"))}
                 />
             </aside>
@@ -159,7 +180,7 @@ export default function SamSakuApp() {
                             page={page}
                             authed={authed}
                             reviewCount={reviewCount}
-                            onNav={nav}
+                            onNav={p => nav(p)}
                             onAuthAction={() => {
                                 setMenuOpen(false);
                                 if (authed) handleLogout();
@@ -181,8 +202,9 @@ export default function SamSakuApp() {
                     reviewCount={reviewCount}
                     onOpenMenu={() => setMenuOpen(true)}
                     onToggleTheme={applyTheme}
+                    onOpenMasters={() => nav("masters")}
                     onOpenSettings={() => nav("settings")}
-                    onOpenReviews={() => nav("reviews")}
+                    onOpenReviews={() => nav("transactions", "reviews")}
                     onOpenLogin={() => setDialog("login")}
                 />
 
@@ -225,6 +247,14 @@ export default function SamSakuApp() {
                             theme={theme}
                             txView={txView}
                             setTxView={setTxView}
+                            planTab={planTab}
+                            setPlanTab={setPlanTab}
+                            statsTab={statsTab}
+                            setStatsTab={setStatsTab}
+                            mastersTab={mastersTab}
+                            setMastersTab={setMastersTab}
+                            settingsTab={settingsTab}
+                            setSettingsTab={setSettingsTab}
                             recentIds={recentIds}
                             filter={filter}
                             setFilter={setFilter}
@@ -249,21 +279,11 @@ export default function SamSakuApp() {
                 </div>
             </main>
 
-            {data && (
-                <QuickFab
-                    open={fabOpen}
-                    canTransfer={data.accounts.length >= 2}
-                    onToggle={() => setFabOpen(v => !v)}
-                    onOpenEntry={opts => openEntry(opts)}
-                />
-            )}
-
             <BottomNav
                 page={page}
                 reviewCount={reviewCount}
-                onNav={nav}
+                onNav={p => nav(p)}
                 onNewEntry={() => openEntry()}
-                onOpenMenu={() => setMenuOpen(true)}
             />
 
             {toast && (

@@ -19,14 +19,21 @@ export function AccountsSection({
     onFilterAccount?: (accountId: string) => void;
     onAdd?: () => void;
 }) {
-    const totalBalance = data.accounts.reduce((acc, a) => acc + Math.max(0, a.balance || 0), 0);
+    const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
+    const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
+    const reservedTotal = data.wealth_overview?.reserved_balance ?? 0;
 
     return (
         <section className="card">
             <div className="section-title">
                 <div>
-                    <h2>Dompet Saya</h2>
-                    {!horizontal && <small className="muted">Total aset likuid: {money(totalBalance)}</small>}
+                    <h2>Dompet &amp; Rekening</h2>
+                    {!horizontal && (
+                        <small className="muted">
+                            Total kas likuid: {money(liquidTotal)}
+                            {reservedTotal > 0 ? ` · Bebas: ${money(freeTotal)}` : ""}
+                        </small>
+                    )}
                 </div>
                 <div className="btns">
                     {onTransfer && data.accounts.length >= 2 && (
@@ -40,7 +47,7 @@ export function AccountsSection({
                         </button>
                     )}
                     {onAdd && (
-                        <button type="button" className="btn sm" onClick={onAdd} aria-label="Tambah dompet">
+                        <button type="button" className="btn primary sm" onClick={onAdd} aria-label="Tambah dompet">
                             <Plus size={14} /> Dompet
                         </button>
                     )}
@@ -128,6 +135,11 @@ export function AccountsSection({
                                     <span className="wvc-balance">
                                         {a.balance == null ? "Saldo belum diatur" : money(a.balance)}
                                     </span>
+                                    {a.reserved ? (
+                                        <small className="muted" style={{ display: "block", marginTop: 2 }}>
+                                            Bebas {money(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
+                                        </small>
+                                    ) : null}
                                 </button>
                             </div>
                         );

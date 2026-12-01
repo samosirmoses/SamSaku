@@ -138,6 +138,41 @@ export type CategoryDelta = {
     percent_change: number;
 };
 
+export type WealthOverview = {
+    liquid_balance: number;
+    reserved_balance: number;
+    unpaid_bills_cycle: number;
+    free_liquid_balance: number;
+    asset_balance: number;
+    net_worth: number;
+    unconfigured_accounts: number;
+};
+
+export type UnbudgetedCategory = {
+    category_id: string;
+    category_name: string;
+    parent_id?: string | null;
+    spent: number;
+    suggested_amount: number;
+};
+
+export type SmartInsight = {
+    id: string;
+    severity: "action" | "warning" | "positive" | "info";
+    title: string;
+    detail: string;
+    action_page: "home" | "transactions" | "budgets" | "stats" | "masters" | "settings";
+    action_tab?: string;
+    action_label?: string;
+};
+
+export type CategoryHint = {
+    kind: "expense" | "income";
+    category_id: string;
+    category_name: string;
+    pattern: string;
+};
+
 export type Settings = {
     monthly_start_day: number;
     weekly_start_day: number;
@@ -160,7 +195,10 @@ export type Summary = {
     }[];
     budgets?: Budget[];
     budget_alerts?: Budget[];
+    unbudgeted_categories?: UnbudgetedCategory[];
     pacing?: CyclePacing;
+    wealth_overview?: WealthOverview;
+    smart_insights?: SmartInsight[];
     category_deltas?: CategoryDelta[];
     previous?: {
         start: string;
@@ -169,10 +207,10 @@ export type Summary = {
         expense: number;
         net: number;
     } | null;
-    accounts: Account[];
+    accounts?: Account[];
     reviews: number;
     partial_history?: boolean;
-    transactions: Transaction[];
+    transactions?: Transaction[];
 };
 
 export type Data = {
@@ -182,7 +220,11 @@ export type Data = {
     transactions: Transaction[];
     reviews: Review[];
     budgets: Budget[];
+    unbudgeted_categories?: UnbudgetedCategory[];
     goals?: Goal[];
+    wealth_overview?: WealthOverview;
+    smart_insights?: SmartInsight[];
+    category_hints?: CategoryHint[];
     settings: Settings;
     summary: Summary;
     connections?: {
@@ -298,7 +340,17 @@ export const accountKindLabels: Record<string, string> = {
     "e-wallet": "Dompet digital",
     cash: "Tunai",
     wallet: "Dompet",
+    investment: "Investasi",
+    gold: "Emas",
+    deposit: "Deposito",
+    asset: "Aset",
 };
+
+export const ASSET_ACCOUNT_KINDS = new Set(["investment", "gold", "deposit", "asset"]);
+
+export function isAssetAccount(a: Pick<Account, "kind">): boolean {
+    return ASSET_ACCOUNT_KINDS.has((a.kind || "wallet").toLowerCase());
+}
 
 export const weekdayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 export const weekdayShort = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -315,7 +367,8 @@ export function matchCategoryClient(
     text: string,
     categories: Category[],
     transactions: Transaction[],
-    kind: "expense" | "income" = "expense"
+    kind: "expense" | "income" = "expense",
+    hints: CategoryHint[] = []
 ): string {
     const activeCats = categories.filter(c => c.kind === kind && !c.archived);
     if (!activeCats.length) return "";
@@ -331,45 +384,37 @@ export function matchCategoryClient(
         }
     }
 
-    const expenseRules: [RegExp, RegExp][] = [
-        [
-            /makan|minum|kuliner|konsumsi|food|kopi|resto|jajan/,
-            /kopi|coffee|cafe|resto|warung|bakso|mie|ayam|nasi|sate|soto|padang|mixue|tuku|kenangan|starbucks|kfc|mcd|hokben|gofood|grabfood|makan|minum|sarapan|lunch|dinner/i,
-        ],
-        [
-            /belanja|kebutuhan|grocer|mart|rumah|pasar|shop/,
-            /indomaret|alfamart|superindo|hypermart|transmart|minimarket|pasar|tokopedia|shopee|lazada|ikea|sabun|beras|minyak|belanja/i,
-        ],
-        [
-            /transport|jalan|kendaraan|bensin|bbm|parkir|tol/,
-            /pertamina|shell|spbu|pertalite|pertamax|bensin|parkir|tol|gojek|goride|gocar|grab|grabbike|grabcar|bluebird|taksi|kereta|mrt|krl|transjakarta/i,
-        ],
-        [
-            /tagih|utilit|listrik|air|internet|pulsa|bill|langganan/,
-            /pln|listrik|token|pdam|air|indihome|biznet|wifi|internet|telkomsel|indosat|xl|pulsa|bpjs|netflix|spotify|youtube|icloud|tagihan/i,
-        ],
-    ];
-
-    const incomeRules: [RegExp, RegExp][] = [
-        [/gaji|salary|upah|payroll/, /gaji|salary|payroll|upah/i],
-        [/bonus|thr|freelance|proyek|komisi/, /bonus|thr|freelance|project|proyek|komisi|insentif/i],
-        [/invest|bunga|dividen|bagi hasil/, /bunga|dividen|kupon|deposito|reksadana|saham/i],
-    ];
-
-    const rules = kind === "income" ? incomeRules : expenseRules;
-    for (const [catRx, textRx] of rules) {
-        if (textRx.test(hay)) {
-            const match = activeCats.find(c => catRx.test(c.name.toLowerCase()));
-            if (match) return match.id;
+    for (const c of activeCats) {
+        const words = c.name
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(w => w.length >= 4);
+        if (words.some(w => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(hay))) {
+            return c.id;
         }
+    }
+
+    for (const hint of hints) {
+        if (hint.kind !== kind) continue;
+        if (!activeCats.some(c => c.id === hint.category_id)) continue;
+        try {
+            if (new RegExp(hint.pattern, "i").test(hay)) {
+                return hint.category_id;
+            }
+        } catch {}
     }
     return "";
 }
 
-export function inferCategoryClient(text: string, categories: Category[], transactions: Transaction[]): string {
+export function inferCategoryClient(
+    text: string,
+    categories: Category[],
+    transactions: Transaction[],
+    hints: CategoryHint[] = []
+): string {
     const expenseCats = categories.filter(c => c.kind === "expense" && !c.archived);
     if (!expenseCats.length) return "";
-    return matchCategoryClient(text, categories, transactions, "expense") || expenseCats[0].id;
+    return matchCategoryClient(text, categories, transactions, "expense", hints) || expenseCats[0].id;
 }
 
 export function frequentCategories(

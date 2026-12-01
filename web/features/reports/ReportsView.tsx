@@ -42,6 +42,7 @@ export function ReportsView({
     const { start, end } = custom ? range : monthly;
     const invalid = !start || !end || start > end;
     const summary = custom ? snapshot : data.summary;
+    const reportTransactions = custom ? snapshot?.transactions || [] : data.transactions;
 
     useEffect(() => {
         if (!custom) return;
@@ -78,7 +79,7 @@ export function ReportsView({
                 } else {
                     const csvContent = buildCsvRows(
                         ["Tanggal", "Jenis", "Dompet", "Keterangan", "Kategori", "Nominal (IDR)"],
-                        (summary?.transactions || []).map(t => [
+                        reportTransactions.map(t => [
                             t.date,
                             kindLabels[t.kind],
                             t.account_name || "",
@@ -157,8 +158,8 @@ export function ReportsView({
                     {details && (
                         <>
                             <h3>Rincian transaksi</h3>
-                            {summary.transactions.length ? (
-                                summary.transactions.map(t => (
+                            {reportTransactions.length ? (
+                                reportTransactions.map(t => (
                                     <div className="paper-line" key={t.id}>
                                         <span>
                                             <small>

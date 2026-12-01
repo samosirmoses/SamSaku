@@ -58,11 +58,11 @@ backend/app/
 │   ├── common.py            # Helper fail(), owned(), rows(), columns()
 │   ├── calculations.py      # Aturan rupiah(), cycle(), divide()
 │   ├── settings.py          # Pengaturan siklus & helper tanggal periode
-│   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, zero advisory lock)
+│   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, bebas advisory lock, bebas duplikasi summary)
 │   ├── accounts.py          # Batch balance/reserves/tx_count (3 query total, anti N+1) & CRUD
 │   ├── categories.py        # CRUD kategori & validasi hirarki 2 tingkat
 │   ├── transactions.py      # Posting double-entry, refund, idempotensi, batch serialize_transactions
-│   ├── summary.py           # Summary, pacing siklus, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
+│   ├── summary.py           # Summary, pacing siklus, wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
 │   ├── reviews.py           # Antrean tinjauan, status konektor, dan resolusi idempoten
 │   ├── telegram.py          # Bridge webhook Telegram, state machine tombol inline, dan long-polling
@@ -71,7 +71,7 @@ backend/app/
 │   ├── jobs.py              # Penyimpanan file sementara (DB lokal / Supabase Storage) & tick job
 │   ├── ocr.py               # Scan struk & bukti transfer Gemini Vision only (tanpa Tesseract lokal)
 │   ├── receipt_matching.py  # Pencocokan nomor rekening/VA (suffix match), klasifikasi transfer/income/expense & redaksi PII
-│   ├── receipt_text.py      # Ekstraksi tanggal & inferensi kategori (pengeluaran/pemasukan) berbasis berita/aturan/riwayat
+│   ├── receipt_text.py      # Ekstraksi tanggal, inferensi kategori & ekspor category_hints tunggal untuk klien/server
 │   ├── reports.py           # CSV & render PDF WeasyPrint di subprocess spawn terisolasi + semaphore tunggal & batas rentang/baris
 │   └── xlsx.py              # Parser/generator workbook openpyxl yang aman
 └── routers/
@@ -118,18 +118,18 @@ web/
 │   └── useRealtimeSync.ts   # Jittered backoff WebSocket, rekonsiliasi reconnect/online & cooldown 30 detik
 ├── components/
 │   ├── ui/                  # Modal, Field, ErrorNote, CatIcon, WalletIcon, TxList
-│   └── layout/              # SidebarNav, Topbar, PageHeader, PageContent, AppDialogs, BottomNav, QuickFab
+│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar, PageHeader, BottomNav 1-tap), PageContent, AppDialogs
 └── features/
     ├── auth/                # LoginModal
-    ├── dashboard/           # DashboardView (alert anggaran, pacing strip, 3-zona), AccountsSection, CategoriesBreakdown
-    ├── transactions/        # TransactionsView, EntryForm & submodul (HeaderControls, AmountBox, StandardFields, TransferFields, AdvancedSection, FormFooter, entryPayload, useReceiptAutoFill), CategoryPicker, TransactionDetailModal
-    ├── budgets/             # BudgetsView, GoalsPanel (target & amplop tabungan)
-    ├── statistics/          # StatisticsView (termasuk category_deltas), DonutChart
-    ├── reports/             # ReportsView
-    ├── importer/            # ImporterView
-    ├── masters/             # MastersView, MasterForm, CategoryEdit
-    ├── reviews/             # ReviewsView, ReviewModal, PendingDraftsBanner (1-click approve)
-    └── settings/            # SettingsView, DangerZone
+    ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
+    ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
+    ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal (on-demand), GoalsPanel (modal on-demand)
+    ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, NetWorthPanel, DonutChart
+    ├── reports/             # ReportsView (di dalam Pengaturan & Data)
+    ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
+    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, CategoryEdit
+    ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
+    └── settings/            # SettingsView (Pengaturan & Data 3 tab), DangerZone
 ```
 
 ---

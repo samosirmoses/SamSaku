@@ -1,10 +1,13 @@
 "use client";
-import { FileSpreadsheet, Pencil, Plus } from "lucide-react";
+import { FileSpreadsheet, Pencil, Plus, Tags, Wallet } from "lucide-react";
+import type { MastersTab } from "../../components/layout/navigation";
 import { type Account, type Category, type Data, kindLabels } from "../../lib/domain";
 import { AccountsSection } from "../dashboard/AccountsSection";
 
 export function MastersView({
     data,
+    tab,
+    setTab,
     onEditAccount,
     onAddAccount,
     onTransfer,
@@ -14,6 +17,8 @@ export function MastersView({
     onOpenImport,
 }: {
     data: Data;
+    tab: MastersTab;
+    setTab: (next: MastersTab) => void;
     onEditAccount: (a: Account) => void;
     onAddAccount: () => void;
     onTransfer: (fromAccId?: string) => void;
@@ -23,8 +28,29 @@ export function MastersView({
     onOpenImport: () => void;
 }) {
     return (
-        <div className="two-cols">
-            <div className="stack">
+        <div className="stack">
+            <div className="subtab-bar" role="tablist" aria-label="Submenu Dompet dan Kategori">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "wallets"}
+                    className={tab === "wallets" ? "active" : ""}
+                    onClick={() => setTab("wallets")}
+                >
+                    <Wallet size={15} /> Dompet &amp; Aset
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "categories"}
+                    className={tab === "categories" ? "active" : ""}
+                    onClick={() => setTab("categories")}
+                >
+                    <Tags size={15} /> Kategori
+                </button>
+            </div>
+
+            {tab === "wallets" && (
                 <AccountsSection
                     data={data}
                     onEdit={onEditAccount}
@@ -32,58 +58,51 @@ export function MastersView({
                     onFilterAccount={onFilterAccount}
                     onAdd={onAddAccount}
                 />
-                {data.connections && (
-                    <section className="card">
-                        <div className="section-title">
-                            <h2>Sumber transaksi otomatis</h2>
+            )}
+
+            {tab === "categories" && (
+                <section className="card">
+                    <div className="section-title">
+                        <div>
+                            <h2>Daftar Kategori</h2>
+                            <small className="muted">Mendukung hirarki 2 tingkat (Induk &amp; Subkategori).</small>
                         </div>
-                        {data.connections.map(c => (
-                            <div key={c.source} className="paper-line">
-                                <span>{c.source.toUpperCase()}</span>
-                                <small>
-                                    {c.last_received_at
-                                        ? new Date(c.last_received_at).toLocaleString("id-ID", {
-                                              timeZone: "Asia/Jakarta",
-                                          })
-                                        : "Belum ada bukti"}
-                                </small>
+                        <div className="btns">
+                            <button type="button" className="btn sm" onClick={onOpenImport}>
+                                <FileSpreadsheet size={14} /> Impor Excel
+                            </button>
+                            <button className="btn primary sm" aria-label="Buat kategori" onClick={onAddCategory}>
+                                <Plus size={14} /> Kategori
+                            </button>
+                        </div>
+                    </div>
+                    <div className="two-cols">
+                        {(["expense", "income"] as const).map(k => (
+                            <div key={k} className="master-group">
+                                <h3 className={k === "income" ? "income" : "expense-amt"}>{kindLabels[k]}</h3>
+                                <div className="flat-list">
+                                    {data.categories
+                                        .filter(c => c.kind === k)
+                                        .map(c => (
+                                            <button
+                                                className="list-action master-cat-row"
+                                                key={c.id}
+                                                onClick={() => onEditCategory(c)}
+                                            >
+                                                <span>
+                                                    {c.parent_id ? "↳ " : ""}
+                                                    {c.name}
+                                                    {c.archived ? " · Diarsipkan" : ""}
+                                                </span>
+                                                <Pencil size={14} className="wallet-edit-icon" />
+                                            </button>
+                                        ))}
+                                </div>
                             </div>
                         ))}
-                    </section>
-                )}
-            </div>
-            <section className="card">
-                <div className="section-title">
-                    <h2>Kategori</h2>
-                    <button className="btn primary sm" aria-label="Buat kategori" onClick={onAddCategory}>
-                        <Plus size={14} /> Kategori
-                    </button>
-                </div>
-                {(["income", "expense"] as const).map(k => (
-                    <div key={k} className="master-group">
-                        <h3 className={k === "income" ? "income" : "expense-amt"}>{kindLabels[k]}</h3>
-                        {data.categories
-                            .filter(c => c.kind === k)
-                            .map(c => (
-                                <button
-                                    className="list-action master-cat-row"
-                                    key={c.id}
-                                    onClick={() => onEditCategory(c)}
-                                >
-                                    <span>
-                                        {c.parent_id ? "↳ " : ""}
-                                        {c.name}
-                                        {c.archived ? " · Diarsipkan" : ""}
-                                    </span>
-                                    <Pencil size={14} className="wallet-edit-icon" />
-                                </button>
-                            ))}
                     </div>
-                ))}
-                <button className="text-btn" onClick={onOpenImport}>
-                    <FileSpreadsheet size={15} /> Impor master dari Excel
-                </button>
-            </section>
+                </section>
+            )}
         </div>
     );
 }

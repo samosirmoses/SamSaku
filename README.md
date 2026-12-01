@@ -8,7 +8,8 @@ Semua spesifikasi, arsitektur, kontrak API, skema database, dan panduan operasio
 
 | Dokumen | Isi |
 | --- | --- |
-| [SPEC.md](SPEC.md) | **Living Spec** — seluruh aturan pembukuan, fitur produk, dan roadmap. |
+| [SPEC.md](SPEC.md) | **Living Spec** — seluruh aturan pembukuan, fitur produk, dan ringkasan roadmap. |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Roadmap terpadu UI/UX minimalis 6-menu, penyelarasan anti-overlap Frontend ↔ Backend, dan tahapan fitur (`v2.8`–`v3.2`). |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur folder berlapis (Backend & Frontend), diagram alur data, dan strategi efisiensi RAM/CPU. |
 | [docs/DATABASE.md](docs/DATABASE.md) | Diagram ERD PostgreSQL, penjelasan tabel, constraint, dan index performa. |
 | [docs/API.md](docs/API.md) | Ringkasan endpoint `/v1/*` dan WebSocket + snapshot otomatis [docs/openapi.json](docs/openapi.json). |

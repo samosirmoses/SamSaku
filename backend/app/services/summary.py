@@ -15,6 +15,220 @@ from .common import columns, fail, owned, rows
 from .settings import get_settings
 from .transactions import serialize_transactions, transactions
 
+ASSET_ACCOUNT_KINDS = frozenset({"investment", "gold", "deposit", "asset"})
+
+
+def _fmt_rp(amount: int) -> str:
+    prefix = "−Rp" if amount < 0 else "Rp"
+    return prefix + f"{abs(amount):,}".replace(",", ".")
+
+
+def compute_wealth_overview(accounts_data: list[dict], *, unpaid_bills_cycle: int = 0) -> dict:
+    """Compute canonical liquid, reserved, free liquid, asset, and net worth totals in exact IDR."""
+    liquid_balance = 0
+    reserved_balance = 0
+    asset_balance = 0
+    unconfigured_accounts = 0
+    for acc in accounts_data:
+        bal = acc.get("balance")
+        if bal is None:
+            unconfigured_accounts += 1
+            continue
+        kind = str(acc.get("kind") or "wallet").lower()
+        if kind in ASSET_ACCOUNT_KINDS:
+            asset_balance += int(bal)
+        else:
+            liquid_balance += int(bal)
+            reserved_balance += max(0, int(acc.get("reserved") or 0))
+    unpaid = max(0, int(unpaid_bills_cycle))
+    free_liquid_balance = max(0, liquid_balance - reserved_balance - unpaid)
+    return {
+        "liquid_balance": liquid_balance,
+        "reserved_balance": reserved_balance,
+        "unpaid_bills_cycle": unpaid,
+        "free_liquid_balance": free_liquid_balance,
+        "asset_balance": asset_balance,
+        "net_worth": liquid_balance + asset_balance,
+        "unconfigured_accounts": unconfigured_accounts,
+    }
+
+
+def compute_unbudgeted_categories(
+    cats_list: list[Category],
+    budgets_data: list[dict],
+    spent_by_cat: dict[str, int],
+) -> list[dict]:
+    """Compute unbudgeted expense categories with exact split-aware spending (zero extra queries)."""
+    budgeted_ids = {b["category_id"] for b in budgets_data}
+    children_map: dict[str, list[str]] = defaultdict(list)
+    for c in cats_list:
+        if c.parent_id:
+            children_map[c.parent_id].append(c.id)
+
+    items = []
+    for c in cats_list:
+        if c.kind != "expense" or c.archived or c.id in budgeted_ids:
+            continue
+        if c.parent_id and c.parent_id in budgeted_ids:
+            continue
+        cat_ids = [c.id, *(cid for cid in children_map.get(c.id, []) if cid not in budgeted_ids)]
+        spent = max(0, sum(spent_by_cat.get(cid, 0) for cid in cat_ids))
+        suggested = ((spent + 99_999) // 100_000) * 100_000 if spent > 0 else 500_000
+        items.append(
+            {
+                "category_id": c.id,
+                "category_name": c.name,
+                "parent_id": c.parent_id,
+                "spent": spent,
+                "suggested_amount": suggested,
+            }
+        )
+    return sorted(items, key=lambda x: (-x["spent"], x["category_name"].casefold()))
+
+
+def compute_smart_insights(
+    *,
+    reviews_count: int,
+    budget_alerts: list[dict],
+    pacing: dict,
+    category_deltas: list[dict],
+    wealth_overview: dict,
+    income: int,
+    expense: int,
+) -> list[dict]:
+    """Build up to 3 calm, prioritized, backend-computed insights for Dashboard & Wawasan."""
+    insights: list[dict] = []
+
+    if reviews_count > 0:
+        insights.append(
+            {
+                "id": "pending-reviews",
+                "severity": "action",
+                "title": (
+                    "1 draf transaksi menunggu konfirmasi"
+                    if reviews_count == 1
+                    else f"{reviews_count} draf transaksi menunggu konfirmasi"
+                ),
+                "detail": "Tinjau atau simpan langsung agar saldo & anggaran tetap mutakhir.",
+                "action_page": "transactions",
+                "action_tab": "reviews",
+                "action_label": "Tinjau sekarang",
+            }
+        )
+
+    if budget_alerts:
+        over = [b for b in budget_alerts if b["status"] == "over"]
+        top_names = " · ".join(f"{b['category_name']} ({b['percent']}%)" for b in budget_alerts[:2])
+        if over:
+            insights.append(
+                {
+                    "id": "budget-over",
+                    "severity": "warning",
+                    "title": f"{len(over)} pos anggaran melewati batas siklus",
+                    "detail": top_names,
+                    "action_page": "budgets",
+                    "action_tab": "budgets",
+                    "action_label": "Cek Perencanaan",
+                }
+            )
+        else:
+            insights.append(
+                {
+                    "id": "budget-warning",
+                    "severity": "warning",
+                    "title": f"{len(budget_alerts)} pos anggaran mendekati batas (≥80%)",
+                    "detail": top_names,
+                    "action_page": "budgets",
+                    "action_tab": "budgets",
+                    "action_label": "Cek Perencanaan",
+                }
+            )
+
+    if category_deltas:
+        top_delta = next(
+            (d for d in category_deltas if d["previous"] > 0 and abs(d["delta"]) >= 50_000 and abs(d["percent_change"]) >= 15),
+            None,
+        )
+        if top_delta:
+            if top_delta["delta"] > 0:
+                insights.append(
+                    {
+                        "id": f"delta-up-{top_delta['name']}",
+                        "severity": "warning",
+                        "title": f"Pos {top_delta['name']} naik {top_delta['percent_change']}% (+{_fmt_rp(top_delta['delta'])})",
+                        "detail": f"Siklus lalu {_fmt_rp(top_delta['previous'])} → sekarang {_fmt_rp(top_delta['current'])}.",
+                        "action_page": "stats",
+                        "action_tab": "cycle",
+                        "action_label": "Lihat Wawasan",
+                    }
+                )
+            else:
+                insights.append(
+                    {
+                        "id": f"delta-down-{top_delta['name']}",
+                        "severity": "positive",
+                        "title": f"Pos {top_delta['name']} lebih hemat {abs(top_delta['percent_change'])}% (−{_fmt_rp(abs(top_delta['delta']))})",
+                        "detail": f"Turun dari {_fmt_rp(top_delta['previous'])} di siklus sebelumnya.",
+                        "action_page": "stats",
+                        "action_tab": "cycle",
+                        "action_label": "Lihat Wawasan",
+                    }
+                )
+
+    if len(insights) < 3:
+        status = pacing.get("pacing_status")
+        if status == "on_track" and pacing.get("total_budget", 0) > 0:
+            insights.append(
+                {
+                    "id": "pacing-on-track",
+                    "severity": "positive",
+                    "title": f"Laju belanja sesuai jalur ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% siklus)",
+                    "detail": f"Batas aman {_fmt_rp(pacing['safe_daily_allowance'])}/hari untuk {pacing['days_remaining']} hari tersisa.",
+                    "action_page": "budgets",
+                    "action_tab": "budgets",
+                    "action_label": "Detail",
+                }
+            )
+        elif status == "ahead":
+            insights.append(
+                {
+                    "id": "pacing-ahead",
+                    "severity": "warning",
+                    "title": f"Laju belanja lebih cepat ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% waktu)",
+                    "detail": f"Jaga pengeluaran di bawah {_fmt_rp(pacing['safe_daily_allowance'])}/hari agar tetap aman.",
+                    "action_page": "budgets",
+                    "action_tab": "budgets",
+                    "action_label": "Perencanaan",
+                }
+            )
+        elif income > 0 and expense <= income:
+            save_pct = round(100 * (income - expense) / income)
+            insights.append(
+                {
+                    "id": "saving-rate",
+                    "severity": "positive",
+                    "title": f"Rasio tabungan siklus ini {save_pct}%",
+                    "detail": f"Arus kas bersih +{_fmt_rp(income - expense)} · Uang bebas siap pakai {_fmt_rp(wealth_overview['free_liquid_balance'])}.",
+                    "action_page": "stats",
+                    "action_tab": "cycle",
+                    "action_label": "Wawasan",
+                }
+            )
+        elif wealth_overview.get("unconfigured_accounts", 0) > 0:
+            insights.append(
+                {
+                    "id": "unconfigured-accounts",
+                    "severity": "info",
+                    "title": f"{wealth_overview['unconfigured_accounts']} dompet belum memiliki saldo awal",
+                    "detail": "Atur saldo awal agar perhitungan total kas likuid & uang bebas akurat.",
+                    "action_page": "masters",
+                    "action_tab": "wallets",
+                    "action_label": "Atur Dompet",
+                }
+            )
+
+    return insights[:3]
+
 
 def _spent_by_category(db: Session, owner_id: str, start: date, end: date) -> dict[str, int]:
     rows_agg = db.execute(
@@ -188,10 +402,12 @@ def summary(
     end: date,
     *,
     accounts_list: list[Account] | None = None,
+    accounts_data: list[dict] | None = None,
     categories_list: list[Category] | None = None,
     settings: dict | None = None,
     balance_as_of: date | None = None,
     precomputed_balances: dict[str, int | None] | None = None,
+    pending_reviews_count: int | None = None,
 ) -> dict:
     txs = transactions(db, owner_id, start, end)
     cats_list = categories_list if categories_list is not None else list(rows(db, Category, owner_id))
@@ -306,6 +522,18 @@ def summary(
         if precomputed_balances is not None
         else batch_balances(db, owner_id, accs_list, balance_as_of or end)
     )
+    summary_accounts = [{**columns(a), "balance": balances.get(a.id)} for a in accs_list]
+    wealth_overview = compute_wealth_overview(accounts_data if accounts_data is not None else summary_accounts)
+    unbudgeted_categories = compute_unbudgeted_categories(cats_list, budgets_data, spent_by_cat)
+    smart_insights = compute_smart_insights(
+        reviews_count=pending_reviews_count if pending_reviews_count is not None else reviews,
+        budget_alerts=budget_alerts,
+        pacing=pacing,
+        category_deltas=category_deltas,
+        wealth_overview=wealth_overview,
+        income=income,
+        expense=expense,
+    )
 
     return {
         "start": start,
@@ -319,11 +547,14 @@ def summary(
         ],
         "budgets": budgets_data,
         "budget_alerts": budget_alerts,
+        "unbudgeted_categories": unbudgeted_categories,
         "pacing": pacing,
+        "wealth_overview": wealth_overview,
+        "smart_insights": smart_insights,
         "category_deltas": category_deltas,
         "previous": prev_summary,
         "reviews": reviews,
         "partial_history": partial_history,
-        "accounts": [{**columns(a), "balance": balances.get(a.id)} for a in accs_list],
+        "accounts": summary_accounts,
         "transactions": detail,
     }

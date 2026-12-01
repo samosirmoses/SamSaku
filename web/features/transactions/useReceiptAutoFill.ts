@@ -4,6 +4,7 @@ import { request } from "../../lib/api";
 import {
     type Account,
     type Category,
+    type CategoryHint,
     type Transaction,
     inferCategoryClient,
     kindLabels,
@@ -33,6 +34,7 @@ export function useReceiptAutoFill({
     accounts,
     categories,
     transactions,
+    categoryHints = [],
     accountId,
     toAccountId,
     onDetectedKind,
@@ -49,6 +51,7 @@ export function useReceiptAutoFill({
     accounts: Account[];
     categories: Category[];
     transactions: Transaction[];
+    categoryHints?: CategoryHint[];
     accountId: string;
     toAccountId: string;
     onDetectedKind: (kind: Transaction["kind"]) => void;
@@ -120,8 +123,8 @@ export function useReceiptAutoFill({
                 const autoCat =
                     res.category_id ||
                     (detectedKind === "expense"
-                        ? inferCategoryClient(res.merchant || file.name, categories, transactions)
-                        : matchCategoryClient(res.merchant || file.name, categories, transactions, "income"));
+                        ? inferCategoryClient(res.merchant || file.name, categories, transactions, categoryHints)
+                        : matchCategoryClient(res.merchant || file.name, categories, transactions, "income", categoryHints));
                 if (autoCat) onCategorySuggested(autoCat);
                 const catLabel = res.category_name || categories.find(c => c.id === autoCat)?.name || "Otomatis";
                 const typeTag = res.transaction_type ? ` (${res.transaction_type})` : "";
@@ -136,7 +139,7 @@ export function useReceiptAutoFill({
             onDetectedKind("expense");
             if (cleanName) onDescription(cleanName);
             if (numMatch) onAmount(numMatch[1]);
-            const autoCat = matchCategoryClient(cleanName, categories, transactions, "expense");
+            const autoCat = matchCategoryClient(cleanName, categories, transactions, "expense", categoryHints);
             if (autoCat) onCategorySuggested(autoCat);
             setScanInfo("Silakan periksa nominal & kategori sebelum menyimpan.");
             onError(scanErr instanceof Error ? scanErr.message : "");

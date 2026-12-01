@@ -323,7 +323,19 @@ def test_bootstrap_invalid_month_aligned_balances_and_exact_budget_threshold(mon
             assert boot.status_code == 200
             payload = boot.json()
             assert payload["accounts"][0]["balance"] == 900_000
-            assert payload["summary"]["accounts"][0]["balance"] == 900_000
+            assert payload["wealth_overview"]["liquid_balance"] == 900_000
+            assert "accounts" not in payload["summary"]
+            assert "transactions" not in payload["summary"]
+            assert "budgets" not in payload["summary"]
+
+            # Standalone /v1/summary preserves complete accounts/transactions/budgets for reports & API compatibility
+            full_summary = client.get(
+                "/v1/summary",
+                params={"start": payload["summary"]["start"], "end": payload["summary"]["end"]},
+                headers=HEADERS,
+            )
+            assert full_summary.status_code == 200
+            assert len(full_summary.json()["accounts"]) == 1
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
