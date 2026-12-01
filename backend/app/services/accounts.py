@@ -12,13 +12,14 @@ from ..models import (
     Allocation,
     Entry,
     Evidence,
+    RecurringBill,
     Reserve,
     ReserveMovement,
     Split,
     Transaction,
     UserSettings,
 )
-from ..schemas import AccountEdit, AccountIn
+from ..schemas import AccountEdit, AccountIn, AccountReconcileIn, TransactionIn
 from .common import columns, fail, owned, rows
 
 
@@ -77,14 +78,14 @@ def batch_balances(
 
 
 def batch_reserved_totals(db: Session, owner_id: str, day: date) -> dict[str, int]:
-    """Compute active reserved amounts per account in a single grouped SQL query."""
+    """Compute active reserved amounts per account (scheme + direct goal reserves) in one grouped SQL query."""
     query = (
         select(Reserve.account_id, func.coalesce(func.sum(Reserve.remaining), 0))
-        .join(Allocation, Allocation.id == Reserve.application_id)
+        .outerjoin(Allocation, Allocation.id == Reserve.application_id)
         .where(
             Reserve.owner_id == owner_id,
             Reserve.remaining > 0,
-            Allocation.date <= day,
+            (Reserve.application_id.is_(None)) | (Allocation.date <= day),
             (Reserve.expires.is_(None)) | (Reserve.expires > day),
         )
         .group_by(Reserve.account_id)
@@ -119,15 +120,15 @@ def account_tx_count(db: Session, owner_id: str, account_id: str) -> int:
 def active_reserves(db: Session, owner_id: str, account_id: str, day: date):
     return db.scalars(
         select(Reserve)
-        .join(Allocation, Allocation.id == Reserve.application_id)
+        .outerjoin(Allocation, Allocation.id == Reserve.application_id)
         .where(
             Reserve.owner_id == owner_id,
             Reserve.account_id == account_id,
             Reserve.remaining > 0,
-            Allocation.date <= day,
+            (Reserve.application_id.is_(None)) | (Allocation.date <= day),
             (Reserve.expires.is_(None)) | (Reserve.expires > day),
         )
-        .order_by(Allocation.date, Reserve.id)
+        .order_by(Allocation.date.asc().nullslast(), Reserve.id)
     ).all()
 
 
@@ -193,6 +194,107 @@ def edit_account(db: Session, owner_id: str, key: str, data: AccountEdit) -> Acc
         account.opening_balance = data.opening_balance
     db.flush()
     return account
+
+
+def reconcile_account(
+    db: Session,
+    owner_id: str,
+    key: str,
+    data: AccountReconcileIn,
+    as_of: date,
+) -> dict:
+    """Reconcile a wallet to its actual real-world balance via adjustment transaction or opening balance correction."""
+    from .transactions import post_transaction
+
+    lock_owner(db, owner_id)
+    account = owned(db, Account, owner_id, key)
+    tx_date = data.date or as_of
+
+    if account.opening_date is None:
+        if data.mode != "opening_balance":
+            fail("Dompet belum memiliki saldo awal. Pilih mode Koreksi Saldo Awal untuk menetapkan saldo pertama.")
+        account.opening_date = tx_date
+        account.opening_balance = data.actual_balance
+        db.flush()
+        new_bal = balance(db, account, as_of)
+        return {
+            "changed": True,
+            "mode": "opening_balance",
+            "delta": data.actual_balance,
+            "previous_balance": None,
+            "balance": new_bal,
+            "transaction_id": None,
+            "account": {
+                **columns(account),
+                "balance": new_bal,
+                "tx_count": account_tx_count(db, owner_id, account.id),
+            },
+        }
+
+    current_bal = balance(db, account, as_of)
+    if current_bal is None:
+        fail("Tanggal saldo awal dompet berada di masa depan. Sesuaikan tanggal saldo awal pada Edit Dompet.")
+
+    delta = data.actual_balance - current_bal
+    if delta == 0:
+        return {
+            "changed": False,
+            "mode": data.mode,
+            "delta": 0,
+            "previous_balance": current_bal,
+            "balance": current_bal,
+            "transaction_id": None,
+            "account": {
+                **columns(account),
+                "balance": current_bal,
+                "tx_count": account_tx_count(db, owner_id, account.id),
+            },
+        }
+
+    if data.mode == "opening_balance":
+        account.opening_balance = (account.opening_balance or 0) + delta
+        db.flush()
+        new_bal = balance(db, account, as_of)
+        return {
+            "changed": True,
+            "mode": "opening_balance",
+            "delta": delta,
+            "previous_balance": current_bal,
+            "balance": new_bal,
+            "transaction_id": None,
+            "account": {
+                **columns(account),
+                "balance": new_bal,
+                "tx_count": account_tx_count(db, owner_id, account.id),
+            },
+        }
+
+    if tx_date < account.opening_date:
+        fail("Tanggal penyesuaian tidak boleh sebelum tanggal saldo awal dompet.")
+
+    tx_input = TransactionIn(
+        date=tx_date,
+        kind="income" if delta > 0 else "expense",
+        account_id=account.id,
+        amount=abs(delta),
+        category_id=data.category_id,
+        description=(data.description or "Penyesuaian saldo (Opname)").strip()[:500],
+    )
+    tx = post_transaction(db, owner_id, tx_input, source="reconcile")
+    new_bal = balance(db, account, as_of)
+    return {
+        "changed": True,
+        "mode": "transaction",
+        "delta": delta,
+        "previous_balance": current_bal,
+        "balance": new_bal,
+        "transaction_id": tx.id,
+        "account": {
+            **columns(account),
+            "balance": new_bal,
+            "tx_count": account_tx_count(db, owner_id, account.id),
+        },
+    }
 
 
 def delete_account(
@@ -308,6 +410,11 @@ def delete_account(
         update(UserSettings)
         .where(UserSettings.owner_id == owner_id, UserSettings.default_account_id == key)
         .values(default_account_id=transfer_to if transfer_to else None)
+    )
+    db.execute(
+        update(RecurringBill)
+        .where(RecurringBill.owner_id == owner_id, RecurringBill.account_id == key)
+        .values(account_id=transfer_to if transfer_to else None)
     )
     db.flush()
     db.delete(account)

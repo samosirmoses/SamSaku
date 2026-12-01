@@ -9,6 +9,7 @@ export function MastersView({
     tab,
     setTab,
     onEditAccount,
+    onReconcileAccount,
     onAddAccount,
     onTransfer,
     onFilterAccount,
@@ -20,6 +21,7 @@ export function MastersView({
     tab: MastersTab;
     setTab: (next: MastersTab) => void;
     onEditAccount: (a: Account) => void;
+    onReconcileAccount: (a: Account) => void;
     onAddAccount: () => void;
     onTransfer: (fromAccId?: string) => void;
     onFilterAccount: (accId: string) => void;
@@ -54,6 +56,7 @@ export function MastersView({
                 <AccountsSection
                     data={data}
                     onEdit={onEditAccount}
+                    onReconcile={onReconcileAccount}
                     onTransfer={onTransfer}
                     onFilterAccount={onFilterAccount}
                     onAdd={onAddAccount}

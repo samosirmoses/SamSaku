@@ -24,7 +24,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | Method | Path | Deskripsi |
 | --- | --- | --- |
 | `GET` | `/health` | Cek status server (`{"status": "ok"}`) |
-| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `wealth_overview`, `smart_insights`, `category_hints`, `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
+| `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `recurring_bills`, `wealth_overview`, `smart_insights`, `category_hints`, `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
 | `WS` | `/v1/ws` | WebSocket realtime (auth wajib lewat pesan pertama `{"type":"auth", ...}`; token query parameter ditolak). Memvalidasi `Origin` bila `CORS_ORIGINS` eksplisit (`4403`), membatasi koneksi per pemilik & global (`4429`), dan mendorong event `{"type":"sync","event":"..."}` saat ada mutasi. |
 
 ### Dompet, Kategori & Transaksi
@@ -32,9 +32,10 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | --- | --- | --- |
 | `GET` / `POST` | `/v1/accounts` | Daftar dompet (termasuk `account_number`, `balance`, `reserved`, `free_balance`, `tx_count` via batch query) / tambah dompet |
 | `PATCH` / `DELETE` | `/v1/accounts/{key}` | Ubah dompet / hapus dompet (`?transfer_to=<id>` atau `?cascade=true`) |
+| `POST` | `/v1/accounts/{key}/reconcile` | Opname / sesuaikan saldo aktual dompet dalam 2 mode: `transaction` (catat transaksi penyesuaian `source="reconcile"`) atau `opening_balance` (koreksi saldo awal tanpa masuk laporan pengeluaran) |
 | `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id`) |
 | `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori / hapus kategori (`?transfer_to=<id>`) |
-| `GET` / `POST` | `/v1/transactions` | Daftar transaksi periode (`start`, `end`) dengan serialisasi batch / catat transaksi baru (mendukung header `Idempotency-Key`, menolak replay berbeda dengan `409 Conflict`, dan menekan siaran WS ganda saat retry) |
+| `GET` / `POST` | `/v1/transactions` | Daftar & pencarian lintas siklus (`start`, `end`, `q`, `account_id`, `category_id` termasuk subkategori/`splits`, `kind`, `min_amount`, `max_amount`, `limit`, `offset`) bebas lock dengan serialisasi batch / catat transaksi baru (mendukung header `Idempotency-Key`, menolak replay berbeda dengan `409 Conflict`, dan menekan siaran WS ganda saat retry) |
 | `PUT` / `PATCH` / `DELETE` | `/v1/transactions/{key}` | Ubah atau hapus transaksi |
 
 ### Ringkasan, Anggaran & Pengaturan
@@ -53,7 +54,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `POST` | `/v1/reviews/{key}/resolve` | Selesaikan bukti: `link`, `post`, atau `ignore` (`409 Conflict` jika replay berbeda setelah selesai) |
 | `GET` | `/v1/connections` | Waktu terakhir menerima bukti dari `bca`, `gopay`, `telegram` |
 | `POST` | `/v1/events/{source}` | Terima mutasi dari konektor (`bca`, `gopay`, `telegram`) |
-| `POST` | `/v1/webhooks/telegram` | Terima update pesan/foto/callback tombol inline Telegram (instant auto-save + tombol `[Ganti Kategori]`/`[Ganti Dompet]`/`[Hapus]`, dedup `update_id` & SHA-256 foto, atau antrean `review` bila ambigu/duplikat) |
+| `POST` | `/v1/webhooks/telegram` | Terima update pesan/foto/callback tombol inline Telegram (instant auto-save + tombol `[Ganti Kategori]`/`[Ganti Dompet]`/`[Hapus]`, tombol pengingat tagihan `[✓ Tandai Lunas]` `bpay|...` & `[Lewati]` `bskip|...`, dedup `update_id` & SHA-256 foto, atau antrean `review` bila ambigu/duplikat) |
 
 ### Impor Excel, Scan Struk AI & Laporan
 | Method | Path | Deskripsi |
@@ -67,15 +68,24 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `POST` | `/v1/receipts/scan` | Scan struk & bukti transfer via **Gemini Vision AI** untuk auto-fill form (otomatis deteksi `expense`/`income`/`transfer`, dompet asal/tujuan, biaya admin, jenis transaksi, berita & kategori) |
 | `POST` | `/v1/receipts`, `/v1/receipts/{job_id}/process`, `/v1/receipts/{job_id}/confirm` | Alur unggah → proses AI → konfirmasi struk berbasis job (`Evidence.status` konsisten `"posted"` vs `"linked"`, `409 Conflict` pada replay konfirmasi berbeda) |
 | `GET` | `/v1/reports/{format}` | Unduh laporan `csv` (dengan proteksi *formula injection*) atau `pdf` (`start`, `end`, `details=true\|false`) — PDF dirender di subprocess terisolasi dengan semaphore tunggal (`429` bila sibuk), batas rentang `<= 366` selisih hari, dan maks `500` baris rincian (`422`) |
-| `POST` | `/v1/jobs/tick` | Bersihkan file sementara kedaluwarsa, lanjutkan job tertunda, dan kirim rekap harian Telegram pukul 21:00 WIB (bila diaktifkan) |
+| `POST` | `/v1/jobs/tick` | Bersihkan file sementara kedaluwarsa, proses tagihan rutin jatuh tempo (`auto_post`/pengingat), lanjutkan job tertunda, dan kirim rekap harian Telegram pukul 21:00 WIB (bila diaktifkan) |
+
+### Tagihan Rutin & Cicilan Tetap
+| Method | Path | Deskripsi |
+| --- | --- | --- |
+| `GET` / `POST` | `/v1/recurring-bills` | Daftar jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan ber-tenor (`include_inactive`, `period_end`, O(1) batch query bebas lock) / tambah jadwal baru |
+| `PATCH` / `DELETE` | `/v1/recurring-bills/{key}` | Ubah nominal, jatuh tempo, tenor, `auto_post`, status `active` (jeda/aktifkan) / hapus jadwal beserta log pengingat (transaksi lunas tetap aman) |
+| `POST` | `/v1/recurring-bills/{key}/pay` | Tandai lunas 1-klik secara idempoten (mem-posting transaksi pengeluaran `source="recurring"`, memajukan `next_due_date`, dan otomatis menutup cicilan saat tenor penuh; opsional ubah `account_id`/`amount`/`date`) |
+| `POST` | `/v1/recurring-bills/{key}/skip` | Lewati jatuh tempo periode berjalan tanpa mencatat transaksi dan tanpa menambah `paid_installments` |
 
 ### Target & Skema Alokasi
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` / `POST` | `/v1/goals` | Daftar target tabungan & total cadangan / buat target |
-| `DELETE` | `/v1/goals/{key}` | Hapus target tabungan (`204`, melepas relasi `Reserve.goal_id = NULL` secara aman) |
+| `GET` / `POST` | `/v1/goals` | Daftar target tabungan (`target_date`, `reserved`, `remaining_target`, `percent`, `monthly_suggestion`, `allocations`) / buat target |
+| `PATCH` / `DELETE` | `/v1/goals/{key}` | Perbarui nama/nominal/`target_date` target / hapus target (`204`, menghapus cadangan langsung & melepas `goal_id = NULL` pada cadangan skema) |
+| `POST` | `/v1/goals/{key}/allocate` & `/release` | Sisihkan saldo bebas dompet langsung ke amplop target atau tarik kembali ke saldo bebas |
 | `GET` / `POST` | `/v1/schemes` | Daftar skema & pos cadangan (batch query) / buat skema |
-| `PUT` | `/v1/schemes/{key}` | Perbarui aturan skema |
+| `PUT` / `DELETE` | `/v1/schemes/{key}` | Perbarui aturan skema / hapus skema yang belum pernah diterapkan (`409` bila sudah diterapkan) |
 | `POST` | `/v1/schemes/{key}/preview` & `/apply` | Pratinjau & terapkan pembagian pemasukan ke pos cadangan |
 
 > **Rate Limiting (`/v1/*`):** Webhook Telegram & intake dibatasi per IP (`SAMSAKU_RATE_LIMIT_WEBHOOK_PER_MIN`, default `60/menit`), dan lonjakan kegagalan autentikasi `401`/`403` dibatasi sementara (`SAMSAKU_RATE_LIMIT_AUTH_FAIL_PER_MIN`, default `30/menit`), mengembalikan HTTP `429` dengan header `Retry-After`.

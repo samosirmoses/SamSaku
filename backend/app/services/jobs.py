@@ -139,6 +139,14 @@ def tick_pending_jobs(db: Session, owner_id: str) -> dict:
     if job_id:
         result = process_receipt(db, owner_id, job_id)
         return {"status": result["status"], "id": job_id}
+    from .scheduler import process_recurring_bills_tick
+
+    try:
+        bills_tick = process_recurring_bills_tick(db, owner_id)
+        if bills_tick["auto_posted"] or bills_tick["reminded"]:
+            return {"status": "bills_processed", **bills_tick}
+    except Exception:
+        db.rollback()
     if is_daily_recap_enabled():
         try:
             recap = maybe_send_daily_recap(db, owner_id)

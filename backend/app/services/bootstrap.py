@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.config import JAKARTA
 from ..models import Account, Category
 from .accounts import list_accounts_with_stats
+from .bills import list_recurring_bills
 from .common import columns, rows
 from .planning import list_goals_with_reserves
 from .receipt_text import build_category_hints
@@ -46,11 +47,22 @@ def build_bootstrap(
 
     accounts_orm = list(rows(db, Account, owner_id))
     categories_orm = list(rows(db, Category, owner_id))
+    accounts_map = {a.id: a for a in accounts_orm}
+    categories_map = {c.id: c for c in categories_orm}
 
     accounts_data = list_accounts_with_stats(db, owner_id, today_date, preloaded_accounts=accounts_orm)
     balances_as_of_today = {acc["id"]: acc["balance"] for acc in accounts_data}
     categories_data = [columns(c) for c in categories_orm]
     reviews_data = list_reviews(db, owner_id)
+    bills_data = list_recurring_bills(
+        db,
+        owner_id,
+        today_date=today_date,
+        period_end=period_end,
+        include_inactive=True,
+        accounts_map=accounts_map,
+        categories_map=categories_map,
+    )
 
     summary_data = build_summary(
         db,
@@ -64,6 +76,7 @@ def build_bootstrap(
         balance_as_of=today_date,
         precomputed_balances=balances_as_of_today,
         pending_reviews_count=len(reviews_data),
+        recurring_bills_data=bills_data,
     )
 
     # Deduplicate bootstrap payload: keep transactions, budgets, and accounts at root only.
@@ -83,7 +96,8 @@ def build_bootstrap(
         "reviews": reviews_data,
         "budgets": summary_data["budgets"],
         "unbudgeted_categories": summary_data["unbudgeted_categories"],
-        "goals": list_goals_with_reserves(db, owner_id),
+        "goals": list_goals_with_reserves(db, owner_id, today_date, accounts_map=accounts_map),
+        "recurring_bills": bills_data,
         "wealth_overview": summary_data["wealth_overview"],
         "smart_insights": summary_data["smart_insights"],
         "category_hints": build_category_hints(categories_data),

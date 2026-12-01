@@ -3,11 +3,11 @@ from collections import defaultdict
 from datetime import date
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..core.db import lock_owner
-from ..models import Account, Allocation, Category, Entry, Evidence, Merchant, Reserve, ReserveMovement, Split, Transaction
+from ..models import Account, Allocation, Category, Entry, Evidence, Merchant, RecurringBillLog, Reserve, ReserveMovement, Split, Transaction
 from ..schemas import TransactionIn
 from .accounts import active_reserves
 from .common import columns, fail, owned, rows
@@ -400,6 +400,11 @@ def remove_transaction_records(
         .where(Evidence.owner_id == owner_id, Evidence.transaction_id == tx.id)
         .values(transaction_id=None)
     )
+    db.execute(
+        update(RecurringBillLog)
+        .where(RecurringBillLog.owner_id == owner_id, RecurringBillLog.transaction_id == tx.id)
+        .values(transaction_id=None)
+    )
     db.execute(delete(Entry).where(Entry.owner_id == owner_id, Entry.transaction_id == tx.id))
     db.execute(delete(Split).where(Split.owner_id == owner_id, Split.transaction_id == tx.id))
     db.delete(tx)
@@ -478,3 +483,96 @@ def transactions(db: Session, owner_id: str, start: date, end: date) -> list[Tra
             .order_by(Transaction.date.desc(), Transaction.created_at.desc())
         ).all()
     )
+
+
+def search_transactions(
+    db: Session,
+    owner_id: str,
+    *,
+    start: date | None = None,
+    end: date | None = None,
+    q: str | None = None,
+    account_id: str | None = None,
+    category_id: str | None = None,
+    kind: str | None = None,
+    min_amount: int | None = None,
+    max_amount: int | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[Transaction]:
+    """Read-only cross-cycle indexed transaction search (zero advisory locks, O(1) queries)."""
+    low = start or date.min
+    high = end or date.max
+    if low > high:
+        fail("Tanggal awal harus sebelum tanggal akhir.")
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        fail("Nominal minimal tidak boleh melebihi nominal maksimal.")
+
+    stmt = select(Transaction).where(Transaction.owner_id == owner_id)
+    if start is not None or end is not None:
+        stmt = stmt.where(Transaction.date.between(low, high))
+    if kind:
+        stmt = stmt.where(Transaction.kind == kind)
+    if account_id:
+        stmt = stmt.where(or_(Transaction.account_id == account_id, Transaction.to_account_id == account_id))
+    if category_id:
+        child_ids = list(
+            db.scalars(
+                select(Category.id).where(Category.owner_id == owner_id, Category.parent_id == category_id)
+            ).all()
+        )
+        target_cats = [category_id, *child_ids]
+        split_tx_ids = select(Split.transaction_id).where(
+            Split.owner_id == owner_id,
+            Split.category_id.in_(target_cats),
+        )
+        stmt = stmt.where(or_(Transaction.category_id.in_(target_cats), Transaction.id.in_(split_tx_ids)))
+    if min_amount is not None:
+        stmt = stmt.where(Transaction.amount >= min_amount)
+    if max_amount is not None:
+        stmt = stmt.where(Transaction.amount <= max_amount)
+
+    needle = (q or "").strip()
+    if needle:
+        pattern = f"%{needle}%"
+        clauses = [Transaction.description.ilike(pattern)]
+        matching_acc_ids = list(
+            db.scalars(
+                select(Account.id).where(
+                    Account.owner_id == owner_id,
+                    or_(Account.name.ilike(pattern), Account.code.ilike(pattern)),
+                )
+            ).all()
+        )
+        if matching_acc_ids:
+            clauses.append(Transaction.account_id.in_(matching_acc_ids))
+            clauses.append(Transaction.to_account_id.in_(matching_acc_ids))
+        matching_cat_ids = list(
+            db.scalars(
+                select(Category.id).where(
+                    Category.owner_id == owner_id,
+                    or_(Category.name.ilike(pattern), Category.code.ilike(pattern)),
+                )
+            ).all()
+        )
+        if matching_cat_ids:
+            clauses.append(Transaction.category_id.in_(matching_cat_ids))
+            clauses.append(
+                Transaction.id.in_(
+                    select(Split.transaction_id).where(
+                        Split.owner_id == owner_id,
+                        Split.category_id.in_(matching_cat_ids),
+                    )
+                )
+            )
+        digits = "".join(ch for ch in needle if ch.isdigit())
+        if digits and len(digits) <= 15:
+            clauses.append(Transaction.amount == int(digits))
+        stmt = stmt.where(or_(*clauses))
+
+    stmt = stmt.order_by(Transaction.date.desc(), Transaction.created_at.desc())
+    if offset > 0:
+        stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(max(1, min(500, limit)))
+    return list(db.scalars(stmt).all())

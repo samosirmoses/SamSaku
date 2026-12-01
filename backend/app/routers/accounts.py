@@ -8,11 +8,12 @@ from ..core.auth import owner
 from ..core.config import JAKARTA
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import AccountEdit, AccountIn
+from ..schemas import AccountEdit, AccountIn, AccountReconcileIn
 from ..services.accounts import (
     create_account,
     delete_account,
     list_accounts_with_stats,
+    reconcile_account,
     update_account_with_stats,
 )
 
@@ -52,3 +53,17 @@ def remove_account_route(
     db.commit()
     realtime_notify(user, "account:deleted")
     return Response(status_code=204)
+
+
+@router.post("/accounts/{key}/reconcile")
+def reconcile_account_route(
+    key: str,
+    data: AccountReconcileIn,
+    db: Session = Depends(get_db),
+    user: str = Depends(owner),
+):
+    payload = reconcile_account(db, user, key, data, datetime.now(JAKARTA).date())
+    db.commit()
+    if payload["changed"]:
+        realtime_notify(user, "account:reconciled", "Saldo dompet disesuaikan.")
+    return payload

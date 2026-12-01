@@ -107,12 +107,85 @@ export type Budget = {
     status: "safe" | "warning" | "over";
 };
 
+export type GoalAllocation = {
+    account_id: string;
+    account_name: string;
+    amount: number;
+};
+
 export type Goal = {
     id: string;
     name: string;
     target: number;
     reserved: number;
     target_date?: string | null;
+    remaining_target?: number;
+    percent?: number;
+    monthly_suggestion?: number | null;
+    allocations?: GoalAllocation[];
+};
+
+export type SchemeRule = {
+    name: string;
+    mode: "fixed" | "percent" | "remainder";
+    value: number;
+    category_ids: string[];
+    goal_id?: string | null;
+    rollover?: boolean;
+};
+
+export type Scheme = {
+    id: string;
+    code: string;
+    name: string;
+    cycle_day: number;
+    rules: SchemeRule[];
+    pots?: { name: string; allocated: number; used: number; remaining: number }[];
+};
+
+export type SchemePreview = {
+    basis: number;
+    remaining: number;
+    applicable: boolean;
+    items: { name: string; amount: number }[];
+    revision: string;
+};
+
+export type AccountReconcileResult = {
+    changed: boolean;
+    mode: "transaction" | "opening_balance";
+    delta: number;
+    previous_balance: number | null;
+    balance: number | null;
+    transaction_id: string | null;
+};
+
+export type RecurringBill = {
+    id: string;
+    name: string;
+    amount: number;
+    frequency: "monthly" | "weekly" | "yearly";
+    due_day: number;
+    next_due_date: string;
+    account_id?: string | null;
+    account_name?: string | null;
+    category_id?: string | null;
+    category_name?: string | null;
+    kind: "bill" | "installment";
+    total_installments?: number | null;
+    paid_installments: number;
+    remaining_installments?: number | null;
+    auto_post: boolean;
+    remind_days_before: number;
+    active: boolean;
+    note?: string;
+    days_until_due: number;
+    status: "overdue" | "due_soon" | "upcoming" | "paused" | "completed";
+    due_in_cycle: boolean;
+    cycle_occurrences: number;
+    cycle_amount: number;
+    last_paid_date?: string | null;
+    last_reminded_at?: string | null;
 };
 
 export type CyclePacing = {
@@ -125,6 +198,7 @@ export type CyclePacing = {
     total_budget_spent: number;
     budget_remaining: number;
     budget_spent_percent: number;
+    unpaid_bills_cycle?: number;
     safe_daily_allowance: number;
     allowance_basis: "budget" | "income" | "none";
     pacing_status: "on_track" | "ahead" | "over" | "no_budget";
@@ -222,6 +296,7 @@ export type Data = {
     budgets: Budget[];
     unbudgeted_categories?: UnbudgetedCategory[];
     goals?: Goal[];
+    recurring_bills?: RecurringBill[];
     wealth_overview?: WealthOverview;
     smart_insights?: SmartInsight[];
     category_hints?: CategoryHint[];

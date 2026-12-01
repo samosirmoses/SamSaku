@@ -18,9 +18,10 @@ from ..core.config import JAKARTA, is_test_env
 from ..core.db import SessionLocal, lock_owner
 from ..core.http_client import get_http_client
 from ..core.realtime import notify as realtime_notify
-from ..models import Account, Category, Evidence, Transaction
+from ..models import Account, Category, Evidence, RecurringBill, Transaction
 from ..schemas import EventIn, TransactionIn
 from .accounts import balance, list_accounts_with_stats
+from .bills import list_due_bills_for_insights, list_recurring_bills, pay_recurring_bill, skip_recurring_bill
 from .calculations import cycle
 from .common import owned
 from .intake import ingest_with_status
@@ -334,6 +335,84 @@ def confirm(db, owner_id: str, callback: dict, chat_id) -> dict:
     parts = callback.get("data", "").split("|")
     action = parts[0] if parts else ""
     msg_id = (callback.get("message") or {}).get("message_id")
+
+    if action in {"bpay", "bskip"} and len(parts) == 3:
+        bill_prefix, due_iso = parts[1], parts[2]
+        try:
+            expected_due = date.fromisoformat(due_iso)
+        except ValueError:
+            return {"method": "answerCallbackQuery", "callback_query_id": callback["id"], "text": "Tanggal tagihan tidak valid."}
+        lock_owner(db, owner_id)
+        bill = _resolve_prefixed(db, RecurringBill, owner_id, bill_prefix)
+        if not bill:
+            db.rollback()
+            return {
+                "method": "editMessageText",
+                "chat_id": chat_id,
+                "message_id": msg_id,
+                "text": "Jadwal tagihan tidak ditemukan atau sudah dihapus.",
+            }
+        if action == "bpay":
+            try:
+                res = pay_recurring_bill(db, owner_id, bill.id, expected_due_date=expected_due)
+                db.commit()
+            except HTTPException as exc:
+                db.rollback()
+                return {
+                    "method": "answerCallbackQuery",
+                    "callback_query_id": callback["id"],
+                    "text": str(exc.detail)[:180],
+                    "show_alert": True,
+                }
+            if res.get("already_processed"):
+                label = "sudah ditandai lunas" if res.get("existing_status") == "paid" else "sudah dilewati"
+                return {
+                    "method": "editMessageText",
+                    "chat_id": chat_id,
+                    "message_id": msg_id,
+                    "text": f"✓ Tagihan {bill.name} ({due_iso}) {label} sebelumnya.",
+                }
+            realtime_notify(owner_id, "bill:paid", f"Tagihan lunas via Telegram: {bill.name}")
+            if res.get("completed"):
+                b_info = res["bill"]
+                text = (
+                    f"🎉 Cicilan lunas seluruhnya!\n"
+                    f"{b_info['name']} ({b_info['paid_installments']}/{b_info['total_installments']}) · "
+                    f"−{_fmt_rp(res['amount'])} · {res['account_name']}"
+                )
+            else:
+                text = (
+                    f"✓ Tagihan lunas tercatat · {bill.name}\n"
+                    f"−{_fmt_rp(res['amount'])} · {res['account_name']}\n"
+                    f"Jatuh tempo berikutnya: {res['bill']['next_due_date']}"
+                )
+            return {"method": "editMessageText", "chat_id": chat_id, "message_id": msg_id, "text": text}
+
+        try:
+            res = skip_recurring_bill(db, owner_id, bill.id, expected_due_date=expected_due)
+            db.commit()
+        except HTTPException as exc:
+            db.rollback()
+            return {
+                "method": "answerCallbackQuery",
+                "callback_query_id": callback["id"],
+                "text": str(exc.detail)[:180],
+                "show_alert": True,
+            }
+        if res.get("already_processed"):
+            return {
+                "method": "editMessageText",
+                "chat_id": chat_id,
+                "message_id": msg_id,
+                "text": f"Tagihan {bill.name} ({due_iso}) sudah diproses sebelumnya.",
+            }
+        realtime_notify(owner_id, "bill:skipped", f"Tagihan dilewati via Telegram: {bill.name}")
+        return {
+            "method": "editMessageText",
+            "chat_id": chat_id,
+            "message_id": msg_id,
+            "text": f"⏭️ Tagihan dilewati · {bill.name} ({due_iso})\nJadwal berikutnya: {res['bill']['next_due_date']}",
+        }
 
     if action in {"chcat", "chacc", "bk", "undo"} and len(parts) == 2:
         tx_key = parts[1]
@@ -796,6 +875,8 @@ def build_daily_recap(db, owner_id: str, day: date) -> dict:
     c_end = c_next - timedelta(days=1)
     cycle_budgets = list_budgets(db, owner_id, c_start, c_end)
     warning_budgets = [b for b in cycle_budgets if b["status"] in ("warning", "over")]
+    bills_data = list_recurring_bills(db, owner_id, today_date=day, period_end=c_end, include_inactive=False)
+    due_bills = list_due_bills_for_insights(bills_data)
     accounts = list_accounts_with_stats(db, owner_id, day)
     pending_reviews = int(day_summary.get("reviews") or 0)
     tx_count = len(day_summary.get("transactions") or [])
@@ -808,6 +889,9 @@ def build_daily_recap(db, owner_id: str, day: date) -> dict:
     if warning_budgets:
         top_b = ", ".join(f"{b['category_name']} ({b['percent']}%)" for b in warning_budgets[:3])
         lines.append(f"⚠️ Pantauan anggaran: {top_b}")
+    if due_bills:
+        top_bills = ", ".join(f"{b['name']} ({_fmt_rp(b['amount'])})" for b in due_bills[:3])
+        lines.append(f"⏰ Tagihan segera jatuh tempo: {top_bills}")
     bal_bits = [f"{a['name']} {_fmt_rp(a['balance'])}" for a in accounts if a["balance"] is not None][:4]
     if bal_bits:
         lines.append("Saldo: " + " · ".join(bal_bits))

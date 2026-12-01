@@ -4,6 +4,36 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.0.0] — 2026-12-01 — Tagihan Rutin, Cicilan Tetap Ber-Tenor & In-Process `asyncio` Scheduler (Fase 2)
+
+### Skema & API Tagihan Rutin / Cicilan Tetap (`0008`, `bills.py`, `routers/bills.py`, `summary.py`, `bootstrap.py`)
+- **Migrasi `0008_recurring_bills.py`:** Menambahkan tabel `recurring_bills` & `recurring_bill_logs` lengkap dengan `CHECK` constraints moneter/frekuensi/tenor, composite index performa, dan RLS PostgreSQL, serta pembersihan FK aman pada `delete_account`, `delete_category`, `remove_transaction_records`, dan `reset_owner_data`.
+- **CRUD, Konfirmasi 1-Klik & Cicilan Otomatis Selesai:** Menambahkan `/v1/recurring-bills` (`GET`, `POST`, `PATCH`, `DELETE`), `POST /v1/recurring-bills/{key}/pay` (idempoten per `(bill_id, due_date)`, mem-posting transaksi pengeluaran `source="recurring"`, memajukan jadwal dengan clamp akhir bulan, dan otomatis menutup cicilan saat `paid_installments == total_installments`), serta `POST /v1/recurring-bills/{key}/skip`.
+- **Integrasi `wealth_overview`, `pacing`, `smart_insights` & `/v1/bootstrap`:** Sisa tagihan aktif siklus berjalan (`unpaid_bills_cycle`) otomatis mengurangi `free_liquid_balance` & `safe_daily_allowance` (invarian saat dibayar), muncul pada `smart_insights` terprioritas (`due-bills`), dan dikirim dalam 1 request `/v1/bootstrap` dengan jumlah query O(1).
+
+### Scheduler `asyncio` Ringan & Telegram 1-Tap (`scheduler.py`, `telegram.py`, `main.py`, `jobs.py`)
+- **In-Process `asyncio` Scheduler (`0 MB` Ekstra Container):** Menambahkan coroutine ringan pada `lifespan` FastAPI (default 15 menit via `SAMSAKU_SCHEDULER_INTERVAL_SECONDS`) dengan advisory lock singkat yang dilepas sebelum I/O HTTP untuk menjalankan item `auto_post`, mengirim pengingat Telegram H-N & Hari-H (idempoten tanpa spam), menjalankan Rekap Harian 21:00 WIB pada mode HTTPS webhook tanpa cron eksternal, dan membersihkan `FileJob` kedaluwarsa.
+- **Tombol Inline Tagihan di Telegram:** Menambahkan handler callback `bpay|<prefix>|<due>` (`[✓ Tandai Lunas]`) & `bskip|<prefix>|<due>` (`[Lewati]`) yang idempoten pada webhook Telegram, serta menyertakan ringkasan tagihan segera jatuh tempo pada Rekap Harian.
+
+### UI Perencanaan → Tagihan Rutin, Ringkasan & Paritas Sandbox (`BillsPanel.tsx`, `BillFormModal.tsx`, `BillPayModal.tsx`, `BudgetsView.tsx`, `DashboardView.tsx`, `demo.ts`)
+- Mengganti placeholder tab **Perencanaan → Tagihan Rutin** dengan antarmuka lengkap (hero sisa tagihan siklus, konfirmasi 1-klik Lunas, modal bayar nominal kustom, Lewati, Jeda/Aktifkan, progress cicilan ber-tenor, dan toggle `auto_post`).
+- Menambahkan blok ringkas **Tagihan Siklus Ini** dengan tombol Lunas 1-klik pada kartu *Fokus Siklus Ini* di **Ringkasan** serta paritas penuh fitur tagihan & cicilan pada mode Sandbox (`web/lib/demo.ts`), dengan seluruh file komponen `< 400` baris.
+
+---
+
+## [2.9.0] — 2026-12-01 — Amplop Tabungan Hibrida, Cari Lintas Siklus, Opname Saldo 2-Mode & Rate-Limit Events (Fase 1)
+
+### Target & Amplop Tabungan Hibrida + Wizard Bagi Gaji (`0007`, `planning.py`, `accounts.py`, `GoalsPanel.tsx`, `GoalActionModal.tsx`, `SchemeWizardModal.tsx`)
+- **Migrasi `0007_goals_target_date_and_direct_reserves.py`:** Menambahkan kolom persisten `goals.target_date`, mengizinkan *direct goal reserves* (`application_id`/`scheme_id`/`income_id` nullable pada `reserves`) dengan DB-level `CHECK` constraint `ck_reserves_origin`, serta memperbarui `batch_reserved_totals` & `active_reserves` ke `OUTER JOIN` agar cadangan langsung langsung mengurangi saldo bebas dompet & `wealth_overview`.
+- **Aksi Langsung & Wizard Skema:** Menambahkan `PATCH /v1/goals/{key}`, `POST /v1/goals/{key}/allocate`, `POST /v1/goals/{key}/release`, `DELETE /v1/schemes/{key}`, saran setoran bulanan (`monthly_suggestion`) & rincian dompet (`allocations`) dari backend, modal **Sisihkan / Tarik Dana**, serta modal **Bagi Gaji Otomatis** (`/v1/schemes`) dengan paritas penuh di Sandbox (`demo.ts`).
+
+### Pencarian Lintas Siklus, Opname Saldo 2-Mode & Hardening (`transactions.py`, `accounts.py`, `main.py`, `TransactionsView.tsx`, `ReconcileAccountModal.tsx`)
+- **Pencarian Global `Semua Waktu`:** Memperluas `GET /v1/transactions` (bebas lock, O(1) query) dengan filter `q`, `account_id`, `category_id` (termasuk subkategori & `splits`), `kind`, `min_amount`, `max_amount`, `limit`, dan `offset`, terhubung langsung ke chip `Siklus Ini | Semua Waktu` pada halaman **Transaksi**.
+- **Opname Saldo Dompet 2-Mode (`POST /v1/accounts/{key}/reconcile`):** Menambahkan modal `ReconcileAccountModal` pada kartu dompet dengan 2 mode pembukuan selisih: **Transaksi Penyesuaian** (*default*, `source="reconcile"`) atau **Koreksi Saldo Awal** (tanpa mengotori laporan pengeluaran bulan berjalan).
+- **Hardening Rate-Limit Intake:** Menyelaraskan middleware rate-limit di `backend/app/main.py` agar seluruh rute konektor `/v1/events/*` tercakup oleh `webhook_limiter`.
+
+---
+
 ## [2.8.0] — 2026-12-01 — Fondasi UI/UX Minimalis 6-Menu, Anti-Overlap Frontend–Backend & Gaya Flat-Clean (Fase 0)
 
 ### Kebenaran Tunggal Backend & Deduplikasi `/v1/bootstrap` (`summary.py`, `bootstrap.py`, `receipt_text.py`, `demo.ts`, `domain.ts`)

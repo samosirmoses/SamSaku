@@ -192,9 +192,9 @@ export function PageContent({
                     onNav("transactions", "daily");
                     setFilter(catName);
                 }}
-                onDone={() => {
+                onDone={msg => {
                     onRefresh(true);
-                    onShowToast("Perencanaan diperbarui.");
+                    onShowToast(msg || "Perencanaan diperbarui.");
                 }}
             />
         );
@@ -224,6 +224,10 @@ export function PageContent({
                 onEditAccount={a => {
                     onSelectAccount(a);
                     onOpenDialog("edit-account");
+                }}
+                onReconcileAccount={a => {
+                    onSelectAccount(a);
+                    onOpenDialog("reconcile-account");
                 }}
                 onAddAccount={() => {
                     onSelectAccount(null);

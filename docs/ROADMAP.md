@@ -127,7 +127,7 @@ flowchart TD
 
 ---
 
-### Fase 1 (`v2.9.0`) — Quick Wins UX, Amplop Hibrida & Akurasi Buku Kas Harian
+### ✅ Fase 1 (`v2.9.0` — Selesai) — Quick Wins UX, Amplop Hibrida & Akurasi Buku Kas Harian
 **Fokus:** Menghidupkan manajemen amplop tabungan utuh, pencarian historis lintas tahun, dan rekonsiliasi saldo dompet di atas shell UI baru.
 
 - **Target & Amplop Tabungan Hibrida (Tab `Perencanaan → Target & Bagi Gaji`):**
@@ -142,7 +142,7 @@ flowchart TD
 
 ---
 
-### Fase 2 (`v3.0.0`) — Tagihan Rutin, Cicilan Ber-Tenor & Scheduler Ringan
+### ✅ Fase 2 (`v3.0.0` — Selesai) — Tagihan Rutin, Cicilan Ber-Tenor & Scheduler Ringan
 **Fokus:** Memisahkan *kewajiban terjadwal* dari *transaksi lunas* (tanpa kerumitan dompet kartu kredit/paylater negatif) dan menjamin pemicu waktu berjalan mandiri di VPS.
 
 - **Jadwal Tagihan & Cicilan (Tab `Perencanaan → Tagihan Rutin`):**

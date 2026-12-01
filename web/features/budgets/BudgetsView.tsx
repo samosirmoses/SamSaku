@@ -17,6 +17,7 @@ import type { PlanTab } from "../../components/layout/navigation";
 import { CatIcon, ErrorNote } from "../../components/ui";
 import { del } from "../../lib/api";
 import { type Budget, type Data, money } from "../../lib/domain";
+import { BillsPanel } from "./BillsPanel";
 import { BudgetFormModal } from "./BudgetFormModal";
 import { GoalsPanel } from "./GoalsPanel";
 
@@ -31,12 +32,15 @@ export function BudgetsView({
     tab: PlanTab;
     setTab: (next: PlanTab) => void;
     onSelectCategory?: (name: string) => void;
-    onDone: () => void;
+    onDone: (msg?: string) => void;
 }) {
     const expenseCategories = data.categories.filter(c => c.kind === "expense" && !c.archived);
     const budgets = data.budgets || [];
     const unbudgeted = data.unbudgeted_categories || [];
     const pacing = data.summary?.pacing;
+    const dueBillsCount = (data.recurring_bills || []).filter(
+        b => b.active && (b.status === "overdue" || b.status === "due_soon")
+    ).length;
 
     const [modalSpec, setModalSpec] = useState<{ catId?: string; amount?: number } | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
@@ -82,6 +86,7 @@ export function BudgetsView({
                     onClick={() => setTab("bills")}
                 >
                     <CalendarClock size={15} /> Tagihan Rutin
+                    {dueBillsCount > 0 && <span className="subtab-pill">{dueBillsCount}</span>}
                 </button>
                 <button
                     type="button"
@@ -116,7 +121,11 @@ export function BudgetsView({
                                 {totalRemaining > 0 && remainingDays > 0 && (
                                     <small className="safe-daily-pill">
                                         <Sparkles size={12} /> Aman {money(safeDailyTotal)} / hari ({remainingDays} hari
-                                        tersisa)
+                                        tersisa
+                                        {pacing?.unpaid_bills_cycle
+                                            ? ` · dipotong tagihan ${money(pacing.unpaid_bills_cycle)}`
+                                            : ""}
+                                        )
                                     </small>
                                 )}
                             </div>
@@ -313,26 +322,9 @@ export function BudgetsView({
                 </>
             )}
 
-            {tab === "bills" && (
-                <section className="card upcoming-panel">
-                    <div className="section-title">
-                        <div>
-                            <h2>Tagihan Rutin &amp; Cicilan Tetap</h2>
-                            <small className="muted">
-                                Dijadwalkan pada Fase 2 (v3.0.0) — memisahkan kewajiban rutin dari transaksi lunas.
-                            </small>
-                        </div>
-                        <CalendarClock size={18} />
-                    </div>
-                    <p className="empty">
-                        Di sini Anda akan dapat menjadwalkan tagihan bulanan (listrik, internet, langganan) dan cicilan
-                        ber-tenor lengkap dengan pengingat Telegram H-3, konfirmasi 1-klik, dan pengurangan otomatis
-                        dari batas aman harian.
-                    </p>
-                </section>
-            )}
+            {tab === "bills" && <BillsPanel data={data} onDone={onDone} />}
 
-            {tab === "goals" && <GoalsPanel goals={data.goals || []} onDone={onDone} />}
+            {tab === "goals" && <GoalsPanel data={data} onDone={onDone} />}
 
             {modalSpec && (
                 <BudgetFormModal

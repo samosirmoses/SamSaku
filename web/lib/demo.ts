@@ -7,6 +7,9 @@ import {
     CyclePacing,
     Data,
     Goal,
+    RecurringBill,
+    Scheme,
+    SchemeRule,
     Settings,
     SmartInsight,
     Summary,
@@ -25,14 +28,116 @@ import {
 
 const STORAGE_KEY = "samsaku-demo-store-v2";
 
+type DemoBillRecord = {
+    id: string;
+    name: string;
+    amount: number;
+    frequency: "monthly" | "weekly" | "yearly";
+    due_day: number;
+    next_due_date: string;
+    account_id: string | null;
+    category_id: string | null;
+    kind: "bill" | "installment";
+    total_installments: number | null;
+    paid_installments: number;
+    auto_post: boolean;
+    remind_days_before: number;
+    active: boolean;
+    note: string;
+    last_paid_date?: string | null;
+};
+
 type DemoStore = {
     accounts: Account[];
     categories: Category[];
     transactions: Transaction[];
     budgetSpecs: { id: string; category_id: string; amount: number }[];
     goals?: Goal[];
+    goalAllocations?: { goal_id: string; account_id: string; amount: number }[];
+    schemes?: Scheme[];
+    recurringBills?: DemoBillRecord[];
     settings: Settings;
 };
+
+function offsetIsoDate(baseIso: string, deltaDays: number): string {
+    const d = new Date(baseIso + "T12:00:00");
+    d.setDate(d.getDate() + deltaDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function advanceDemoDueDate(iso: string, freq: "monthly" | "weekly" | "yearly", dueDay: number): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    if (freq === "weekly") return offsetIsoDate(iso, 7);
+    if (freq === "yearly") {
+        const ny = y + 1;
+        const maxD = new Date(ny, m, 0).getDate();
+        return `${ny}-${String(m).padStart(2, "0")}-${String(Math.min(dueDay || d, maxD)).padStart(2, "0")}`;
+    }
+    const ny = m === 12 ? y + 1 : y;
+    const nm = m === 12 ? 1 : m + 1;
+    const maxD = new Date(ny, nm, 0).getDate();
+    return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(dueDay || d, maxD)).padStart(2, "0")}`;
+}
+
+function defaultDemoBills(): DemoBillRecord[] {
+    const base = today();
+    const soon = offsetIsoDate(base, 2);
+    const mid = offsetIsoDate(base, 7);
+    const later = offsetIsoDate(base, 12);
+    return [
+        {
+            id: "bill-wifi",
+            name: "Internet WiFi Rumah",
+            amount: 350000,
+            frequency: "monthly",
+            due_day: Number(soon.slice(8, 10)),
+            next_due_date: soon,
+            account_id: "bca",
+            category_id: "bills",
+            kind: "bill",
+            total_installments: null,
+            paid_installments: 0,
+            auto_post: false,
+            remind_days_before: 3,
+            active: true,
+            note: "Tagihan internet bulanan",
+        },
+        {
+            id: "bill-laptop",
+            name: "Cicilan Laptop Kerja",
+            amount: 950000,
+            frequency: "monthly",
+            due_day: Number(mid.slice(8, 10)),
+            next_due_date: mid,
+            account_id: "bca",
+            category_id: "shopping",
+            kind: "installment",
+            total_installments: 12,
+            paid_installments: 4,
+            auto_post: false,
+            remind_days_before: 3,
+            active: true,
+            note: "Tenor tetap 12 bulan (0%)",
+        },
+        {
+            id: "bill-cloud",
+            name: "Langganan Cloud Storage",
+            amount: 49000,
+            frequency: "monthly",
+            due_day: Number(later.slice(8, 10)),
+            next_due_date: later,
+            account_id: "gopay",
+            category_id: "bills",
+            kind: "bill",
+            total_installments: null,
+            paid_installments: 0,
+            auto_post: true,
+            remind_days_before: 1,
+            active: true,
+            note: "Auto-debit bulanan",
+        },
+    ];
+}
 
 function initialStore(): DemoStore {
     const anchor = today().slice(0, 7);
@@ -94,8 +199,26 @@ function initialStore(): DemoStore {
     };
 
     const goals: Goal[] = [
-        { id: "goal-darurat", name: "Dana Darurat", target: 10_000_000, reserved: 2_500_000, target_date: null },
-        { id: "goal-liburan", name: "Liburan Keluarga", target: 4_000_000, reserved: 1_200_000, target_date: null },
+        { id: "goal-darurat", name: "Dana Darurat", target: 10_000_000, reserved: 2_500_000, target_date: "2027-06-30" },
+        { id: "goal-liburan", name: "Liburan Keluarga", target: 4_000_000, reserved: 1_200_000, target_date: "2027-12-15" },
+    ];
+    const goalAllocations = [
+        { goal_id: "goal-darurat", account_id: "bca", amount: 2_500_000 },
+        { goal_id: "goal-liburan", account_id: "bca", amount: 1_200_000 },
+    ];
+    const schemes: Scheme[] = [
+        {
+            id: "scheme-gaji",
+            code: "GAJI-DEFAULT",
+            name: "Alokasi Gaji Bulanan",
+            cycle_day: 1,
+            rules: [
+                { name: "Dana Darurat", mode: "percent", value: 20, category_ids: [], goal_id: "goal-darurat", rollover: true },
+                { name: "Kebutuhan Harian", mode: "percent", value: 50, category_ids: ["food", "bills"], goal_id: null, rollover: false },
+                { name: "Sisa Fleksibel", mode: "remainder", value: 0, category_ids: [], goal_id: null, rollover: false },
+            ],
+            pots: [],
+        },
     ];
 
     const seedRows: [string, string, number, string, Transaction["kind"], number, string?][] = [
@@ -144,7 +267,17 @@ function initialStore(): DemoStore {
         });
     }
 
-    return { accounts, categories, transactions, budgetSpecs, goals, settings };
+    return {
+        accounts,
+        categories,
+        transactions,
+        budgetSpecs,
+        goals,
+        goalAllocations,
+        schemes,
+        recurringBills: defaultDemoBills(),
+        settings,
+    };
 }
 
 function loadStore(): DemoStore {
@@ -176,14 +309,59 @@ export function resetDemoStore() {
     return fresh;
 }
 
+function effectiveGoalAllocations(store: DemoStore): { goal_id: string; account_id: string; amount: number }[] {
+    if (Array.isArray(store.goalAllocations)) {
+        return store.goalAllocations.filter(a => a.amount > 0);
+    }
+    const fallbackAcc = store.settings.default_account_id || store.accounts[0]?.id || "bca";
+    return (store.goals || [])
+        .filter(g => (g.reserved || 0) > 0)
+        .map(g => ({ goal_id: g.id, account_id: fallbackAcc, amount: g.reserved }));
+}
+
+function computeDemoGoals(store: DemoStore): Goal[] {
+    const allocs = effectiveGoalAllocations(store);
+    const todayMs = new Date(today() + "T12:00:00").getTime();
+    return (store.goals || []).map(g => {
+        const gAllocs = allocs
+            .filter(a => a.goal_id === g.id && a.amount > 0)
+            .map(a => ({
+                account_id: a.account_id,
+                account_name: store.accounts.find(acc => acc.id === a.account_id)?.name || "Dompet",
+                amount: a.amount,
+            }));
+        const reserved = gAllocs.reduce((sum, a) => sum + a.amount, 0);
+        const remaining_target = Math.max(0, g.target - reserved);
+        const percent = g.target > 0 ? Math.min(100, Math.round((100 * reserved) / g.target)) : 0;
+        let monthly_suggestion: number | null = null;
+        if (g.target_date && remaining_target > 0) {
+            const targetMs = new Date(g.target_date + "T12:00:00").getTime();
+            const daysLeft = Math.round((targetMs - todayMs) / 86400000);
+            const monthsLeft = daysLeft > 0 ? Math.max(1, Math.ceil(daysLeft / 30)) : 1;
+            monthly_suggestion = Math.ceil(remaining_target / monthsLeft);
+        }
+        return {
+            ...g,
+            reserved,
+            remaining_target,
+            percent,
+            monthly_suggestion,
+            allocations: gAllocs,
+        };
+    });
+}
+
 function computeAccounts(store: DemoStore, asOf?: string): Account[] {
-    const totalGoalReserved = (store.goals || []).reduce((sum, g) => sum + Math.max(0, g.reserved || 0), 0);
-    const reserveTargetId = store.settings.default_account_id || store.accounts[0]?.id;
+    const allocs = effectiveGoalAllocations(store);
+    const reservedByAcc = new Map<string, number>();
+    for (const a of allocs) {
+        reservedByAcc.set(a.account_id, (reservedByAcc.get(a.account_id) || 0) + a.amount);
+    }
     return store.accounts.map(a => {
         const txCount = store.transactions.filter(
             t => t.account_id === a.id || t.to_account_id === a.id
         ).length;
-        const reserved = a.id === reserveTargetId ? totalGoalReserved : 0;
+        const reserved = reservedByAcc.get(a.id) || 0;
         if (a.opening_balance == null || !a.opening_date) {
             const bal = a.balance ?? null;
             return { ...a, balance: bal, reserved, free_balance: bal == null ? null : bal - reserved, tx_count: txCount };
@@ -239,7 +417,62 @@ function buildDemoCategoryHints(categories: Category[]): CategoryHint[] {
     return hints;
 }
 
-function computeDemoWealthOverview(accounts: Account[]): WealthOverview {
+function computeDemoBills(store: DemoStore, periodEnd: string): RecurringBill[] {
+    const raw = Array.isArray(store.recurringBills) ? store.recurringBills : defaultDemoBills();
+    const todayIso = today();
+    const todayMs = new Date(todayIso + "T12:00:00").getTime();
+    return raw
+        .map(b => {
+            const dueMs = new Date(b.next_due_date + "T12:00:00").getTime();
+            const days_until_due = Math.round((dueMs - todayMs) / 86400000);
+            const isCompleted =
+                b.kind === "installment" && b.total_installments != null && b.paid_installments >= b.total_installments;
+            const status: RecurringBill["status"] = !b.active
+                ? isCompleted
+                    ? "completed"
+                    : "paused"
+                : days_until_due < 0
+                  ? "overdue"
+                  : days_until_due <= b.remind_days_before
+                    ? "due_soon"
+                    : "upcoming";
+            const remInst =
+                b.kind === "installment" && b.total_installments != null
+                    ? Math.max(0, b.total_installments - b.paid_installments)
+                    : null;
+            let cycle_occurrences = 0;
+            if (b.active && (remInst == null || remInst > 0) && b.next_due_date <= periodEnd) {
+                if (b.frequency === "weekly") {
+                    let cur = b.next_due_date;
+                    while (cur <= periodEnd && cycle_occurrences < 5) {
+                        cycle_occurrences += 1;
+                        cur = offsetIsoDate(cur, 7);
+                    }
+                } else {
+                    cycle_occurrences = 1;
+                }
+                if (remInst != null) cycle_occurrences = Math.min(cycle_occurrences, remInst);
+            }
+            const acc = b.account_id ? store.accounts.find(a => a.id === b.account_id) : null;
+            const cat = b.category_id ? store.categories.find(c => c.id === b.category_id) : null;
+            return {
+                ...b,
+                account_name: acc?.name || null,
+                category_name: cat?.name || null,
+                remaining_installments: remInst,
+                days_until_due,
+                status,
+                due_in_cycle: cycle_occurrences > 0,
+                cycle_occurrences,
+                cycle_amount: cycle_occurrences * b.amount,
+                last_paid_date: b.last_paid_date || null,
+                last_reminded_at: null,
+            };
+        })
+        .sort((a, b) => Number(b.active) - Number(a.active) || a.next_due_date.localeCompare(b.next_due_date));
+}
+
+function computeDemoWealthOverview(accounts: Account[], unpaidBillsCycle = 0): WealthOverview {
     let liquid_balance = 0;
     let reserved_balance = 0;
     let asset_balance = 0;
@@ -256,11 +489,12 @@ function computeDemoWealthOverview(accounts: Account[]): WealthOverview {
             reserved_balance += Math.max(0, acc.reserved || 0);
         }
     }
+    const unpaid = Math.max(0, unpaidBillsCycle);
     return {
         liquid_balance,
         reserved_balance,
-        unpaid_bills_cycle: 0,
-        free_liquid_balance: Math.max(0, liquid_balance - reserved_balance),
+        unpaid_bills_cycle: unpaid,
+        free_liquid_balance: Math.max(0, liquid_balance - reserved_balance - unpaid),
         asset_balance,
         net_worth: liquid_balance + asset_balance,
         unconfigured_accounts,
@@ -309,9 +543,39 @@ function computeDemoInsights(
     categoryDeltas: CategoryDelta[],
     wealth: WealthOverview,
     income: number,
-    exp: number
+    exp: number,
+    dueBills: RecurringBill[] = []
 ): SmartInsight[] {
     const out: SmartInsight[] = [];
+    if (dueBills.length) {
+        const overdue = dueBills.filter(b => b.status === "overdue");
+        const totalDue = dueBills.reduce((s, b) => s + b.amount, 0);
+        const detail = dueBills
+            .slice(0, 2)
+            .map(b => {
+                const tag =
+                    b.days_until_due < 0
+                        ? `terlewat ${Math.abs(b.days_until_due)} hr`
+                        : b.days_until_due === 0
+                          ? "hari ini"
+                          : b.days_until_due === 1
+                            ? "besok"
+                            : `H-${b.days_until_due}`;
+                return `${b.name} (${tag})`;
+            })
+            .join(" · ");
+        out.push({
+            id: "due-bills",
+            severity: overdue.length ? "action" : "warning",
+            title: overdue.length
+                ? `${dueBills.length} tagihan jatuh tempo / terlewat (${money(totalDue)})`
+                : `${dueBills.length} tagihan segera jatuh tempo (${money(totalDue)})`,
+            detail,
+            action_page: "budgets",
+            action_tab: "bills",
+            action_label: "Bayar / Cek",
+        });
+    }
     if (budgetAlerts.length) {
         const over = budgetAlerts.filter(b => b.status === "over");
         const top = budgetAlerts
@@ -540,13 +804,16 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
     const totalBudgetSpent = budgets.reduce((acc, b) => acc + b.spent, 0);
     const budgetRemaining = totalBudget - totalBudgetSpent;
     const budgetSpentPercent = totalBudget > 0 ? Math.round((100 * totalBudgetSpent) / totalBudget) : 0;
+    const bills = computeDemoBills(store, end);
+    const unpaidBillsCycle = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
+    const dueBills = bills.filter(b => b.active && (b.status === "overdue" || b.status === "due_soon"));
     const safeDaily =
         daysRemaining <= 0
             ? 0
             : totalBudget > 0
-              ? Math.floor(Math.max(0, budgetRemaining) / daysRemaining)
+              ? Math.floor(Math.max(0, budgetRemaining - unpaidBillsCycle) / daysRemaining)
               : inc > 0
-                ? Math.floor(Math.max(0, inc - ex) / daysRemaining)
+                ? Math.floor(Math.max(0, inc - ex - unpaidBillsCycle) / daysRemaining)
                 : 0;
     const pacing: CyclePacing = {
         as_of: todayIso,
@@ -558,6 +825,7 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
         total_budget_spent: totalBudgetSpent,
         budget_remaining: budgetRemaining,
         budget_spent_percent: budgetSpentPercent,
+        unpaid_bills_cycle: unpaidBillsCycle,
         safe_daily_allowance: safeDaily,
         allowance_basis: totalBudget > 0 ? "budget" : inc > 0 ? "income" : "none",
         pacing_status:
@@ -570,9 +838,9 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
                     : "on_track",
     };
 
-    const wealth_overview = computeDemoWealthOverview(accounts);
+    const wealth_overview = computeDemoWealthOverview(accounts, unpaidBillsCycle);
     const unbudgeted_categories = computeDemoUnbudgeted(store, budgets, start, end);
-    const smart_insights = computeDemoInsights(budget_alerts, pacing, category_deltas, wealth_overview, inc, ex);
+    const smart_insights = computeDemoInsights(budget_alerts, pacing, category_deltas, wealth_overview, inc, ex, dueBills);
 
     return {
         start,
@@ -610,7 +878,10 @@ export function demo(month: string, customSettings?: Settings): Data {
     const { start, end } = period(month, store.settings.monthly_start_day || 1);
     const accounts = computeAccounts(store);
     const full = computeSummary(store, start, end);
-    const wealth_overview = computeDemoWealthOverview(accounts);
+    const bills = computeDemoBills(store, end);
+    const unpaidBillsCycle = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
+    const dueBills = bills.filter(b => b.active && (b.status === "overdue" || b.status === "due_soon"));
+    const wealth_overview = computeDemoWealthOverview(accounts, unpaidBillsCycle);
     const {
         transactions: _t,
         budgets: _b,
@@ -626,7 +897,8 @@ export function demo(month: string, customSettings?: Settings): Data {
         transactions: full.transactions || [],
         budgets: full.budgets || [],
         unbudgeted_categories: full.unbudgeted_categories || [],
-        goals: store.goals || [],
+        goals: computeDemoGoals(store),
+        recurring_bills: bills,
         wealth_overview,
         smart_insights: computeDemoInsights(
             full.budget_alerts || [],
@@ -634,7 +906,8 @@ export function demo(month: string, customSettings?: Settings): Data {
             full.category_deltas || [],
             wealth_overview,
             full.income,
-            full.expense
+            full.expense,
+            dueBills
         ),
         category_hints: buildDemoCategoryHints(store.categories),
         settings: store.settings,
@@ -665,7 +938,10 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         const end = url.searchParams.get("end") || range.end;
         const full = computeSummary(store, start, end);
         const accounts = computeAccounts(store);
-        const wealth_overview = computeDemoWealthOverview(accounts);
+        const bills = computeDemoBills(store, end);
+        const unpaidBillsCycle = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
+        const dueBills = bills.filter(b => b.active && (b.status === "overdue" || b.status === "due_soon"));
+        const wealth_overview = computeDemoWealthOverview(accounts, unpaidBillsCycle);
         const {
             transactions: _t,
             budgets: _b,
@@ -684,7 +960,8 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             reviews: [],
             budgets: full.budgets || computeBudgets(store, start, end),
             unbudgeted_categories: full.unbudgeted_categories || [],
-            goals: store.goals || [],
+            goals: computeDemoGoals(store),
+            recurring_bills: bills,
             wealth_overview,
             smart_insights: computeDemoInsights(
                 full.budget_alerts || [],
@@ -692,7 +969,8 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
                 full.category_deltas || [],
                 wealth_overview,
                 full.income,
-                full.expense
+                full.expense,
+                dueBills
             ),
             category_hints: buildDemoCategoryHints(store.categories),
             summary: compactSummary,
@@ -734,7 +1012,52 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         }
     }
     if (pathname.startsWith("/accounts/")) {
-        const id = decodeURIComponent(pathname.slice("/accounts/".length));
+        const rest = pathname.slice("/accounts/".length);
+        if (rest.endsWith("/reconcile") && method === "POST") {
+            const id = decodeURIComponent(rest.slice(0, -"/reconcile".length));
+            const idx = store.accounts.findIndex(a => a.id === id);
+            if (idx === -1) throw new Error("Dompet tidak ditemukan.");
+            const acc = store.accounts[idx];
+            const actual = Number(body.actual_balance);
+            const mode = body.mode === "opening_balance" ? "opening_balance" : "transaction";
+            const txDate = body.date || today();
+            const computed = computeAccounts(store).find(a => a.id === id)!;
+            if (acc.opening_date == null) {
+                if (mode !== "opening_balance") {
+                    throw new Error("Dompet belum memiliki saldo awal. Pilih mode Koreksi Saldo Awal.");
+                }
+                acc.opening_date = txDate;
+                acc.opening_balance = actual;
+                saveStore(store);
+                return { changed: true, mode, delta: actual, previous_balance: null, balance: actual, transaction_id: null };
+            }
+            const cur = computed.balance ?? 0;
+            const delta = actual - cur;
+            if (delta === 0) {
+                return { changed: false, mode, delta: 0, previous_balance: cur, balance: cur, transaction_id: null };
+            }
+            if (mode === "opening_balance") {
+                acc.opening_balance = (acc.opening_balance || 0) + delta;
+                saveStore(store);
+                return { changed: true, mode, delta, previous_balance: cur, balance: actual, transaction_id: null };
+            }
+            const txId = "tx-rec-" + Date.now();
+            store.transactions.unshift({
+                id: txId,
+                date: txDate,
+                kind: delta > 0 ? "income" : "expense",
+                account_id: id,
+                to_account_id: null,
+                amount: Math.abs(delta),
+                fee: 0,
+                description: (body.description || "Penyesuaian saldo (Opname)").trim(),
+                category_id: body.category_id || null,
+                source: "reconcile",
+            });
+            saveStore(store);
+            return { changed: true, mode, delta, previous_balance: cur, balance: actual, transaction_id: txId };
+        }
+        const id = decodeURIComponent(rest);
         const idx = store.accounts.findIndex(a => a.id === id);
         if (idx === -1) throw new Error("Dompet tidak ditemukan.");
         if (method === "PATCH") {
@@ -831,10 +1154,42 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         if (method === "GET") {
             const start = url.searchParams.get("start") || "0000-01-01";
             const end = url.searchParams.get("end") || "9999-12-31";
-            return store.transactions
+            const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+            const accId = url.searchParams.get("account_id") || "";
+            const catId = url.searchParams.get("category_id") || "";
+            const kind = url.searchParams.get("kind") || "";
+            const minAmt = url.searchParams.get("min_amount") ? Number(url.searchParams.get("min_amount")) : null;
+            const maxAmt = url.searchParams.get("max_amount") ? Number(url.searchParams.get("max_amount")) : null;
+            const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : null;
+            const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
+            const childCatIds = catId
+                ? new Set([catId, ...store.categories.filter(c => c.parent_id === catId).map(c => c.id)])
+                : null;
+            let rows = store.transactions
                 .filter(t => t.date >= start && t.date <= end)
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map(t => decorateTx(t, store));
+                .map(t => decorateTx(t, store))
+                .filter(t => {
+                    if (accId && t.account_id !== accId && t.to_account_id !== accId) return false;
+                    if (kind && t.kind !== kind) return false;
+                    if (childCatIds) {
+                        const hitDirect = t.category_id && childCatIds.has(t.category_id);
+                        const hitSplit = t.splits?.some(s => s.category_id && childCatIds.has(s.category_id));
+                        if (!hitDirect && !hitSplit) return false;
+                    }
+                    if (minAmt != null && t.amount < minAmt) return false;
+                    if (maxAmt != null && t.amount > maxAmt) return false;
+                    if (q) {
+                        const hay = [t.description, t.account_name, t.to_account_name, t.category_name, t.amount, t.date]
+                            .join(" ")
+                            .toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+            if (offset > 0) rows = rows.slice(offset);
+            if (limit != null) rows = rows.slice(0, limit);
+            return rows;
         }
         if (method === "POST") {
             const id = "tx-" + Date.now();
@@ -916,9 +1271,9 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         }
     }
 
-    // Goals
+    // Goals & Schemes
     if (pathname === "/goals") {
-        if (method === "GET") return store.goals || [];
+        if (method === "GET") return computeDemoGoals(store);
         if (method === "POST") {
             const nextGoal: Goal = {
                 id: "goal-" + Date.now(),
@@ -929,14 +1284,285 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             };
             store.goals = [...(store.goals || []), nextGoal];
             saveStore(store);
-            return nextGoal;
+            return computeDemoGoals(store).find(g => g.id === nextGoal.id);
         }
     }
-    if (pathname.startsWith("/goals/") && method === "DELETE") {
-        const id = decodeURIComponent(pathname.slice("/goals/".length));
-        store.goals = (store.goals || []).filter(g => g.id !== id);
-        saveStore(store);
-        return null;
+    if (pathname.startsWith("/goals/")) {
+        const rest = pathname.slice("/goals/".length);
+        if (rest.endsWith("/allocate") && method === "POST") {
+            const id = decodeURIComponent(rest.slice(0, -"/allocate".length));
+            const amount = Number(body.amount || 0);
+            const acc = computeAccounts(store).find(a => a.id === body.account_id);
+            if (!acc || acc.balance == null) throw new Error("Atur saldo awal dompet terlebih dahulu.");
+            if (amount <= 0 || amount > (acc.free_balance ?? 0)) {
+                throw new Error(`Saldo bebas ${acc.name} tidak mencukupi.`);
+            }
+            const allocs = [...effectiveGoalAllocations(store)];
+            const ex = allocs.find(a => a.goal_id === id && a.account_id === acc.id);
+            if (ex) ex.amount += amount;
+            else allocs.push({ goal_id: id, account_id: acc.id, amount });
+            store.goalAllocations = allocs;
+            saveStore(store);
+            return computeDemoGoals(store).find(g => g.id === id);
+        }
+        if (rest.endsWith("/release") && method === "POST") {
+            const id = decodeURIComponent(rest.slice(0, -"/release".length));
+            const amount = Number(body.amount || 0);
+            const allocs = [...effectiveGoalAllocations(store)];
+            const ex = allocs.find(a => a.goal_id === id && a.account_id === body.account_id);
+            if (!ex || amount <= 0 || amount > ex.amount) {
+                throw new Error("Dana target pada dompet tersebut tidak mencukupi.");
+            }
+            ex.amount -= amount;
+            store.goalAllocations = allocs.filter(a => a.amount > 0);
+            saveStore(store);
+            return computeDemoGoals(store).find(g => g.id === id);
+        }
+        const id = decodeURIComponent(rest);
+        if (method === "PATCH") {
+            store.goals = (store.goals || []).map(g =>
+                g.id === id
+                    ? {
+                          ...g,
+                          name: body.name ?? g.name,
+                          target: body.target ?? g.target,
+                          target_date: body.clear_target_date
+                              ? null
+                              : "target_date" in body
+                                ? body.target_date
+                                : g.target_date,
+                      }
+                    : g
+            );
+            saveStore(store);
+            return computeDemoGoals(store).find(g => g.id === id);
+        }
+        if (method === "DELETE") {
+            store.goals = (store.goals || []).filter(g => g.id !== id);
+            store.goalAllocations = effectiveGoalAllocations(store).filter(a => a.goal_id !== id);
+            saveStore(store);
+            return null;
+        }
+    }
+
+    if (pathname === "/schemes") {
+        if (method === "GET") return store.schemes || [];
+        if (method === "POST") {
+            const sch: Scheme = {
+                id: "sch-" + Date.now(),
+                code: body.code || "SCH-" + Date.now(),
+                name: String(body.name || "").trim(),
+                cycle_day: Number(body.cycle_day || 1),
+                rules: (body.rules || []) as SchemeRule[],
+                pots: [],
+            };
+            store.schemes = [...(store.schemes || []), sch];
+            saveStore(store);
+            return sch;
+        }
+    }
+    if (pathname.startsWith("/schemes/")) {
+        const rest = pathname.slice("/schemes/".length);
+        const isPreview = rest.endsWith("/preview");
+        const isApply = rest.endsWith("/apply");
+        if ((isPreview || isApply) && method === "POST") {
+            const id = decodeURIComponent(rest.slice(0, isPreview ? -"/preview".length : -"/apply".length));
+            const sch = (store.schemes || []).find(s => s.id === id);
+            if (!sch) throw new Error("Skema tidak ditemukan.");
+            const incomeIds = (body.income_ids || []) as string[];
+            const picked = store.transactions.filter(t => incomeIds.includes(t.id) && t.kind === "income");
+            const basis = picked.reduce((s, t) => s + t.amount, 0);
+            if (basis <= 0) throw new Error("Pilih minimal satu transaksi pemasukan.");
+            let left = basis;
+            const values = sch.rules.map(r => {
+                if (r.mode === "fixed") {
+                    left -= r.value;
+                    return r.value;
+                }
+                if (r.mode === "percent") {
+                    const v = Math.floor((basis * r.value) / 100);
+                    left -= v;
+                    return v;
+                }
+                return 0;
+            });
+            const remIdx = sch.rules.findIndex(r => r.mode === "remainder");
+            if (remIdx >= 0) {
+                values[remIdx] = Math.max(0, left);
+                left -= values[remIdx];
+            }
+            const result = {
+                basis,
+                remaining: left,
+                applicable: left >= 0,
+                items: sch.rules.map((r, i) => ({ name: r.name, amount: values[i] })),
+                revision: `demo-${id}-${basis}`,
+            };
+            if (isApply) {
+                if (left < 0) throw new Error("Rencana melebihi dana pemasukan terpilih.");
+                const allocs = [...effectiveGoalAllocations(store)];
+                const targetAcc = picked[0]?.account_id || store.settings.default_account_id || "bca";
+                sch.rules.forEach((r, i) => {
+                    const amt = values[i];
+                    if (r.goal_id && amt > 0) {
+                        const ex = allocs.find(a => a.goal_id === r.goal_id && a.account_id === targetAcc);
+                        if (ex) ex.amount += amt;
+                        else allocs.push({ goal_id: r.goal_id, account_id: targetAcc, amount: amt });
+                    }
+                });
+                store.goalAllocations = allocs;
+                saveStore(store);
+            }
+            return result;
+        }
+        const id = decodeURIComponent(rest);
+        if (method === "DELETE") {
+            store.schemes = (store.schemes || []).filter(s => s.id !== id);
+            saveStore(store);
+            return null;
+        }
+    }
+
+    // Recurring bills & installments
+    if (pathname === "/recurring-bills") {
+        const range = period(cycleMonthForDate(today(), store.settings.monthly_start_day || 1), store.settings.monthly_start_day || 1);
+        if (method === "GET") {
+            return computeDemoBills(store, range.end);
+        }
+        if (method === "POST") {
+            const list = Array.isArray(store.recurringBills) ? [...store.recurringBills] : defaultDemoBills();
+            const due = body.next_due_date || today();
+            const freq = (body.frequency || "monthly") as "monthly" | "weekly" | "yearly";
+            const totalInst = body.kind === "installment" ? Number(body.total_installments || 1) : null;
+            const paidInst = body.kind === "installment" ? Number(body.paid_installments || 0) : 0;
+            const rec: DemoBillRecord = {
+                id: "bill-" + Date.now(),
+                name: String(body.name || "Tagihan").trim(),
+                amount: Number(body.amount),
+                frequency: freq,
+                due_day: Number(body.due_day || Number(due.slice(8, 10)) || 1),
+                next_due_date: due,
+                account_id: body.account_id || null,
+                category_id: body.category_id || null,
+                kind: body.kind === "installment" ? "installment" : "bill",
+                total_installments: totalInst,
+                paid_installments: paidInst,
+                auto_post: !!body.auto_post,
+                remind_days_before: Number(body.remind_days_before ?? 3),
+                active: totalInst != null && paidInst >= totalInst ? false : body.active !== false,
+                note: String(body.note || ""),
+            };
+            list.push(rec);
+            store.recurringBills = list;
+            saveStore(store);
+            return computeDemoBills(store, range.end).find(x => x.id === rec.id);
+        }
+    }
+    if (pathname.startsWith("/recurring-bills/")) {
+        const range = period(cycleMonthForDate(today(), store.settings.monthly_start_day || 1), store.settings.monthly_start_day || 1);
+        const list = Array.isArray(store.recurringBills) ? [...store.recurringBills] : defaultDemoBills();
+        const rest = pathname.slice("/recurring-bills/".length);
+        if ((rest.endsWith("/pay") || rest.endsWith("/skip")) && method === "POST") {
+            const isPay = rest.endsWith("/pay");
+            const id = decodeURIComponent(rest.slice(0, isPay ? -4 : -5));
+            const idx = list.findIndex(x => x.id === id);
+            if (idx < 0) throw new Error("Jadwal tagihan tidak ditemukan.");
+            const item = { ...list[idx] };
+            const prevDue = item.next_due_date;
+            if (isPay) {
+                const accId = body.account_id || item.account_id || store.settings.default_account_id;
+                if (!accId) throw new Error("Pilih dompet sumber terlebih dahulu.");
+                const amt = Number(body.amount || item.amount);
+                const stepDesc =
+                    item.kind === "installment" && item.total_installments
+                        ? `${item.name} (Cicilan ${Math.min(item.total_installments, item.paid_installments + 1)}/${item.total_installments})`
+                        : item.name;
+                const tx: Transaction = {
+                    id: "tx-bill-" + Date.now(),
+                    date: body.date || today(),
+                    kind: "expense",
+                    account_id: accId,
+                    to_account_id: null,
+                    amount: amt,
+                    fee: 0,
+                    description: body.description || stepDesc,
+                    category_id: item.category_id,
+                    source: "recurring",
+                };
+                store.transactions.unshift(tx);
+                item.last_paid_date = prevDue;
+                let completed = false;
+                if (item.kind === "installment" && item.total_installments != null) {
+                    item.paid_installments = Math.min(item.total_installments, item.paid_installments + 1);
+                    if (item.paid_installments >= item.total_installments) {
+                        item.active = false;
+                        completed = true;
+                    } else {
+                        item.next_due_date = advanceDemoDueDate(prevDue, item.frequency, item.due_day);
+                    }
+                } else {
+                    item.next_due_date = advanceDemoDueDate(prevDue, item.frequency, item.due_day);
+                }
+                list[idx] = item;
+                store.recurringBills = list;
+                saveStore(store);
+                return {
+                    bill: computeDemoBills(store, range.end).find(x => x.id === id),
+                    transaction_id: tx.id,
+                    amount: amt,
+                    completed,
+                    paid_due_date: prevDue,
+                };
+            }
+            item.next_due_date = advanceDemoDueDate(prevDue, item.frequency, item.due_day);
+            list[idx] = item;
+            store.recurringBills = list;
+            saveStore(store);
+            return {
+                bill: computeDemoBills(store, range.end).find(x => x.id === id),
+                skipped_due_date: prevDue,
+            };
+        }
+        const id = decodeURIComponent(rest);
+        if (method === "PATCH") {
+            const idx = list.findIndex(x => x.id === id);
+            if (idx >= 0) {
+                const cur = { ...list[idx] };
+                if (body.name !== undefined) cur.name = String(body.name).trim();
+                if (body.amount !== undefined) cur.amount = Number(body.amount);
+                if (body.frequency !== undefined) cur.frequency = body.frequency;
+                if (body.due_day !== undefined) cur.due_day = Number(body.due_day);
+                if (body.next_due_date !== undefined) cur.next_due_date = body.next_due_date;
+                if (body.clear_account) cur.account_id = null;
+                else if (body.account_id !== undefined) cur.account_id = body.account_id;
+                if (body.clear_category) cur.category_id = null;
+                else if (body.category_id !== undefined) cur.category_id = body.category_id;
+                if (body.kind !== undefined) cur.kind = body.kind;
+                if (cur.kind === "installment") {
+                    if (body.total_installments !== undefined) cur.total_installments = Number(body.total_installments);
+                    if (body.paid_installments !== undefined) cur.paid_installments = Number(body.paid_installments);
+                } else {
+                    cur.total_installments = null;
+                    cur.paid_installments = 0;
+                }
+                if (body.auto_post !== undefined) cur.auto_post = !!body.auto_post;
+                if (body.remind_days_before !== undefined) cur.remind_days_before = Number(body.remind_days_before);
+                if (body.note !== undefined) cur.note = String(body.note);
+                if (body.active !== undefined) cur.active = !!body.active;
+                if (cur.kind === "installment" && cur.total_installments != null && cur.paid_installments >= cur.total_installments) {
+                    cur.active = false;
+                }
+                list[idx] = cur;
+                store.recurringBills = list;
+                saveStore(store);
+                return computeDemoBills(store, range.end).find(x => x.id === id);
+            }
+        }
+        if (method === "DELETE") {
+            store.recurringBills = list.filter(x => x.id !== id);
+            saveStore(store);
+            return null;
+        }
     }
 
     // Summary

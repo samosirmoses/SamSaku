@@ -53,10 +53,10 @@ GEMINI_MODEL=gemini-3.5-flash-lite
   - Render PDF WeasyPrint dilindungi semaphore konkurensi tunggal (`429` bila sibuk), batas rentang `<= 366` selisih hari, dan batas `500` baris rincian (`422`) untuk mencegah OOMKill di VPS 384 MB.
 - Jika memakai domain, arahkan DNS A-record ke IP VPS dan buka port TCP `80` serta `443` di firewall — Caddy akan mengurus sertifikat TLS Let's Encrypt otomatis.
 - Jika ingin memakai Google/Email Login via Supabase, isi juga `OWNER_ID`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-- **Bot Telegram (Webhook vs Polling & Rekap Harian):**
+- **Bot Telegram (Webhook vs Polling, Pengingat Tagihan & Rekap Harian):**
   - Di VPS HTTPS berdomain, isi `PUBLIC_API_URL=https://<domain-anda>` (atau `RENDER_EXTERNAL_URL`) dan biarkan `SAMSAKU_TELEGRAM_POLL=0`/kosong agar mode webhook aktif tanpa menghapus webhook lewat polling.
   - Untuk pengujian lokal/IP tanpa HTTPS publik, set `SAMSAKU_TELEGRAM_POLL=1` agar long-polling aktif.
-  - Set `SAMSAKU_TELEGRAM_DAILY_RECAP=1` (opsional `SAMSAKU_TELEGRAM_RECAP_HOUR=21`) untuk mengirim ringkasan harian pukul 21:00 WIB maksimal 1x/hari (terpicu saat polling atau `POST /v1/jobs/tick`).
+  - **In-Process `asyncio` Scheduler (aktif otomatis, `0 MB` ekstra container):** FastAPI menjalankan 1 coroutine ringan setiap `SAMSAKU_SCHEDULER_INTERVAL_SECONDS` (default `900` detik / 15 menit; dapat dimatikan dengan `SAMSAKU_SCHEDULER_ENABLED=0`) untuk mengeksekusi tagihan `auto_post` jatuh tempo, mengirim pengingat Telegram H-3/Hari-H (`[✓ Tandai Lunas]` / `[Lewati]`), mengirim Rekap Harian pukul 21:00 WIB saat `SAMSAKU_TELEGRAM_DAILY_RECAP=1` (kini berjalan mandiri pada mode HTTPS webhook maupun polling tanpa cron eksternal), dan membersihkan `FileJob` kedaluwarsa.
 
 ---
 

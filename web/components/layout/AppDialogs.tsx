@@ -9,6 +9,9 @@ const TransactionDetailModal = dynamic(
     () => import("../../features/transactions/TransactionDetailModal").then(m => m.TransactionDetailModal)
 );
 const MasterForm = dynamic(() => import("../../features/masters/MasterForm").then(m => m.MasterForm));
+const ReconcileAccountModal = dynamic(
+    () => import("../../features/masters/ReconcileAccountModal").then(m => m.ReconcileAccountModal)
+);
 const CategoryEdit = dynamic(() => import("../../features/masters/CategoryEdit").then(m => m.CategoryEdit));
 const ReviewModal = dynamic(() => import("../../features/reviews/ReviewModal").then(m => m.ReviewModal));
 
@@ -18,6 +21,7 @@ export type Dialog =
     | "edit-entry"
     | "account"
     | "edit-account"
+    | "reconcile-account"
     | "category"
     | "edit-category"
     | "detail"
@@ -78,6 +82,7 @@ export function AppDialogs({
         "edit-entry": "Ubah Transaksi",
         account: "Tambah Dompet Baru",
         "edit-account": "Ubah / Hapus Dompet",
+        "reconcile-account": "Sesuaikan Saldo Aktual (Opname)",
         category: "Buat Kategori Baru",
         "edit-category": "Ubah / Hapus Kategori",
         detail: "Detail Transaksi",
@@ -128,6 +133,14 @@ export function AppDialogs({
                             data={data}
                             account={selectedAccount}
                             onDone={() => onFinishMutation()}
+                        />
+                    )}
+
+                    {dialog === "reconcile-account" && selectedAccount && (
+                        <ReconcileAccountModal
+                            account={selectedAccount}
+                            data={data}
+                            onDone={msg => onFinishMutation(msg)}
                         />
                     )}
 

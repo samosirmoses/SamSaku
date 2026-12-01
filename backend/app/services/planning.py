@@ -6,13 +6,13 @@ from datetime import date, datetime
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
 from ..core.db import lock_owner
-from ..models import Account, Allocation, Category, Goal, Reserve, Scheme, Transaction
-from ..schemas import ApplyIn, GoalIn, SchemeIn
+from ..models import Account, Allocation, Category, Goal, Reserve, ReserveMovement, Scheme, Transaction
+from ..schemas import ApplyIn, GoalEdit, GoalIn, GoalTransferIn, SchemeIn
 from .accounts import active_reserves, balance
 from .calculations import cycle, divide
 from .common import columns, fail, owned, rows
@@ -22,28 +22,204 @@ def today() -> date:
     return datetime.now(JAKARTA).date()
 
 
-def list_goals_with_reserves(db: Session, owner_id: str) -> list[dict]:
+def _goal_payload(goal: Goal, reserved: int, allocations: list[dict], day: date) -> dict:
+    remaining_target = max(0, goal.target - reserved)
+    percent = min(100, (reserved * 100 + goal.target // 2) // goal.target) if goal.target > 0 else 0
+    monthly_suggestion: int | None = None
+    if goal.target_date and remaining_target > 0:
+        days_left = (goal.target_date - day).days
+        months_left = max(1, (days_left + 29) // 30) if days_left > 0 else 1
+        monthly_suggestion = (remaining_target + months_left - 1) // months_left
+    return {
+        **columns(goal),
+        "reserved": reserved,
+        "remaining_target": remaining_target,
+        "percent": percent,
+        "monthly_suggestion": monthly_suggestion,
+        "allocations": allocations,
+    }
+
+
+def list_goals_with_reserves(
+    db: Session,
+    owner_id: str,
+    as_of: date | None = None,
+    *,
+    accounts_map: dict[str, Account] | None = None,
+) -> list[dict]:
+    day = as_of or today()
     goal_rows = list(rows(db, Goal, owner_id))
     if not goal_rows:
         return []
-    totals = dict(
-        db.execute(
-            select(Reserve.goal_id, func.sum(Reserve.remaining))
-            .where(Reserve.owner_id == owner_id, Reserve.goal_id.is_not(None))
-            .group_by(Reserve.goal_id)
-        ).all()
+    acc_names = (
+        {aid: acc.name for aid, acc in accounts_map.items()}
+        if accounts_map is not None
+        else {a.id: a.name for a in rows(db, Account, owner_id)}
     )
-    return [{**columns(g), "reserved": int(totals.get(g.id, 0) or 0)} for g in goal_rows]
+    grouped = db.execute(
+        select(Reserve.goal_id, Reserve.account_id, func.coalesce(func.sum(Reserve.remaining), 0))
+        .where(Reserve.owner_id == owner_id, Reserve.goal_id.is_not(None), Reserve.remaining > 0)
+        .group_by(Reserve.goal_id, Reserve.account_id)
+    ).all()
+    totals: dict[str, int] = defaultdict(int)
+    allocs_by_goal: dict[str, list[dict]] = defaultdict(list)
+    for goal_id, acc_id, amt in grouped:
+        val = int(amt or 0)
+        if val <= 0 or not goal_id:
+            continue
+        totals[goal_id] += val
+        allocs_by_goal[goal_id].append(
+            {
+                "account_id": acc_id,
+                "account_name": acc_names.get(acc_id, "Dompet"),
+                "amount": val,
+            }
+        )
+    return [
+        _goal_payload(
+            g,
+            totals.get(g.id, 0),
+            sorted(allocs_by_goal.get(g.id, []), key=lambda item: -item["amount"]),
+            day,
+        )
+        for g in goal_rows
+    ]
 
 
 def delete_goal_item(db: Session, owner_id: str, key: str) -> None:
     lock_owner(db, owner_id)
     obj = owned(db, Goal, owner_id, key)
+    # Direct goal reserves (application_id IS NULL) are released cleanly back to free wallet balance.
+    direct_ids = list(
+        db.scalars(
+            select(Reserve.id).where(
+                Reserve.owner_id == owner_id,
+                Reserve.goal_id == obj.id,
+                Reserve.application_id.is_(None),
+            )
+        ).all()
+    )
+    if direct_ids:
+        db.execute(
+            delete(ReserveMovement).where(
+                ReserveMovement.owner_id == owner_id,
+                ReserveMovement.reserve_id.in_(direct_ids),
+            )
+        )
+        db.execute(delete(Reserve).where(Reserve.owner_id == owner_id, Reserve.id.in_(direct_ids)))
+    # Scheme-origin reserves stay intact with goal_id unlinked to preserve scheme audit history.
     db.execute(
         update(Reserve)
-        .where(Reserve.owner_id == owner_id, Reserve.goal_id == obj.id)
+        .where(
+            Reserve.owner_id == owner_id,
+            Reserve.goal_id == obj.id,
+            Reserve.application_id.is_not(None),
+        )
         .values(goal_id=None)
     )
+    db.delete(obj)
+    db.flush()
+
+
+def update_goal_item(db: Session, owner_id: str, key: str, data: GoalEdit) -> dict:
+    lock_owner(db, owner_id)
+    obj = owned(db, Goal, owner_id, key)
+    if data.name is not None:
+        obj.name = data.name
+    if data.target is not None:
+        obj.target = data.target
+    if data.clear_target_date:
+        obj.target_date = None
+    elif "target_date" in data.model_fields_set:
+        obj.target_date = data.target_date
+    db.flush()
+    return next(g for g in list_goals_with_reserves(db, owner_id) if g["id"] == obj.id)
+
+
+def allocate_goal_funds(db: Session, owner_id: str, key: str, data: GoalTransferIn) -> dict:
+    """Directly set aside free balance from a liquid wallet into a savings goal envelope."""
+    lock_owner(db, owner_id)
+    goal = owned(db, Goal, owner_id, key)
+    account = owned(db, Account, owner_id, data.account_id)
+    day = today()
+    account_balance = balance(db, account, day)
+    if account_balance is None:
+        fail("Atur saldo awal dompet terlebih dahulu sebelum menyisihkan dana ke target.")
+    reserved_now = sum(r.remaining for r in active_reserves(db, owner_id, account.id, day))
+    free_now = account_balance - reserved_now
+    if data.amount > free_now:
+        avail_label = f"Rp{max(0, free_now):,}".replace(",", ".")
+        fail(f"Saldo bebas {account.name} tidak mencukupi (tersedia {avail_label}).")
+    db.add(
+        Reserve(
+            owner_id=owner_id,
+            application_id=None,
+            scheme_id=None,
+            income_id=None,
+            account_id=account.id,
+            goal_id=goal.id,
+            pot_name=goal.name,
+            amount=data.amount,
+            remaining=data.amount,
+            category_ids=[],
+            expires=None,
+        )
+    )
+    db.flush()
+    return next(g for g in list_goals_with_reserves(db, owner_id, day) if g["id"] == goal.id)
+
+
+def release_goal_funds(db: Session, owner_id: str, key: str, data: GoalTransferIn) -> dict:
+    """Release reserved funds from a savings goal back into the wallet's free balance."""
+    lock_owner(db, owner_id)
+    goal = owned(db, Goal, owner_id, key)
+    account = owned(db, Account, owner_id, data.account_id)
+    open_reserves = list(
+        db.scalars(
+            select(Reserve)
+            .where(
+                Reserve.owner_id == owner_id,
+                Reserve.goal_id == goal.id,
+                Reserve.account_id == account.id,
+                Reserve.remaining > 0,
+            )
+            .order_by(Reserve.application_id.is_not(None), Reserve.id)
+        ).all()
+    )
+    avail = sum(r.remaining for r in open_reserves)
+    if data.amount > avail:
+        avail_label = f"Rp{avail:,}".replace(",", ".")
+        fail(f"Dana target pada {account.name} tidak mencukupi (tersimpan {avail_label}).")
+    left = data.amount
+    for r in open_reserves:
+        if left <= 0:
+            break
+        take = min(r.remaining, left)
+        if r.application_id is None and take == r.remaining:
+            has_mv = db.scalar(
+                select(ReserveMovement.id)
+                .where(ReserveMovement.owner_id == owner_id, ReserveMovement.reserve_id == r.id)
+                .limit(1)
+            )
+            if not has_mv:
+                db.delete(r)
+            else:
+                r.remaining = 0
+        else:
+            r.remaining -= take
+        left -= take
+    db.flush()
+    return next(g for g in list_goals_with_reserves(db, owner_id) if g["id"] == goal.id)
+
+
+def delete_scheme_item(db: Session, owner_id: str, key: str) -> None:
+    lock_owner(db, owner_id)
+    obj = owned(db, Scheme, owner_id, key)
+    used = db.scalar(
+        select(Allocation.id).where(Allocation.owner_id == owner_id, Allocation.scheme_id == obj.id).limit(1)
+    )
+    if used:
+        raise HTTPException(409, "Skema yang sudah pernah diterapkan tidak dapat dihapus agar riwayat alokasi tetap utuh.")
     db.delete(obj)
     db.flush()
 
@@ -108,7 +284,7 @@ def create_goal_item(db: Session, owner_id: str, data: GoalIn) -> dict:
     obj = Goal(owner_id=owner_id, **data.model_dump())
     db.add(obj)
     db.flush()
-    return {**columns(obj), "reserved": 0}
+    return _goal_payload(obj, 0, [], today())
 
 
 def create_scheme_item(db: Session, owner_id: str, data: SchemeIn) -> dict:

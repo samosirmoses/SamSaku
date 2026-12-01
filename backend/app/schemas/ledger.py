@@ -63,6 +63,14 @@ class AccountEdit(BaseModel):
         return self
 
 
+class AccountReconcileIn(BaseModel):
+    actual_balance: int = Field(strict=True, ge=-9_000_000_000_000_000, le=9_000_000_000_000_000)
+    mode: Literal["transaction", "opening_balance"] = "transaction"
+    date: Date | None = None
+    category_id: str | None = None
+    description: str = Field(default="Penyesuaian saldo (Opname)", max_length=500)
+
+
 class CategoryIn(BaseModel):
     name: Name
     code: Code | None = None
@@ -143,6 +151,19 @@ class ApplyIn(BaseModel):
 class GoalIn(BaseModel):
     name: Name
     target: Money
+    target_date: Date | None = None
+
+
+class GoalEdit(BaseModel):
+    name: Name | None = None
+    target: Money | None = None
+    target_date: Date | None = None
+    clear_target_date: bool = False
+
+
+class GoalTransferIn(BaseModel):
+    account_id: str
+    amount: Money
 
 
 class EventIn(BaseModel):
@@ -156,3 +177,60 @@ class ResolveIn(BaseModel):
     action: Literal["ignore", "link", "post"]
     transaction_id: str | None = None
     transaction: TransactionIn | None = None
+
+
+class RecurringBillIn(BaseModel):
+    name: Name
+    amount: Money
+    frequency: Literal["monthly", "weekly", "yearly"] = "monthly"
+    due_day: int | None = Field(default=None, ge=1, le=31)
+    next_due_date: Date | None = None
+    account_id: str | None = None
+    category_id: str | None = None
+    kind: Literal["bill", "installment"] = "bill"
+    total_installments: int | None = Field(default=None, ge=1, le=600)
+    paid_installments: int = Field(default=0, ge=0, le=600)
+    auto_post: bool = False
+    remind_days_before: int = Field(default=3, ge=0, le=14)
+    active: bool = True
+    note: str = Field(default="", max_length=300)
+
+    @model_validator(mode="after")
+    def validate_bill(self):
+        if self.frequency == "weekly" and self.due_day is not None and not (1 <= self.due_day <= 7):
+            raise ValueError("Untuk tagihan mingguan, hari jatuh tempo harus 1 (Senin) sampai 7 (Minggu).")
+        if self.kind == "installment":
+            if self.total_installments is None:
+                raise ValueError("Cicilan tetap wajib memiliki jumlah tenor (total_installments).")
+            if self.paid_installments > self.total_installments:
+                raise ValueError("Jumlah cicilan terbayar tidak boleh melebihi total tenor.")
+        else:
+            self.total_installments = None
+            self.paid_installments = 0
+        return self
+
+
+class RecurringBillEdit(BaseModel):
+    name: Name | None = None
+    amount: Money | None = None
+    frequency: Literal["monthly", "weekly", "yearly"] | None = None
+    due_day: int | None = Field(default=None, ge=1, le=31)
+    next_due_date: Date | None = None
+    account_id: str | None = None
+    category_id: str | None = None
+    clear_account: bool = False
+    clear_category: bool = False
+    kind: Literal["bill", "installment"] | None = None
+    total_installments: int | None = Field(default=None, ge=1, le=600)
+    paid_installments: int | None = Field(default=None, ge=0, le=600)
+    auto_post: bool | None = None
+    remind_days_before: int | None = Field(default=None, ge=0, le=14)
+    active: bool | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
+class RecurringBillPayIn(BaseModel):
+    account_id: str | None = None
+    amount: Money | None = None
+    date: Date | None = None
+    description: str | None = Field(default=None, max_length=500)

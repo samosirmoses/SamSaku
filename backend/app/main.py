@@ -20,6 +20,7 @@ from .core.rate_limit import (
 from .core.realtime import hub as realtime_hub, router as realtime_router
 from .routers import (
     accounts_router,
+    bills_router,
     bootstrap_router,
     budgets_router,
     categories_router,
@@ -31,15 +32,18 @@ from .routers import (
     tools_router,
     transactions_router,
 )
+from .services.scheduler import start_scheduler_if_enabled, stop_scheduler
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     realtime_hub.bind_loop(asyncio.get_running_loop())
     start_telegram_poller_if_enabled()
+    scheduler_task, scheduler_stop = start_scheduler_if_enabled()
     try:
         yield
     finally:
+        await stop_scheduler(scheduler_task, scheduler_stop)
         close_http_client()
 
 
@@ -61,7 +65,11 @@ async def enforce_rate_limits(request, call_next):
         return await call_next(request)
 
     ip = client_ip(request)
-    is_webhook_or_intake = path == "/v1/webhooks/telegram" or path.startswith("/v1/intake/")
+    is_webhook_or_intake = (
+        path == "/v1/webhooks/telegram"
+        or path.startswith("/v1/events/")
+        or path.startswith("/v1/intake/")
+    )
     if is_webhook_or_intake:
         limited, retry_after = webhook_limiter.hit(ip, webhook_rate_limit())
         if limited:
@@ -106,6 +114,7 @@ for _router in (
     categories_router,
     transactions_router,
     budgets_router,
+    bills_router,
     summary_router,
     reviews_router,
     planning_router,

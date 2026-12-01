@@ -1,7 +1,8 @@
-"""Transaction routes with batched serialization and Idempotency-Key support."""
+"""Transaction routes with cross-cycle search, batched serialization, and Idempotency-Key support."""
 from datetime import date
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from ..core.auth import owner
@@ -11,9 +12,9 @@ from ..schemas import TransactionIn
 from ..services.transactions import (
     delete_transaction,
     post_transaction_with_status,
+    search_transactions,
     serialize_transactions,
     transaction_dict,
-    transactions,
     update_transaction,
 )
 
@@ -24,10 +25,31 @@ router = APIRouter(prefix="/v1", tags=["transactions"])
 def list_tx(
     start: date | None = None,
     end: date | None = None,
+    q: str | None = Query(default=None, max_length=200),
+    account_id: str | None = None,
+    category_id: str | None = None,
+    kind: Literal["income", "expense", "transfer", "refund"] | None = None,
+    min_amount: int | None = Query(default=None, ge=0),
+    max_amount: int | None = Query(default=None, ge=0),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     user: str = Depends(owner),
 ):
-    tx_rows = transactions(db, user, start or date.min, end or date.max)
+    tx_rows = search_transactions(
+        db,
+        user,
+        start=start,
+        end=end,
+        q=q,
+        account_id=account_id,
+        category_id=category_id,
+        kind=kind,
+        min_amount=min_amount,
+        max_amount=max_amount,
+        limit=limit,
+        offset=offset,
+    )
     return serialize_transactions(db, user, tx_rows)
 
 

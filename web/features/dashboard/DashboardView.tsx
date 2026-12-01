@@ -1,7 +1,9 @@
 "use client";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarClock, Check, Sparkles } from "lucide-react";
 import { TxList } from "../../components/ui";
-import { type Data, type SmartInsight, type Transaction, money } from "../../lib/domain";
+import { post } from "../../lib/api";
+import { type Data, type RecurringBill, type SmartInsight, type Transaction, money, shortDate } from "../../lib/domain";
 import { CategoriesBreakdown } from "./CategoriesBreakdown";
 import { SmartInsightStrip } from "./SmartInsightStrip";
 import { WalletStrip } from "./WalletStrip";
@@ -35,6 +37,29 @@ export function DashboardView({
     const pacing = s.pacing;
     const wealth = data.wealth_overview;
     const budgets = data.budgets || [];
+    const upcomingBills = (data.recurring_bills || []).filter(b => b.active && b.due_in_cycle).slice(0, 3);
+    const [payingBillId, setPayingBillId] = useState<string | null>(null);
+
+    async function payBillQuick(b: RecurringBill) {
+        const targetAcc = b.account_id || data.settings?.default_account_id;
+        if (!targetAcc) {
+            onNavigate("budgets", "bills");
+            return;
+        }
+        setPayingBillId(b.id);
+        try {
+            const res = await post<{ completed?: boolean }>(`/recurring-bills/${b.id}/pay`, { account_id: targetAcc });
+            onReviewResolved(
+                res?.completed
+                    ? `Cicilan ${b.name} lunas seluruhnya!`
+                    : `${b.name} (${money(b.amount)}) ditandai lunas.`
+            );
+        } catch (err) {
+            onError?.(err instanceof Error ? err.message : "Gagal mencatat pembayaran tagihan.");
+        } finally {
+            setPayingBillId(null);
+        }
+    }
 
     const hasAllocationOrBills = !!wealth && (wealth.reserved_balance > 0 || wealth.unpaid_bills_cycle > 0);
     const heroLabel = hasAllocationOrBills ? "Uang Bebas Siap Pakai" : "Total Kas Likuid";
@@ -155,6 +180,52 @@ export function DashboardView({
                 </section>
 
                 <section className="card">
+                    {upcomingBills.length > 0 && (
+                        <div className="dashboard-bills-block">
+                            <div className="section-title" style={{ marginBottom: 8 }}>
+                                <h2>
+                                    <CalendarClock size={15} style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                                    Tagihan Siklus Ini
+                                </h2>
+                                <button className="text-btn" onClick={() => onNavigate("budgets", "bills")}>
+                                    Kelola <ArrowRight size={14} />
+                                </button>
+                            </div>
+                            <div className="flat-list">
+                                {upcomingBills.map(b => (
+                                    <div key={b.id} className="flat-row dash-bill-row">
+                                        <div className="dash-bill-info" onClick={() => onNavigate("budgets", "bills")}>
+                                            <strong>
+                                                {b.name}
+                                                {b.kind === "installment" && b.total_installments
+                                                    ? ` (${b.paid_installments}/${b.total_installments})`
+                                                    : ""}
+                                            </strong>
+                                            <small className={b.status === "overdue" ? "expense-amt" : "muted"}>
+                                                {b.days_until_due < 0
+                                                    ? `Terlewat ${Math.abs(b.days_until_due)} hr`
+                                                    : b.days_until_due === 0
+                                                      ? "Hari ini"
+                                                      : b.days_until_due === 1
+                                                        ? "Besok"
+                                                        : shortDate(b.next_due_date)}{" "}
+                                                · {money(b.amount)}
+                                            </small>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="btn sm"
+                                            disabled={payingBillId === b.id}
+                                            onClick={() => payBillQuick(b)}
+                                        >
+                                            <Check size={13} /> {payingBillId === b.id ? "…" : "Lunas"}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {budgets.length > 0 ? (
                         <>
                             <div className="section-title">

@@ -12,11 +12,13 @@ erDiagram
     accounts ||--o{ account_entries : "account_id"
     accounts ||--o{ reserves : "account_id"
     accounts ||--o{ user_settings : "default_account_id"
+    accounts ||--o{ recurring_bills : "account_id"
 
     categories ||--o{ categories : "parent_id"
     categories ||--o{ transactions : "category_id"
     categories ||--o{ transaction_allocations : "category_id"
     categories ||--o| budgets : "category_id"
+    categories ||--o{ recurring_bills : "category_id"
 
     merchants ||--o{ merchant_aliases : "merchant_id"
     merchants ||--o{ transactions : "merchant_id"
@@ -27,6 +29,9 @@ erDiagram
     transactions ||--o{ source_events : "transaction_id"
     transactions ||--o{ reserves : "income_id"
     transactions ||--o{ reserve_movements : "transaction_id"
+    transactions ||--o{ recurring_bill_logs : "transaction_id"
+
+    recurring_bills ||--o{ recurring_bill_logs : "bill_id"
 
     schemes ||--o{ scheme_applications : "scheme_id"
     schemes ||--o{ reserves : "scheme_id"
@@ -51,10 +56,12 @@ erDiagram
 | `source_events` | `Evidence` | Bukti mentah (teredaksi) dari Gmail, GoPay, Telegram, dan struk | `(owner_id, source, external_id, digest)` |
 | `user_settings` | `UserSettings` | Pengaturan `monthly_start_day`, `weekly_start_day`, `default_account_id` | `(owner_id)` |
 | `budgets` | `Budget` | Batas anggaran bulanan per kategori pengeluaran | `(owner_id, category_id)` |
-| `goals` | `Goal` | Target tabungan untuk alokasi pos | — |
+| `recurring_bills` | `RecurringBill` | Jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan tetap ber-tenor (`total_installments`, `paid_installments`, `auto_post`) | — |
+| `recurring_bill_logs` | `RecurringBillLog` | Jejak pengingat, pembayaran, atau lewati per jatuh tempo tagihan secara idempoten | `(owner_id, bill_id, due_date)` |
+| `goals` | `Goal` | Target tabungan untuk alokasi pos & amplop langsung (termasuk `target_date` opsional) | — |
 | `schemes` | `Scheme` | Definisi aturan pembagian pemasukan | `(owner_id, code)` |
 | `scheme_applications` | `Allocation` | Snapshot penerapan skema (idempoten via `request_id`) | `(owner_id, request_id)` |
-| `reserves` | `Reserve` | Dana tercadang per pos & dompet dari pemasukan tertentu | — |
+| `reserves` | `Reserve` | Dana tercadang per pos & dompet (baik dari skema pemasukan maupun alokasi langsung ke target tabungan) | — |
 | `reserve_movements` | `ReserveMovement` | Pemakaian/pengembalian dana cadangan oleh transaksi | — |
 | `file_jobs` | `FileJob` | Status pekerjaan sementara unggahan `.xlsx` dan foto struk | — |
 | `import_entries` | `ImportEntry` | Jejak asal baris Excel ke record buku kas | `(job_id, sheet, row)` |
@@ -71,6 +78,8 @@ erDiagram
 | `0004` | `0004_performance_indexes.py` | Composite index performa untuk query cepat pada VPS rendah RAM. |
 | `0005` | `0005_account_number.py` | Menambahkan kolom opsional `account_number VARCHAR(32)` pada tabel `accounts` untuk deteksi otomatis sumber dana & transfer antar dompet. |
 | `0006` | `0006_integrity_constraints.py` | Menambahkan DB-level `CHECK` constraints pada `categories`, `transactions`, `goals`, `reserves`, dan `budgets` (`amount > 0`, `fee >= 0`, `0 <= remaining <= amount`, enum `kind`, transfer dua dompet berbeda, dan anti self-parent). |
+| `0007` | `0007_goals_target_date_and_direct_reserves.py` | Menambahkan kolom opsional `goals.target_date (DATE)`, menjadikan `reserves.application_id`, `scheme_id`, dan `income_id` nullable untuk alokasi target langsung, serta menambahkan `CHECK` constraint `ck_reserves_origin`. |
+| `0008` | `0008_recurring_bills.py` | Menambahkan tabel `recurring_bills` & `recurring_bill_logs` lengkap dengan `CHECK` constraints moneter/tenor, composite index `(owner_id, active, next_due_date)` & `(owner_id, bill_id, due_date)`, serta RLS PostgreSQL. |
 
 ### Index Performa (Migrasi `0004`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.
@@ -84,8 +93,10 @@ erDiagram
 - `categories`: `ck_categories_kind_valid` (`income`/`expense`), `ck_categories_no_self_parent` (`parent_id IS NULL OR parent_id <> id`).
 - `transactions`: `ck_transactions_amount_positive` (`amount > 0`), `ck_transactions_fee_nonnegative` (`fee >= 0`), `ck_transactions_kind_valid`, `ck_transactions_transfer_accounts` (`to_account_id` wajib terisi dan berbeda dari `account_id` untuk `transfer`).
 - `goals`: `ck_goals_target_positive` (`target > 0`).
-- `reserves`: `ck_reserves_amount_positive` (`amount > 0`), `ck_reserves_remaining_bounds` (`remaining >= 0 AND remaining <= amount`).
+- `reserves`: `ck_reserves_amount_positive` (`amount > 0`), `ck_reserves_remaining_bounds` (`remaining >= 0 AND remaining <= amount`), `ck_reserves_origin` (wajib terikat lengkap ke `application_id`/`scheme_id`/`income_id` ATAU cadangan langsung target dengan `goal_id IS NOT NULL`).
 - `budgets`: `ck_budgets_amount_positive` (`amount > 0`).
+- `recurring_bills` (Migrasi `0008`): `ck_recurring_bills_amount_positive`, `ck_recurring_bills_frequency_valid` (`monthly`/`weekly`/`yearly`), `ck_recurring_bills_kind_valid` (`bill`/`installment`), `ck_recurring_bills_due_day_bounds` (`1..31`), `ck_recurring_bills_remind_bounds` (`0..14`), `ck_recurring_bills_installments_valid`, serta index `ix_recurring_bills_owner_active_due`.
+- `recurring_bill_logs` (Migrasi `0008`): `uq_recurring_bill_logs_occurrence` (`owner_id, bill_id, due_date`), `ck_recurring_bill_logs_status_valid` (`reminded`/`paid`/`skipped`), `ck_recurring_bill_logs_amount_positive`, serta index `ix_recurring_bill_logs_owner_bill_due`.
 
 ---
 

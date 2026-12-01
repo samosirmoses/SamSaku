@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Smartphone, Wallet } from "lucide-react";
+import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, Wallet } from "lucide-react";
 import { type Account, type Data, accountKindLabels, maskAccountNumber, money } from "../../lib/domain";
 
 export function AccountsSection({
@@ -7,6 +7,7 @@ export function AccountsSection({
     horizontal = false,
     onOpen,
     onEdit,
+    onReconcile,
     onTransfer,
     onFilterAccount,
     onAdd,
@@ -15,6 +16,7 @@ export function AccountsSection({
     horizontal?: boolean;
     onOpen?: () => void;
     onEdit?: (a: Account) => void;
+    onReconcile?: (a: Account) => void;
     onTransfer?: (fromAccountId?: string) => void;
     onFilterAccount?: (accountId: string) => void;
     onAdd?: () => void;
@@ -110,6 +112,17 @@ export function AccountsSection({
                                                 aria-label={`Transfer dari ${a.name}`}
                                             >
                                                 <ArrowLeftRight size={14} />
+                                            </button>
+                                        )}
+                                        {onReconcile && (
+                                            <button
+                                                type="button"
+                                                className="icon-btn sm-icon"
+                                                onClick={() => onReconcile(a)}
+                                                title={`Sesuaikan saldo (Opname) ${a.name}`}
+                                                aria-label={`Sesuaikan saldo ${a.name}`}
+                                            >
+                                                <Scale size={14} />
                                             </button>
                                         )}
                                         {onEdit && (

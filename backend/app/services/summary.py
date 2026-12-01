@@ -10,6 +10,7 @@ from ..core.db import lock_owner
 from ..models import Account, Budget, Category, Evidence, Split, Transaction
 from ..schemas import BudgetIn
 from .accounts import batch_balances
+from .bills import list_due_bills_for_insights, list_recurring_bills, sum_unpaid_bills_cycle
 from .calculations import cycle
 from .common import columns, fail, owned, rows
 from .settings import get_settings
@@ -95,6 +96,7 @@ def compute_smart_insights(
     wealth_overview: dict,
     income: int,
     expense: int,
+    due_bills: list[dict] = (),
 ) -> list[dict]:
     """Build up to 3 calm, prioritized, backend-computed insights for Dashboard & Wawasan."""
     insights: list[dict] = []
@@ -115,6 +117,54 @@ def compute_smart_insights(
                 "action_label": "Tinjau sekarang",
             }
         )
+
+    if due_bills:
+        overdue = [b for b in due_bills if b.get("status") == "overdue"]
+        total_due = sum(int(b.get("amount") or 0) for b in due_bills)
+
+        def _due_tag(b: dict) -> str:
+            d = int(b.get("days_until_due") or 0)
+            if d < 0:
+                return f"terlewat {abs(d)} hr"
+            if d == 0:
+                return "hari ini"
+            if d == 1:
+                return "besok"
+            return f"H-{d}"
+
+        detail_bits = " · ".join(f"{b['name']} ({_due_tag(b)})" for b in due_bills[:2])
+        if overdue:
+            insights.append(
+                {
+                    "id": "due-bills",
+                    "severity": "action",
+                    "title": (
+                        f"1 tagihan melewati jatuh tempo ({_fmt_rp(total_due)})"
+                        if len(due_bills) == 1
+                        else f"{len(due_bills)} tagihan jatuh tempo / terlewat ({_fmt_rp(total_due)})"
+                    ),
+                    "detail": detail_bits,
+                    "action_page": "budgets",
+                    "action_tab": "bills",
+                    "action_label": "Bayar / Cek",
+                }
+            )
+        else:
+            insights.append(
+                {
+                    "id": "due-bills",
+                    "severity": "warning",
+                    "title": (
+                        f"1 tagihan segera jatuh tempo ({_fmt_rp(total_due)})"
+                        if len(due_bills) == 1
+                        else f"{len(due_bills)} tagihan segera jatuh tempo ({_fmt_rp(total_due)})"
+                    ),
+                    "detail": detail_bits,
+                    "action_page": "budgets",
+                    "action_tab": "bills",
+                    "action_label": "Bayar / Cek",
+                }
+            )
 
     if budget_alerts:
         over = [b for b in budget_alerts if b["status"] == "over"]
@@ -339,6 +389,7 @@ def compute_cycle_pacing(
     budgets: list[dict],
     income: int,
     expense: int,
+    unpaid_bills_cycle: int = 0,
     as_of: date | None = None,
 ) -> dict:
     """Compute cycle pacing metrics and safe daily spending allowance."""
@@ -359,13 +410,14 @@ def compute_cycle_pacing(
     total_budget_spent = sum(b["spent"] for b in budgets)
     budget_remaining = total_budget - total_budget_spent
     budget_spent_percent = round(100 * total_budget_spent / total_budget) if total_budget > 0 else 0
+    unpaid = max(0, int(unpaid_bills_cycle))
 
     if days_remaining <= 0:
         safe_daily_allowance = 0
     elif total_budget > 0:
-        safe_daily_allowance = max(0, budget_remaining) // days_remaining
+        safe_daily_allowance = max(0, budget_remaining - unpaid) // days_remaining
     elif income > 0:
-        safe_daily_allowance = max(0, income - expense) // days_remaining
+        safe_daily_allowance = max(0, income - expense - unpaid) // days_remaining
     else:
         safe_daily_allowance = 0
 
@@ -389,6 +441,7 @@ def compute_cycle_pacing(
         "total_budget_spent": total_budget_spent,
         "budget_remaining": budget_remaining,
         "budget_spent_percent": budget_spent_percent,
+        "unpaid_bills_cycle": unpaid,
         "safe_daily_allowance": safe_daily_allowance,
         "allowance_basis": allowance_basis,
         "pacing_status": pacing_status,
@@ -408,6 +461,7 @@ def summary(
     balance_as_of: date | None = None,
     precomputed_balances: dict[str, int | None] | None = None,
     pending_reviews_count: int | None = None,
+    recurring_bills_data: list[dict] | None = None,
 ) -> dict:
     txs = transactions(db, owner_id, start, end)
     cats_list = categories_list if categories_list is not None else list(rows(db, Category, owner_id))
@@ -506,6 +560,22 @@ def summary(
     category_deltas.sort(key=lambda item: (-abs(item["delta"]), -item["current"], item["name"]))
     category_deltas = category_deltas[:8]
 
+    bills_list = (
+        recurring_bills_data
+        if recurring_bills_data is not None
+        else list_recurring_bills(
+            db,
+            owner_id,
+            today_date=balance_as_of or datetime.now(JAKARTA).date(),
+            period_end=end,
+            include_inactive=False,
+            accounts_map=accounts_map,
+            categories_map=cats_map,
+        )
+    )
+    unpaid_bills_cycle = sum_unpaid_bills_cycle(bills_list)
+    due_bills = list_due_bills_for_insights(bills_list)
+
     budgets_data = list_budgets(db, owner_id, start, end, cats_map=cats_map, spent_by_cat=spent_by_cat)
     budget_alerts = [b for b in budgets_data if b["status"] in ("warning", "over")]
     pacing = compute_cycle_pacing(
@@ -514,6 +584,7 @@ def summary(
         budgets=budgets_data,
         income=income,
         expense=expense,
+        unpaid_bills_cycle=unpaid_bills_cycle,
         as_of=balance_as_of,
     )
 
@@ -523,7 +594,10 @@ def summary(
         else batch_balances(db, owner_id, accs_list, balance_as_of or end)
     )
     summary_accounts = [{**columns(a), "balance": balances.get(a.id)} for a in accs_list]
-    wealth_overview = compute_wealth_overview(accounts_data if accounts_data is not None else summary_accounts)
+    wealth_overview = compute_wealth_overview(
+        accounts_data if accounts_data is not None else summary_accounts,
+        unpaid_bills_cycle=unpaid_bills_cycle,
+    )
     unbudgeted_categories = compute_unbudgeted_categories(cats_list, budgets_data, spent_by_cat)
     smart_insights = compute_smart_insights(
         reviews_count=pending_reviews_count if pending_reviews_count is not None else reviews,
@@ -533,6 +607,7 @@ def summary(
         wealth_overview=wealth_overview,
         income=income,
         expense=expense,
+        due_bills=due_bills,
     )
 
     return {

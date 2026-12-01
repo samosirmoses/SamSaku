@@ -22,6 +22,8 @@ from ..models import (
     Goal,
     ImportEntry,
     Merchant,
+    RecurringBill,
+    RecurringBillLog,
     Reserve,
     ReserveMovement,
     Scheme,
@@ -161,6 +163,7 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
         "merchants": 0,
         "schemes": 0,
         "goals": 0,
+        "recurring_bills": 0,
     }
     zeroed_accounts = 0
 
@@ -191,6 +194,8 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
             db.execute(delete(ImportEntry).where(ImportEntry.job_id.in_(job_ids)))
         deleted["file_jobs"] = _del(FileJob)
         deleted["evidence"] = _del(Evidence)
+        _del(RecurringBillLog)
+        deleted["recurring_bills"] = _del(RecurringBill)
         _del(ReserveMovement)
         _del(Reserve)
         _del(Allocation)
@@ -233,6 +238,11 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
                 .where(Evidence.owner_id == owner_id, Evidence.transaction_id.is_not(None))
                 .values(transaction_id=None)
             )
+        db.execute(
+            update(RecurringBillLog)
+            .where(RecurringBillLog.owner_id == owner_id, RecurringBillLog.transaction_id.is_not(None))
+            .values(transaction_id=None)
+        )
         _del(ReserveMovement)
         _del(Reserve)
         _del(Allocation)

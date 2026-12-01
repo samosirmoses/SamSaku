@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { TxViewMode } from "../../components/layout/navigation";
+import { get } from "../../lib/api";
 import { aggregateCalendarByDate } from "../../lib/charts";
 import {
     type Data,
@@ -15,10 +16,12 @@ import {
 import { ReviewsView } from "../reviews/ReviewsView";
 import { type CalendarCell, CalendarLedgerView } from "./CalendarLedgerView";
 import { type DailyGroup, DailyLedgerView } from "./DailyLedgerView";
-import { TransactionsToolbar } from "./TransactionsToolbar";
+import { type SearchScope, TransactionsToolbar } from "./TransactionsToolbar";
 import { type WeeklyGroup, WeeklyLedgerView } from "./WeeklyLedgerView";
 
 export type { TxViewMode };
+
+const PAGE_SIZE = 100;
 
 export function TransactionsView({
     data,
@@ -60,7 +63,13 @@ export function TransactionsView({
     onReviewResolved: (msg: string) => void;
 }) {
     const [kindFilter, setKindFilter] = useState("");
+    const [minAmount, setMinAmount] = useState("");
+    const [maxAmount, setMaxAmount] = useState("");
     const [filterOpen, setFilterOpen] = useState(false);
+    const [scope, setScope] = useState<SearchScope>("cycle");
+    const [globalRows, setGlobalRows] = useState<Transaction[]>([]);
+    const [globalLimit, setGlobalLimit] = useState(PAGE_SIZE);
+    const [searchingAll, setSearchingAll] = useState(false);
 
     const startDay = data.settings?.monthly_start_day || 1;
     const weekStart = data.settings?.weekly_start_day ?? 1;
@@ -85,12 +94,53 @@ export function TransactionsView({
         setOpenWeekIdx(0);
     }, [range.start, range.end]);
 
+    // Fetch cross-cycle results from indexed GET /v1/transactions when scope === "all"
+    useEffect(() => {
+        if (scope !== "all" || view === "reviews") return;
+        let active = true;
+        setSearchingAll(true);
+        const timer = setTimeout(() => {
+            const params = new URLSearchParams();
+            if (search.trim()) params.set("q", search.trim());
+            if (accountFilter) params.set("account_id", accountFilter);
+            if (kindFilter) params.set("kind", kindFilter);
+            if (filter) {
+                const matchedCat = data.categories.find(c => c.name === filter);
+                if (matchedCat) params.set("category_id", matchedCat.id);
+            }
+            if (minAmount) params.set("min_amount", minAmount);
+            if (maxAmount) params.set("max_amount", maxAmount);
+            params.set("limit", String(globalLimit));
+
+            get<Transaction[]>("/transactions?" + params.toString())
+                .then(rows => {
+                    if (active) setGlobalRows(rows || []);
+                })
+                .catch(() => {
+                    if (active) setGlobalRows([]);
+                })
+                .finally(() => {
+                    if (active) setSearchingAll(false);
+                });
+        }, 220);
+
+        return () => {
+            active = false;
+            clearTimeout(timer);
+        };
+    }, [scope, view, search, accountFilter, kindFilter, filter, minAmount, maxAmount, globalLimit, data.categories, data.transactions]);
+
     const filteredRows = useMemo(() => {
+        if (scope === "all") return globalRows;
         const needle = search.trim().toLowerCase();
+        const minNum = minAmount ? Number(minAmount) : null;
+        const maxNum = maxAmount ? Number(maxAmount) : null;
         return data.transactions.filter(t => {
             if (!categoryMatches(t, filter, data.categories)) return false;
             if (accountFilter && t.account_id !== accountFilter && t.to_account_id !== accountFilter) return false;
             if (kindFilter && t.kind !== kindFilter) return false;
+            if (minNum != null && t.amount < minNum) return false;
+            if (maxNum != null && t.amount > maxNum) return false;
             if (needle) {
                 const hay = [t.description, t.account_name, t.to_account_name, t.category_name, t.amount, t.date]
                     .join(" ")
@@ -99,7 +149,7 @@ export function TransactionsView({
             }
             return true;
         });
-    }, [data.transactions, data.categories, filter, accountFilter, kindFilter, search]);
+    }, [scope, globalRows, data.transactions, data.categories, filter, accountFilter, kindFilter, minAmount, maxAmount, search]);
 
     const filteredIncome = filteredRows.reduce((s, t) => s + income(t), 0);
     const filteredExpense = filteredRows.reduce((s, t) => s + expense(t), 0);
@@ -195,13 +245,16 @@ export function TransactionsView({
     const allCategoryNames = [
         ...new Set([...data.categories.map(c => c.name), ...data.summary.categories.map(c => c.name)]),
     ];
-    const hasFilters = !!(filter || accountFilter || kindFilter || search);
+    const hasFilters = !!(filter || accountFilter || kindFilter || minAmount || maxAmount || search);
 
     function clearAllFilters() {
         setFilter("");
         setAccountFilter("");
         setKindFilter("");
+        setMinAmount("");
+        setMaxAmount("");
         setSearch("");
+        setGlobalLimit(PAGE_SIZE);
     }
 
     return (
@@ -212,6 +265,12 @@ export function TransactionsView({
                 startDay={startDay}
                 view={view}
                 setView={setView}
+                scope={scope}
+                setScope={next => {
+                    setScope(next);
+                    setGlobalLimit(PAGE_SIZE);
+                }}
+                searchingAll={searchingAll}
                 reviewCount={data.reviews?.length || 0}
                 onPickMonth={onPickMonth}
                 search={search}
@@ -222,6 +281,10 @@ export function TransactionsView({
                 setAccountFilter={setAccountFilter}
                 kindFilter={kindFilter}
                 setKindFilter={setKindFilter}
+                minAmount={minAmount}
+                setMinAmount={setMinAmount}
+                maxAmount={maxAmount}
+                setMaxAmount={setMaxAmount}
                 filterOpen={filterOpen}
                 setFilterOpen={setFilterOpen}
                 allCategoryNames={allCategoryNames}
@@ -242,19 +305,33 @@ export function TransactionsView({
             )}
 
             {view === "daily" && (
-                <DailyLedgerView
-                    groups={dailyGroups}
-                    accounts={data.accounts}
-                    highlightIds={highlightIds}
-                    hasFilters={hasFilters}
-                    defaultDate={defaultSelectedDate}
-                    onOpenTx={onOpenTx}
-                    onAddAtDate={date => onAddAtDate(date)}
-                    onClearFilters={clearAllFilters}
-                />
+                <>
+                    <DailyLedgerView
+                        groups={dailyGroups}
+                        accounts={data.accounts}
+                        highlightIds={highlightIds}
+                        hasFilters={hasFilters}
+                        defaultDate={defaultSelectedDate}
+                        onOpenTx={onOpenTx}
+                        onAddAtDate={date => onAddAtDate(date)}
+                        onClearFilters={clearAllFilters}
+                    />
+                    {scope === "all" && globalRows.length >= globalLimit && globalLimit < 500 && (
+                        <div style={{ display: "flex", justifyContent: "center" }}>
+                            <button
+                                type="button"
+                                className="btn sm"
+                                disabled={searchingAll}
+                                onClick={() => setGlobalLimit(v => Math.min(500, v + PAGE_SIZE))}
+                            >
+                                Muat lebih banyak…
+                            </button>
+                        </div>
+                    )}
+                </>
             )}
 
-            {view === "calendar" && (
+            {view === "calendar" && scope === "cycle" && (
                 <CalendarLedgerView
                     cells={calendarData.cells}
                     weekStart={weekStart}
@@ -271,7 +348,7 @@ export function TransactionsView({
                 />
             )}
 
-            {view === "monthly" && (
+            {view === "monthly" && scope === "cycle" && (
                 <WeeklyLedgerView
                     groups={weeklyGroups}
                     openWeekIdx={openWeekIdx}

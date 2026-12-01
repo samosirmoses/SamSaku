@@ -143,6 +143,7 @@ class Goal(Owned, Base):
     __table_args__ = (CheckConstraint("target > 0", name="ck_goals_target_positive"),)
     name: Mapped[str] = mapped_column(String(160))
     target: Mapped[int] = mapped_column(BigInteger)
+    target_date: Mapped[CalendarDate | None] = mapped_column(Date, nullable=True)
 
 
 class Scheme(Owned, Base):
@@ -170,10 +171,15 @@ class Reserve(Owned, Base):
         Index("ix_reserves_owner_account", "owner_id", "account_id"),
         CheckConstraint("amount > 0", name="ck_reserves_amount_positive"),
         CheckConstraint("remaining >= 0 AND remaining <= amount", name="ck_reserves_remaining_bounds"),
+        CheckConstraint(
+            "(application_id IS NOT NULL AND scheme_id IS NOT NULL AND income_id IS NOT NULL) "
+            "OR (application_id IS NULL AND scheme_id IS NULL AND income_id IS NULL AND goal_id IS NOT NULL)",
+            name="ck_reserves_origin",
+        ),
     )
-    application_id: Mapped[str] = mapped_column(ForeignKey("scheme_applications.id"))
-    scheme_id: Mapped[str] = mapped_column(ForeignKey("schemes.id"))
-    income_id: Mapped[str] = mapped_column(ForeignKey("transactions.id"), index=True)
+    application_id: Mapped[str | None] = mapped_column(ForeignKey("scheme_applications.id"), nullable=True)
+    scheme_id: Mapped[str | None] = mapped_column(ForeignKey("schemes.id"), nullable=True)
+    income_id: Mapped[str | None] = mapped_column(ForeignKey("transactions.id"), index=True, nullable=True)
     account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"))
     goal_id: Mapped[str | None] = mapped_column(ForeignKey("goals.id"))
     pot_name: Mapped[str] = mapped_column(String(160))
@@ -207,3 +213,53 @@ class Budget(Owned, Base):
     )
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"), index=True)
     amount: Mapped[int] = mapped_column(BigInteger)
+
+
+class RecurringBill(Owned, Base):
+    __tablename__ = "recurring_bills"
+    __table_args__ = (
+        Index("ix_recurring_bills_owner_active_due", "owner_id", "active", "next_due_date"),
+        CheckConstraint("amount > 0", name="ck_recurring_bills_amount_positive"),
+        CheckConstraint("frequency IN ('monthly', 'weekly', 'yearly')", name="ck_recurring_bills_frequency_valid"),
+        CheckConstraint("kind IN ('bill', 'installment')", name="ck_recurring_bills_kind_valid"),
+        CheckConstraint("due_day >= 1 AND due_day <= 31", name="ck_recurring_bills_due_day_bounds"),
+        CheckConstraint("remind_days_before >= 0 AND remind_days_before <= 14", name="ck_recurring_bills_remind_bounds"),
+        CheckConstraint(
+            "(total_installments IS NULL AND paid_installments >= 0) "
+            "OR (total_installments IS NOT NULL AND total_installments > 0 "
+            "AND paid_installments >= 0 AND paid_installments <= total_installments)",
+            name="ck_recurring_bills_installments_valid",
+        ),
+    )
+    name: Mapped[str] = mapped_column(String(160))
+    amount: Mapped[int] = mapped_column(BigInteger)
+    frequency: Mapped[str] = mapped_column(String(16), default="monthly")
+    due_day: Mapped[int] = mapped_column(Integer, default=1)
+    next_due_date: Mapped[CalendarDate] = mapped_column(Date)
+    account_id: Mapped[str | None] = mapped_column(ForeignKey("accounts.id"), nullable=True)
+    category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(16), default="bill")
+    total_installments: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    paid_installments: Mapped[int] = mapped_column(Integer, default=0)
+    auto_post: Mapped[bool] = mapped_column(Boolean, default=False)
+    remind_days_before: Mapped[int] = mapped_column(Integer, default=3)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class RecurringBillLog(Owned, Base):
+    __tablename__ = "recurring_bill_logs"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "bill_id", "due_date", name="uq_recurring_bill_logs_occurrence"),
+        Index("ix_recurring_bill_logs_owner_bill_due", "owner_id", "bill_id", "due_date"),
+        CheckConstraint("status IN ('reminded', 'paid', 'skipped')", name="ck_recurring_bill_logs_status_valid"),
+        CheckConstraint("paid_amount IS NULL OR paid_amount > 0", name="ck_recurring_bill_logs_amount_positive"),
+    )
+    bill_id: Mapped[str] = mapped_column(ForeignKey("recurring_bills.id", ondelete="CASCADE"), index=True)
+    due_date: Mapped[CalendarDate] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="reminded")
+    transaction_id: Mapped[str | None] = mapped_column(ForeignKey("transactions.id"), nullable=True)
+    paid_amount: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

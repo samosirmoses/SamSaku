@@ -49,7 +49,7 @@ backend/app/
 │   ├── http_client.py       # Shared pooled httpx.Client untuk integrasi eksternal
 │   └── realtime.py          # WebSocket hub (/v1/ws) dengan batas koneksi per pemilik/global & cek Origin
 ├── models/
-│   ├── ledger.py            # 14 model buku kas (SQLAlchemy 2.0 Mapped style)
+│   ├── ledger.py            # 16 model buku kas termasuk RecurringBill & RecurringBillLog (SQLAlchemy 2.0 Mapped style)
 │   └── jobs.py              # FileJob & ImportEntry (SQLAlchemy 2.0 Mapped style)
 ├── schemas/
 │   ├── ledger.py            # Validasi Pydantic untuk dompet, kategori, transaksi, dll.
@@ -64,6 +64,8 @@ backend/app/
 │   ├── transactions.py      # Posting double-entry, refund, idempotensi, batch serialize_transactions
 │   ├── summary.py           # Summary, pacing siklus, wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
+│   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) batch query, pay/skip idempoten)
+│   ├── scheduler.py         # Coroutine asyncio ringan pada lifespan FastAPI (auto-post, pengingat Telegram H-3/Hari-H, rekap 21:00 WIB, cleanup FileJob)
 │   ├── reviews.py           # Antrean tinjauan, status konektor, dan resolusi idempoten
 │   ├── telegram.py          # Bridge webhook Telegram, state machine tombol inline, dan long-polling
 │   ├── intake.py            # Redaksi PII, cache parser-rules JSON, ingest bukti
@@ -80,6 +82,7 @@ backend/app/
     ├── categories.py        # Thin routes /v1/categories
     ├── transactions.py      # Thin routes /v1/transactions
     ├── budgets.py           # Thin routes /v1/budgets, /v1/settings & /v1/data/reset
+    ├── bills.py             # Thin routes /v1/recurring-bills*
     ├── summary.py           # Thin route /v1/summary
     ├── reviews.py           # Thin routes /v1/reviews, /v1/connections, /v1/events/{source}
     ├── planning.py          # Thin routes /v1/goals & /v1/schemes
@@ -123,11 +126,11 @@ web/
     ├── auth/                # LoginModal
     ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
     ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
-    ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal (on-demand), GoalsPanel (modal on-demand)
+    ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
     ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, NetWorthPanel, DonutChart
     ├── reports/             # ReportsView (di dalam Pengaturan & Data)
     ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
-    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, CategoryEdit
+    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm, ReconcileAccountModal (Opname 2-mode), CategoryEdit
     ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
     └── settings/            # SettingsView (Pengaturan & Data 3 tab), DangerZone
 ```

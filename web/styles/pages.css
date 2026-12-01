@@ -302,6 +302,35 @@
   border-style: dashed;
 }
 
+.scope-toggle {
+  flex-shrink: 0;
+}
+
+.scope-all-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+}
+
+.scheme-rule-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.85fr 0.7fr 1.1fr;
+  gap: 8px;
+}
+
+@media (max-width: 630px) {
+  .scheme-rule-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* === Kind Tabs (Clean Elevated Pill with Subtle Semantic Accent) === */
 .kind-tabs {
   display: grid;
@@ -1601,4 +1630,151 @@
 
 .delta-row.clickable:hover {
   background: var(--paper-subtle);
+}
+
+/* === Fase 2: Tagihan Rutin & Cicilan Tetap === */
+.subtab-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--expense-bg);
+  color: var(--expense-fg);
+}
+
+.bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bill-row-main {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.bill-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bill-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+}
+
+.bill-row-actions {
+  flex-shrink: 0;
+}
+
+.bill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--paper-subtle);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.bill-badge.overdue {
+  background: var(--expense-bg);
+  color: var(--expense-fg);
+  border-color: transparent;
+}
+
+.bill-badge.due_soon {
+  background: var(--warn-bg, #fff7e6);
+  color: var(--warn-fg, #b45309);
+  border-color: transparent;
+}
+
+.bill-badge.completed {
+  background: var(--income-bg);
+  color: var(--income-fg);
+  border-color: transparent;
+}
+
+.bill-badge.auto {
+  background: var(--pine-soft);
+  color: var(--pine);
+  border-color: transparent;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--pine);
+}
+
+.toggle-row span {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.dashboard-bills-block {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.dash-bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-bill-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.dash-bill-info strong {
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty-hint-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--paper-subtle);
+  color: var(--muted);
 }
