@@ -7,6 +7,7 @@ import {
     setCookieSessionActive,
     supabase,
 } from "../lib/api";
+import { clearOfflineStore, setAuthOfflineHint } from "../lib/offlineDb";
 
 export function useAuth() {
     const [authed, setAuthed] = useState(false);
@@ -33,12 +34,15 @@ export function useAuth() {
                     const { data } = await sb.auth.getSession();
                     if (!alive) return;
                     const ok = !!data.session;
+                    setAuthOfflineHint(ok);
                     setAuthed(ok);
                     setDemoMode(!ok);
                     setReady(true);
                     const listen = sb.auth.onAuthStateChange((_ev, session) => {
                         if (!alive) return;
                         const nextOk = !!session;
+                        setAuthOfflineHint(nextOk);
+                        if (!nextOk) void clearOfflineStore();
                         setAuthed(nextOk);
                         setDemoMode(!nextOk);
                         setReady(true);
@@ -64,6 +68,7 @@ export function useAuth() {
     }, []);
 
     const markConnected = useCallback(() => {
+        setAuthOfflineHint(true);
         setAuthed(true);
         setDemoMode(false);
     }, []);
@@ -76,6 +81,7 @@ export function useAuth() {
         }
         setCookieSessionActive(false);
         await logoutServerSession();
+        await clearOfflineStore();
         setAuthed(false);
         setDemoMode(true);
         return null;

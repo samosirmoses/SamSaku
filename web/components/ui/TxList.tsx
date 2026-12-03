@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Clock } from "lucide-react";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Transaction, kindLabels, shortDate } from "../../lib/domain";
 
@@ -38,15 +38,30 @@ export function TxList({
                 if (isTransfer && t.fee) metaParts.push(`Biaya ${fmt(t.fee)}`);
                 if (showDate) metaParts.push(shortDate(t.date));
                 const isFresh = highlightIds?.has(t.id);
+                const isPending = Boolean(t.pending);
 
                 return (
-                    <button key={t.id} className={"tx" + (isFresh ? " pulse-new" : "")} onClick={() => open(t)}>
+                    <button
+                        key={t.id}
+                        className={"tx" + (isFresh ? " pulse-new" : "") + (isPending ? " tx-pending" : "")}
+                        onClick={() => open(t)}
+                    >
                         <span className={"tx-icon " + toneClass}>
                             <Icon size={18} />
                         </span>
                         <span className="tx-main">
-                            <strong>{t.description || t.category_name || kindLabels[t.kind]}</strong>
-                            <small>{metaParts.join(" · ")}</small>
+                            <strong>
+                                {t.description || t.category_name || kindLabels[t.kind]}
+                                {isPending && (
+                                    <span className="tx-pending-badge">
+                                        <Clock size={11} /> Pending
+                                    </span>
+                                )}
+                            </strong>
+                            <small>
+                                {metaParts.join(" · ")}
+                                {isPending ? " · Menunggu sinkron" : ""}
+                            </small>
                             {isSplit && (
                                 <span className="tx-split-badges">
                                     {nonFeeSplits.map((s, idx) => (

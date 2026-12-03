@@ -4,6 +4,19 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.6.0] — 2026-12-03 — Hybrid Offline Resilience, Panduan Safari iOS & App Lock Lokal (Fase 8)
+
+### Ketahanan Offline Hibrida: Read-Cache IndexedDB & Outbox `Pending` (`web/`)
+- **Read-Cache Snapshot `/v1/bootstrap` (`offlineDb.ts`, `useLedgerData.ts`, `useAuth.ts`, `api.ts`):** Menyimpan snapshot `/v1/bootstrap` per siklus bulan di IndexedDB lokal (`samsaku-offline-v1`) khusus untuk sesi terautentikasi agar cold launch instan dan aplikasi tetap dapat dibaca saat sinyal putus (`NetworkOfflineError`) tanpa jatuh ke mode Sandbox; cache dan outbox otomatis dibersihkan tuntas saat logout atau sesi ditolak server.
+- **Offline Write Outbox `Pending` Ber-`Idempotency-Key` (`useOfflineOutbox.ts`, `offlineMerge.ts`, `EntryForm.tsx`, `TxList.tsx`, `TransactionDetailModal.tsx`, `AppStatusBanners.tsx`, `sw.js`):** Pencatatan transaksi baru saat offline otomatis tersimpan ke antrean lokal (termasuk alur **Simpan & Lagi**), tampil langsung di daftar transaksi dengan lencana `Pending` & garis putus-putus, serta dapat dikirim ulang atau dibatalkan dari modal detail. Sinkronisasi berjalan berurutan di *foreground* saat kembali `online`, kembali ke aplikasi (`visibilitychange`), atau klik manual — kompatibel penuh dengan Safari iOS tanpa *Background Sync* dan bebas duplikasi via header `Idempotency-Key`. Cache Service Worker diperbarui ke `samsaku-public-v5`.
+
+### Panduan Safari iOS & Kunci Layar Lokal (App Lock) (`web/`)
+- **Deteksi Safari iOS & Transparansi Platform (`pwaDetect.ts`, `AppStatusBanners.tsx`, `AppLockSection.tsx`):** Menampilkan banner panduan *Add to Home Screen* khusus pengguna tab Safari iOS/iPadOS (dapat disembunyikan 14 hari) untuk melindungi kuota penyimpanan lokal dari pembersihan Safari 7 hari, beserta ringkasan dukungan platform Android vs iOS di Pengaturan.
+- **Kunci Layar Lokal PIN PBKDF2 + Biometrik WebAuthn (`appLock.ts`, `webauthnLock.ts`, `useAppLock.ts`, `AppLockOverlay.tsx`, `AppLockSection.tsx`, `AppChrome.tsx`):** Melindungi layar aplikasi di perangkat bersama melalui PIN 4/6 digit (`PBKDF2-HMAC-SHA256` 100.000 iterasi + salt acak 16 byte), penguncian sementara 30 detik setelah 5 gagal, kunci otomatis setelah ke latar belakang (`0`/`1`/`5`/`15` menit), tombol cepat kunci di Topbar, opsional buka biometrik lokal WebAuthn, dan tombol aman `"Lupa PIN? Keluar & Reset PIN"` tanpa risiko kehilangan data buku kas.
+- **Modularisasi & Pengujian (`useAppNavigation.ts`, `useShareTarget.ts`, `test_phase8_offline_and_lock.py`, `core-utils.test.ts`):** Mengekstrak hook navigasi & share-target agar seluruh file modular tetap `< 400` baris, disertai uji replay `Idempotency-Key` backend serta unit test `offlineMerge`, `pwaDetect`, dan `appLock` (0 migrasi DB, 0 MB RAM VPS).
+
+---
+
 ## [3.5.0] — 2026-12-03 — Mobile UX Polish, Input Cepat Lokal, Mode Privasi & FinPlan Compliance (Fase 7)
 
 ### Mode Privasi (*Hide Balance*), Quick Text Input Lokal & Custom Numpad Mobile (`web/`)

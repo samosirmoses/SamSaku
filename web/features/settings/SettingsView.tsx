@@ -24,8 +24,21 @@ import {
     today,
     weekdayNames,
 } from "../../lib/domain";
+import type { AppLockConfig, AutoLockMinutes } from "../../lib/appLock";
+import { AppLockSection } from "./AppLockSection";
 import { BackupCard } from "./BackupCard";
 import { DangerZone } from "./DangerZone";
+
+export type AppLockControl = {
+    config: AppLockConfig | null;
+    biometricAvailable: boolean;
+    setupPin: (pin: string, autoLockMinutes: AutoLockMinutes) => Promise<void>;
+    disableLock: (currentPin: string) => Promise<boolean>;
+    enableBiometric: () => Promise<void>;
+    disableBiometric: () => void;
+    setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
+    lockNow: () => void;
+};
 
 const LoadingPanel = () => (
     <div role="status" className="card loading">
@@ -47,6 +60,7 @@ export function SettingsView({
     theme,
     tab,
     setTab,
+    appLock,
     onPickMonth,
     onOpenLogin,
     onToggleTheme,
@@ -58,6 +72,7 @@ export function SettingsView({
     theme: ThemeMode;
     tab: SettingsTab;
     setTab: (next: SettingsTab) => void;
+    appLock?: AppLockControl;
     onPickMonth: (m: string) => void;
     onOpenLogin: () => void;
     onToggleTheme: (t: ThemeMode) => void;
@@ -278,6 +293,18 @@ export function SettingsView({
                                     })}
                                 </div>
                             </section>
+                        )}
+                        {appLock && (
+                            <AppLockSection
+                                config={appLock.config}
+                                biometricAvailable={appLock.biometricAvailable}
+                                onSetupPin={appLock.setupPin}
+                                onDisableLock={appLock.disableLock}
+                                onEnableBiometric={appLock.enableBiometric}
+                                onDisableBiometric={appLock.disableBiometric}
+                                onAutoLockChange={appLock.setAutoLockMinutes}
+                                onLockNow={appLock.lockNow}
+                            />
                         )}
                     </div>
                 </div>

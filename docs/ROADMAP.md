@@ -1,4 +1,4 @@
-# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap, Hardening & Fitur (`v2.8` – `v3.5`)
+# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap, Hardening & Fitur (`v2.8` – `v3.6`)
 
 > **Status Dokumen:** Rencana induk pengembangan antarmuka pengguna (UI/UX), penyelarasan *Single Source of Truth* Frontend ↔ Backend, dan fitur lanjutan pasca `v2.7.0`. Seluruh fase wajib mematuhi aturan Living Spec dan batasan efisiensi di [AGENTS.md](../AGENTS.md).
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ---
 
-## 3. Tahapan Eksekusi Terpadu (`v2.8.0` – `v3.2.0`)
+## 3. Tahapan Eksekusi Terpadu (`v2.8.0` – `v3.6.0`)
 
 ```mermaid
 flowchart TD
@@ -110,8 +110,9 @@ flowchart TD
     V33["Fase 5 — v3.3.0 (Hardening Keamanan, Restore Atomik & Integritas)\nCookie HttpOnly /v1/auth/session, proteksi WS & edge Caddy/Docker,\nVerify & Restore .samsaku.enc, 9-sheet Excel, rekonsiliasi eksak & Migrasi 0011"]
     V34["Fase 6 — v3.4.0 (PWA Polish, Lazy Bundle, Sandbox & Unit Test)\nLazy @supabase/supabase-js (-238 KB), UI Restore, akurasi edit/filter,\nSW v4, perbaikan kontras/print, paritas demo.ts & 19 unit test frontend di CI"]
     V35["Fase 7 — v3.5.0 (Mobile UX Polish, Input Cepat Lokal & FinPlan Compliance)\nHide Balance Mode (Alt+H), Quick Text Input PWA + Transfer NLP Telegram,\nCustom Numpad + Kalkulator, Donat Top-5 + Tabel, iOS viewportFit & Geser Pos Anggaran"]
+    V36["Fase 8 — v3.6.0 (Hybrid Offline Resilience, Safari iOS & App Lock Lokal)\nRead-Cache IndexedDB + Outbox Pending (Idempotency-Key), SW v5,\nPanduan Home Screen Safari iOS & Kunci Layar PIN PBKDF2 + Biometrik WebAuthn"]
 
-    V28 --> V29 --> V30 --> V31 --> V32 --> V33 --> V34 --> V35
+    V28 --> V29 --> V30 --> V31 --> V32 --> V33 --> V34 --> V35 --> V36
 ```
 
 ---
@@ -212,6 +213,15 @@ flowchart TD
 
 ---
 
+### ✅ Fase 8 (`v3.6.0` — Selesai) — Hybrid Offline Resilience, Panduan Safari iOS & App Lock Lokal
+**Fokus:** Menghadirkan ketahanan offline praktis (*read-cache* & antrean tulis `Pending` tanpa memecah arsitektur multi-kanal server), mitigasi kebijakan 7 hari Safari iOS, dan kunci layar privasi lokal tanpa risiko kehilangan data.
+
+- **Read-Cache IndexedDB & Offline Write Outbox `Pending` (`offlineDb.ts`, `offlineMerge.ts`, `useLedgerData.ts`, `useOfflineOutbox.ts`, `EntryForm.tsx`, `AppStatusBanners.tsx`, `sw.js`):** Snapshot `/v1/bootstrap` per siklus tersimpan di IndexedDB (`samsaku-offline-v1`) untuk *warm-start* & mode baca offline (otomatis bersih pada logout/sesi tak valid). Transaksi baru saat sinyal putus masuk ke antrean `Pending` (tampil ber-lencana di `TxList` & modal detail) dan dikirim ulang berurutan di *foreground* (`online` / `visibilitychange` / tombol manual, aman Safari iOS) memakai `Idempotency-Key` bebas duplikasi. Service Worker dinaikkan ke `samsaku-public-v5`.
+- **Panduan Home Screen Safari iOS & Transparansi Platform (`pwaDetect.ts`, `AppStatusBanners.tsx`, `AppLockSection.tsx`):** Deteksi akurat tab Safari iOS/iPadOS (termasuk UA desktop iPad + `maxTouchPoints > 1`) dengan banner panduan `Share → Add to Home Screen` (dismiss 14 hari) untuk melindungi kuota penyimpanan lokal dari pembersihan otomatis Safari 7 hari, plus informasi transparan perbedaan dukungan PWA Android vs iOS di Pengaturan.
+- **Kunci Layar Lokal (App Lock) (`appLock.ts`, `webauthnLock.ts`, `useAppLock.ts`, `AppLockOverlay.tsx`, `AppLockSection.tsx`):** PIN 4/6 digit `PBKDF2-HMAC-SHA256` 100.000 iterasi + salt acak 16 byte, *cooldown* 30 detik setelah 5 gagal, kunci otomatis saat ke latar belakang (`0`/`1`/`5`/`15` menit), tombol cepat kunci di Topbar, opsional biometrik lokal WebAuthn, serta tombol aman `"Lupa PIN? Keluar & Reset PIN"` (murni lapisan UI, **0% risiko hilang data**).
+
+---
+
 ## 4. Ringkasan Dampak Skema Database & Anggaran RAM VPS
 
 | Fase | Perubahan Skema Alembic | Tambahan Beban RAM VPS |
@@ -224,3 +234,4 @@ flowchart TD
 | **Fase 5 (`v3.3.0`)** | Migrasi `0011`: hapus index duplikat `ix_recurring_bill_logs_owner_bill_due`, tambah `ix_transaction_allocations_owner_cat` | **Lebih hemat** (streaming Excel `yield_per(500)`, SQL `GROUP BY`, OOMKill PDF terdeteksi dini) |
 | **Fase 6 (`v3.4.0`)** | Tidak ada perubahan skema DB | **0 MB** (bundle PWA awal `−238 KB` / `−62 KB gzip`) |
 | **Fase 7 (`v3.5.0`)** | Tidak ada perubahan skema DB (`POST /v1/budgets/transfer` atomik pada tabel `budgets` yang ada) | **0 MB** (parser teks cepat, kalkulator & Hide Mode 100% lokal di klien) |
+| **Fase 8 (`v3.6.0`)** | Tidak ada perubahan skema DB (memanfaatkan `Idempotency-Key` pada `POST /v1/transactions`) | **0 MB** (IndexedDB, outbox foreground & App Lock PBKDF2/WebAuthn 100% di klien) |

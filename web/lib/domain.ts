@@ -131,6 +131,9 @@ export type Transaction = {
     category_name?: string | null;
     original_id?: string | null;
     source?: string;
+    source_ref?: string | null;
+    pending?: boolean;
+    pending_error?: string | null;
     splits?: {
         category_id: string | null;
         category_name?: string | null;

@@ -12,6 +12,7 @@ import {
     today,
 } from "../../lib/domain";
 import type { Dialog, EntryPreset } from "./AppDialogs";
+import type { AppLockControl } from "../../features/settings/SettingsView";
 import type {
     MastersTab,
     Page,
@@ -60,6 +61,7 @@ export function PageContent({
     setMastersTab,
     settingsTab,
     setSettingsTab,
+    appLock,
     recentIds,
     filter,
     setFilter,
@@ -96,6 +98,7 @@ export function PageContent({
     setMastersTab: (next: MastersTab) => void;
     settingsTab: SettingsTab;
     setSettingsTab: (next: SettingsTab) => void;
+    appLock?: AppLockControl;
     recentIds: Set<string>;
     filter: string;
     setFilter: (v: string) => void;
@@ -268,6 +271,7 @@ export function PageContent({
             theme={theme}
             tab={settingsTab}
             setTab={setSettingsTab}
+            appLock={appLock}
             onPickMonth={m => onPickMonth(m, true)}
             onOpenLogin={() => onOpenDialog("login")}
             onToggleTheme={onToggleTheme}

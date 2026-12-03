@@ -116,38 +116,47 @@ web/
 │   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
 │   └── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
 ├── lib/
-│   ├── api.ts               # HTTP client (cookie credentials + lazy dynamic import @supabase/supabase-js & ./demo)
+│   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
+│   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
 │   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
 │   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
-│   ├── domain.ts            # Tipe data (termasuk Goal, CyclePacing, CategoryDelta) & logika periode/filter
+│   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
+│   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
+│   ├── offlineMerge.ts      # Penggabungan transaksi Pending ke siklus aktif dengan deduplikasi source_ref
 │   ├── privacy.ts           # Helper murni Hide Balance Mode (formatDisplayMoney, formatDisplayCompact, maskRupiahInText)
+│   ├── pwaDetect.ts         # Deteksi Safari iOS/iPadOS non-standalone & persistensi dismiss 14 hari
 │   ├── quickParse.ts        # Pengurai teks transaksi Indonesia deterministik lokal (0 ms, expense/income/transfer + admin)
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
+│   ├── webauthnLock.ts      # Verifikasi biometrik perangkat lokal opsional (WebAuthn platform authenticator, tanpa enkripsi DB)
 │   └── demo.ts              # Sandbox interaktif di localStorage (paritas penuh termasuk POST /budgets/transfer)
 ├── hooks/
-│   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase + auto-upgrade token legacy + registrasi SW
+│   ├── useAppLock.ts        # Manajemen state App Lock (kunci saat buka/latar belakang, buka PIN/biometrik, reset saat logout)
+│   ├── useAppNavigation.ts  # State navigasi 6 menu, sub-tab, filter & persistensi sessionStorage tampilan transaksi
+│   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase, preservasi sesi offline tercache & bersih IndexedDB saat logout
 │   ├── useTheme.ts          # Persistensi tema terang/gelap
 │   ├── usePrivacy.tsx       # Context & hook Hide Balance Mode global (persistensi localStorage + Alt+H)
-│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap, silent refresh in-place & lastSyncedAt
-│   └── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
+│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap, warm-start & fallback read-cache IndexedDB, silent refresh & lastSyncedAt
+│   ├── useOfflineOutbox.ts  # Antrean tulis transaksi offline IndexedDB & flush foreground ber-Idempotency-Key (aman Safari iOS)
+│   ├── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
+│   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList
-│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Hide Mode & sync pill, PageHeader, BottomNav), PageContent, AppDialogs
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Lock/Hide/Offline dot, PageHeader, BottomNav), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
-│   ├── auth/                # LoginModal
+│   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm, EntryQuickTextBar, EntryNumpad, EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending)
 │   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BudgetTransferModal (Geser Pos), BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
 │   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
-│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
+│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
 └── tests/
-    ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload & useRealtimeSync (node --test)
+    ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
     └── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
 ```
 

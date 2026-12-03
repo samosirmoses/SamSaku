@@ -1,66 +1,38 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BottomNav, PageHeader, SidebarNav, Topbar } from "../components/layout/AppChrome";
 import { AppDialogs, type Dialog, type EntryPreset } from "../components/layout/AppDialogs";
+import { AppStatusBanners } from "../components/layout/AppStatusBanners";
 import { PageContent } from "../components/layout/PageContent";
-import type {
-    MastersTab,
-    Page,
-    PlanTab,
-    SettingsTab,
-    StatsTab,
-    TxViewMode,
-} from "../components/layout/navigation";
 import { ErrorNote, Modal } from "../components/ui";
+import { AppLockOverlay } from "../features/auth/AppLockOverlay";
+import { useAppLock } from "../hooks/useAppLock";
+import { useAppNavigation } from "../hooks/useAppNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useLedgerData } from "../hooks/useLedgerData";
+import { useOfflineOutbox } from "../hooks/useOfflineOutbox";
 import { PrivacyProvider } from "../hooks/usePrivacy";
 import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
+import { useShareTarget } from "../hooks/useShareTarget";
 import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
-import { consumeSharedReceipt, hasPendingSharedReceipt } from "../lib/shareTarget";
+import { mergePendingTransactions } from "../lib/offlineMerge";
 
-type ToastState = {
-    text: string;
-    actionLabel?: string;
-    onAction?: () => void;
-} | null;
+type ToastState = { text: string; actionLabel?: string; onAction?: () => void } | null;
 
 function SamSakuAppInner() {
     const { theme, applyTheme } = useTheme();
     const { authed, demoMode, ready, markConnected, logout } = useAuth();
+    const appLock = useAppLock();
+    const navState = useAppNavigation();
+    const { page, menuOpen, setMenuOpen, resetFilters, nav } = navState;
     const {
-        month,
-        pickMonth,
-        data,
-        loading,
-        refreshing,
-        recentIds,
-        error,
-        setError,
-        refresh,
-        lastFetchedAt,
-        lastSyncedAt,
-    } = useLedgerData({
-        ready,
-        demoMode,
-    });
+        month, pickMonth, data: rawData, loading, refreshing, recentIds,
+        error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt,
+    } = useLedgerData({ ready, demoMode });
 
-    const [page, setPage] = useState<Page>("home");
-    const [txView, setTxViewState] = useState<TxViewMode>("daily");
-    const [planTab, setPlanTab] = useState<PlanTab>("budgets");
-    const [statsTab, setStatsTab] = useState<StatsTab>("cycle");
-    const [mastersTab, setMastersTab] = useState<MastersTab>("wallets");
-    const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
-
-    const [menuOpen, setMenuOpen] = useState(false);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [toast, setToast] = useState<ToastState>(null);
-
-    const [filter, setFilter] = useState("");
-    const [accountFilter, setAccountFilter] = useState("");
-    const [search, setSearch] = useState("");
-
     const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
     const [selectedReview, setSelectedReview] = useState<Review | null>(null);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -68,48 +40,20 @@ function SamSakuAppInner() {
     const [accountDefaultKind, setAccountDefaultKind] = useState<string>("bank");
     const [entryPreset, setEntryPreset] = useState<EntryPreset>({});
 
-    useEffect(() => {
-        try {
-            const saved = sessionStorage.getItem("samsaku-tx-view");
-            if (saved === "daily" || saved === "calendar" || saved === "monthly" || saved === "reviews") {
-                setTxViewState(saved);
-            }
-        } catch {}
-    }, []);
-
-    const setTxView = useCallback((next: TxViewMode) => {
-        setTxViewState(next);
-        try {
-            sessionStorage.setItem("samsaku-tx-view", next);
-        } catch {}
-    }, []);
-
     const showToast = useCallback((text: string, actionLabel?: string, onAction?: () => void) => {
         setToast(text ? { text, actionLabel, onAction } : null);
     }, []);
 
-    const nav = useCallback(
-        (nextPage: Page, tab?: string) => {
-            setPage(nextPage);
-            if (nextPage === "transactions" && (tab === "daily" || tab === "calendar" || tab === "monthly" || tab === "reviews")) {
-                setTxView(tab);
-            } else if (nextPage === "budgets" && (tab === "budgets" || tab === "bills" || tab === "goals")) {
-                setPlanTab(tab);
-            } else if (nextPage === "stats" && (tab === "cycle" || tab === "trends" || tab === "networth")) {
-                setStatsTab(tab);
-            } else if (nextPage === "masters" && (tab === "wallets" || tab === "categories")) {
-                setMastersTab(tab);
-            } else if (nextPage === "settings" && (tab === "general" || tab === "reports" || tab === "data")) {
-                setSettingsTab(tab);
-            }
-            setMenuOpen(false);
-            setFilter("");
-            setAccountFilter("");
-            setSearch("");
-            window.scrollTo({ top: 0 });
-        },
-        [setTxView]
-    );
+    const { pendingItems, syncingOutbox, browserOnline, enqueueTransaction, removePendingItem, flushOutbox } =
+        useOfflineOutbox({
+            ready, authed, demoMode,
+            onSynced: count => {
+                refresh(true);
+                showToast(`${count} transaksi pending berhasil disinkronkan.`);
+            },
+        });
+
+    const data = useMemo(() => mergePendingTransactions(rawData, pendingItems, month), [rawData, pendingItems, month]);
 
     const handleRealtimeSync = useCallback(
         (info?: RealtimeSyncEvent) => {
@@ -138,47 +82,17 @@ function SamSakuAppInner() {
         return () => clearTimeout(timer);
     }, [toast]);
 
-    const hasData = !!data;
-    useEffect(() => {
-        if (!ready || !hasData) return;
-        let active = true;
-        const params = new URLSearchParams(window.location.search);
-        if (params.get("share-fallback") === "1") {
-            params.delete("share-fallback");
-            const qs = params.toString();
-            window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
-            showToast("Service Worker belum aktif — gunakan tombol Foto Struk untuk memindai bukti.");
-        }
-        const checkShared = async () => {
-            if (!authed) {
-                if (await hasPendingSharedReceipt()) {
-                    if (!active) return;
-                    showToast("Hubungkan server SamSaku untuk memindai bukti yang dibagikan.");
-                    setDialog("login");
-                }
-                return;
-            }
-            const shared = await consumeSharedReceipt();
-            if (!active || !shared) return;
-            setEntryPreset({
-                kind: "expense",
-                autoScan: true,
-                sharedFile: shared.file,
-                sharedNote: shared.note,
-            });
-            setDialog("receipt");
-            showToast("Bukti diterima dari menu Share — memindai otomatis…");
-        };
-        void checkShared();
-        const onVisible = () => {
-            if (document.visibilityState === "visible") void checkShared();
-        };
-        document.addEventListener("visibilitychange", onVisible);
-        return () => {
-            active = false;
-            document.removeEventListener("visibilitychange", onVisible);
-        };
-    }, [ready, hasData, authed, showToast]);
+    useShareTarget({
+        ready,
+        hasData: !!data,
+        authed,
+        onOpenLogin: () => setDialog("login"),
+        onOpenReceipt: (preset, d) => {
+            setEntryPreset(preset);
+            setDialog(d);
+        },
+        onToast: showToast,
+    });
 
     function openDialog(nextDialog: Dialog) {
         setDialog(nextDialog);
@@ -205,17 +119,23 @@ function SamSakuAppInner() {
             showToast(errMsg);
             return;
         }
+        appLock.clearLockOnLogout();
         setSelectedTx(null);
         setSelectedReview(null);
-        setFilter("");
-        setAccountFilter("");
-        setSearch("");
+        resetFilters();
         setDialog(null);
         refresh();
     }
 
+    async function handleQueueOffline(id: string, payload: Record<string, unknown>) {
+        if (!data) return;
+        await enqueueTransaction(id, payload, data.accounts, data.categories);
+        showToast("Disimpan lokal (Pending) — otomatis terkirim saat online.");
+    }
+
     const startDay = data?.settings?.monthly_start_day || 1;
     const reviewCount = data?.reviews?.length || 0;
+    const isOfflineEffective = !demoMode && (!browserOnline || offlineMode);
 
     return (
         <div className="app-shell">
@@ -254,6 +174,8 @@ function SamSakuAppInner() {
                     ready={ready}
                     demoMode={demoMode}
                     live={live}
+                    offlineMode={isOfflineEffective}
+                    lockEnabled={Boolean(appLock.config?.enabled)}
                     refreshing={refreshing}
                     lastSyncedAt={lastSyncedAt}
                     reviewCount={reviewCount}
@@ -263,10 +185,28 @@ function SamSakuAppInner() {
                     onOpenSettings={() => nav("settings")}
                     onOpenReviews={() => nav("transactions", "reviews")}
                     onOpenLogin={() => setDialog("login")}
-                    onRefresh={() => refresh()}
+                    onLockNow={appLock.lockNow}
+                    onRefresh={() => {
+                        void flushOutbox();
+                        refresh();
+                    }}
                 />
 
                 <div className="page-body">
+                    <AppStatusBanners
+                        demoMode={demoMode}
+                        offlineMode={offlineMode}
+                        browserOnline={browserOnline}
+                        cachedAt={cachedAt}
+                        pendingItems={pendingItems}
+                        syncingOutbox={syncingOutbox}
+                        onRetrySync={() => {
+                            void flushOutbox();
+                            refresh();
+                        }}
+                        onFlushOutbox={() => void flushOutbox()}
+                    />
+
                     <PageHeader
                         page={page}
                         month={month}
@@ -303,23 +243,24 @@ function SamSakuAppInner() {
                             month={month}
                             demoMode={demoMode}
                             theme={theme}
-                            txView={txView}
-                            setTxView={setTxView}
-                            planTab={planTab}
-                            setPlanTab={setPlanTab}
-                            statsTab={statsTab}
-                            setStatsTab={setStatsTab}
-                            mastersTab={mastersTab}
-                            setMastersTab={setMastersTab}
-                            settingsTab={settingsTab}
-                            setSettingsTab={setSettingsTab}
+                            txView={navState.txView}
+                            setTxView={navState.setTxView}
+                            planTab={navState.planTab}
+                            setPlanTab={navState.setPlanTab}
+                            statsTab={navState.statsTab}
+                            setStatsTab={navState.setStatsTab}
+                            mastersTab={navState.mastersTab}
+                            setMastersTab={navState.setMastersTab}
+                            settingsTab={navState.settingsTab}
+                            setSettingsTab={navState.setSettingsTab}
+                            appLock={appLock}
                             recentIds={recentIds}
-                            filter={filter}
-                            setFilter={setFilter}
-                            accountFilter={accountFilter}
-                            setAccountFilter={setAccountFilter}
-                            search={search}
-                            setSearch={setSearch}
+                            filter={navState.filter}
+                            setFilter={navState.setFilter}
+                            accountFilter={navState.accountFilter}
+                            setAccountFilter={navState.setAccountFilter}
+                            search={navState.search}
+                            setSearch={navState.setSearch}
                             onNav={nav}
                             onOpenDialog={d => {
                                 if (d === "account") setAccountDefaultKind("bank");
@@ -383,8 +324,36 @@ function SamSakuAppInner() {
                     refresh();
                 }}
                 onLogout={handleLogout}
+                onQueueOffline={handleQueueOffline}
+                onRetryPending={async () => {
+                    const count = await flushOutbox();
+                    if (count > 0) {
+                        setDialog(null);
+                        setSelectedTx(null);
+                    }
+                }}
+                onRemovePending={async id => {
+                    await removePendingItem(id);
+                    setDialog(null);
+                    setSelectedTx(null);
+                    showToast("Transaksi pending dibatalkan dari antrean.");
+                }}
                 onError={setError}
             />
+
+            {appLock.locked && appLock.config && (
+                <AppLockOverlay
+                    config={appLock.config}
+                    biometricAvailable={appLock.biometricAvailable}
+                    authed={authed}
+                    onUnlockPin={appLock.unlockWithPin}
+                    onUnlockBiometric={appLock.unlockWithBiometric}
+                    onForgotLogout={async () => {
+                        if (authed) await handleLogout();
+                        else appLock.clearLockOnLogout();
+                    }}
+                />
+            )}
         </div>
     );
 }

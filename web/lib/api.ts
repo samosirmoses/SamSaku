@@ -1,4 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+    clearOfflineStore,
+    hasAuthOfflineHint,
+    loadBootstrapSnapshot,
+    setAuthOfflineHint,
+} from "./offlineDb";
+
+export class NetworkOfflineError extends Error {
+    constructor(message = "API tidak terjangkau. Periksa koneksi dan alamat server SamSaku.") {
+        super(message);
+        this.name = "NetworkOfflineError";
+    }
+}
+
+export function isNetworkOfflineError(err: unknown): boolean {
+    return err instanceof NetworkOfflineError || (err instanceof Error && err.name === "NetworkOfflineError");
+}
 
 export const endpoint = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/v1").replace(/\/$/, "");
 let sb: SupabaseClient | null = null;
@@ -53,9 +70,10 @@ export function setCookieSessionActive(active: boolean): void {
     cookieSessionActive = active;
 }
 
-/** Check HttpOnly session cookie with server; transparently upgrades any legacy stored token and wipes localStorage. */
+/** Check HttpOnly session cookie with server; preserves cached offline session on network outage only. */
 export async function checkServerSession(): Promise<boolean> {
     if (typeof window === "undefined") return false;
+    let networkFailed = false;
     try {
         const res = await fetch(endpoint + "/auth/session", {
             credentials: "include",
@@ -66,22 +84,33 @@ export async function checkServerSession(): Promise<boolean> {
             if (body?.authenticated) {
                 cookieSessionActive = true;
                 setSavedToken("");
+                setAuthOfflineHint(true);
                 return true;
             }
         }
     } catch {
-        // Server unreachable; fall back cleanly below.
+        networkFailed = true;
     }
 
-    const legacy = getSavedToken();
-    if (legacy) {
-        try {
-            const ok = await loginWithServerToken(legacy);
-            if (ok) return true;
-        } catch {
-            // Clear invalid/expired legacy token so LoginModal prompts cleanly.
-            setSavedToken("");
+    if (networkFailed && hasAuthOfflineHint()) {
+        const cached = await loadBootstrapSnapshot();
+        if (cached) {
+            cookieSessionActive = true;
+            return true;
         }
+    }
+
+    if (!networkFailed) {
+        const legacy = getSavedToken();
+        if (legacy) {
+            try {
+                const ok = await loginWithServerToken(legacy);
+                if (ok) return true;
+            } catch {
+                setSavedToken("");
+            }
+        }
+        await clearOfflineStore();
     }
     cookieSessionActive = false;
     return false;
@@ -113,12 +142,14 @@ export async function loginWithServerToken(token: string): Promise<boolean> {
     }
     cookieSessionActive = true;
     setSavedToken("");
+    setAuthOfflineHint(true);
     return true;
 }
 
 export async function logoutServerSession(): Promise<void> {
     cookieSessionActive = false;
     setSavedToken("");
+    await clearOfflineStore();
     try {
         await fetch(endpoint + "/auth/session", {
             method: "DELETE",
@@ -191,7 +222,7 @@ export async function request(path: string, init: RequestInit = {}, asBlob = fal
     try {
         res = await fetch(endpoint + path, { ...init, headers, credentials: "include", cache: "no-store" });
     } catch {
-        throw new Error("API tidak terjangkau. Periksa koneksi dan alamat server SamSaku.");
+        throw new NetworkOfflineError();
     }
     if (!res.ok) {
         let msg = res.statusText;
@@ -211,6 +242,8 @@ export async function request(path: string, init: RequestInit = {}, asBlob = fal
 export const get = <T,>(path: string) => request(path) as Promise<T>;
 export const post = <T,>(path: string, body: unknown) =>
     request(path, { method: "POST", body: JSON.stringify(body) }) as Promise<T>;
+export const postWithHeaders = <T,>(path: string, body: unknown, extraHeaders: Record<string, string>) =>
+    request(path, { method: "POST", headers: extraHeaders, body: JSON.stringify(body) }) as Promise<T>;
 export const put = <T,>(path: string, body: unknown) =>
     request(path, { method: "PUT", body: JSON.stringify(body) }) as Promise<T>;
 export const patch = <T,>(path: string, body: unknown) =>

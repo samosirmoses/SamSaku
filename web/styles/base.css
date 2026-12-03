@@ -281,6 +281,10 @@ button svg,
   background: var(--income-fg);
 }
 
+.dot.offline {
+  background: var(--warn-fg);
+}
+
 .dot.live {
   box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
   animation: livePulse 2.2s infinite;

@@ -54,6 +54,9 @@ export function AppDialogs({
     onRefresh,
     onConnected,
     onLogout,
+    onQueueOffline,
+    onRetryPending,
+    onRemovePending,
     onError,
 }: {
     dialog: Dialog;
@@ -71,6 +74,9 @@ export function AppDialogs({
     onRefresh: (silent?: boolean) => void;
     onConnected: () => void;
     onLogout: () => Promise<void>;
+    onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>;
+    onRetryPending?: () => Promise<void>;
+    onRemovePending?: (id: string) => Promise<void>;
     onError: (msg: string) => void;
 }) {
     if (!dialog) return null;
@@ -114,6 +120,7 @@ export function AppDialogs({
                                 account_id: entryPreset.account_id,
                             }}
                             autoScan={entryPreset.autoScan}
+                            onQueueOffline={authed ? onQueueOffline : undefined}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}
                         />
@@ -164,6 +171,8 @@ export function AppDialogs({
                             data={data}
                             onEdit={() => onOpenDialog("edit-entry")}
                             onDeleted={() => onFinishMutation("Transaksi dihapus.")}
+                            onRetryPending={onRetryPending}
+                            onRemovePending={onRemovePending}
                             onError={onError}
                         />
                     )}
@@ -186,6 +195,7 @@ export function AppDialogs({
                             }}
                             autoScan={true}
                             initialFile={entryPreset.sharedFile}
+                            onQueueOffline={authed ? onQueueOffline : undefined}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}
                         />

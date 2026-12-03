@@ -1,4 +1,4 @@
-const CACHE = "samsaku-public-v4";
+const CACHE = "samsaku-public-v5";
 const CACHE_PREFIX = "samsaku-public-";
 const SHARE_CACHE = "samsaku-share-v1";
 const SHARE_KEY = "/_shared-receipt";

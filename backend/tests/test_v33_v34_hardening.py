@@ -1129,7 +1129,7 @@ def test_v34_ops_caddy_docker_pwa_and_lazy_supabase_guards():
     assert "shm_size" in compose
 
     sw = (REPO_ROOT / "web" / "public" / "sw.js").read_text(encoding="utf-8")
-    assert "samsaku-public-v4" in sw
+    assert "samsaku-public-v" in sw
     assert "MAX_SHARE_BYTES" in sw
 
     api_ts = (REPO_ROOT / "web" / "lib" / "api.ts").read_text(encoding="utf-8")

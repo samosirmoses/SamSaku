@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ErrorNote } from "../../components/ui";
-import { del, get, post, put } from "../../lib/api";
+import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
 import { type Data, type Transaction, generateUUID, money, parseDigits, today } from "../../lib/domain";
 import { EntryAdvancedSection } from "./EntryAdvancedSection";
 import { EntryAmountBox } from "./EntryAmountBox";
@@ -20,14 +20,8 @@ import type { QuickParseResult } from "../../lib/quickParse";
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
 
 type EntryInitial = {
-    description?: string;
-    amount?: number;
-    date?: string;
-    kind?: Transaction["kind"];
-    account_id?: string;
-    to_account_id?: string;
-    category_id?: string;
-    fee?: number;
+    description?: string; amount?: number; date?: string; kind?: Transaction["kind"];
+    account_id?: string; to_account_id?: string; category_id?: string; fee?: number;
 };
 
 type EntryFormProps = {
@@ -35,6 +29,7 @@ type EntryFormProps = {
     onDone: () => void;
     onDeleted?: () => void;
     onSavedKeepOpen?: () => void;
+    onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>;
     tx?: Transaction | null;
     autoScan?: boolean;
     initialFile?: File | null;
@@ -44,7 +39,7 @@ type EntryFormProps = {
 };
 
 export function EntryForm({
-    data, onDone, onDeleted, onSavedKeepOpen, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
+    data, onDone, onDeleted, onSavedKeepOpen, onQueueOffline, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
 }: EntryFormProps) {
     const { defaultAccId, secondAccId } = resolveEntryDefaults(data, tx, initial);
 
@@ -139,21 +134,8 @@ export function EntryForm({
         if (!sourceRef.current) sourceRef.current = generateUUID();
 
         const built = buildTransactionPayload({
-            isEdit: !!tx,
-            submitPath,
-            sourceRef: sourceRef.current,
-            kind,
-            txDate,
-            description,
-            accountId,
-            toAccountId,
-            amount,
-            fee,
-            catId,
-            split,
-            splitAmount,
-            splitCatId,
-            originalId,
+            isEdit: !!tx, submitPath, sourceRef: sourceRef.current, kind, txDate, description,
+            accountId, toAccountId, amount, fee, catId, split, splitAmount, splitCatId, originalId,
             learnMerchant: usedScan && userPickedCat,
             preservedSplits: hasComplexSplits ? nonFeeSplits : undefined,
         });
@@ -166,22 +148,34 @@ export function EntryForm({
         setSavedFlash("");
         setBusy(true);
         try {
-            if (tx) await put("/transactions/" + tx.id, built.payload);
-            else await post(submitPath || "/transactions", wrap ? wrap(built.payload) : built.payload);
+            let queuedOffline = false;
+            if (tx) {
+                await put("/transactions/" + tx.id, built.payload);
+            } else if (!submitPath && !wrap) {
+                try {
+                    await postWithHeaders("/transactions", built.payload, { "Idempotency-Key": sourceRef.current });
+                } catch (netErr) {
+                    if (isNetworkOfflineError(netErr) && onQueueOffline) {
+                        await onQueueOffline(sourceRef.current, built.payload);
+                        queuedOffline = true;
+                    } else {
+                        throw netErr;
+                    }
+                }
+            } else {
+                await post(submitPath || "/transactions", wrap ? wrap(built.payload) : built.payload);
+            }
 
             if (wantKeepOpen && !tx && !submitPath) {
                 sourceRef.current = generateUUID();
-                setAmount("");
-                setDescription("");
-                setFee("0");
-                setSplit(false);
-                setSplitAmount("");
-                setSplitCatId("");
-                resetScan();
-                setUserPickedCat(false);
-                setAutoSuggestedCat(false);
-                setSavedFlash(`Tersimpan (${money(built.numAmount)}). Lanjut catat transaksi berikutnya!`);
-                onSavedKeepOpen?.();
+                setAmount(""); setDescription(""); setFee("0"); setSplit(false); setSplitAmount(""); setSplitCatId("");
+                resetScan(); setUserPickedCat(false); setAutoSuggestedCat(false);
+                setSavedFlash(
+                    queuedOffline
+                        ? `Disimpan offline/Pending (${money(built.numAmount)}). Lanjut catat transaksi berikutnya!`
+                        : `Tersimpan (${money(built.numAmount)}). Lanjut catat transaksi berikutnya!`
+                );
+                if (!queuedOffline) onSavedKeepOpen?.();
                 setTimeout(() => amountInputRef.current?.focus(), 30);
             } else {
                 onDone();

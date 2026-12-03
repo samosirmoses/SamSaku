@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { del } from "../../lib/api";
 import { type Data, type Transaction, kindLabels } from "../../lib/domain";
@@ -10,17 +10,22 @@ export function TransactionDetailModal({
     data,
     onEdit,
     onDeleted,
+    onRetryPending,
+    onRemovePending,
     onError,
 }: {
     doc: Transaction;
     data: Data;
     onEdit: () => void;
     onDeleted: () => void;
+    onRetryPending?: () => Promise<void>;
+    onRemovePending?: (id: string) => Promise<void>;
     onError: (msg: string) => void;
 }) {
     const { fmt } = usePrivacy();
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [retrying, setRetrying] = useState(false);
 
     async function deleteCurrentTx() {
         setDeleting(true);
@@ -96,39 +101,92 @@ export function TransactionDetailModal({
                 </div>
             )}
 
-            <div className="btns" style={{ marginTop: 18 }}>
-                <button type="button" className="btn primary" onClick={onEdit}>
-                    <Pencil size={15} /> Ubah transaksi
-                </button>
-                {!confirmDelete && (
-                    <button
-                        type="button"
-                        className="btn danger-outline"
-                        onClick={() => setConfirmDelete(true)}
-                    >
-                        <Trash2 size={15} /> Hapus
-                    </button>
-                )}
-            </div>
-
-            {confirmDelete && (
-                <div className="danger-box" style={{ marginTop: 14 }}>
-                    <strong>Hapus transaksi ini?</strong>
-                    <p className="muted">Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.</p>
-                    <div className="btns">
-                        <button
-                            type="button"
-                            className="btn danger"
-                            disabled={deleting}
-                            onClick={deleteCurrentTx}
-                        >
-                            {deleting ? "Menghapus…" : "Ya, hapus"}
-                        </button>
-                        <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
-                            Batal
-                        </button>
+            {doc.pending ? (
+                <div className="pending-detail-box">
+                    <div className="pending-detail-head">
+                        <Clock size={15} />
+                        <strong>Menunggu sinkron ke server (Offline Outbox)</strong>
+                    </div>
+                    <p className="muted" style={{ fontSize: 12.5 }}>
+                        {doc.pending_error
+                            ? `Kendala sinkron terakhir: ${doc.pending_error}`
+                            : "Transaksi ini tersimpan aman di perangkat Anda dengan Idempotency-Key anti-duplikat dan akan dikirim otomatis saat online."}
+                    </p>
+                    <div className="btns" style={{ marginTop: 10 }}>
+                        {onRetryPending && (
+                            <button
+                                type="button"
+                                className="btn primary sm"
+                                disabled={retrying || deleting}
+                                onClick={async () => {
+                                    setRetrying(true);
+                                    try {
+                                        await onRetryPending();
+                                    } finally {
+                                        setRetrying(false);
+                                    }
+                                }}
+                            >
+                                <RefreshCw size={14} className={retrying ? "spin-icon" : ""} />{" "}
+                                {retrying ? "Mengirim…" : "Kirim ulang sekarang"}
+                            </button>
+                        )}
+                        {onRemovePending && (
+                            <button
+                                type="button"
+                                className="btn danger-outline sm"
+                                disabled={deleting || retrying}
+                                onClick={async () => {
+                                    setDeleting(true);
+                                    try {
+                                        await onRemovePending(doc.id);
+                                    } finally {
+                                        setDeleting(false);
+                                    }
+                                }}
+                            >
+                                <Trash2 size={14} /> Batalkan dari antrean
+                            </button>
+                        )}
                     </div>
                 </div>
+            ) : (
+                <>
+                    <div className="btns" style={{ marginTop: 18 }}>
+                        <button type="button" className="btn primary" onClick={onEdit}>
+                            <Pencil size={15} /> Ubah transaksi
+                        </button>
+                        {!confirmDelete && (
+                            <button
+                                type="button"
+                                className="btn danger-outline"
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                <Trash2 size={15} /> Hapus
+                            </button>
+                        )}
+                    </div>
+
+                    {confirmDelete && (
+                        <div className="danger-box" style={{ marginTop: 14 }}>
+                            <strong>Hapus transaksi ini?</strong>
+                            <p className="muted">Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.</p>
+                            <div className="btns">
+                                <button
+                                    type="button"
+                                    className="btn danger"
+                                    disabled={deleting}
+                                    onClick={deleteCurrentTx}
+                                >
+                                    {deleting ? "Menghapus…" : "Ya, hapus"}
+                                </button>
+                                <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+                                    Batal
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );

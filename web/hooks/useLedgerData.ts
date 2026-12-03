@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { get } from "../lib/api";
+import { get, isNetworkOfflineError } from "../lib/api";
 import { type Data, cycleMonthForDate, today } from "../lib/domain";
+import { loadBootstrapSnapshot, saveBootstrapSnapshot } from "../lib/offlineDb";
 
 const EMPTY_SET = new Set<string>();
 
@@ -14,6 +15,8 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
     const [refreshTick, setRefreshTick] = useState(0);
     const [recentIds, setRecentIds] = useState<Set<string>>(EMPTY_SET);
     const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+    const [offlineMode, setOfflineMode] = useState(false);
+    const [cachedAt, setCachedAt] = useState<number | null>(null);
 
     const loadedMonth = useRef("");
     const userPickedMonth = useRef(false);
@@ -64,6 +67,8 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
             userPickedMonth.current = false;
             setData(null);
             setRecentIds(EMPTY_SET);
+            setOfflineMode(false);
+            setCachedAt(null);
         }
         prevModeRef.current = demoMode;
 
@@ -74,8 +79,16 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
         setError("");
         if ((!data || modeChanged) && !isSilent) {
             setLoading(true);
+            // Warm instant display from IndexedDB cache on cold launch for authenticated users.
+            if (!demoMode) {
+                void loadBootstrapSnapshot(month).then(snap => {
+                    if (seq !== requestSeq.current || !snap) return;
+                    setData(prev => prev ?? snap.data);
+                    setCachedAt(snap.cachedAt);
+                    setLoading(false);
+                });
+            }
         } else if (!isSilent) {
-            // Keep existing `data` mounted during month switches so child views (like Calendar) never unmount/reset!
             setRefreshing(true);
         }
 
@@ -114,20 +127,40 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                 const fetchedTs = Date.now();
                 lastFetchedAt.current = fetchedTs;
                 setLastSyncedAt(fetchedTs);
-                setData({
+                setOfflineMode(false);
+                setCachedAt(fetchedTs);
+
+                const normalized: Data = {
                     ...res,
                     reviews: nextReviews,
                     transactions: nextTxs,
                     budgets: res.budgets || res.summary?.budgets || [],
-                });
+                };
+                setData(normalized);
+                if (!demoMode) {
+                    void saveBootstrapSnapshot(resolvedMonth, normalized, fetchedTs);
+                }
 
                 if (!userPickedMonth.current && resolvedMonth !== month) {
                     skipAutoSyncedMonth.current = resolvedMonth;
                     setMonthState(resolvedMonth);
                 }
             })
-            .catch(e => {
-                if (seq === requestSeq.current && !isSilent) {
+            .catch(async e => {
+                if (seq !== requestSeq.current) return;
+                if (!demoMode && isNetworkOfflineError(e)) {
+                    const snap = await loadBootstrapSnapshot(month);
+                    if (seq !== requestSeq.current) return;
+                    if (snap) {
+                        setData(snap.data);
+                        setCachedAt(snap.cachedAt);
+                        setOfflineMode(true);
+                        setError("");
+                        return;
+                    }
+                    setOfflineMode(true);
+                }
+                if (!isSilent) {
                     setError(e instanceof Error ? e.message : "Gagal memuat data.");
                 }
             })
@@ -151,5 +184,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
         refresh,
         lastFetchedAt,
         lastSyncedAt,
+        offlineMode,
+        cachedAt,
     };
 }

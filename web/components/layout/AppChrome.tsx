@@ -1,26 +1,8 @@
 "use client";
 import {
-    BarChart3,
-    CalendarDays,
-    Camera,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    EyeOff,
-    Home,
-    Inbox,
-    LogIn,
-    LogOut,
-    Menu,
-    Moon,
-    Plus,
-    ReceiptText,
-    RefreshCw,
-    Settings as SettingsIcon,
-    Sun,
-    Target,
-    Wallet,
+    BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff,
+    Home, Inbox, Lock, LogIn, LogOut, Menu, Moon, Plus, ReceiptText, RefreshCw,
+    Settings as SettingsIcon, Sun, Target, Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ThemeMode } from "../../hooks/useTheme";
@@ -77,6 +59,8 @@ export function Topbar({
     ready,
     demoMode,
     live,
+    offlineMode = false,
+    lockEnabled = false,
     refreshing = false,
     lastSyncedAt = null,
     reviewCount = 0,
@@ -86,6 +70,7 @@ export function Topbar({
     onOpenSettings,
     onOpenReviews,
     onOpenLogin,
+    onLockNow,
     onRefresh,
 }: {
     page: Page;
@@ -93,6 +78,8 @@ export function Topbar({
     ready: boolean;
     demoMode: boolean;
     live: boolean;
+    offlineMode?: boolean;
+    lockEnabled?: boolean;
     refreshing?: boolean;
     lastSyncedAt?: number | null;
     reviewCount?: number;
@@ -102,6 +89,7 @@ export function Topbar({
     onOpenSettings: () => void;
     onOpenReviews?: () => void;
     onOpenLogin: () => void;
+    onLockNow?: () => void;
     onRefresh?: () => void;
 }) {
     const { hidden, togglePrivacy } = usePrivacy();
@@ -156,6 +144,17 @@ export function Topbar({
                         <span>{reviewCount} Draf</span>
                     </button>
                 )}
+                {lockEnabled && onLockNow && (
+                    <button
+                        type="button"
+                        className="icon-btn"
+                        title="Kunci layar SamSaku sekarang"
+                        aria-label="Kunci layar SamSaku"
+                        onClick={onLockNow}
+                    >
+                        <Lock size={17} />
+                    </button>
+                )}
                 <button
                     type="button"
                     className={"icon-btn" + (hidden ? " active-icon" : "")}
@@ -199,8 +198,19 @@ export function Topbar({
                         className="account-badge"
                         title={syncLabel ? `Terakhir diperbarui: ${syncLabel}` : undefined}
                     >
-                        <span className={"dot " + (!demoMode ? (live ? "online live" : "online") : "")} />
-                        {demoMode ? "Sandbox" : live ? "Live" : "Terhubung"}
+                        <span
+                            className={
+                                "dot " +
+                                (offlineMode
+                                    ? "offline"
+                                    : !demoMode
+                                      ? live
+                                          ? "online live"
+                                          : "online"
+                                      : "")
+                            }
+                        />
+                        {demoMode ? "Sandbox" : offlineMode ? "Offline" : live ? "Live" : "Terhubung"}
                     </button>
                 )}
             </div>

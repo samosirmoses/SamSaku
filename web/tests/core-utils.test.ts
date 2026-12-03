@@ -8,6 +8,7 @@ import {
     type Account,
     type Category,
     type CategoryHint,
+    type Data,
     type Transaction,
     categoryMatches,
     cycleMonthForDate,
@@ -16,6 +17,20 @@ import {
     isAssetAccount,
     period,
 } from "../lib/domain";
+import {
+    type AppLockConfig,
+    LOCKOUT_COOLDOWN_MS,
+    MAX_FAILED_PIN_ATTEMPTS,
+    getLockoutRemainingSeconds,
+    hashPin,
+    isValidPin,
+    recordFailedPinAttempt,
+    resetFailedPinAttempts,
+    shouldAutoLockAfterBackground,
+    verifyPinHash,
+} from "../lib/appLock";
+import { buildPendingPreviewTransaction, mergePendingTransactions } from "../lib/offlineMerge";
+import { detectIosSafariNonStandalone } from "../lib/pwaDetect";
 import {
     formatRelativeSync,
     formatSignedDots,
@@ -424,5 +439,137 @@ describe("Phase 7 integer calculator & local quick-text parser", () => {
         assert.equal(inc.kind, "income");
         assert.equal(inc.amount, 8_500_000);
         assert.equal(inc.categoryId, "c-sal");
+    });
+});
+
+describe("Phase 8 offline outbox merge, Safari iOS detect & App Lock PIN", () => {
+    it("merges in-cycle pending items, skips out-of-cycle, and deduplicates settled source_ref", () => {
+        const accounts: Account[] = [{ id: "bca", code: "BCA", name: "myBCA", kind: "bank", balance: 1_000_000 }];
+        const categories: Category[] = [{ id: "c-food", code: "MAKAN", name: "Makan", kind: "expense" }];
+
+        const p1 = buildPendingPreviewTransaction(
+            "outbox-1",
+            { date: "2026-12-03", kind: "expense", account_id: "bca", category_id: "c-food", amount: 30_000, description: "Kopi offline" },
+            accounts,
+            categories
+        );
+        const p2 = buildPendingPreviewTransaction(
+            "outbox-2",
+            { date: "2026-12-02", kind: "expense", account_id: "bca", category_id: "c-food", amount: 50_000, description: "Sudah masuk server" },
+            accounts,
+            categories
+        );
+        const p3 = buildPendingPreviewTransaction(
+            "outbox-3",
+            { date: "2026-10-15", kind: "expense", account_id: "bca", category_id: "c-food", amount: 20_000, description: "Siklus lama" },
+            accounts,
+            categories
+        );
+
+        const baseData: Data = {
+            accounts,
+            categories,
+            transactions: [
+                {
+                    id: "srv-2",
+                    date: "2026-12-02",
+                    kind: "expense",
+                    account_id: "bca",
+                    amount: 50_000,
+                    description: "Sudah masuk server",
+                    source_ref: "outbox-2",
+                },
+            ],
+            summary: { start: "2026-12-01", end: "2026-12-31", income: 0, expense: 50_000, net: -50_000, categories: [], reviews: 0 },
+            budgets: [],
+            goals: [],
+            reviews: [],
+            settings: { monthly_start_day: 1, weekly_start_day: 1, default_account_id: "bca" },
+        };
+
+        const merged = mergePendingTransactions(
+            baseData,
+            [
+                { id: "outbox-1", createdAt: 1, attempts: 1, payload: {}, preview: p1, lastError: "Timeout" },
+                { id: "outbox-2", createdAt: 2, attempts: 0, payload: {}, preview: p2 },
+                { id: "outbox-3", createdAt: 3, attempts: 0, payload: {}, preview: p3 },
+            ],
+            "2026-12"
+        );
+        assert.ok(merged);
+        assert.equal(merged.transactions.length, 2);
+        assert.equal(merged.transactions[0].id, "pending:outbox-1");
+        assert.equal(merged.transactions[0].pending, true);
+        assert.equal(merged.transactions[0].pending_error, "Timeout");
+        assert.equal(merged.transactions[0].account_name, "myBCA");
+        assert.equal(merged.transactions[0].category_name, "Makan");
+        assert.equal(merged.transactions[1].id, "srv-2");
+    });
+
+    it("detects Safari iOS/iPadOS browser tabs accurately while excluding standalone & non-Safari", () => {
+        const iphoneSafari =
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+        const iphoneChrome =
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1";
+        const ipadDesktopUa =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+        const androidChrome =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
+
+        assert.equal(detectIosSafariNonStandalone({ userAgent: iphoneSafari }), true);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: iphoneSafari, displayModeStandalone: true }), false);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: iphoneSafari, navigatorStandalone: true }), false);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: iphoneChrome }), false);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: ipadDesktopUa, maxTouchPoints: 5 }), true);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: ipadDesktopUa, maxTouchPoints: 0 }), false);
+        assert.equal(detectIosSafariNonStandalone({ userAgent: androidChrome, maxTouchPoints: 5 }), false);
+    });
+
+    it("hashes/verifies 4 & 6 digit PINs via PBKDF2-SHA256 and enforces 5-attempt lockout & auto-lock", async () => {
+        assert.equal(isValidPin("1234"), true);
+        assert.equal(isValidPin("123456"), true);
+        assert.equal(isValidPin("123"), false);
+        assert.equal(isValidPin("12345"), false);
+        assert.equal(isValidPin("abcd"), false);
+
+        const hashed = await hashPin("2580");
+        assert.equal(hashed.algo, "pbkdf2-sha256");
+        assert.ok(hashed.salt.length > 10);
+        assert.ok(hashed.hash.length > 20);
+
+        let cfg: AppLockConfig = {
+            enabled: true,
+            pinHash: hashed.hash,
+            pinSalt: hashed.salt,
+            hashAlgo: hashed.algo,
+            pinLength: 4,
+            autoLockMinutes: 1,
+            failedAttempts: 0,
+            lockedUntil: null,
+        };
+        assert.equal(await verifyPinHash("2580", cfg), true);
+        assert.equal(await verifyPinHash("0000", cfg), false);
+
+        const now = 1_700_000_000_000;
+        for (let i = 1; i < MAX_FAILED_PIN_ATTEMPTS; i++) {
+            cfg = recordFailedPinAttempt(cfg, now);
+            assert.equal(cfg.failedAttempts, i);
+            assert.equal(getLockoutRemainingSeconds(cfg, now), 0);
+        }
+        cfg = recordFailedPinAttempt(cfg, now);
+        assert.equal(cfg.failedAttempts, 0);
+        assert.equal(cfg.lockedUntil, now + LOCKOUT_COOLDOWN_MS);
+        assert.equal(getLockoutRemainingSeconds(cfg, now + 5_000), 25);
+        assert.equal(getLockoutRemainingSeconds(cfg, now + LOCKOUT_COOLDOWN_MS + 1), 0);
+
+        const cleared = resetFailedPinAttempts(cfg);
+        assert.equal(cleared.failedAttempts, 0);
+        assert.equal(cleared.lockedUntil, null);
+
+        assert.equal(shouldAutoLockAfterBackground(null, 0, now), false);
+        assert.equal(shouldAutoLockAfterBackground(now - 500, 0, now), true);
+        assert.equal(shouldAutoLockAfterBackground(now - 59_000, 1, now), false);
+        assert.equal(shouldAutoLockAfterBackground(now - 60_000, 1, now), true);
+        assert.equal(shouldAutoLockAfterBackground(now - 300_000, 5, now), true);
     });
 });
