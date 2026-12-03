@@ -176,4 +176,36 @@ describe("demo sandbox store invariants", () => {
     it("throws on unknown routes instead of returning undefined", () => {
         assert.throws(() => handleDemoRequest("/unknown/v99/route"), /Endpoint sandbox tidak dikenal/);
     });
+
+    it("shifts budget limits atomically on POST /budgets/transfer", () => {
+        const boot0 = handleDemoRequest("/bootstrap") as Data;
+        assert.ok(boot0.budgets.length >= 2);
+        const src = boot0.budgets[0];
+        const dst = boot0.budgets[1];
+        const shift = 50_000;
+
+        const res = handleDemoRequest("/budgets/transfer", {
+            method: "POST",
+            body: JSON.stringify({
+                from_category_id: src.category_id,
+                to_category_id: dst.category_id,
+                amount: shift,
+            }),
+        }) as { from_budget: { amount: number }; to_budget: { amount: number } };
+        assert.equal(res.from_budget.amount, src.amount - shift);
+        assert.equal(res.to_budget.amount, dst.amount + shift);
+
+        assert.throws(
+            () =>
+                handleDemoRequest("/budgets/transfer", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        from_category_id: src.category_id,
+                        to_category_id: src.category_id,
+                        amount: 10_000,
+                    }),
+                }),
+            /harus berbeda/
+        );
+    });
 });

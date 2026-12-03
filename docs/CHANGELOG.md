@@ -4,6 +4,20 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.5.0] — 2026-12-03 — Mobile UX Polish, Input Cepat Lokal, Mode Privasi & FinPlan Compliance (Fase 7)
+
+### Mode Privasi (*Hide Balance*), Quick Text Input Lokal & Custom Numpad Mobile (`web/`)
+- **Mode Privasi di Level Komponen (`usePrivacy.tsx`, `privacy.ts`, `Money.tsx`, `AppChrome.tsx`, `DashboardView.tsx`):** Menambahkan tombol mata 1-klik di Topbar & Hero (shortcut `Alt+H`, tersimpan di `localStorage`) yang menyamarkan seluruh nominal saldo, transaksi, grafik, pratinjau laporan, hingga nominal di dalam kalimat `SmartInsightStrip` (`maskRupiahInText`) menjadi `Rp ••••••` / `•••` tanpa memengaruhi input form maupun ekspor CSV/PDF.
+- **Mode `⚡ Ketik Cepat` Lokal (`quickParse.ts`, `EntryQuickTextBar.tsx`):** Pengurai kalimat deterministik 0 ms (offline, tanpa AI) di `EntryForm` untuk pengeluaran, pemasukan, dan transfer (`"kopi 35k gopay kemarin"`, `"tf 500rb dari bca ke gopay admin 2500"`, `"gaji 8,5jt bca"`) lengkap dengan pratinjau chip & integrasi `category_hints` auto-learn.
+- **Custom Numpad + Kalkulator Integer (`calculator.ts`, `EntryNumpad.tsx`, `useEntryCalculator.ts`):** Papan angka 4×4 ergonomis (`000`, `+`, `−`, `=`, `C`, `⌫`) yang aktif otomatis di perangkat mobile/touch (`inputMode="none"` mencegah *layout jump* keyboard OS) dan tersedia sebagai kalkulator opsional di desktop.
+
+### Penutupan Celah FinPlan, Safari iOS, Transfer NLP Telegram & Geser Pos Anggaran (`backend/`, `web/`)
+- **Transfer NLP & Shorthand Desimal Eksak di Telegram (`calculations.py`, `intake.py`, `telegram.py`):** Memperluas `rupiah()` dengan aritmetika integer eksak untuk shorthand desimal (`1,5jt`, `2,5rb`, `1.25jt`) serta menambahkan deteksi otomatis transfer teks (`tf`/`transfer`/`topup`/`tarik tunai` + biaya admin) baik tunggal maupun batch multi-baris (transfer 1 dompet diarahkan aman ke `Tinjauan`).
+- **Geser Dana Antar-Pos Anggaran (*Roll with the Punches*):** Menambahkan endpoint atomik `POST /v1/budgets/transfer` (`BudgetTransferIn`, `transfer_budget`, paritas penuh Sandbox `demo.ts`) dan modal `BudgetTransferModal.tsx` di **Perencanaan → Anggaran** (termasuk tombol cepat `Geser dana` pada pos berstatus `warning`/`over`).
+- **Safari iOS, Donat Top-5 + Tabel, Hero Dinamis & *Guilt-Free UX* (`layout.tsx`, `DonutChart.tsx`, `charts.ts`, `EmptyState.tsx`, `summary.py`, `styles/`):** Menambahkan `viewportFit: "cover"` & `appleWebApp` untuk Safari iOS, membatasi Grafik Donat maksimal 5 irisan + `"Lainnya"` (dapat diperluas) dengan legenda `≥44px` & toggle **Grafik | Tabel**, skala font Hero dinamis untuk nominal panjang di layar `360px`, perbaikan kontras badge `.bottom-nav-dot` ke `#b45309`, stempel waktu kesegaran sinkronisasi (`lastSyncedAt`), `EmptyState` suportif, serta microcopy `smart_insights` bernada kolaboratif.
+
+---
+
 ## [3.4.0] — 2026-12-03 — Optimasi Bundle PWA, UX Polish, Paritas Sandbox & Suite Unit Test Frontend
 
 ### Lazy Bundle, Autentikasi Cookie PWA & Pemulihan Backup di Browser (`web/lib/api.ts`, `useAuth.ts`, `useLedgerData.ts`, `useRealtimeSync.ts`, `BackupRestoreSection.tsx`)

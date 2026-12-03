@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Landmark, Plus, RefreshCw, TrendingUp, Wallet } from "lucide-react";
-import { type Account, type Data, accountKindLabels, isAssetAccount, money, shortDate } from "../../lib/domain";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
 import { ValuationModal } from "./ValuationModal";
 
 export function NetWorthPanel({
@@ -13,6 +14,7 @@ export function NetWorthPanel({
     onAddAsset?: () => void;
     onDone?: (msg?: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const wealth = data.wealth_overview;
     const liquidAccounts = data.accounts.filter(a => !isAssetAccount(a));
     const assetAccounts = data.accounts.filter(a => isAssetAccount(a));
@@ -27,28 +29,28 @@ export function NetWorthPanel({
                     <span className="stats-kpi-label">
                         <Landmark size={16} /> Total Kekayaan Bersih
                     </span>
-                    <strong>{money(wealth?.net_worth ?? 0)}</strong>
+                    <strong>{fmt(wealth?.net_worth ?? 0)}</strong>
                     <small className="muted">Kas Likuid + Nilai Pasar Aset</small>
                 </div>
                 <div className="card stats-kpi">
                     <span className="stats-kpi-label">
                         <Wallet size={16} className="income" /> Kas Likuid
                     </span>
-                    <strong className="income">{money(wealth?.liquid_balance ?? 0)}</strong>
+                    <strong className="income">{fmt(wealth?.liquid_balance ?? 0)}</strong>
                     <small className="muted">
-                        Bebas: {money(wealth?.free_liquid_balance ?? 0)} · Amplop:{" "}
-                        {money(wealth?.reserved_balance ?? 0)}
+                        Bebas: {fmt(wealth?.free_liquid_balance ?? 0)} · Amplop:{" "}
+                        {fmt(wealth?.reserved_balance ?? 0)}
                     </small>
                 </div>
                 <div className="card stats-kpi">
                     <span className="stats-kpi-label">
                         <TrendingUp size={16} /> Aset &amp; Investasi
                     </span>
-                    <strong>{money(wealth?.asset_balance ?? 0)}</strong>
+                    <strong>{fmt(wealth?.asset_balance ?? 0)}</strong>
                     <small className={totalGain > 0 ? "income" : totalGain < 0 ? "expense-amt" : "muted"}>
                         {assetAccounts.length} akun aset
                         {totalGain !== 0
-                            ? ` · Imbal hasil ${totalGain > 0 ? "+" : "−"}${money(Math.abs(totalGain))}`
+                            ? ` · Imbal hasil ${totalGain > 0 ? "+" : "−"}${fmt(Math.abs(totalGain))}`
                             : ""}
                     </small>
                 </div>
@@ -86,16 +88,16 @@ export function NetWorthPanel({
                                             {gain !== 0 && (
                                                 <span className={"bill-badge " + (gain > 0 ? "completed" : "overdue")}>
                                                     {gain > 0 ? "+" : "−"}
-                                                    {money(Math.abs(gain))}
+                                                    {fmt(Math.abs(gain))}
                                                 </span>
                                             )}
                                         </div>
                                         <div className="bill-row-meta">
                                             <span>
-                                                Nilai pasar: <b>{mv != null ? money(mv) : "Belum diatur"}</b>
+                                                Nilai pasar: <b>{mv != null ? fmt(mv) : "Belum diatur"}</b>
                                             </span>
                                             {a.cost_basis != null && (
-                                                <span className="muted">Modal: {money(a.cost_basis)}</span>
+                                                <span className="muted">Modal: {fmt(a.cost_basis)}</span>
                                             )}
                                             {a.valuation_date && (
                                                 <span className="muted">Valuasi {shortDate(a.valuation_date)}</span>
@@ -132,11 +134,11 @@ export function NetWorthPanel({
                                     <strong>{a.name}</strong>
                                     {a.reserved ? (
                                         <small>
-                                            Bebas {money(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
+                                            Bebas {fmt(a.free_balance ?? 0)} · Amplop {fmt(a.reserved)}
                                         </small>
                                     ) : null}
                                 </span>
-                                <strong>{a.balance == null ? "Belum diatur" : money(a.balance)}</strong>
+                                <strong>{a.balance == null ? "Belum diatur" : fmt(a.balance)}</strong>
                             </div>
                         ))}
                     </div>

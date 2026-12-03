@@ -9,6 +9,7 @@ import {
     RotateCcw,
     Sparkles,
     X,
+    Zap,
 } from "lucide-react";
 import { type Category, type Transaction, kindLabels, shortDate } from "../../lib/domain";
 
@@ -27,6 +28,9 @@ export function EntryHeaderControls({
     fileInputRef,
     categories,
     catId,
+    canQuickText = false,
+    quickTextOpen = false,
+    onToggleQuickText,
     onKindChange,
     onClearOriginalId,
     onResetCategoryIfInvalid,
@@ -47,6 +51,9 @@ export function EntryHeaderControls({
     fileInputRef: RefObject<HTMLInputElement | null>;
     categories: Category[];
     catId: string;
+    canQuickText?: boolean;
+    quickTextOpen?: boolean;
+    onToggleQuickText?: () => void;
     onKindChange: (next: Transaction["kind"]) => void;
     onClearOriginalId: () => void;
     onResetCategoryIfInvalid: () => void;
@@ -133,17 +140,29 @@ export function EntryHeaderControls({
                     </label>
                 </div>
                 {!isEdit && !autoScan && (
-                    <label className="btn sm scan-compact-btn">
-                        <Camera size={14} />
-                        <span>{scanning ? "Membaca…" : receiptPreviewUrl ? "Ganti Struk" : "Scan Struk"}</span>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            disabled={scanning || busy}
-                            onChange={onReceiptFile}
-                        />
-                    </label>
+                    <div className="entry-meta-actions">
+                        {canQuickText && onToggleQuickText && (
+                            <button
+                                type="button"
+                                className={"btn sm quick-text-toggle" + (quickTextOpen ? " active" : "")}
+                                onClick={onToggleQuickText}
+                            >
+                                <Zap size={13} />
+                                <span>Ketik Cepat</span>
+                            </button>
+                        )}
+                        <label className="btn sm scan-compact-btn">
+                            <Camera size={14} />
+                            <span>{scanning ? "Membaca…" : receiptPreviewUrl ? "Ganti Struk" : "Scan Struk"}</span>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                disabled={scanning || busy}
+                                onChange={onReceiptFile}
+                            />
+                        </label>
+                    </div>
                 )}
             </div>
 

@@ -2,8 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del, patch, post } from "../../lib/api";
-import { type Data, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
+import { type Data, type Goal, formatDots, parseDigits } from "../../lib/domain";
 import { GoalActionModal } from "./GoalActionModal";
 import { SchemeWizardModal } from "./SchemeWizardModal";
 
@@ -14,6 +15,7 @@ export function GoalsPanel({
     data: Data;
     onDone: (msg?: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const goals = data.goals || [];
     const [formModal, setFormModal] = useState<{ mode: "create" | "edit"; goal?: Goal } | null>(null);
     const [transferModal, setTransferModal] = useState<{ goal: Goal; mode: "allocate" | "release" } | null>(null);
@@ -122,9 +124,9 @@ export function GoalsPanel({
                                     <div>
                                         <strong>{g.name}</strong>
                                         <small className="muted" style={{ display: "block" }}>
-                                            Terkumpul <b>{money(g.reserved)}</b> dari <b>{money(g.target)}</b> ({pct}%)
+                                            Terkumpul <b>{fmt(g.reserved)}</b> dari <b>{fmt(g.target)}</b> ({pct}%)
                                             {g.target_date ? ` · Target ${g.target_date}` : ""}
-                                            {g.monthly_suggestion ? ` · Saran ${money(g.monthly_suggestion)}/bln` : ""}
+                                            {g.monthly_suggestion ? ` · Saran ${fmt(g.monthly_suggestion)}/bln` : ""}
                                         </small>
                                     </div>
                                     <div className="btns">
@@ -175,7 +177,7 @@ export function GoalsPanel({
                                     <div className="review-parsed-tags">
                                         {g.allocations.map(al => (
                                             <span key={al.account_id} className="tx-split-pill">
-                                                {al.account_name}: {money(al.amount)}
+                                                {al.account_name}: {fmt(al.amount)}
                                             </span>
                                         ))}
                                     </div>

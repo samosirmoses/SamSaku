@@ -1,31 +1,36 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote } from "../../components/ui";
 import { del, get, post, put } from "../../lib/api";
-import { type Data, type Transaction, generateUUID, matchCategoryClient, money, parseDigits, today } from "../../lib/domain";
+import { type Data, type Transaction, generateUUID, money, parseDigits, today } from "../../lib/domain";
 import { EntryAdvancedSection } from "./EntryAdvancedSection";
 import { EntryAmountBox } from "./EntryAmountBox";
+import { EntryDescriptionField } from "./EntryDescriptionField";
 import { EntryFormFooter } from "./EntryFormFooter";
 import { EntryHeaderControls } from "./EntryHeaderControls";
+import { EntryNumpad } from "./EntryNumpad";
+import { EntryQuickTextBar } from "./EntryQuickTextBar";
 import { EntryStandardFields } from "./EntryStandardFields";
 import { EntryTransferFields } from "./EntryTransferFields";
 import { buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults, shiftIsoDays } from "./entryPayload";
+import { useEntryCalculator } from "./useEntryCalculator";
 import { useReceiptAutoFill } from "./useReceiptAutoFill";
+import type { QuickParseResult } from "../../lib/quickParse";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
 
-export function EntryForm({
-    data,
-    onDone,
-    onDeleted,
-    onSavedKeepOpen,
-    tx,
-    autoScan = false,
-    initialFile,
-    submitPath,
-    wrap,
-    initial = {},
-}: {
+type EntryInitial = {
+    description?: string;
+    amount?: number;
+    date?: string;
+    kind?: Transaction["kind"];
+    account_id?: string;
+    to_account_id?: string;
+    category_id?: string;
+    fee?: number;
+};
+
+type EntryFormProps = {
     data: Data;
     onDone: () => void;
     onDeleted?: () => void;
@@ -35,115 +40,100 @@ export function EntryForm({
     initialFile?: File | null;
     submitPath?: string;
     wrap?: (t: Record<string, unknown>) => unknown;
-    initial?: {
-        description?: string;
-        amount?: number;
-        date?: string;
-        kind?: Transaction["kind"];
-        account_id?: string;
-        to_account_id?: string;
-        category_id?: string;
-        fee?: number;
-    };
-}) {
+    initial?: EntryInitial;
+};
+
+export function EntryForm({
+    data, onDone, onDeleted, onSavedKeepOpen, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
+}: EntryFormProps) {
     const { defaultAccId, secondAccId } = resolveEntryDefaults(data, tx, initial);
 
     const [kind, setKind] = useState<Transaction["kind"]>(tx?.kind || initial.kind || "expense");
-    const [amount, setAmount] = useState<string>(
-        tx?.amount != null ? String(tx.amount) : initial.amount != null ? String(initial.amount) : ""
-    );
+    const [amount, setAmount] = useState<string>(tx?.amount != null ? String(tx.amount) : initial.amount != null ? String(initial.amount) : "");
     const [txDate, setTxDate] = useState<string>(tx?.date || initial.date || today());
     const [description, setDescription] = useState<string>(tx?.description || initial.description || "");
     const [accountId, setAccountId] = useState<string>(defaultAccId);
     const [toAccountId, setToAccountId] = useState<string>(secondAccId);
-    const [fee, setFee] = useState<string>(
-        tx?.fee != null ? String(tx.fee) : initial.fee != null ? String(initial.fee) : "0"
-    );
+    const [fee, setFee] = useState<string>(tx?.fee != null ? String(tx.fee) : initial.fee != null ? String(initial.fee) : "0");
     const [originalId, setOriginalId] = useState<string>(tx?.original_id || "");
 
     const { nonFeeSplits, hasMultiSplits, hasComplexSplits } = extractEditableSplits(tx);
     const [split, setSplit] = useState(hasMultiSplits);
-    const [catId, setCatId] = useState<string>(
-        tx?.category_id || (hasMultiSplits ? nonFeeSplits[0]?.category_id || "" : "") || initial.category_id || ""
-    );
+    const [catId, setCatId] = useState<string>(tx?.category_id || (hasMultiSplits ? nonFeeSplits[0]?.category_id || "" : "") || initial.category_id || "");
     const [userPickedCat, setUserPickedCat] = useState<boolean>(!!(tx?.category_id || initial.category_id));
     const [autoSuggestedCat, setAutoSuggestedCat] = useState<boolean>(false);
-    const [splitAmount, setSplitAmount] = useState<string>(
-        hasMultiSplits && nonFeeSplits[0] ? String(nonFeeSplits[0].amount) : ""
-    );
-    const [splitCatId, setSplitCatId] = useState<string>(
-        hasMultiSplits && nonFeeSplits[1] ? nonFeeSplits[1].category_id || "" : ""
-    );
-    const [showAdvanced, setShowAdvanced] = useState<boolean>(
-        hasMultiSplits || (tx?.kind || initial.kind) === "refund"
-    );
+    const [splitAmount, setSplitAmount] = useState<string>(hasMultiSplits && nonFeeSplits[0] ? String(nonFeeSplits[0].amount) : "");
+    const [splitCatId, setSplitCatId] = useState<string>(hasMultiSplits && nonFeeSplits[1] ? nonFeeSplits[1].category_id || "" : "");
+    const [showAdvanced, setShowAdvanced] = useState<boolean>(hasMultiSplits || (tx?.kind || initial.kind) === "refund");
     const [categories, setCategories] = useState(data.categories);
     const [expenses, setExpenses] = useState(data.transactions.filter(t => t.kind === "expense" && t.id !== tx?.id));
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [savedFlash, setSavedFlash] = useState<string>("");
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [quickTextOpen, setQuickTextOpen] = useState(false);
 
     const amountInputRef = useRef<HTMLInputElement>(null);
     const sourceRef = useRef("");
     const keepOpenAfterSubmit = useRef(false);
 
+    const { numpadOpen, setNumpadOpen, calcState, calcExpr, handleNumpadKey, commitBeforeSubmit } = useEntryCalculator({
+        amount, autoOpenMobile: !tx && !autoScan && !submitPath, amountInputRef, onAmountChange: setAmount,
+    });
+
     const { scanning, usedScan, scanInfo, receiptPreviewUrl, amountOptions, fileInputRef, handleReceiptFile, resetScan } =
         useReceiptAutoFill({
-            accounts: data.accounts,
-            categories,
-            transactions: data.transactions,
-            categoryHints: data.category_hints || [],
-            accountId,
-            toAccountId,
-            initialFile,
-            onDetectedKind: setKind,
-            onAmount: setAmount,
-            onDate: setTxDate,
-            onDescription: setDescription,
-            onAccountId: setAccountId,
-            onToAccountId: setToAccountId,
-            onFee: setFee,
+            accounts: data.accounts, categories, transactions: data.transactions, categoryHints: data.category_hints || [],
+            accountId, toAccountId, initialFile,
+            onDetectedKind: setKind, onAmount: setAmount, onDate: setTxDate, onDescription: setDescription,
+            onAccountId: setAccountId, onToAccountId: setToAccountId, onFee: setFee,
             onSplitOff: () => setSplit(false),
-            onCategorySuggested: id => {
-                setCatId(id);
-                setAutoSuggestedCat(!!id);
-            },
-            onError: msg => {
-                setError(msg);
-                setSavedFlash("");
-            },
+            onCategorySuggested: id => { setCatId(id); setAutoSuggestedCat(!!id); },
+            onError: msg => { setError(msg); setSavedFlash(""); },
         });
 
-    useEffect(() => {
-        setCategories(data.categories);
-    }, [data.categories]);
-
-    useEffect(() => {
-        if (!tx && !autoScan && !submitPath) {
-            const t = setTimeout(() => amountInputRef.current?.focus(), 40);
-            return () => clearTimeout(t);
-        }
-    }, [tx, autoScan, submitPath]);
+    useEffect(() => { setCategories(data.categories); }, [data.categories]);
 
     useEffect(() => {
         let active = true;
         if (kind === "refund") {
             get<Transaction[]>("/transactions?kind=expense&limit=200")
-                .then(rows => {
-                    if (active) setExpenses(rows.filter(t => t.kind === "expense" && t.id !== tx?.id));
-                })
+                .then(rows => { if (active) setExpenses(rows.filter(t => t.kind === "expense" && t.id !== tx?.id)); })
                 .catch(() => {});
         }
-        return () => {
-            active = false;
-        };
+        return () => { active = false; };
     }, [kind, tx?.id]);
 
     const cats = categories.filter(c => !c.archived && c.kind === (kind === "income" ? "income" : "expense"));
 
+    function applyQuickParse(parsed: QuickParseResult) {
+        setKind(parsed.kind);
+        setAmount(String(parsed.amount));
+        setTxDate(parsed.date);
+        setDescription(parsed.description);
+        if (parsed.accountId) setAccountId(parsed.accountId);
+        if (parsed.kind === "transfer") {
+            setSplit(false);
+            if (parsed.toAccountId) setToAccountId(parsed.toAccountId);
+            setFee(String(parsed.fee || 0));
+            setCatId("");
+            setUserPickedCat(false);
+            setAutoSuggestedCat(false);
+        } else {
+            setFee("0");
+            if (parsed.categoryId) {
+                setCatId(parsed.categoryId);
+                setUserPickedCat(false);
+                setAutoSuggestedCat(true);
+            }
+        }
+        setQuickTextOpen(false);
+        setError("");
+    }
+
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        commitBeforeSubmit();
         const wantKeepOpen = keepOpenAfterSubmit.current;
         keepOpenAfterSubmit.current = false;
         if (!sourceRef.current) sourceRef.current = generateUUID();
@@ -243,6 +233,14 @@ export function EntryForm({
                 fileInputRef={fileInputRef}
                 categories={categories}
                 catId={catId}
+                canQuickText={!tx && !submitPath}
+                quickTextOpen={quickTextOpen}
+                onToggleQuickText={() => {
+                    setQuickTextOpen(v => {
+                        if (!v) setNumpadOpen(false);
+                        return !v;
+                    });
+                }}
                 onKindChange={next => {
                     setKind(next);
                     if (next === "transfer") setSplit(false);
@@ -257,12 +255,35 @@ export function EntryForm({
                 onReceiptFile={handleReceiptFile}
             />
 
+            {quickTextOpen && !tx && !submitPath && (
+                <EntryQuickTextBar
+                    accounts={data.accounts}
+                    categories={categories}
+                    transactions={data.transactions}
+                    categoryHints={data.category_hints || []}
+                    defaultAccountId={data.settings?.default_account_id}
+                    todayIso={todayIso}
+                    onApply={applyQuickParse}
+                    onClose={() => setQuickTextOpen(false)}
+                />
+            )}
+
             <EntryAmountBox
                 kind={kind}
                 amount={amount}
                 numAmount={numAmount}
                 amountOptions={amountOptions}
                 amountInputRef={amountInputRef}
+                numpadOpen={numpadOpen}
+                calcExpr={calcExpr}
+                onToggleNumpad={() => {
+                    setNumpadOpen(prev => {
+                        const next = !prev;
+                        if (next) setQuickTextOpen(false);
+                        else setTimeout(() => amountInputRef.current?.focus(), 30);
+                        return next;
+                    });
+                }}
                 onAmountChange={setAmount}
             />
 
@@ -311,36 +332,20 @@ export function EntryForm({
                 />
             )}
 
-            <Field label="Catatan singkat / Merchant (opsional)">
-                <input
-                    name="description"
-                    value={description}
-                    onChange={e => {
-                        const val = e.target.value;
-                        setDescription(val);
-                        if (!userPickedCat && (kind === "expense" || kind === "income") && val.trim().length >= 3) {
-                            const guessed = matchCategoryClient(
-                                val,
-                                categories,
-                                data.transactions,
-                                kind === "income" ? "income" : "expense",
-                                data.category_hints || []
-                            );
-                            if (guessed) {
-                                setCatId(guessed);
-                                setAutoSuggestedCat(true);
-                            }
-                        }
-                    }}
-                    placeholder={
-                        kind === "transfer"
-                            ? "Contoh: Top up GoPay"
-                            : kind === "income"
-                              ? "Contoh: Gaji bulanan, Fee proyek"
-                              : "Contoh: Kopi Tuku, Makan siang, Indomaret"
-                    }
-                />
-            </Field>
+            <EntryDescriptionField
+                kind={kind}
+                description={description}
+                userPickedCat={userPickedCat}
+                categories={categories}
+                transactions={data.transactions}
+                categoryHints={data.category_hints || []}
+                onFocus={() => setNumpadOpen(false)}
+                onDescriptionChange={setDescription}
+                onAutoCategory={guessed => {
+                    setCatId(guessed);
+                    setAutoSuggestedCat(true);
+                }}
+            />
 
             {kind !== "transfer" && kind !== "refund" && (
                 <EntryAdvancedSection
@@ -360,6 +365,10 @@ export function EntryForm({
                         setKind("refund");
                     }}
                 />
+            )}
+
+            {numpadOpen && (
+                <EntryNumpad state={calcState} onKey={handleNumpadKey} onDone={() => setNumpadOpen(false)} />
             )}
 
             <ErrorNote message={error} />

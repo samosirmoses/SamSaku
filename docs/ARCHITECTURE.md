@@ -107,36 +107,40 @@ Frontend dipecah dari file monolitik menjadi modul per fitur, custom hooks, komp
 ```text
 web/
 ├── app/
-│   ├── layout.tsx           # Metadata PWA (themeColor #0f172a), skrip anti-FOUC dark theme & font DM Sans
-│   ├── page.tsx             # Shell utama ringkas (< 400 baris) pengatur state global & navigasi
+│   ├── layout.tsx           # Metadata PWA + Safari iOS (viewportFit cover, appleWebApp), anti-FOUC dark/privacy & font DM Sans
+│   ├── page.tsx             # Shell utama ringkas (< 400 baris) + PrivacyProvider pengatur state global & navigasi
 │   └── globals.css          # Entry import 4 file CSS modular
 ├── styles/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
-│   ├── components.css       # Card, button, modal, form, chip, tx-list
-│   └── pages.css            # Dashboard, kalender, statistik, anggaran, pacing, alert banner, laporan, impor, media print
+│   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
+│   └── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials + lazy dynamic import @supabase/supabase-js & ./demo)
-│   ├── charts.ts            # Agregasi harian/mingguan/kalender & partisi DonutChart bebas refund clamp
+│   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
+│   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── domain.ts            # Tipe data (termasuk Goal, CyclePacing, CategoryDelta) & logika periode/filter
-│   ├── format.ts            # Formatter Rupiah, input bertanda (parseSignedDigitsOrNull), UUID fallback & tanggal terpusat
+│   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
+│   ├── privacy.ts           # Helper murni Hide Balance Mode (formatDisplayMoney, formatDisplayCompact, maskRupiahInText)
+│   ├── quickParse.ts        # Pengurai teks transaksi Indonesia deterministik lokal (0 ms, expense/income/transfer + admin)
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
-│   └── demo.ts              # Sandbox interaktif di localStorage (hanya dimuat jika belum login)
+│   └── demo.ts              # Sandbox interaktif di localStorage (paritas penuh termasuk POST /budgets/transfer)
 ├── hooks/
 │   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase + auto-upgrade token legacy + registrasi SW
 │   ├── useTheme.ts          # Persistensi tema terang/gelap
-│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap & silent refresh in-place (bebas double fetch)
+│   ├── usePrivacy.tsx       # Context & hook Hide Balance Mode global (persistensi localStorage + Alt+H)
+│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap, silent refresh in-place & lastSyncedAt
 │   └── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Field, ErrorNote, CatIcon, WalletIcon, TxList
-│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar, PageHeader, BottomNav 1-tap), PageContent, AppDialogs
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList
+│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Hide Mode & sync pill, PageHeader, BottomNav), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal
-│   ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
-│   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
-│   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart
+│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm, EntryQuickTextBar, EntryNumpad, EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal
+│   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BudgetTransferModal (Geser Pos), BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
+│   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)

@@ -1,6 +1,7 @@
 import {
     compactMoney,
     formatDots,
+    formatRelativeSync,
     formatSignedDots,
     fullDate,
     generateUUID,
@@ -15,6 +16,7 @@ import {
 export {
     compactMoney,
     formatDots,
+    formatRelativeSync,
     formatSignedDots,
     fullDate,
     generateUUID,

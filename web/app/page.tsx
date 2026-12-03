@@ -14,6 +14,7 @@ import type {
 import { ErrorNote, Modal } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { useLedgerData } from "../hooks/useLedgerData";
+import { PrivacyProvider } from "../hooks/usePrivacy";
 import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
@@ -25,14 +26,25 @@ type ToastState = {
     onAction?: () => void;
 } | null;
 
-export default function SamSakuApp() {
+function SamSakuAppInner() {
     const { theme, applyTheme } = useTheme();
     const { authed, demoMode, ready, markConnected, logout } = useAuth();
-    const { month, pickMonth, data, loading, refreshing, recentIds, error, setError, refresh, lastFetchedAt } =
-        useLedgerData({
-            ready,
-            demoMode,
-        });
+    const {
+        month,
+        pickMonth,
+        data,
+        loading,
+        refreshing,
+        recentIds,
+        error,
+        setError,
+        refresh,
+        lastFetchedAt,
+        lastSyncedAt,
+    } = useLedgerData({
+        ready,
+        demoMode,
+    });
 
     const [page, setPage] = useState<Page>("home");
     const [txView, setTxViewState] = useState<TxViewMode>("daily");
@@ -243,6 +255,7 @@ export default function SamSakuApp() {
                     demoMode={demoMode}
                     live={live}
                     refreshing={refreshing}
+                    lastSyncedAt={lastSyncedAt}
                     reviewCount={reviewCount}
                     onOpenMenu={() => setMenuOpen(true)}
                     onToggleTheme={applyTheme}
@@ -250,6 +263,7 @@ export default function SamSakuApp() {
                     onOpenSettings={() => nav("settings")}
                     onOpenReviews={() => nav("transactions", "reviews")}
                     onOpenLogin={() => setDialog("login")}
+                    onRefresh={() => refresh()}
                 />
 
                 <div className="page-body">
@@ -372,5 +386,13 @@ export default function SamSakuApp() {
                 onError={setError}
             />
         </div>
+    );
+}
+
+export default function SamSakuApp() {
+    return (
+        <PrivacyProvider>
+            <SamSakuAppInner />
+        </PrivacyProvider>
     );
 }

@@ -111,6 +111,18 @@ class BudgetIn(BaseModel):
     amount: Money
 
 
+class BudgetTransferIn(BaseModel):
+    from_category_id: str
+    to_category_id: str
+    amount: Money
+
+    @model_validator(mode="after")
+    def distinct_categories(self):
+        if self.from_category_id == self.to_category_id:
+            raise ValueError("Kategori asal dan tujuan harus berbeda.")
+        return self
+
+
 class SettingsIn(BaseModel):
     monthly_start_day: int = Field(default=1, ge=1, le=31)
     weekly_start_day: int = Field(default=1, ge=0, le=6)

@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarClock, Check, Sparkles } from "lucide-react";
-import { TxList } from "../../components/ui";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarClock, Check, Eye, EyeOff, ReceiptText, Sparkles } from "lucide-react";
+import { EmptyState, TxList } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { post } from "../../lib/api";
 import { type Data, type RecurringBill, type SmartInsight, type Transaction, money, shortDate } from "../../lib/domain";
 import { CategoriesBreakdown } from "./CategoriesBreakdown";
@@ -18,6 +19,7 @@ export function DashboardView({
     onAddAccount,
     onFilterAccount,
     onTransfer,
+    onNewEntry,
     onReviewResolved,
     onError,
 }: {
@@ -30,9 +32,11 @@ export function DashboardView({
     onAddAccount: () => void;
     onFilterAccount: (accountId: string) => void;
     onTransfer?: (fromAccountId?: string) => void;
+    onNewEntry?: () => void;
     onReviewResolved: (msg: string) => void;
     onError?: (msg: string) => void;
 }) {
+    const { hidden, togglePrivacy, fmt } = usePrivacy();
     const s = data.summary;
     const pacing = s.pacing;
     const wealth = data.wealth_overview;
@@ -68,6 +72,13 @@ export function DashboardView({
     const hasAllocationOrBills = !!wealth && (wealth.reserved_balance > 0 || wealth.unpaid_bills_cycle > 0);
     const heroLabel = hasAllocationOrBills ? "Uang Bebas Siap Pakai" : "Total Kas Likuid";
     const heroBalance = wealth ? (hasAllocationOrBills ? wealth.free_liquid_balance : wealth.liquid_balance) : 0;
+    const heroFormatted = fmt(heroBalance);
+    const heroSizeClass =
+        !hidden && heroFormatted.length >= 15
+            ? "hero-amt-sm"
+            : !hidden && heroFormatted.length >= 12
+              ? "hero-amt-md"
+              : "";
     const showSafeDaily = !!pacing && pacing.allowance_basis !== "none";
 
     return (
@@ -82,29 +93,41 @@ export function DashboardView({
 
             <section className="hero clean-hero">
                 <div className="clean-hero-main">
-                    <div>
-                        <p className="hero-eyebrow">{heroLabel}</p>
-                        <h2>{money(heroBalance)}</h2>
+                    <div className="hero-balance-col">
+                        <div className="hero-eyebrow-row">
+                            <p className="hero-eyebrow">{heroLabel}</p>
+                            <button
+                                type="button"
+                                className="privacy-toggle-inline"
+                                aria-pressed={hidden}
+                                aria-label={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"}
+                                title={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"}
+                                onClick={togglePrivacy}
+                            >
+                                {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+                            </button>
+                        </div>
+                        <h2 className={heroSizeClass}>{heroFormatted}</h2>
                         {wealth && (hasAllocationOrBills || wealth.asset_balance > 0) && (
                             <div className="hero-wealth-meta">
                                 {hasAllocationOrBills && (
                                     <button type="button" onClick={() => onNavigate("masters", "wallets")}>
-                                        Kas Likuid {money(wealth.liquid_balance)}
+                                        Kas Likuid {fmt(wealth.liquid_balance)}
                                     </button>
                                 )}
                                 {wealth.reserved_balance > 0 && (
                                     <button type="button" onClick={() => onNavigate("budgets", "goals")}>
-                                        Amplop Target {money(wealth.reserved_balance)}
+                                        Amplop Target {fmt(wealth.reserved_balance)}
                                     </button>
                                 )}
                                 {wealth.unpaid_bills_cycle > 0 && (
                                     <button type="button" onClick={() => onNavigate("budgets", "bills")}>
-                                        Tagihan Siklus Ini {money(wealth.unpaid_bills_cycle)}
+                                        Tagihan Siklus Ini {fmt(wealth.unpaid_bills_cycle)}
                                     </button>
                                 )}
                                 {wealth.asset_balance > 0 && (
                                     <button type="button" onClick={() => onNavigate("stats", "networth")}>
-                                        Kekayaan Bersih {money(wealth.net_worth)}
+                                        Kekayaan Bersih {fmt(wealth.net_worth)}
                                     </button>
                                 )}
                             </div>
@@ -119,7 +142,7 @@ export function DashboardView({
                         >
                             <Sparkles size={13} />
                             <span>
-                                Aman {money(pacing.safe_daily_allowance)} / hr
+                                Aman {fmt(pacing.safe_daily_allowance)} / hr
                                 {pacing.total_budget > 0
                                     ? ` · ${pacing.budget_spent_percent}% anggaran (${pacing.elapsed_percent}% siklus)`
                                     : ""}
@@ -133,19 +156,19 @@ export function DashboardView({
                         <span className="hero-mini">
                             <ArrowDownLeft size={14} /> Pemasukan Siklus Ini
                         </span>
-                        <strong className="hero-income">+{money(s.income)}</strong>
+                        <strong className="hero-income">+{fmt(s.income)}</strong>
                     </div>
                     <div>
                         <span className="hero-mini">
                             <ArrowUpRight size={14} /> Pengeluaran Siklus Ini
                         </span>
-                        <strong className="hero-expense">−{money(s.expense)}</strong>
+                        <strong className="hero-expense">−{fmt(s.expense)}</strong>
                     </div>
                     <div>
                         <span className="hero-mini">Selisih Arus Kas</span>
                         <strong>
                             {s.net > 0 ? "+" : ""}
-                            {money(s.net)}
+                            {fmt(s.net)}
                         </strong>
                     </div>
                 </div>
@@ -175,12 +198,23 @@ export function DashboardView({
                             Lihat semua <ArrowRight size={15} />
                         </button>
                     </div>
-                    <TxList
-                        rows={data.transactions.slice(0, 6)}
-                        accounts={data.accounts}
-                        open={onTx}
-                        highlightIds={highlightIds}
-                    />
+                    {data.transactions.length ? (
+                        <TxList
+                            rows={data.transactions.slice(0, 6)}
+                            accounts={data.accounts}
+                            open={onTx}
+                            highlightIds={highlightIds}
+                        />
+                    ) : (
+                        <EmptyState
+                            compact
+                            icon={<ReceiptText size={20} />}
+                            title="Belum ada transaksi di siklus ini"
+                            description="Mulai catat pengeluaran kecil atau pemasukan pertama agar arus kas langsung terlihat."
+                            actionLabel={onNewEntry ? "Catat Transaksi Pertama" : undefined}
+                            onAction={onNewEntry}
+                        />
+                    )}
                 </section>
 
                 <section className="card">
@@ -213,7 +247,7 @@ export function DashboardView({
                                                       : b.days_until_due === 1
                                                         ? "Besok"
                                                         : shortDate(b.next_due_date)}{" "}
-                                                · {money(b.amount)}
+                                                · {fmt(b.amount)}
                                             </small>
                                         </div>
                                         <button
@@ -250,9 +284,9 @@ export function DashboardView({
                                             <strong>{b.category_name}</strong>
                                             <span>
                                                 <b className={b.status === "over" ? "expense-amt" : ""}>
-                                                    {money(b.spent)}
+                                                    {fmt(b.spent)}
                                                 </b>{" "}
-                                                <small className="muted">/ {money(b.amount)}</small>
+                                                <small className="muted">/ {fmt(b.amount)}</small>
                                             </span>
                                         </div>
                                         <div className="bar-line">

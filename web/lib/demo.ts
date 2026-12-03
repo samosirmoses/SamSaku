@@ -1505,6 +1505,48 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             return { category_id: body.category_id, amount: Number(body.amount) };
         }
     }
+    if (pathname === "/budgets/transfer" && method === "POST") {
+        const fromId = String(body.from_category_id || "");
+        const toId = String(body.to_category_id || "");
+        const amount = Math.trunc(Number(body.amount || 0));
+        if (!fromId || !toId || fromId === toId) {
+            throw new Error("Kategori asal dan tujuan harus berbeda.");
+        }
+        if (!Number.isFinite(amount) || amount <= 0) {
+            throw new Error("Nominal geser dana harus lebih besar dari Rp0.");
+        }
+        const fromCat = store.categories.find(c => c.id === fromId);
+        const toCat = store.categories.find(c => c.id === toId);
+        if (!fromCat || !toCat || fromCat.kind !== "expense" || toCat.kind !== "expense") {
+            throw new Error("Geser dana anggaran hanya berlaku untuk kategori pengeluaran.");
+        }
+        if (toCat.archived) {
+            throw new Error("Kategori tujuan sedang diarsipkan dan tidak dapat menerima anggaran.");
+        }
+        const fromRow = store.budgetSpecs.find(b => b.category_id === fromId);
+        if (!fromRow) {
+            throw new Error("Kategori asal belum memiliki anggaran.");
+        }
+        if (amount >= fromRow.amount) {
+            throw new Error(
+                `Nominal geser harus lebih kecil dari batas pos ${fromCat.name} (${money(fromRow.amount)}) agar tersisa minimal Rp1.`
+            );
+        }
+        fromRow.amount -= amount;
+        let toRow = store.budgetSpecs.find(b => b.category_id === toId);
+        if (toRow) {
+            toRow.amount += amount;
+        } else {
+            toRow = { id: "b-" + Date.now(), category_id: toId, amount };
+            store.budgetSpecs.push(toRow);
+        }
+        saveStore(store);
+        return {
+            amount,
+            from_budget: { id: fromRow.id, category_id: fromId, category_name: fromCat.name, amount: fromRow.amount },
+            to_budget: { id: toRow.id, category_id: toId, category_name: toCat.name, amount: toRow.amount },
+        };
+    }
     if (pathname.startsWith("/budgets/")) {
         const id = decodeURIComponent(pathname.slice("/budgets/".length));
         if (method === "DELETE") {

@@ -13,6 +13,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
     const [error, setError] = useState("");
     const [refreshTick, setRefreshTick] = useState(0);
     const [recentIds, setRecentIds] = useState<Set<string>>(EMPTY_SET);
+    const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
     const loadedMonth = useRef("");
     const userPickedMonth = useRef(false);
@@ -110,7 +111,9 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                 prevSnapshotIds.current = currentIds;
 
                 loadedMonth.current = resolvedMonth;
-                lastFetchedAt.current = Date.now();
+                const fetchedTs = Date.now();
+                lastFetchedAt.current = fetchedTs;
+                setLastSyncedAt(fetchedTs);
                 setData({
                     ...res,
                     reviews: nextReviews,
@@ -147,5 +150,6 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
         setError,
         refresh,
         lastFetchedAt,
+        lastSyncedAt,
     };
 }

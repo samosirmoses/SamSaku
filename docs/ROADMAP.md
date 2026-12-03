@@ -1,4 +1,4 @@
-# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap, Hardening & Fitur (`v2.8` – `v3.4`)
+# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap, Hardening & Fitur (`v2.8` – `v3.5`)
 
 > **Status Dokumen:** Rencana induk pengembangan antarmuka pengguna (UI/UX), penyelarasan *Single Source of Truth* Frontend ↔ Backend, dan fitur lanjutan pasca `v2.7.0`. Seluruh fase wajib mematuhi aturan Living Spec dan batasan efisiensi di [AGENTS.md](../AGENTS.md).
 
@@ -109,8 +109,9 @@ flowchart TD
     V32["Fase 4 — v3.2.0 (Analitik 6-12 Bulan, Net Worth & Backup Mandiri)\nTab Tren 6-12 Bulan & Proyeksi Kas, Akun Aset + Tab Kekayaan Bersih\n(asset_valuations), serta Backup Terenkripsi 1-Klik & Auto-Backup Telegram"]
     V33["Fase 5 — v3.3.0 (Hardening Keamanan, Restore Atomik & Integritas)\nCookie HttpOnly /v1/auth/session, proteksi WS & edge Caddy/Docker,\nVerify & Restore .samsaku.enc, 9-sheet Excel, rekonsiliasi eksak & Migrasi 0011"]
     V34["Fase 6 — v3.4.0 (PWA Polish, Lazy Bundle, Sandbox & Unit Test)\nLazy @supabase/supabase-js (-238 KB), UI Restore, akurasi edit/filter,\nSW v4, perbaikan kontras/print, paritas demo.ts & 19 unit test frontend di CI"]
+    V35["Fase 7 — v3.5.0 (Mobile UX Polish, Input Cepat Lokal & FinPlan Compliance)\nHide Balance Mode (Alt+H), Quick Text Input PWA + Transfer NLP Telegram,\nCustom Numpad + Kalkulator, Donat Top-5 + Tabel, iOS viewportFit & Geser Pos Anggaran"]
 
-    V28 --> V29 --> V30 --> V31 --> V32 --> V33 --> V34
+    V28 --> V29 --> V30 --> V31 --> V32 --> V33 --> V34 --> V35
 ```
 
 ---
@@ -201,6 +202,16 @@ flowchart TD
 
 ---
 
+### ✅ Fase 7 (`v3.5.0` — Selesai) — Mobile UX Polish, Input Cepat Lokal, Hide Mode & FinPlan Compliance
+**Fokus:** Menyempurnakan ergonomi harian mobile/desktop berdasarkan riset UX PWA keuangan pribadi tanpa menambah beban RAM VPS maupun migrasi DB.
+
+- **Mode Privasi / Hide Balance (`usePrivacy.tsx`, `privacy.ts`, `Money.tsx`):** Tombol mata 1-klik di Topbar & Hero (`Alt+H`) yang menyamarkan seluruh nominal saldo, transaksi, grafik, pratinjau laporan, hingga angka di dalam teks `SmartInsightStrip` menjadi `Rp ••••••` / `•••`.
+- **Input Cepat Lokal PWA & Transfer NLP Telegram (`quickParse.ts`, `EntryQuickTextBar.tsx`, `intake.py`, `calculations.py`):** Pengurai kalimat lokal 0 ms untuk pengeluaran, pemasukan, dan transfer (`"kopi 35k gopay"`, `"tf 500rb dari bca ke gopay admin 2500"`, `"1,5jt"`), sekaligus menghadirkan dukungan auto-save transfer & shorthand desimal eksak pada Bot Telegram.
+- **Custom Numpad + Kalkulator Mobile (`calculator.ts`, `EntryNumpad.tsx`, `useEntryCalculator.ts`):** Papan angka satu tangan 4×4 (`+`, `−`, `000`, `=`) yang aktif otomatis di perangkat mobile/touch (`inputMode="none"`) dan tersedia sebagai kalkulator opsional di desktop.
+- **FinPlan Polish, iOS Safari & *Roll with the Punches* (`layout.tsx`, `DonutChart.tsx`, `BudgetTransferModal.tsx`, `POST /v1/budgets/transfer`):** `viewportFit: "cover"` + `appleWebApp` iOS, Donat Top-5 + `"Lainnya"` dapat diperluas + toggle Tabel, skala font Hero dinamis untuk nominal panjang, kontras badge `#b45309`, stempel waktu kesegaran sinkronisasi, `EmptyState` suportif, nada *guilt-free* `smart_insights`, serta endpoint atomik & UI **Geser Dana Antar-Pos Anggaran**.
+
+---
+
 ## 4. Ringkasan Dampak Skema Database & Anggaran RAM VPS
 
 | Fase | Perubahan Skema Alembic | Tambahan Beban RAM VPS |
@@ -212,3 +223,4 @@ flowchart TD
 | **Fase 4 (`v3.2.0`)** | Tabel `asset_valuations` + composite index `(owner_id, account_id, valued_at)` | **< 5 MB** saat streaming kompresi backup |
 | **Fase 5 (`v3.3.0`)** | Migrasi `0011`: hapus index duplikat `ix_recurring_bill_logs_owner_bill_due`, tambah `ix_transaction_allocations_owner_cat` | **Lebih hemat** (streaming Excel `yield_per(500)`, SQL `GROUP BY`, OOMKill PDF terdeteksi dini) |
 | **Fase 6 (`v3.4.0`)** | Tidak ada perubahan skema DB | **0 MB** (bundle PWA awal `−238 KB` / `−62 KB gzip`) |
+| **Fase 7 (`v3.5.0`)** | Tidak ada perubahan skema DB (`POST /v1/budgets/transfer` atomik pada tabel `budgets` yang ada) | **0 MB** (parser teks cepat, kalkulator & Hide Mode 100% lokal di klien) |

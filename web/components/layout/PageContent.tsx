@@ -141,6 +141,7 @@ export function PageContent({
                     setAccountFilter(accId);
                 }}
                 onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
+                onNewEntry={() => onOpenEntry()}
                 onReviewResolved={msg => {
                     onRefresh(true);
                     onShowToast(msg);

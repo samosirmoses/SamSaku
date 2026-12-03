@@ -11,6 +11,13 @@ def rupiah(raw: str) -> int | None:
     match = re.fullmatch(r"(\d{1,12})(k|rb|jt)", value)
     if match:
         return int(match[1]) * (1_000_000 if match[2] == "jt" else 1_000)
+    match_dec = re.fullmatch(r"(\d{1,12})[.,](\d{1,6})(k|rb|jt)", value)
+    if match_dec:
+        whole, frac, unit = match_dec[1], match_dec[2], match_dec[3]
+        scale = 6 if unit == "jt" else 3
+        if len(frac) > scale:
+            return None
+        return int(whole) * (10**scale) + int(frac.ljust(scale, "0"))
     if re.fullmatch(r"\d{1,3}(,\d{3})+(\.00)?", value):
         return int(value.removesuffix(".00").replace(",", ""))
     if has_idr and re.fullmatch(r"\d{1,16}\.00", value):

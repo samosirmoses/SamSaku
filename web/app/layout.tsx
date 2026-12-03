@@ -9,16 +9,28 @@ export const metadata: Metadata = {
     title: "SamSaku – Keuangan pribadi",
     description: "Ringkasan, transaksi, dan laporan keuangan pribadi.",
     manifest: "/manifest.webmanifest",
-    icons: { icon: "/icon.svg" },
+    icons: {
+        icon: "/icon.svg",
+        apple: "/icon-192.png",
+    },
+    appleWebApp: {
+        capable: true,
+        statusBarStyle: "default",
+        title: "SamSaku",
+    },
 };
 
 export const viewport: Viewport = {
-    themeColor: "#0f172a",
+    themeColor: [
+        { media: "(prefers-color-scheme: light)", color: "#f4f6f9" },
+        { media: "(prefers-color-scheme: dark)", color: "#090d16" },
+    ],
     width: "device-width",
     initialScale: 1,
+    viewportFit: "cover",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("samsaku-theme");if(t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("samsaku-theme");if(t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.setAttribute("data-theme","dark");}var p=localStorage.getItem("samsaku-privacy");if(p==="1"||p==="true"){document.documentElement.setAttribute("data-privacy","hidden");}}catch(e){}})();`;
 
 export default function Layout({
     children,

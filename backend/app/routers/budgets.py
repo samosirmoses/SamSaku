@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from ..core.auth import owner
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import BudgetIn, DataResetIn, SettingsIn
+from ..schemas import BudgetIn, BudgetTransferIn, DataResetIn, SettingsIn
 from ..services.settings import get_settings, reset_owner_data, resolve_period, update_settings
-from ..services.summary import delete_budget, list_budgets, upsert_budget
+from ..services.summary import delete_budget, list_budgets, transfer_budget, upsert_budget
 
 router = APIRouter(prefix="/v1", tags=["budgets-settings"])
 
@@ -48,6 +48,14 @@ def read_budgets(
 @router.post("/budgets", status_code=201)
 def save_budget(data: BudgetIn, db: Session = Depends(get_db), user: str = Depends(owner)):
     result = upsert_budget(db, user, data)
+    db.commit()
+    realtime_notify(user, "budget:updated")
+    return result
+
+
+@router.post("/budgets/transfer")
+def move_budget(data: BudgetTransferIn, db: Session = Depends(get_db), user: str = Depends(owner)):
+    result = transfer_budget(db, user, data)
     db.commit()
     realtime_notify(user, "budget:updated")
     return result

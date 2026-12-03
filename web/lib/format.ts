@@ -99,3 +99,15 @@ export function monthLabel(m: string): string {
         year: "numeric",
     });
 }
+
+export function formatRelativeSync(timestampMs: number | null, nowMs: number = Date.now()): string {
+    if (!timestampMs || !Number.isFinite(timestampMs)) return "";
+    const diffSec = Math.max(0, Math.floor((nowMs - timestampMs) / 1000));
+    if (diffSec < 45) return "Baru saja";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} mnt lalu`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} jam lalu`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `${diffDay} hr lalu`;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, TrendingUp, Wallet } from "lucide-react";
-import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber, money } from "../../lib/domain";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber } from "../../lib/domain";
 
 export function AccountsSection({
     data,
@@ -21,6 +22,7 @@ export function AccountsSection({
     onFilterAccount?: (accountId: string) => void;
     onAdd?: () => void;
 }) {
+    const { fmt } = usePrivacy();
     const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
     const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
     const reservedTotal = data.wealth_overview?.reserved_balance ?? 0;
@@ -32,8 +34,8 @@ export function AccountsSection({
                     <h2>Dompet &amp; Rekening</h2>
                     {!horizontal && (
                         <small className="muted">
-                            Total kas likuid: {money(liquidTotal)}
-                            {reservedTotal > 0 ? ` · Bebas: ${money(freeTotal)}` : ""}
+                            Total kas likuid: {fmt(liquidTotal)}
+                            {reservedTotal > 0 ? ` · Bebas: ${fmt(freeTotal)}` : ""}
                         </small>
                     )}
                 </div>
@@ -156,7 +158,7 @@ export function AccountsSection({
                                     title={onFilterAccount ? `Klik untuk filter transaksi ${a.name}` : undefined}
                                 >
                                     <span className="wvc-balance">
-                                        {displayVal == null ? "Saldo belum diatur" : money(displayVal)}
+                                        {displayVal == null ? "Saldo belum diatur" : fmt(displayVal)}
                                     </span>
                                     {assetFlag && gain !== 0 ? (
                                         <small
@@ -164,11 +166,11 @@ export function AccountsSection({
                                             style={{ display: "block", marginTop: 2 }}
                                         >
                                             Imbal hasil {gain > 0 ? "+" : "−"}
-                                            {money(Math.abs(gain))}
+                                            {fmt(Math.abs(gain))}
                                         </small>
                                     ) : a.reserved ? (
                                         <small className="muted" style={{ display: "block", marginTop: 2 }}>
-                                            Bebas {money(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
+                                            Bebas {fmt(a.free_balance ?? 0)} · Amplop {fmt(a.reserved)}
                                         </small>
                                     ) : null}
                                 </button>

@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del } from "../../lib/api";
-import { type Data, type Transaction, kindLabels, money } from "../../lib/domain";
+import { type Data, type Transaction, kindLabels } from "../../lib/domain";
 
 export function TransactionDetailModal({
     doc,
@@ -17,6 +18,7 @@ export function TransactionDetailModal({
     onDeleted: () => void;
     onError: (msg: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
@@ -45,7 +47,7 @@ export function TransactionDetailModal({
                 }
             >
                 {doc.kind === "income" || doc.kind === "refund" ? "+" : doc.kind === "transfer" ? "⇄ " : "−"}
-                {money(doc.amount)}
+                {fmt(doc.amount)}
             </div>
             <h3>{doc.description || kindLabels[doc.kind]}</h3>
             {[
@@ -63,7 +65,7 @@ export function TransactionDetailModal({
                     "Kategori",
                     doc.category_name || data.categories.find(c => c.id === doc.category_id)?.name,
                 ],
-                ["Biaya admin", doc.fee ? money(doc.fee) : null],
+                ["Biaya admin", doc.fee ? fmt(doc.fee) : null],
                 ["Sumber", doc.source],
             ].map(([key, val]) =>
                 val ? (
@@ -87,7 +89,7 @@ export function TransactionDetailModal({
                             return (
                                 <div className="paper-line" key={idx}>
                                     <span>{cName}</span>
-                                    <b>{money(Math.abs(s.amount))}</b>
+                                    <b>{fmt(Math.abs(s.amount))}</b>
                                 </div>
                             );
                         })}

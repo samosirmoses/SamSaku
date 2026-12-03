@@ -6,6 +6,8 @@ import {
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Eye,
+    EyeOff,
     Home,
     Inbox,
     LogIn,
@@ -20,8 +22,10 @@ import {
     Target,
     Wallet,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ThemeMode } from "../../hooks/useTheme";
-import { cycleMonthForDate, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { cycleMonthForDate, formatRelativeSync, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
 import { NAV_LINKS, PAGE_LABELS, type Page } from "./navigation";
 
 export function SidebarNav({
@@ -74,6 +78,7 @@ export function Topbar({
     demoMode,
     live,
     refreshing = false,
+    lastSyncedAt = null,
     reviewCount = 0,
     onOpenMenu,
     onToggleTheme,
@@ -81,6 +86,7 @@ export function Topbar({
     onOpenSettings,
     onOpenReviews,
     onOpenLogin,
+    onRefresh,
 }: {
     page: Page;
     theme: ThemeMode;
@@ -88,6 +94,7 @@ export function Topbar({
     demoMode: boolean;
     live: boolean;
     refreshing?: boolean;
+    lastSyncedAt?: number | null;
     reviewCount?: number;
     onOpenMenu: () => void;
     onToggleTheme: (next: ThemeMode) => void;
@@ -95,7 +102,20 @@ export function Topbar({
     onOpenSettings: () => void;
     onOpenReviews?: () => void;
     onOpenLogin: () => void;
+    onRefresh?: () => void;
 }) {
+    const { hidden, togglePrivacy } = usePrivacy();
+    const [nowMs, setNowMs] = useState(() => Date.now());
+
+    useEffect(() => {
+        if (!lastSyncedAt) return;
+        setNowMs(Date.now());
+        const id = setInterval(() => setNowMs(Date.now()), 30_000);
+        return () => clearInterval(id);
+    }, [lastSyncedAt]);
+
+    const syncLabel = lastSyncedAt ? formatRelativeSync(lastSyncedAt, nowMs) : "";
+
     return (
         <header className="topbar">
             <div className="crumb">
@@ -105,10 +125,23 @@ export function Topbar({
                 <span className="desktop-crumb">SamSaku</span>
                 <ChevronRight className="desktop-crumb" size={13} />
                 <strong>{PAGE_LABELS[page]}</strong>
-                {refreshing && (
+                {refreshing ? (
                     <span className="syncing-pill" aria-live="polite">
                         <RefreshCw size={12} className="spin-icon" /> Sinkron…
                     </span>
+                ) : (
+                    syncLabel &&
+                    !demoMode && (
+                        <button
+                            type="button"
+                            className="syncing-pill sync-fresh-btn"
+                            title={`Terakhir disinkronkan ${syncLabel}. Klik untuk muat ulang.`}
+                            onClick={() => onRefresh?.()}
+                        >
+                            <RefreshCw size={11} />
+                            <span>{syncLabel}</span>
+                        </button>
+                    )
                 )}
             </div>
             <div className="top-actions">
@@ -123,6 +156,16 @@ export function Topbar({
                         <span>{reviewCount} Draf</span>
                     </button>
                 )}
+                <button
+                    type="button"
+                    className={"icon-btn" + (hidden ? " active-icon" : "")}
+                    title={hidden ? "Tampilkan saldo (Alt+H)" : "Sembunyikan saldo / Mode Privasi (Alt+H)"}
+                    aria-label={hidden ? "Tampilkan nominal saldo" : "Sembunyikan nominal saldo"}
+                    aria-pressed={hidden}
+                    onClick={togglePrivacy}
+                >
+                    {hidden ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
                 <button
                     type="button"
                     className={"icon-btn" + (page === "masters" ? " active-icon" : "")}
@@ -151,7 +194,11 @@ export function Topbar({
                     {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
                 </button>
                 {ready && (
-                    <button onClick={onOpenLogin} className="account-badge">
+                    <button
+                        onClick={onOpenLogin}
+                        className="account-badge"
+                        title={syncLabel ? `Terakhir diperbarui: ${syncLabel}` : undefined}
+                    >
                         <span className={"dot " + (!demoMode ? (live ? "online live" : "online") : "")} />
                         {demoMode ? "Sandbox" : live ? "Live" : "Terhubung"}
                     </button>

@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { Landmark, Percent, TrendingUp } from "lucide-react";
 import { ErrorNote } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { get } from "../../lib/api";
-import { type TrendsData, compactMoney, money } from "../../lib/domain";
+import type { TrendsData } from "../../lib/domain";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -14,6 +15,7 @@ function shortMonthLabel(ym: string): string {
 }
 
 export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?: string }) {
+    const { fmt, fmtCompact } = usePrivacy();
     const [cycles, setCycles] = useState<6 | 12>(6);
     const [trends, setTrends] = useState<TrendsData | null>(null);
     const [selectedIdx, setSelectedIdx] = useState<number>(-1);
@@ -92,10 +94,10 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                     <span className="stats-kpi-label">
                         <TrendingUp size={15} /> Proyeksi Pengeluaran Siklus Ini
                     </span>
-                    <strong className="expense-amt">−{money(proj.projected_expense)}</strong>
+                    <strong className="expense-amt">−{fmt(proj.projected_expense)}</strong>
                     <small className="muted">
-                        Rata-rata {money(proj.avg_daily_expense)}/hr ({proj.days_remaining} hr tersisa
-                        {proj.unpaid_bills_cycle > 0 ? ` + tagihan ${compactMoney(proj.unpaid_bills_cycle)}` : ""})
+                        Rata-rata {fmt(proj.avg_daily_expense)}/hr ({proj.days_remaining} hr tersisa
+                        {proj.unpaid_bills_cycle > 0 ? ` + tagihan ${fmtCompact(proj.unpaid_bills_cycle)}` : ""})
                     </small>
                 </div>
                 <div className="card stats-kpi">
@@ -103,9 +105,9 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                         <Landmark size={15} /> Proyeksi Kas Akhir Siklus
                     </span>
                     <strong className={proj.projected_end_liquid >= 0 ? "income" : "expense-amt"}>
-                        {money(proj.projected_end_liquid)}
+                        {fmt(proj.projected_end_liquid)}
                     </strong>
-                    <small className="muted">Kas likuid saat ini: {money(proj.current_liquid_balance)}</small>
+                    <small className="muted">Kas likuid saat ini: {fmt(proj.current_liquid_balance)}</small>
                 </div>
                 <div className="card stats-kpi">
                     <span className="stats-kpi-label">
@@ -113,7 +115,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                     </span>
                     <strong className={avg.saving_rate >= 0 ? "income" : "expense-amt"}>{avg.saving_rate}%</strong>
                     <small className="muted">
-                        Masuk {compactMoney(avg.income)} · Keluar {compactMoney(avg.expense)} / siklus
+                        Masuk {fmtCompact(avg.income)} · Keluar {fmtCompact(avg.expense)} / siklus
                     </small>
                 </div>
             </section>
@@ -151,13 +153,13 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 {activePoint && (
                     <div className="trend-selected-strip">
                         <strong>{shortMonthLabel(activePoint.month)}</strong>
-                        <span className="income">Masuk +{money(activePoint.income)}</span>
-                        <span className="expense-amt">Keluar −{money(activePoint.expense)}</span>
+                        <span className="income">Masuk +{fmt(activePoint.income)}</span>
+                        <span className="expense-amt">Keluar −{fmt(activePoint.expense)}</span>
                         <span>
                             Selisih{" "}
                             <b className={activePoint.net >= 0 ? "income" : "expense-amt"}>
                                 {activePoint.net > 0 ? "+" : ""}
-                                {money(activePoint.net)}
+                                {fmt(activePoint.net)}
                             </b>{" "}
                             ({activePoint.saving_rate}%)
                         </span>
@@ -231,7 +233,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                                 Gabungan Kas Likuid + Nilai Pasar Aset pada akhir tiap siklus.
                             </small>
                         </div>
-                        <strong>{money(nwSeries[nwSeries.length - 1]?.net_worth ?? 0)}</strong>
+                        <strong>{fmt(nwSeries[nwSeries.length - 1]?.net_worth ?? 0)}</strong>
                     </div>
                     <div className="trend-svg-wrap">
                         <svg viewBox={`0 0 ${chartW} 140`} className="trend-svg" role="img" aria-label="Grafik kekayaan bersih">
@@ -243,7 +245,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                                 return (
                                     <g key={p.month}>
                                         <circle cx={x} cy={y} r={3.5} className="trend-nw-dot">
-                                            <title>{`${shortMonthLabel(p.month)}: ${money(p.net_worth)}`}</title>
+                                            <title>{`${shortMonthLabel(p.month)}: ${fmt(p.net_worth)}`}</title>
                                         </circle>
                                         <text x={x} y={132} textAnchor="middle" className="trend-label">
                                             {shortMonthLabel(p.month)}
@@ -273,7 +275,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                                     <div>
                                         <strong>{cat.name}</strong>
                                         <small className="muted" style={{ display: "block" }}>
-                                            Total {money(cat.total)} · Rata-rata {compactMoney(avgCat)}/siklus
+                                            Total {fmt(cat.total)} · Rata-rata {fmtCompact(avgCat)}/siklus
                                         </small>
                                     </div>
                                     <div className="trend-spark-bars" aria-label={`Sparkline ${cat.name}`}>
@@ -282,7 +284,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                                                 key={i}
                                                 className="trend-spark-bar"
                                                 style={{ height: `${Math.max(12, Math.round((100 * v) / maxCat))}%` }}
-                                                title={`${shortMonthLabel(series[i]?.month || "")}: ${money(v)}`}
+                                                title={`${shortMonthLabel(series[i]?.month || "")}: ${fmt(v)}`}
                                             />
                                         ))}
                                     </div>

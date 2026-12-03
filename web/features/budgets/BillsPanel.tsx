@@ -13,6 +13,7 @@ import {
     Trash2,
 } from "lucide-react";
 import { ErrorNote } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del, patch, post } from "../../lib/api";
 import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
 import { BillFormModal } from "./BillFormModal";
@@ -40,6 +41,7 @@ export function BillsPanel({
     data: Data;
     onDone: (msg?: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const bills = data.recurring_bills || [];
     const activeBills = bills.filter(b => b.active);
     const inactiveBills = bills.filter(b => !b.active);
@@ -128,7 +130,7 @@ export function BillsPanel({
                 <div className="budget-hero-grid">
                     <div>
                         <small className="muted">Sisa tagihan siklus ini</small>
-                        <h2 className={totalCycleUnpaid > 0 ? "expense-amt" : ""}>{money(totalCycleUnpaid)}</h2>
+                        <h2 className={totalCycleUnpaid > 0 ? "expense-amt" : ""}>{fmt(totalCycleUnpaid)}</h2>
                         <small className="muted">Otomatis mengurangi Uang Bebas &amp; batas harian</small>
                     </div>
                     <div>
@@ -186,7 +188,7 @@ export function BillsPanel({
                                         </div>
                                         <div className="bill-row-meta">
                                             <span>
-                                                <b className="expense-amt">{money(b.amount)}</b> ·{" "}
+                                                <b className="expense-amt">{fmt(b.amount)}</b> ·{" "}
                                                 {FREQ_LABEL[b.frequency]} · Jatuh tempo {shortDate(b.next_due_date)}
                                             </span>
                                             <span className="muted">
@@ -290,7 +292,7 @@ export function BillsPanel({
                                         <span className={"bill-badge " + b.status}>{dueLabel(b)}</span>
                                     </strong>
                                     <small>
-                                        {money(b.amount)} · {FREQ_LABEL[b.frequency]}
+                                        {fmt(b.amount)} · {FREQ_LABEL[b.frequency]}
                                         {b.kind === "installment" && b.total_installments
                                             ? ` · ${b.paid_installments}/${b.total_installments} terbayar`
                                             : ""}

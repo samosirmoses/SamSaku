@@ -2,6 +2,7 @@
 import { useState } from "react";
 import {
     AlertTriangle,
+    ArrowLeftRight,
     ArrowRight,
     CalendarClock,
     CheckCircle2,
@@ -14,11 +15,13 @@ import {
     Wallet,
 } from "lucide-react";
 import type { PlanTab } from "../../components/layout/navigation";
-import { CatIcon, ErrorNote } from "../../components/ui";
+import { CatIcon, EmptyState, ErrorNote } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del } from "../../lib/api";
-import { type Budget, type Data, money } from "../../lib/domain";
+import type { Budget, Data } from "../../lib/domain";
 import { BillsPanel } from "./BillsPanel";
 import { BudgetFormModal } from "./BudgetFormModal";
+import { BudgetTransferModal } from "./BudgetTransferModal";
 import { GoalsPanel } from "./GoalsPanel";
 
 export function BudgetsView({
@@ -34,6 +37,7 @@ export function BudgetsView({
     onSelectCategory?: (name: string) => void;
     onDone: (msg?: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const expenseCategories = data.categories.filter(c => c.kind === "expense" && !c.archived);
     const budgets = data.budgets || [];
     const unbudgeted = data.unbudgeted_categories || [];
@@ -43,6 +47,7 @@ export function BudgetsView({
     ).length;
 
     const [modalSpec, setModalSpec] = useState<{ catId?: string; amount?: number } | null>(null);
+    const [transferSpec, setTransferSpec] = useState<{ toCatId?: string; amount?: number } | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState("");
 
@@ -106,25 +111,25 @@ export function BudgetsView({
                         <div className="budget-hero-grid">
                             <div>
                                 <small className="muted">Total anggaran siklus</small>
-                                <h2>{money(totalBudget)}</h2>
+                                <h2>{fmt(totalBudget)}</h2>
                             </div>
                             <div>
                                 <small className="muted">Terpakai siklus ini</small>
-                                <h2 className="expense-amt">−{money(totalSpent)}</h2>
+                                <h2 className="expense-amt">−{fmt(totalSpent)}</h2>
                             </div>
                             <div>
                                 <small className="muted">
                                     {totalRemaining >= 0 ? "Sisa anggaran" : "Melebihi anggaran"}
                                 </small>
                                 <h2 className={totalRemaining >= 0 ? "income" : "expense-amt"}>
-                                    {money(Math.abs(totalRemaining))}
+                                    {fmt(Math.abs(totalRemaining))}
                                 </h2>
                                 {totalRemaining > 0 && remainingDays > 0 && (
                                     <small className="safe-daily-pill">
-                                        <Sparkles size={12} /> Aman {money(safeDailyTotal)} / hari ({remainingDays} hari
+                                        <Sparkles size={12} /> Aman {fmt(safeDailyTotal)} / hari ({remainingDays} hari
                                         tersisa
                                         {pacing?.unpaid_bills_cycle
-                                            ? ` · dipotong tagihan ${money(pacing.unpaid_bills_cycle)}`
+                                            ? ` · dipotong tagihan ${fmt(pacing.unpaid_bills_cycle)}`
                                             : ""}
                                         )
                                     </small>
@@ -177,13 +182,25 @@ export function BudgetsView({
                                     Realisasi kategori induk otomatis menjumlahkan seluruh subkategorinya.
                                 </small>
                             </div>
-                            <button
-                                type="button"
-                                className="btn primary sm"
-                                onClick={() => setModalSpec({ catId: expenseCategories[0]?.id })}
-                            >
-                                <Plus size={14} /> Atur Anggaran
-                            </button>
+                            <div className="btns">
+                                {budgets.length >= 1 && expenseCategories.length >= 2 && (
+                                    <button
+                                        type="button"
+                                        className="btn sm"
+                                        onClick={() => setTransferSpec({})}
+                                        title="Pindahkan batas anggaran dari pos surplus ke pos lain"
+                                    >
+                                        <ArrowLeftRight size={14} /> Geser Pos
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="btn primary sm"
+                                    onClick={() => setModalSpec({ catId: expenseCategories[0]?.id })}
+                                >
+                                    <Plus size={14} /> Atur Anggaran
+                                </button>
+                            </div>
                         </div>
 
                         {budgets.length ? (
@@ -221,6 +238,22 @@ export function BudgetsView({
                                                     </div>
                                                 </div>
                                                 <div className="btns">
+                                                    {(b.status === "over" || b.status === "warning") &&
+                                                        budgets.length >= 2 && (
+                                                            <button
+                                                                type="button"
+                                                                className="btn sm"
+                                                                title="Tutup kekurangan dengan menggeser batas dari pos lain"
+                                                                onClick={() =>
+                                                                    setTransferSpec({
+                                                                        toCatId: b.category_id,
+                                                                        amount: b.remaining < 0 ? Math.abs(b.remaining) : undefined,
+                                                                    })
+                                                                }
+                                                            >
+                                                                <ArrowLeftRight size={12} /> Geser dana
+                                                            </button>
+                                                        )}
                                                     {onSelectCategory && (
                                                         <button
                                                             type="button"
@@ -270,13 +303,13 @@ export function BudgetsView({
 
                                             <div className="budget-row-meta">
                                                 <span>
-                                                    Terpakai <b className="expense-amt">{money(b.spent)}</b> dari{" "}
-                                                    <b>{money(b.amount)}</b>
+                                                    Terpakai <b className="expense-amt">{fmt(b.spent)}</b> dari{" "}
+                                                    <b>{fmt(b.amount)}</b>
                                                 </span>
                                                 <span className={b.remaining >= 0 ? "income" : "expense-amt"}>
                                                     {b.remaining >= 0
-                                                        ? `Sisa ${money(b.remaining)}${catSafeDaily > 0 ? ` (${money(catSafeDaily)}/hr)` : ""}`
-                                                        : `Lewat ${money(Math.abs(b.remaining))}`}
+                                                        ? `Sisa ${fmt(b.remaining)}${catSafeDaily > 0 ? ` (${fmt(catSafeDaily)}/hr)` : ""}`
+                                                        : `Lebih ${fmt(Math.abs(b.remaining))}`}
                                                 </span>
                                             </div>
                                         </div>
@@ -284,10 +317,18 @@ export function BudgetsView({
                                 })}
                             </div>
                         ) : (
-                            <p className="empty">
-                                Belum ada anggaran kategori. Klik <b>+ Atur Anggaran</b> untuk mulai memantau laju
-                                belanja.
-                            </p>
+                            <EmptyState
+                                compact
+                                icon={<Wallet size={20} />}
+                                title="Belum ada batas anggaran di siklus ini"
+                                description="Pasang batas pada 3–4 kategori utama agar SamSaku bisa menghitung sisa uang aman harian Anda."
+                                actionLabel={expenseCategories.length ? "Atur Anggaran Pertama" : undefined}
+                                onAction={
+                                    expenseCategories.length
+                                        ? () => setModalSpec({ catId: expenseCategories[0]?.id })
+                                        : undefined
+                                }
+                            />
                         )}
                     </section>
 
@@ -301,7 +342,7 @@ export function BudgetsView({
                                     <div key={u.category_id} className="paper-line">
                                         <span>
                                             <strong>{u.category_name}</strong>
-                                            <small>Terpakai siklus ini: {money(u.spent)}</small>
+                                            <small>Terpakai siklus ini: {fmt(u.spent)}</small>
                                         </span>
                                         <button
                                             type="button"
@@ -334,6 +375,17 @@ export function BudgetsView({
                     initialCategoryId={modalSpec.catId}
                     initialAmount={modalSpec.amount}
                     onClose={() => setModalSpec(null)}
+                    onDone={onDone}
+                />
+            )}
+
+            {transferSpec && (
+                <BudgetTransferModal
+                    categories={expenseCategories}
+                    budgets={budgets}
+                    initialToCategoryId={transferSpec.toCatId}
+                    initialAmount={transferSpec.amount}
+                    onClose={() => setTransferSpec(null)}
                     onDone={onDone}
                 />
             )}

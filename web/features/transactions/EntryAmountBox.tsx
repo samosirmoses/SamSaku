@@ -1,5 +1,6 @@
 "use client";
 import type { RefObject } from "react";
+import { Calculator, Keyboard } from "lucide-react";
 import { type Transaction, formatDots, kindLabels, money } from "../../lib/domain";
 
 export function EntryAmountBox({
@@ -8,6 +9,9 @@ export function EntryAmountBox({
     numAmount,
     amountOptions,
     amountInputRef,
+    numpadOpen = false,
+    calcExpr = "",
+    onToggleNumpad,
     onAmountChange,
 }: {
     kind: Transaction["kind"];
@@ -15,25 +19,42 @@ export function EntryAmountBox({
     numAmount: number;
     amountOptions: number[];
     amountInputRef: RefObject<HTMLInputElement | null>;
+    numpadOpen?: boolean;
+    calcExpr?: string;
+    onToggleNumpad?: () => void;
     onAmountChange: (val: string) => void;
 }) {
     return (
         <div className={`amount-hero-box ${kind}`}>
             <div className="amount-hero-top">
                 <span className="amount-hero-label">Nominal {kindLabels[kind]}</span>
-                {numAmount > 0 && (
-                    <button
-                        type="button"
-                        className="amount-clear-btn"
-                        onClick={() => {
-                            onAmountChange("");
-                            amountInputRef.current?.focus();
-                        }}
-                    >
-                        Hapus
-                    </button>
-                )}
+                <div className="amount-hero-controls">
+                    {onToggleNumpad && (
+                        <button
+                            type="button"
+                            className={"amount-mode-btn" + (numpadOpen ? " active" : "")}
+                            title={numpadOpen ? "Beralih ke keyboard biasa" : "Buka papan angka & kalkulator"}
+                            onClick={onToggleNumpad}
+                        >
+                            {numpadOpen ? <Keyboard size={13} /> : <Calculator size={13} />}
+                            <span>{numpadOpen ? "Keyboard" : "Numpad"}</span>
+                        </button>
+                    )}
+                    {numAmount > 0 && (
+                        <button
+                            type="button"
+                            className="amount-clear-btn"
+                            onClick={() => {
+                                onAmountChange("");
+                                if (!numpadOpen) amountInputRef.current?.focus();
+                            }}
+                        >
+                            Hapus
+                        </button>
+                    )}
+                </div>
             </div>
+            {calcExpr && <small className="amount-calc-expr">{calcExpr}</small>}
             <div className="amount-hero-input-row">
                 <span className="currency-prefix">
                     {kind === "income" || kind === "refund" ? "+Rp" : kind === "transfer" ? "⇄ Rp" : "−Rp"}
@@ -41,7 +62,7 @@ export function EntryAmountBox({
                 <input
                     ref={amountInputRef}
                     type="text"
-                    inputMode="numeric"
+                    inputMode={numpadOpen ? "none" : "numeric"}
                     aria-label="Nominal (Rp)"
                     value={formatDots(amount)}
                     onChange={e => onAmountChange(e.target.value.replace(/\D/g, ""))}

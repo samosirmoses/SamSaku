@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.config import JAKARTA
 from ..core.db import lock_owner
 from ..models import Account, Budget, Category, Evidence, Split, Transaction
-from ..schemas import BudgetIn
+from ..schemas import BudgetIn, BudgetTransferIn
 from .accounts import ASSET_ACCOUNT_KINDS, list_accounts_with_stats
 from .bills import list_due_bills_for_insights, list_recurring_bills, sum_unpaid_bills_cycle
 from .calculations import cycle
@@ -181,11 +181,11 @@ def compute_smart_insights(
                 {
                     "id": "budget-over",
                     "severity": "warning",
-                    "title": f"{len(over)} pos anggaran melewati batas siklus",
-                    "detail": top_names,
+                    "title": f"{len(over)} pos anggaran sudah melampaui target siklus",
+                    "detail": f"{top_names} — ingin tinjau transaksi atau geser dana dari pos lain?",
                     "action_page": "budgets",
                     "action_tab": "budgets",
-                    "action_label": "Cek Perencanaan",
+                    "action_label": "Atur / Geser Pos",
                 }
             )
         else:
@@ -194,7 +194,7 @@ def compute_smart_insights(
                     "id": "budget-warning",
                     "severity": "warning",
                     "title": f"{len(budget_alerts)} pos anggaran mendekati batas (≥80%)",
-                    "detail": top_names,
+                    "detail": f"{top_names} — cek sisa aman atau sesuaikan alokasi bila perlu.",
                     "action_page": "budgets",
                     "action_tab": "budgets",
                     "action_label": "Cek Perencanaan",
@@ -213,7 +213,7 @@ def compute_smart_insights(
                         "id": f"delta-up-{top_delta['name']}",
                         "severity": "warning",
                         "title": f"Pos {top_delta['name']} naik {top_delta['percent_change']}% (+{_fmt_rp(top_delta['delta'])})",
-                        "detail": f"Siklus lalu {_fmt_rp(top_delta['previous'])} → sekarang {_fmt_rp(top_delta['current'])}.",
+                        "detail": f"Siklus lalu {_fmt_rp(top_delta['previous'])} → sekarang {_fmt_rp(top_delta['current'])}. Ingin tinjau rinciannya?",
                         "action_page": "stats",
                         "action_tab": "cycle",
                         "action_label": "Lihat Wawasan",
@@ -239,8 +239,8 @@ def compute_smart_insights(
                 {
                     "id": "pacing-on-track",
                     "severity": "positive",
-                    "title": f"Laju belanja sesuai jalur ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% siklus)",
-                    "detail": f"Batas aman {_fmt_rp(pacing['safe_daily_allowance'])}/hari untuk {pacing['days_remaining']} hari tersisa.",
+                    "title": f"Ritme belanja sesuai jalur ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% siklus)",
+                    "detail": f"Sisa aman {_fmt_rp(pacing['safe_daily_allowance'])}/hari untuk {pacing['days_remaining']} hari tersisa.",
                     "action_page": "budgets",
                     "action_tab": "budgets",
                     "action_label": "Detail",
@@ -251,8 +251,8 @@ def compute_smart_insights(
                 {
                     "id": "pacing-ahead",
                     "severity": "warning",
-                    "title": f"Laju belanja lebih cepat ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% waktu)",
-                    "detail": f"Jaga pengeluaran di bawah {_fmt_rp(pacing['safe_daily_allowance'])}/hari agar tetap aman.",
+                    "title": f"Ritme belanja sedikit lebih cepat ({pacing['budget_spent_percent']}% anggaran di {pacing['elapsed_percent']}% waktu)",
+                    "detail": f"Sisa aman {_fmt_rp(pacing['safe_daily_allowance'])}/hari untuk {pacing['days_remaining']} hari tersisa — bisa sesuaikan pos kapan saja.",
                     "action_page": "budgets",
                     "action_tab": "budgets",
                     "action_label": "Perencanaan",
@@ -359,6 +359,55 @@ def upsert_budget(db: Session, owner_id: str, data: BudgetIn) -> dict:
         db.add(row)
     db.flush()
     return {"id": row.id, "category_id": row.category_id, "category_name": cat.name, "amount": row.amount}
+
+
+def transfer_budget(db: Session, owner_id: str, data: BudgetTransferIn) -> dict:
+    """Atomically shift budget ceiling from one expense category to another (Roll with the Punches)."""
+    lock_owner(db, owner_id)
+    from_cat = owned(db, Category, owner_id, data.from_category_id)
+    to_cat = owned(db, Category, owner_id, data.to_category_id)
+    if from_cat.kind != "expense" or to_cat.kind != "expense":
+        fail("Geser dana anggaran hanya berlaku untuk kategori pengeluaran.")
+    if to_cat.archived:
+        fail("Kategori tujuan sedang diarsipkan dan tidak dapat menerima anggaran.")
+
+    from_row = db.scalar(
+        select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == from_cat.id)
+    )
+    if not from_row:
+        fail("Kategori asal belum memiliki anggaran.")
+    if data.amount >= from_row.amount:
+        fail(
+            f"Nominal geser harus lebih kecil dari batas pos {from_cat.name} ({_fmt_rp(from_row.amount)}) agar tersisa minimal Rp1."
+        )
+
+    to_row = db.scalar(
+        select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == to_cat.id)
+    )
+    from_row.amount -= data.amount
+    if to_row:
+        if to_row.amount + data.amount > 9_000_000_000_000_000:
+            fail("Total anggaran kategori tujuan melebihi batas maksimum.")
+        to_row.amount += data.amount
+    else:
+        to_row = Budget(owner_id=owner_id, category_id=to_cat.id, amount=data.amount)
+        db.add(to_row)
+    db.flush()
+    return {
+        "amount": data.amount,
+        "from_budget": {
+            "id": from_row.id,
+            "category_id": from_row.category_id,
+            "category_name": from_cat.name,
+            "amount": from_row.amount,
+        },
+        "to_budget": {
+            "id": to_row.id,
+            "category_id": to_row.category_id,
+            "category_name": to_cat.name,
+            "amount": to_row.amount,
+        },
+    }
 
 
 def delete_budget(db: Session, owner_id: str, key: str) -> None:

@@ -1,7 +1,8 @@
 "use client";
-import { Plus } from "lucide-react";
-import { TxList } from "../../components/ui";
-import { type Account, type Transaction, fullDate, money } from "../../lib/domain";
+import { Plus, ReceiptText } from "lucide-react";
+import { EmptyState, TxList } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { type Account, type Transaction, fullDate } from "../../lib/domain";
 
 export type DailyGroup = {
     date: string;
@@ -29,24 +30,23 @@ export function DailyLedgerView({
     onAddAtDate: (date: string) => void;
     onClearFilters: () => void;
 }) {
+    const { fmt } = usePrivacy();
+
     if (!groups.length) {
         return (
             <section className="card empty-state-card">
-                <p className="empty">
-                    {hasFilters
-                        ? "Tidak ada transaksi yang cocok dengan pencarian/filter ini."
-                        : "Belum ada transaksi tercatat pada siklus ini."}
-                </p>
-                <div className="btns">
-                    {hasFilters && (
-                        <button type="button" className="btn sm" onClick={onClearFilters}>
-                            Reset filter
-                        </button>
-                    )}
-                    <button type="button" className="btn primary sm" onClick={() => onAddAtDate(defaultDate)}>
-                        <Plus size={14} /> Catat transaksi
-                    </button>
-                </div>
+                <EmptyState
+                    compact
+                    icon={<ReceiptText size={20} />}
+                    title={hasFilters ? "Tidak ada transaksi yang cocok" : "Siklus ini masih bersih"}
+                    description={
+                        hasFilters
+                            ? "Coba longgarkan kata kunci atau reset filter untuk melihat seluruh riwayat."
+                            : "Belum ada transaksi tercatat pada periode ini. Mulai catat satu pengeluaran atau pemasukan untuk membuka ringkasan harian."
+                    }
+                    actionLabel={hasFilters ? "Reset Filter" : "Catat Transaksi"}
+                    onAction={hasFilters ? onClearFilters : () => onAddAtDate(defaultDate)}
+                />
             </section>
         );
     }
@@ -61,10 +61,10 @@ export function DailyLedgerView({
                             <small className="muted"> · {group.items.length} transaksi</small>
                         </div>
                         <div className="daily-header-right">
-                            {group.inc > 0 && <span className="daily-pill income">+{money(group.inc)}</span>}
+                            {group.inc > 0 && <span className="daily-pill income">+{fmt(group.inc)}</span>}
                             {group.exp !== 0 && (
                                 <span className={"daily-pill " + (group.exp < 0 ? "income" : "expense-amt")}>
-                                    {group.exp < 0 ? `+${money(Math.abs(group.exp))}` : `−${money(group.exp)}`}
+                                    {group.exp < 0 ? `+${fmt(Math.abs(group.exp))}` : `−${fmt(group.exp)}`}
                                 </span>
                             )}
                             <button

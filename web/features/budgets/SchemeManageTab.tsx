@@ -2,8 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del, post } from "../../lib/api";
-import { type Data, type Scheme, type SchemeRule, money } from "../../lib/domain";
+import type { Data, Scheme, SchemeRule } from "../../lib/domain";
 
 export function SchemeManageTab({
     data,
@@ -20,6 +21,7 @@ export function SchemeManageTab({
     onRefresh: () => Promise<void>;
     onCreated: (id: string) => void;
 }) {
+    const { fmt } = usePrivacy();
     const [schemeName, setSchemeName] = useState("");
     const [error, setError] = useState("");
     const [rules, setRules] = useState<SchemeRule[]>([
@@ -95,7 +97,7 @@ export function SchemeManageTab({
                                             r.mode === "percent"
                                                 ? `${r.name} ${r.value}%`
                                                 : r.mode === "fixed"
-                                                  ? `${r.name} ${money(r.value)}`
+                                                  ? `${r.name} ${fmt(r.value)}`
                                                   : `${r.name} (Sisa)`
                                         )
                                         .join(" · ")}

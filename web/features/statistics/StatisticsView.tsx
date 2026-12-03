@@ -12,8 +12,9 @@ import {
     TrendingUp,
 } from "lucide-react";
 import type { StatsTab } from "../../components/layout/navigation";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { aggregateDailyTransactions, aggregateWeeklySeries } from "../../lib/charts";
-import { type Data, compactMoney, money, period, weekdayShort } from "../../lib/domain";
+import { type Data, period, weekdayShort } from "../../lib/domain";
 import { CashflowChartCard } from "./CashflowChartCard";
 import { DonutChart } from "./DonutChart";
 import { NetWorthPanel } from "./NetWorthPanel";
@@ -36,6 +37,7 @@ export function StatisticsView({
     onAddAsset?: () => void;
     onDone?: (msg?: string) => void;
 }) {
+    const { fmt, fmtCompact, maskText } = usePrivacy();
     const [donutKind, setDonutKind] = useState<"expense" | "income">("expense");
 
     const s = data.summary;
@@ -95,15 +97,15 @@ export function StatisticsView({
                             <span className="stats-kpi-label">
                                 <ArrowDownLeft size={16} className="income" /> Total Uang Masuk
                             </span>
-                            <strong className="income">+{money(s.income)}</strong>
-                            {prev && <small className="muted">Siklus lalu: {money(prev.income)}</small>}
+                            <strong className="income">+{fmt(s.income)}</strong>
+                            {prev && <small className="muted">Siklus lalu: {fmt(prev.income)}</small>}
                         </div>
                         <div className="card stats-kpi">
                             <span className="stats-kpi-label">
                                 <ArrowUpRight size={16} className="expense-amt" /> Total Uang Keluar
                             </span>
-                            <strong className="expense-amt">−{money(s.expense)}</strong>
-                            {prev && <small className="muted">Siklus lalu: {money(prev.expense)}</small>}
+                            <strong className="expense-amt">−{fmt(s.expense)}</strong>
+                            {prev && <small className="muted">Siklus lalu: {fmt(prev.expense)}</small>}
                         </div>
                         <div className="card stats-kpi">
                             <span className="stats-kpi-label">
@@ -111,7 +113,7 @@ export function StatisticsView({
                             </span>
                             <strong className={s.net >= 0 ? "income" : "expense-amt"}>
                                 {s.net > 0 ? "+" : ""}
-                                {money(s.net)}
+                                {fmt(s.net)}
                             </strong>
                             <small className="muted">
                                 Rasio tabungan:{" "}
@@ -138,8 +140,8 @@ export function StatisticsView({
                                             <span className="insight-line-copy">
                                                 <Icon size={15} className={`insight-ico-${item.severity}`} />
                                                 <span>
-                                                    <strong>{item.title}</strong>
-                                                    <small>{item.detail}</small>
+                                                    <strong>{maskText(item.title)}</strong>
+                                                    <small>{maskText(item.detail)}</small>
                                                 </span>
                                             </span>
                                         </div>
@@ -212,7 +214,7 @@ export function StatisticsView({
                                                 <div key={row.label} className="comp-group">
                                                     <div className="category-label">
                                                         <strong>{row.label}</strong>
-                                                        <b className={row.textCls}>{money(row.curr)}</b>
+                                                        <b className={row.textCls}>{fmt(row.curr)}</b>
                                                     </div>
                                                     <div className="bar-line">
                                                         <span className="bar-track" style={{ height: 8 }}>
@@ -234,7 +236,7 @@ export function StatisticsView({
                                                                 }}
                                                             />
                                                         </span>
-                                                        <small>Lalu ({compactMoney(row.old)})</small>
+                                                        <small>Lalu ({fmtCompact(row.old)})</small>
                                                     </div>
                                                 </div>
                                             );
@@ -259,9 +261,9 @@ export function StatisticsView({
                                                             }
                                                         >
                                                             {d.delta > 0
-                                                                ? `+${compactMoney(d.delta)}`
+                                                                ? `+${fmtCompact(d.delta)}`
                                                                 : d.delta < 0
-                                                                  ? `−${compactMoney(Math.abs(d.delta))}`
+                                                                  ? `−${fmtCompact(Math.abs(d.delta))}`
                                                                   : "Tetap"}
                                                             {d.previous > 0
                                                                 ? ` (${d.delta > 0 ? "+" : ""}${d.percent_change}%)`
@@ -288,15 +290,15 @@ export function StatisticsView({
                                         const hPct = Math.round((100 * Math.max(0, val)) / maxDow);
                                         const valLabel =
                                             val < 0
-                                                ? `+${compactMoney(Math.abs(val))}`
+                                                ? `+${fmtCompact(Math.abs(val))}`
                                                 : val > 0
-                                                  ? compactMoney(val)
+                                                  ? fmtCompact(val)
                                                   : "0";
                                         return (
                                             <div
                                                 key={dow}
                                                 className="dow-col"
-                                                title={`${weekdayShort[dow]}: ${money(val)}`}
+                                                title={`${weekdayShort[dow]}: ${fmt(val)}`}
                                             >
                                                 <div className="dow-bar-wrap">
                                                     <span

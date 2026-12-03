@@ -28,6 +28,18 @@ export type DonutPartition = {
     positiveTotal: number;
 };
 
+export type DonutSlice = {
+    name: string;
+    amount: number;
+    isOthers?: boolean;
+    count?: number;
+};
+
+export type GroupedDonutSlices = {
+    slices: DonutSlice[];
+    others: { name: string; amount: number }[];
+};
+
 export function aggregateDailyTransactions(
     transactions: Transaction[],
     startIso: string,
@@ -116,4 +128,30 @@ export function partitionDonutItems(items: { name: string; amount: number }[]): 
         }
     }
     return { positive, credits, positiveTotal };
+}
+
+/** Cap visual donut slices to top `maxPrimary` (default 5) and group remainder into "Lainnya" (FinPlan Rule #5). */
+export function groupTopDonutSlices(
+    positive: { name: string; amount: number }[],
+    maxPrimary = 5
+): GroupedDonutSlices {
+    const sorted = [...positive].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, "id"));
+    if (sorted.length <= maxPrimary) {
+        return { slices: sorted, others: [] };
+    }
+    const primary = sorted.slice(0, maxPrimary);
+    const others = sorted.slice(maxPrimary);
+    const othersTotal = others.reduce((acc, item) => acc + item.amount, 0);
+    return {
+        slices: [
+            ...primary,
+            {
+                name: "Lainnya",
+                amount: othersTotal,
+                isOthers: true,
+                count: others.length,
+            },
+        ],
+        others,
+    };
 }

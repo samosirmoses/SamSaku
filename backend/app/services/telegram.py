@@ -57,7 +57,10 @@ from .telegram_callbacks import _tx_to_input, confirm
 from .transactions import post_transaction_with_status
 
 logger = logging.getLogger("samsaku.telegram")
-_BATCH_AMOUNT_RX = re.compile(r"(?<!\w)(?:rp\s*)?\d[\d.]*(?:,00)?(?:rb|jt|k)?(?!\w)", re.I)
+_BATCH_AMOUNT_RX = re.compile(
+    r"(?<!\w)(?:rp\.?\s*)?\d+(?:(?:[.,]\d{1,6})(?:rb|jt|k)|(?:\.\d{3})*(?:,00)?(?:rb|jt|k)?)(?!\w)",
+    re.I,
+)
 MAX_BATCH_LINES = 20
 
 __all__ = [
@@ -228,7 +231,9 @@ def _handle_multiline_batch(
             if not amount_ok:
                 reasons.append("nominal belum terbaca")
             if not acc:
-                reasons.append("dompet belum terpilih")
+                reasons.append("dompet asal belum terpilih" if kind == "transfer" else "dompet belum terpilih")
+            if kind == "transfer" and not to_acc:
+                reasons.append("dompet tujuan belum terbaca")
             if candidates:
                 reasons.append("mirip transaksi ada")
             review_rows.append((line_no, line_text, "; ".join(reasons) or "perlu dicek"))

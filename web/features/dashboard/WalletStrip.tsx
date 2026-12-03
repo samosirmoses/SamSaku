@@ -1,6 +1,7 @@
 "use client";
 import { ArrowLeftRight, ArrowRight, Coins, Landmark, Plus, Smartphone } from "lucide-react";
-import { type Data, isAssetAccount, money } from "../../lib/domain";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { type Data, isAssetAccount } from "../../lib/domain";
 
 export function WalletStrip({
     data,
@@ -15,6 +16,7 @@ export function WalletStrip({
     onAddAccount: () => void;
     onOpenMasters: () => void;
 }) {
+    const { fmt } = usePrivacy();
     const liquidAccounts = data.accounts.filter(a => !isAssetAccount(a));
 
     return (
@@ -62,7 +64,7 @@ export function WalletStrip({
                                         {isDefault && <em className="wvc-default-tag">Utama</em>}
                                     </span>
                                     <strong className="wsp-bal">
-                                        {a.balance == null ? "Belum diatur" : money(a.balance)}
+                                        {a.balance == null ? "Belum diatur" : fmt(a.balance)}
                                     </strong>
                                 </span>
                             </button>

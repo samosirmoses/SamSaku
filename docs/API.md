@@ -49,6 +49,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `GET` | `/v1/summary` | Ringkasan arus kas lengkap, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `unbudgeted_categories` (akurat terhadap `splits`), `pacing` siklus, `wealth_overview` (termasuk `asset_cost_basis` & `unrealized_gain`), `smart_insights`, `category_deltas`, periode pembanding, daftar transaksi, dan saldo per dompet |
 | `GET` | `/v1/analytics/trends` | Analitik tren multi-siklus (`cycles=3..12`, `month` opsional) berbasis 1 batch query `GROUP BY` bebas lock: seri Pemasukan/Pengeluaran/Rasio Tabungan, 5 tren kategori teratas, riwayat Kekayaan Bersih, rata-rata, dan proyeksi akhir siklus aktif |
 | `GET` / `POST` | `/v1/budgets` | Daftar progres anggaran periode / buat atau ubah anggaran kategori |
+| `POST` | `/v1/budgets/transfer` | Geser batas anggaran secara atomik antar dua kategori pengeluaran (*Roll with the Punches*; `from_category_id`, `to_category_id`, `amount`; pos asal wajib tersisa minimal `Rp1`, pos tujuan otomatis dibuat bila belum beranggaran) |
 | `DELETE` | `/v1/budgets/{key}` | Hapus anggaran |
 | `GET` / `PUT` | `/v1/settings` | Baca atau simpan `monthly_start_day`, `weekly_start_day`, `default_account_id` |
 | `POST` | `/v1/data/reset` | Reset data secara fleksibel (`mode="partial"`, konfirmasi `"RESET"`) atau hapus seluruh data pemilik hingga kosong total (`mode="wipe"`, konfirmasi `"WIPE SEMUA"`) |

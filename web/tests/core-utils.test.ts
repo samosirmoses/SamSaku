@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { aggregateDailyTransactions, partitionDonutItems } from "../lib/charts";
+import { aggregateDailyTransactions, groupTopDonutSlices, partitionDonutItems } from "../lib/charts";
+import { calcCommit, calcExpressionLabel, calcPress, calcPreviewValue, createCalcState } from "../lib/calculator";
 import { buildCsvRows, formatCsvCell, safeCsvCell } from "../lib/csv";
 import {
     type Account,
     type Category,
+    type CategoryHint,
     type Transaction,
     categoryMatches,
     cycleMonthForDate,
@@ -15,10 +17,19 @@ import {
     period,
 } from "../lib/domain";
 import {
+    formatRelativeSync,
     formatSignedDots,
     parseSignedDigits,
     parseSignedDigitsOrNull,
 } from "../lib/format";
+import {
+    MASKED_COMPACT,
+    MASKED_FULL,
+    formatDisplayCompact,
+    formatDisplayMoney,
+    maskRupiahInText,
+} from "../lib/privacy";
+import { parseIndonesianAmount, parseQuickTransaction } from "../lib/quickParse";
 import {
     buildTransactionPayload,
     computeAfterBalance,
@@ -296,5 +307,122 @@ describe("realtime websocket backoff & fatal close code policy", () => {
         assert.equal(computeReconnectDelayMs(1, () => 0.5), 3000);
         assert.equal(computeReconnectDelayMs(20, () => 1), 37500);
         assert.equal(computeReconnectDelayMs(20, () => 0), 22500);
+    });
+});
+
+describe("Phase 7 privacy masking, relative sync & donut top-5 grouping", () => {
+    it("masks full, compact, and inline insight Rupiah text cleanly", () => {
+        assert.equal(formatDisplayMoney(150000, false), "Rp150.000");
+        assert.equal(formatDisplayMoney(150000, true), MASKED_FULL);
+        assert.equal(formatDisplayCompact(2_500_000, true), MASKED_COMPACT);
+        assert.equal(
+            maskRupiahInText("Pos Makan naik 20% (+Rp120.000) · Aman Rp85.000/hari", true),
+            "Pos Makan naik 20% (+Rp •••) · Aman Rp •••/hari"
+        );
+        assert.equal(maskRupiahInText("Tetap utuh Rp50.000", false), "Tetap utuh Rp50.000");
+    });
+
+    it("formats relative sync timestamps accurately", () => {
+        const now = 1_700_000_000_000;
+        assert.equal(formatRelativeSync(now - 10_000, now), "Baru saja");
+        assert.equal(formatRelativeSync(now - 180_000, now), "3 mnt lalu");
+        assert.equal(formatRelativeSync(now - 7_200_000, now), "2 jam lalu");
+        assert.equal(formatRelativeSync(null, now), "");
+    });
+
+    it("groups donut slices past top 5 into Lainnya preserving exact sum", () => {
+        const items = [
+            { name: "A", amount: 500 },
+            { name: "B", amount: 400 },
+            { name: "C", amount: 300 },
+            { name: "D", amount: 200 },
+            { name: "E", amount: 150 },
+            { name: "F", amount: 100 },
+            { name: "G", amount: 50 },
+        ];
+        const grouped = groupTopDonutSlices(items, 5);
+        assert.equal(grouped.slices.length, 6);
+        assert.equal(grouped.slices[5].name, "Lainnya");
+        assert.equal(grouped.slices[5].isOthers, true);
+        assert.equal(grouped.slices[5].amount, 150);
+        assert.equal(grouped.slices[5].count, 2);
+        assert.equal(grouped.others.length, 2);
+
+        const small = groupTopDonutSlices(items.slice(0, 4), 5);
+        assert.equal(small.slices.length, 4);
+        assert.equal(small.others.length, 0);
+    });
+});
+
+describe("Phase 7 integer calculator & local quick-text parser", () => {
+    it("evaluates chained +/- and 000 in exact integer Rupiah", () => {
+        let st = createCalcState("");
+        for (const k of ["2", "5", "000", "+", "1", "2", "000"] as const) {
+            st = calcPress(st, k);
+        }
+        assert.equal(calcExpressionLabel(st), "25.000 + 12.000");
+        assert.equal(calcPreviewValue(st), 37_000);
+        st = calcPress(st, "-");
+        st = calcPress(st, "7");
+        st = calcPress(st, "000");
+        assert.equal(calcPreviewValue(st), 30_000);
+        st = calcCommit(st);
+        assert.equal(st.current, "30000");
+        assert.equal(st.operator, null);
+    });
+
+    it("parses Indonesian expense, income, and transfer quick-text locally", () => {
+        const accounts: Account[] = [
+            { id: "bca", code: "BCA", name: "myBCA", kind: "bank" },
+            { id: "gopay", code: "GOPAY", name: "GoPay", kind: "ewallet" },
+            { id: "cash", code: "TUNAI", name: "Tunai", kind: "cash" },
+        ];
+        const categories: Category[] = [
+            { id: "c-food", code: "MAKAN", name: "Makan & Minum", kind: "expense" },
+            { id: "c-sal", code: "GAJI", name: "Gaji", kind: "income" },
+        ];
+        const hints: CategoryHint[] = [
+            { kind: "expense", category_id: "c-food", category_name: "Makan & Minum", pattern: "\\b(kopi|makan)\\b", source: "learned" },
+            { kind: "income", category_id: "c-sal", category_name: "Gaji", pattern: "\\b(gaji)\\b", source: "default" },
+        ];
+        const ctx = { accounts, categories, transactions: [], categoryHints: hints, defaultAccountId: "bca", todayIso: "2026-12-03" };
+
+        assert.equal(parseIndonesianAmount("1,5jt"), 1_500_000);
+        assert.equal(parseIndonesianAmount("2.5rb"), 2_500);
+
+        const exp = parseQuickTransaction("kopi susu 35rb gopay kemarin", ctx);
+        assert.ok(exp);
+        assert.equal(exp.kind, "expense");
+        assert.equal(exp.amount, 35_000);
+        assert.equal(exp.accountId, "gopay");
+        assert.equal(exp.categoryId, "c-food");
+        assert.equal(exp.date, "2026-12-02");
+
+        const tf = parseQuickTransaction("tf 500rb dari bca ke gopay admin 2.5rb", ctx);
+        assert.ok(tf);
+        assert.equal(tf.kind, "transfer");
+        assert.equal(tf.amount, 500_000);
+        assert.equal(tf.fee, 2_500);
+        assert.equal(tf.accountId, "bca");
+        assert.equal(tf.toAccountId, "gopay");
+
+        const topup = parseQuickTransaction("topup gopay 200k bca", ctx);
+        assert.ok(topup);
+        assert.equal(topup.kind, "transfer");
+        assert.equal(topup.accountId, "bca");
+        assert.equal(topup.toAccountId, "gopay");
+
+        const withdraw = parseQuickTransaction("tarik tunai 1,5jt bca", ctx);
+        assert.ok(withdraw);
+        assert.equal(withdraw.kind, "transfer");
+        assert.equal(withdraw.amount, 1_500_000);
+        assert.equal(withdraw.accountId, "bca");
+        assert.equal(withdraw.toAccountId, "cash");
+
+        const inc = parseQuickTransaction("gaji 8,5jt bca", ctx);
+        assert.ok(inc);
+        assert.equal(inc.kind, "income");
+        assert.equal(inc.amount, 8_500_000);
+        assert.equal(inc.categoryId, "c-sal");
     });
 });
