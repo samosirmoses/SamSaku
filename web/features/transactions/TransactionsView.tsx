@@ -70,6 +70,7 @@ export function TransactionsView({
     const [globalRows, setGlobalRows] = useState<Transaction[]>([]);
     const [globalLimit, setGlobalLimit] = useState(PAGE_SIZE);
     const [searchingAll, setSearchingAll] = useState(false);
+    const [globalError, setGlobalError] = useState("");
 
     const startDay = data.settings?.monthly_start_day || 1;
     const weekStart = data.settings?.weekly_start_day ?? 1;
@@ -94,30 +95,39 @@ export function TransactionsView({
         setOpenWeekIdx(0);
     }, [range.start, range.end]);
 
+    // Reset pagination limit when filter criteria change
+    useEffect(() => {
+        setGlobalLimit(PAGE_SIZE);
+    }, [scope, search, accountFilter, kindFilter, filter, minAmount, maxAmount]);
+
     // Fetch cross-cycle results from indexed GET /v1/transactions when scope === "all"
     useEffect(() => {
         if (scope !== "all" || view === "reviews") return;
         let active = true;
         setSearchingAll(true);
+        setGlobalError("");
         const timer = setTimeout(() => {
             const params = new URLSearchParams();
             if (search.trim()) params.set("q", search.trim());
             if (accountFilter) params.set("account_id", accountFilter);
             if (kindFilter) params.set("kind", kindFilter);
-            if (filter) {
-                const matchedCat = data.categories.find(c => c.name === filter);
-                if (matchedCat) params.set("category_id", matchedCat.id);
-            }
+            const matchedCat = filter ? data.categories.find(c => c.name === filter) : undefined;
+            if (matchedCat) params.set("category_id", matchedCat.id);
             if (minAmount) params.set("min_amount", minAmount);
             if (maxAmount) params.set("max_amount", maxAmount);
             params.set("limit", String(globalLimit));
 
             get<Transaction[]>("/transactions?" + params.toString())
                 .then(rows => {
-                    if (active) setGlobalRows(rows || []);
+                    if (!active) return;
+                    const list = rows || [];
+                    // Synthetic categories ("Belum dikategorikan", "Biaya admin") are filtered client-side.
+                    setGlobalRows(filter && !matchedCat ? list.filter(t => categoryMatches(t, filter, data.categories)) : list);
                 })
-                .catch(() => {
-                    if (active) setGlobalRows([]);
+                .catch(err => {
+                    if (!active) return;
+                    setGlobalRows([]);
+                    setGlobalError(err instanceof Error ? err.message : "Gagal memuat pencarian lintas siklus.");
                 })
                 .finally(() => {
                     if (active) setSearchingAll(false);
@@ -306,6 +316,11 @@ export function TransactionsView({
 
             {view === "daily" && (
                 <>
+                    {scope === "all" && globalError && (
+                        <div className="error" role="alert">
+                            {globalError}
+                        </div>
+                    )}
                     <DailyLedgerView
                         groups={dailyGroups}
                         accounts={data.accounts}

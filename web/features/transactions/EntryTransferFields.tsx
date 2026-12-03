@@ -1,7 +1,8 @@
 "use client";
 import { ArrowLeftRight, ArrowRight } from "lucide-react";
 import { Field, WalletIcon } from "../../components/ui";
-import { type Account, formatDots, money } from "../../lib/domain";
+import { type Account, type Transaction, formatDots, money } from "../../lib/domain";
+import { computeTransferAfterBalances } from "./entryPayload";
 
 export function EntryTransferFields({
     accounts,
@@ -10,6 +11,7 @@ export function EntryTransferFields({
     fee,
     numAmount,
     numFee,
+    editingTx,
     onAccountId,
     onToAccountId,
     onFee,
@@ -20,12 +22,14 @@ export function EntryTransferFields({
     fee: string;
     numAmount: number;
     numFee: number;
+    editingTx?: Transaction | null;
     onAccountId: (id: string) => void;
     onToAccountId: (id: string) => void;
     onFee: (val: string) => void;
 }) {
     const fromAcc = accounts.find(a => a.id === accountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
+    const sim = computeTransferAfterBalances(fromAcc, toAcc, numAmount, numFee, editingTx);
 
     return (
         <div className="transfer-box">
@@ -121,15 +125,15 @@ export function EntryTransferFields({
                 </div>
             </div>
 
-            {fromAcc && toAcc && numAmount > 0 && (
+            {fromAcc && toAcc && sim && (
                 <div className="transfer-sim-card">
                     <div className="transfer-sim-row">
                         <span>
                             <b>{fromAcc.name}</b>
                         </span>
                         <span>
-                            {money(fromAcc.balance || 0)} <ArrowRight size={13} />{" "}
-                            <b className="expense-amt">{money((fromAcc.balance || 0) - numAmount - numFee)}</b>
+                            {money(sim.fromBefore)} <ArrowRight size={13} />{" "}
+                            <b className="expense-amt">{money(sim.fromAfter)}</b>
                         </span>
                     </div>
                     <div className="transfer-sim-row">
@@ -137,8 +141,8 @@ export function EntryTransferFields({
                             <b>{toAcc.name}</b>
                         </span>
                         <span>
-                            {money(toAcc.balance || 0)} <ArrowRight size={13} />{" "}
-                            <b className="income">{money((toAcc.balance || 0) + numAmount)}</b>
+                            {money(sim.toBefore)} <ArrowRight size={13} />{" "}
+                            <b className="income">{money(sim.toAfter)}</b>
                         </span>
                     </div>
                 </div>

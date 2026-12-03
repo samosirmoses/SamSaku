@@ -109,9 +109,9 @@ export function ImporterView({
         setPreview(null);
     }
 
-    function updateConfig(index: number, patch: Partial<SheetConfig>) {
+    function updateConfig(index: number, patch: Partial<SheetConfig>, preservePreview = false) {
         setConfigs(prev => prev.map((item, j) => (j === index ? { ...item, ...patch } : item)));
-        setPreview(null);
+        if (!preservePreview) setPreview(null);
         setDoneMessage("");
     }
 
@@ -288,9 +288,11 @@ export function ImporterView({
                     onMapCategory={(sheetName, label, value) => {
                         const idx = configs.findIndex(c => c.name === sheetName);
                         if (idx >= 0) {
-                            updateConfig(idx, {
-                                categories: { ...configs[idx].categories, [label]: value },
-                            });
+                            updateConfig(
+                                idx,
+                                { categories: { ...configs[idx].categories, [label]: value } },
+                                true
+                            );
                         }
                     }}
                     onShowMore={() => setVisibleLimit(v => v + 100)}

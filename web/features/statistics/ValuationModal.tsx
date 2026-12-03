@@ -59,6 +59,7 @@ export function ValuationModal({
     }
 
     async function removeVal(valId: string) {
+        if (!window.confirm("Hapus catatan valuasi nilai pasar ini?")) return;
         setBusy(true);
         setError("");
         try {
@@ -81,7 +82,7 @@ export function ValuationModal({
                     Pemasukan atau Pengeluaran bulanan.
                 </p>
 
-                <div className="two">
+                <div className="form-pair">
                     <Field label="Nilai pasar saat ini (Rp)">
                         <input
                             inputMode="numeric"

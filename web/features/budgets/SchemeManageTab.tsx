@@ -67,7 +67,8 @@ export function SchemeManageTab({
         }
     }
 
-    async function removeScheme(id: string) {
+    async function removeScheme(id: string, name: string) {
+        if (!window.confirm(`Hapus skema bagi gaji "${name}"?`)) return;
         setBusy(true);
         setError("");
         try {
@@ -105,7 +106,7 @@ export function SchemeManageTab({
                                 className="icon-btn sm-icon"
                                 title="Hapus skema"
                                 disabled={busy}
-                                onClick={() => removeScheme(s.id)}
+                                onClick={() => removeScheme(s.id, s.name)}
                             >
                                 <Trash2 size={14} />
                             </button>
@@ -172,6 +173,16 @@ export function SchemeManageTab({
                                 </option>
                             ))}
                         </select>
+                        {rules.length > 1 && (
+                            <button
+                                type="button"
+                                className="icon-btn sm-icon"
+                                title="Hapus baris pos"
+                                onClick={() => setRules(prev => prev.filter((_, i) => i !== idx))}
+                            >
+                                <Trash2 size={13} />
+                            </button>
+                        )}
                     </div>
                 ))}
                 <button

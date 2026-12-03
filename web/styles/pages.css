@@ -849,7 +849,13 @@
 .tx-search-filter-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.tx-search-filter-row .search-box {
+  flex: 1 1 200px;
+  min-width: 180px;
 }
 
 .filter-toggle-btn.active {
@@ -1583,6 +1589,14 @@
     size: A4;
     margin: 15mm;
   }
+  :root,
+  [data-theme="dark"] {
+    --paper: #ffffff !important;
+    --paper-subtle: #f8fafc !important;
+    --ink: #0f172a !important;
+    --muted: #475569 !important;
+    --line: #cbd5e1 !important;
+  }
   body,
   .workspace,
   .app-shell,
@@ -1598,6 +1612,7 @@
   .sidebar,
   .topbar,
   .bottom-nav,
+  .subtab-bar,
   .page-heading,
   .report-settings,
   .toast {

@@ -92,10 +92,10 @@ export function DangerZone({
     const totalReviews = data.reviews?.length ?? 0;
 
     return (
-        <section className="card" style={{ borderColor: "var(--danger, #dc2626)" }}>
+        <section className="card" style={{ borderColor: "var(--expense-fg)" }}>
             <div className="section-title">
-                <h2 style={{ color: "var(--danger, #dc2626)" }}>Zona Bahaya (Reset &amp; Hapus Data)</h2>
-                <AlertTriangle size={18} style={{ color: "var(--danger, #dc2626)" }} />
+                <h2 style={{ color: "var(--expense-fg)" }}>Zona Bahaya (Reset &amp; Hapus Data)</h2>
+                <AlertTriangle size={18} style={{ color: "var(--expense-fg)" }} />
             </div>
 
             {successMsg && (

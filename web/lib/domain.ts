@@ -8,6 +8,7 @@ import {
     monthLabel,
     parseDigits,
     parseSignedDigits,
+    parseSignedDigitsOrNull,
     shortDate,
 } from "./format";
 
@@ -21,6 +22,7 @@ export {
     monthLabel,
     parseDigits,
     parseSignedDigits,
+    parseSignedDigitsOrNull,
     shortDate,
 };
 
@@ -463,15 +465,25 @@ export function shiftMonth(month: string, delta: number): string {
 
 export function categoryMatches(t: Transaction, name: string, categories: Category[]): boolean {
     if (!name) return true;
+    const selectedCat = categories.find(c => c.name === name);
+    const acceptedNames = new Set<string>([name]);
+    if (selectedCat) {
+        for (const c of categories) {
+            if (c.parent_id === selectedCat.id) acceptedNames.add(c.name);
+        }
+    }
     if (t.splits?.length) {
-        return t.splits.some(
-            s =>
-                (s.role === "fee"
+        return t.splits.some(s =>
+            acceptedNames.has(
+                s.role === "fee"
                     ? "Biaya admin"
-                    : categories.find(c => c.id === s.category_id)?.name || "Belum dikategorikan") === name
+                    : categories.find(c => c.id === s.category_id)?.name || "Belum dikategorikan"
+            )
         );
     }
-    return (t.category_name || categories.find(c => c.id === t.category_id)?.name || "Belum dikategorikan") === name;
+    return acceptedNames.has(
+        t.category_name || categories.find(c => c.id === t.category_id)?.name || "Belum dikategorikan"
+    );
 }
 
 export const kindLabels: Record<Transaction["kind"], string> = {

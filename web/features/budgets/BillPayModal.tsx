@@ -43,6 +43,7 @@ export function BillPayModal({
                 amount: amt,
                 date: payDate || today(),
                 description: description.trim() || null,
+                expected_due_date: bill.next_due_date,
             });
             onDone(
                 res?.completed
@@ -79,7 +80,7 @@ export function BillPayModal({
                     </select>
                 </Field>
 
-                <div className="two">
+                <div className="form-pair">
                     <Field label="Nominal aktual (Rp)">
                         <input
                             inputMode="numeric"

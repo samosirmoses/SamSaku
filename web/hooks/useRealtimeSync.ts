@@ -5,11 +5,16 @@ import { getAuthCredentials, wsEndpoint } from "../lib/api";
 const VISIBILITY_COOLDOWN_MS = 30_000;
 const BASE_RETRY_MS = 1500;
 const MAX_RETRY_MS = 30_000;
+const FATAL_WS_CLOSE_CODES = new Set([4401, 4403, 4429]);
 
 export type RealtimeSyncEvent = {
     event?: string;
     message?: string;
 };
+
+export function isFatalCloseCode(code?: number): boolean {
+    return typeof code === "number" && FATAL_WS_CLOSE_CODES.has(code);
+}
 
 export function computeReconnectDelayMs(attempt: number, rng: () => number = Math.random): number {
     const safeAttempt = Math.max(0, Math.min(attempt, 10));
@@ -48,80 +53,115 @@ export function useRealtimeSync({
 
         let active = true;
         let ws: WebSocket | null = null;
+        let connecting = false;
+        let halted = false;
         let retryAttempt = 0;
         let hasConnectedOnce = false;
         let needsReconcile = false;
         let retryTimer: ReturnType<typeof setTimeout> | null = null;
         let pingTimer: ReturnType<typeof setInterval> | null = null;
 
+        const clearRetry = () => {
+            if (retryTimer) {
+                clearTimeout(retryTimer);
+                retryTimer = null;
+            }
+        };
+
         const scheduleReconnect = () => {
-            if (!active || retryTimer) return;
+            if (!active || halted || retryTimer) return;
             const delay = computeReconnectDelayMs(retryAttempt++);
             retryTimer = setTimeout(() => {
                 retryTimer = null;
-                connect();
+                void connect();
             }, delay);
         };
 
         const connect = async () => {
-            if (!active) return;
-            const creds = await getAuthCredentials();
-            if (!active || !creds) return;
-            try {
-                ws = new WebSocket(url);
-            } catch {
-                scheduleReconnect();
+            if (!active || halted || connecting) return;
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
                 return;
             }
-            ws.onopen = () => {
-                if (!active || !ws) return;
-                ws.send(JSON.stringify({ type: "auth", ...creds }));
-            };
-            ws.onmessage = ev => {
-                if (!active) return;
+            clearRetry();
+            connecting = true;
+            try {
+                const creds = await getAuthCredentials();
+                if (!active || halted || !creds) return;
+                if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                    return;
+                }
+                let socket: WebSocket;
                 try {
-                    const msg = JSON.parse(String(ev.data || "{}"));
-                    if (msg.type === "connected") {
-                        liveRef.current = true;
-                        setLive(true);
-                        retryAttempt = 0;
-                        if (hasConnectedOnce && needsReconcile) {
-                            needsReconcile = false;
-                            onSyncRef.current();
-                        }
-                        hasConnectedOnce = true;
-                        if (pingTimer) clearInterval(pingTimer);
-                        pingTimer = setInterval(() => {
-                            if (ws && ws.readyState === WebSocket.OPEN) {
-                                ws.send(JSON.stringify({ type: "ping" }));
-                            }
-                        }, 25000);
-                    } else if (msg.type === "ping") {
-                        ws?.send(JSON.stringify({ type: "pong" }));
-                    } else if (msg.type === "sync") {
-                        const toastMsg =
-                            typeof msg.message === "string" && msg.message.trim() ? msg.message.trim() : undefined;
-                        const evName = typeof msg.event === "string" ? msg.event : undefined;
-                        onSyncRef.current({ event: evName, message: toastMsg });
+                    socket = new WebSocket(url);
+                } catch {
+                    scheduleReconnect();
+                    return;
+                }
+                ws = socket;
+                socket.onopen = () => {
+                    if (!active || ws !== socket) {
+                        socket.close();
+                        return;
                     }
-                } catch {}
-            };
-            ws.onclose = () => {
-                if (!active) return;
-                if (hasConnectedOnce) {
-                    needsReconcile = true;
-                }
-                liveRef.current = false;
-                setLive(false);
-                if (pingTimer) {
-                    clearInterval(pingTimer);
-                    pingTimer = null;
-                }
-                scheduleReconnect();
-            };
-            ws.onerror = () => {
-                ws?.close();
-            };
+                    socket.send(JSON.stringify({ type: "auth", ...creds }));
+                };
+                socket.onmessage = ev => {
+                    if (!active || ws !== socket) return;
+                    try {
+                        const msg = JSON.parse(String(ev.data || "{}"));
+                        if (msg.type === "connected") {
+                            liveRef.current = true;
+                            setLive(true);
+                            retryAttempt = 0;
+                            if (hasConnectedOnce && needsReconcile) {
+                                needsReconcile = false;
+                                onSyncRef.current();
+                            }
+                            hasConnectedOnce = true;
+                            if (pingTimer) clearInterval(pingTimer);
+                            pingTimer = setInterval(() => {
+                                if (ws === socket && socket.readyState === WebSocket.OPEN) {
+                                    socket.send(JSON.stringify({ type: "ping" }));
+                                }
+                            }, 25000);
+                        } else if (msg.type === "ping") {
+                            socket.send(JSON.stringify({ type: "pong" }));
+                        } else if (msg.type === "sync") {
+                            const toastMsg =
+                                typeof msg.message === "string" && msg.message.trim() ? msg.message.trim() : undefined;
+                            const evName = typeof msg.event === "string" ? msg.event : undefined;
+                            onSyncRef.current({ event: evName, message: toastMsg });
+                        }
+                    } catch {}
+                };
+                socket.onclose = ev => {
+                    if (ws === socket) {
+                        ws = null;
+                    }
+                    if (!active) return;
+                    if (hasConnectedOnce) {
+                        needsReconcile = true;
+                    }
+                    liveRef.current = false;
+                    setLive(false);
+                    if (pingTimer) {
+                        clearInterval(pingTimer);
+                        pingTimer = null;
+                    }
+                    if (isFatalCloseCode(ev.code)) {
+                        // Stop reconnect storm on invalid credentials (4401), forbidden origin (4403), or cap/rate-limit (4429).
+                        halted = true;
+                        clearRetry();
+                        return;
+                    }
+                    scheduleReconnect();
+                };
+                socket.onerror = () => {
+                    socket.close();
+                };
+            } finally {
+                connecting = false;
+            }
         };
 
         const onVisible = () => {
@@ -130,7 +170,10 @@ export function useRealtimeSync({
             if (!liveRef.current || stale) {
                 onSyncRef.current();
             }
-            if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+            if (!halted && (!ws || ws.readyState === WebSocket.CLOSED)) {
+                clearRetry();
+                void connect();
+            }
         };
 
         const onOffline = () => {
@@ -141,15 +184,14 @@ export function useRealtimeSync({
             if (!active) return;
             retryAttempt = 0;
             needsReconcile = false;
-            if (retryTimer) {
-                clearTimeout(retryTimer);
-                retryTimer = null;
-            }
+            clearRetry();
             onSyncRef.current();
-            if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+            if (!halted && (!ws || ws.readyState === WebSocket.CLOSED)) {
+                void connect();
+            }
         };
 
-        connect();
+        void connect();
         document.addEventListener("visibilitychange", onVisible);
         window.addEventListener("online", onOnline);
         window.addEventListener("offline", onOffline);
@@ -160,9 +202,10 @@ export function useRealtimeSync({
             document.removeEventListener("visibilitychange", onVisible);
             window.removeEventListener("online", onOnline);
             window.removeEventListener("offline", onOffline);
-            if (retryTimer) clearTimeout(retryTimer);
+            clearRetry();
             if (pingTimer) clearInterval(pingTimer);
             ws?.close();
+            ws = null;
         };
     }, [ready, authed, demoMode, lastFetchedAt]);
 

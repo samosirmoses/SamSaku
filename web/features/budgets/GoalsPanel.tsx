@@ -76,6 +76,9 @@ export function GoalsPanel({
     }
 
     async function removeGoal(goal: Goal) {
+        if (!window.confirm(`Hapus target "${goal.name}"? Dana amplop langsung akan dikembalikan ke saldo bebas.`)) {
+            return;
+        }
         setBusy(true);
         setError("");
         try {

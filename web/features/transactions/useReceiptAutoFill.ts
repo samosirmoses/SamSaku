@@ -137,15 +137,8 @@ export function useReceiptAutoFill({
                 );
             }
         } catch (scanErr) {
-            const cleanName = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
-            const numMatch = cleanName.match(/(\d{2,9})/);
-            onDetectedKind("expense");
-            if (cleanName) onDescription(cleanName);
-            if (numMatch) onAmount(numMatch[1]);
-            const autoCat = matchCategoryClient(cleanName, categories, transactions, "expense", categoryHints);
-            if (autoCat) onCategorySuggested(autoCat);
-            setScanInfo("Silakan periksa nominal & kategori sebelum menyimpan.");
-            onError(scanErr instanceof Error ? scanErr.message : "");
+            setScanInfo("Scan otomatis belum berhasil — silakan isi nominal & kategori manual.");
+            onError(scanErr instanceof Error ? scanErr.message : "Gagal memindai struk.");
         } finally {
             setScanning(false);
             if (fileInputRef.current) fileInputRef.current.value = "";
@@ -169,6 +162,7 @@ export function useReceiptAutoFill({
         setScanInfo("");
         setAmountOptions([]);
         setUsedScan(false);
+        setReceiptPreviewUrl("");
     }
 
     return {

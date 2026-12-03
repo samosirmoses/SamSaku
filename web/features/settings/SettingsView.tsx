@@ -289,7 +289,7 @@ export function SettingsView({
 
             {tab === "data" && (
                 <div className="stack">
-                    <BackupCard demoMode={demoMode} />
+                    <BackupCard demoMode={demoMode} onRestored={() => onDone()} />
                     <ImporterView data={data} demoMode={demoMode} onLogin={onOpenLogin} onDone={() => onDone()} />
 
                     {demoMode ? (
@@ -307,7 +307,7 @@ export function SettingsView({
                             </button>
                         </section>
                     ) : (
-                        <DangerZone data={data} onDone={() => onDone()} />
+                        <DangerZone data={data} onDone={nextStartDay => onDone(nextStartDay)} />
                     )}
                 </div>
             )}

@@ -103,6 +103,7 @@ export function MerchantRulesPanel({
     }
 
     async function removeRule(rule: MerchantRule) {
+        if (!window.confirm(`Hapus aturan kamus merchant "${rule.name}"?`)) return;
         setBusyId(rule.id);
         setError("");
         try {

@@ -16,7 +16,8 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
 
     const loadedMonth = useRef("");
     const userPickedMonth = useRef(false);
-    const silentRefresh = useRef(false);
+    const skipAutoSyncedMonth = useRef("");
+    const silentTick = useRef(-1);
     const lastFetchedAt = useRef(0);
     const requestSeq = useRef(0);
     const prevSnapshotIds = useRef<Set<string> | null>(null);
@@ -32,32 +33,45 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
 
     const pickMonth = useCallback((nextMonth: string, manual = true) => {
         userPickedMonth.current = manual;
+        skipAutoSyncedMonth.current = "";
         setMonthState(nextMonth);
     }, []);
 
     const refresh = useCallback((silent = false) => {
-        silentRefresh.current = silent;
-        setRefreshTick(v => v + 1);
+        setRefreshTick(v => {
+            const next = v + 1;
+            if (silent) silentTick.current = next;
+            return next;
+        });
     }, []);
 
     useEffect(() => {
         if (!month || !ready) return;
 
-        // Reset snapshot tracking when switching between Sandbox and Authenticated Server
+        // Avoid redundant 2nd /bootstrap when initial server response updates month for custom monthly_start_day.
+        if (skipAutoSyncedMonth.current && skipAutoSyncedMonth.current === month) {
+            skipAutoSyncedMonth.current = "";
+            return;
+        }
+
+        // Clear cached ledger immediately when switching between Sandbox and Authenticated Server.
+        let modeChanged = false;
         if (prevModeRef.current !== null && prevModeRef.current !== demoMode) {
+            modeChanged = true;
             prevSnapshotIds.current = null;
             loadedMonth.current = "";
             userPickedMonth.current = false;
+            setData(null);
+            setRecentIds(EMPTY_SET);
         }
         prevModeRef.current = demoMode;
 
         const seq = ++requestSeq.current;
-        const isSilent = silentRefresh.current;
-        silentRefresh.current = false;
+        const isSilent = !modeChanged && silentTick.current === refreshTick && loadedMonth.current === month;
         const sameMonth = loadedMonth.current === month;
 
         setError("");
-        if (!data && !isSilent) {
+        if ((!data || modeChanged) && !isSilent) {
             setLoading(true);
         } else if (!isSilent) {
             // Keep existing `data` mounted during month switches so child views (like Calendar) never unmount/reset!
@@ -105,6 +119,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                 });
 
                 if (!userPickedMonth.current && resolvedMonth !== month) {
+                    skipAutoSyncedMonth.current = resolvedMonth;
                     setMonthState(resolvedMonth);
                 }
             })

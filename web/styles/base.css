@@ -37,7 +37,7 @@ button {
 
 button:disabled {
   opacity: 0.52;
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 *:focus-visible {

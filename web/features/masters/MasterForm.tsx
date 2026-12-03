@@ -11,11 +11,13 @@ export function MasterForm({
     mode,
     data,
     account,
+    defaultAccountKind = "bank",
     onDone,
 }: {
     mode: "account" | "category";
     data: Data;
     account?: Account | null;
+    defaultAccountKind?: string;
     onDone: () => void;
 }) {
     const isEditAccount = mode === "account" && !!account;
@@ -24,7 +26,7 @@ export function MasterForm({
     const [kind, setKind] = useState<"expense" | "income">("expense");
     const [name, setName] = useState(account?.name || "");
     const [code, setCode] = useState(account?.code || "");
-    const [accountKind, setAccountKind] = useState(account?.kind || "bank");
+    const [accountKind, setAccountKind] = useState(account?.kind || defaultAccountKind);
     const [accountNumber, setAccountNumber] = useState(account?.account_number || "");
     const [openingBalance, setOpeningBalance] = useState(
         account ? (account.opening_balance != null ? String(account.opening_balance) : "") : "0"

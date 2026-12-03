@@ -127,7 +127,7 @@ export function BillFormModal({
     return (
         <Modal title={isEdit ? "Ubah Tagihan / Cicilan" : "Tambah Tagihan Rutin / Cicilan"} onClose={onClose}>
             <form className="form" onSubmit={save}>
-                <div className="scope-toggle" role="tablist" aria-label="Jenis jadwal">
+                <div className="segmented-pills scope-toggle" role="tablist" aria-label="Jenis jadwal">
                     <button
                         type="button"
                         role="tab"
@@ -157,7 +157,7 @@ export function BillFormModal({
                     />
                 </Field>
 
-                <div className="two">
+                <div className="form-pair">
                     <Field label="Nominal per periode (Rp)">
                         <input
                             inputMode="numeric"
@@ -179,7 +179,7 @@ export function BillFormModal({
                     </Field>
                 </div>
 
-                <div className="two">
+                <div className="form-pair">
                     <Field label="Jatuh tempo berikutnya">
                         <input
                             type="date"
@@ -200,7 +200,7 @@ export function BillFormModal({
                 </div>
 
                 {kind === "installment" && (
-                    <div className="two">
+                    <div className="form-pair">
                         <Field label="Total tenor (kali bayar)">
                             <input
                                 type="number"
@@ -223,7 +223,7 @@ export function BillFormModal({
                     </div>
                 )}
 
-                <div className="two">
+                <div className="form-pair">
                     <Field label="Dompet sumber (opsional)">
                         <select value={accountId} onChange={e => setAccountId(e.target.value)}>
                             <option value="">Pilih saat bayar</option>

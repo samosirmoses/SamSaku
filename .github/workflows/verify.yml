@@ -55,7 +55,7 @@ jobs:
           restored_count="$(PGDATABASE=samsaku_restore_check psql -XAtc 'select count(*) from account_entries')"
           test "$source_count" -gt 0
           test "$source_count" = "$restored_count"
-      - run: npm install --no-fund && npm run typecheck && npm run build
+      - run: npm install --no-fund && npm run typecheck && npm test && npm run build
         working-directory: web
   android:
     runs-on: ubuntu-latest

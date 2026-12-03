@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+
+let openModalCount = 0;
+let savedBodyOverflow = "";
 
 export function Modal({
     title,
@@ -16,15 +19,22 @@ export function Modal({
     const ref = useRef<HTMLDialogElement>(null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
+    const titleId = useId();
 
     useEffect(() => {
         const d = ref.current;
         const origin = document.activeElement as HTMLElement | null;
         d?.showModal();
-        const old = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
+        if (openModalCount === 0) {
+            savedBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = "hidden";
+        }
+        openModalCount += 1;
         return () => {
-            document.body.style.overflow = old;
+            openModalCount = Math.max(0, openModalCount - 1);
+            if (openModalCount === 0) {
+                document.body.style.overflow = savedBodyOverflow;
+            }
             d?.close();
             origin?.focus();
         };
@@ -34,7 +44,7 @@ export function Modal({
         <dialog
             className={wide ? "dialog wide-dialog" : "dialog"}
             ref={ref}
-            aria-labelledby="dialog-title"
+            aria-labelledby={titleId}
             onCancel={e => {
                 e.preventDefault();
                 closeRef.current?.();
@@ -49,7 +59,7 @@ export function Modal({
             }}
         >
             <div className="dialog-header">
-                <h2 id="dialog-title">{title}</h2>
+                <h2 id={titleId}>{title}</h2>
                 <button className="icon-btn" aria-label="Tutup" onClick={onClose}>
                     <X size={20} />
                 </button>

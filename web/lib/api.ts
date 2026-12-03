@@ -1,13 +1,27 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const endpoint = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/v1").replace(/\/$/, "");
 let sb: SupabaseClient | null = null;
+let sbPromise: Promise<SupabaseClient | null> | null = null;
+let cookieSessionActive = false;
 
-export function supabase(): SupabaseClient | null {
+export function hasSupabaseConfig(): boolean {
+    return !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
+
+/** Lazily import @supabase/supabase-js ONLY when Supabase env vars are configured (saves ~246 KB on self-hosted VPS). */
+export async function supabase(): Promise<SupabaseClient | null> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (url && key && !sb) sb = createClient(url, key, { auth: { flowType: "pkce" } });
-    return sb;
+    if (!url || !key) return null;
+    if (sb) return sb;
+    if (!sbPromise) {
+        sbPromise = import("@supabase/supabase-js").then(({ createClient }) => {
+            sb = createClient(url, key, { auth: { flowType: "pkce" } });
+            return sb;
+        });
+    }
+    return sbPromise;
 }
 
 export const isLoopback = (s: string) => ["127.0.0.1", "localhost", "[::1]"].includes(s);
@@ -25,10 +39,94 @@ export function setSavedToken(token: string): void {
     if (typeof window === "undefined") return;
     if (token) {
         sessionStorage.setItem("samsaku-dev", token);
-        localStorage.setItem("samsaku-dev", token);
     } else {
         sessionStorage.removeItem("samsaku-dev");
         localStorage.removeItem("samsaku-dev");
+    }
+}
+
+export function isCookieSessionActive(): boolean {
+    return cookieSessionActive;
+}
+
+export function setCookieSessionActive(active: boolean): void {
+    cookieSessionActive = active;
+}
+
+/** Check HttpOnly session cookie with server; transparently upgrades any legacy stored token and wipes localStorage. */
+export async function checkServerSession(): Promise<boolean> {
+    if (typeof window === "undefined") return false;
+    try {
+        const res = await fetch(endpoint + "/auth/session", {
+            credentials: "include",
+            cache: "no-store",
+        });
+        if (res.ok) {
+            const body = await res.json();
+            if (body?.authenticated) {
+                cookieSessionActive = true;
+                setSavedToken("");
+                return true;
+            }
+        }
+    } catch {
+        // Server unreachable; fall back cleanly below.
+    }
+
+    const legacy = getSavedToken();
+    if (legacy) {
+        try {
+            const ok = await loginWithServerToken(legacy);
+            if (ok) return true;
+        } catch {
+            // Clear invalid/expired legacy token so LoginModal prompts cleanly.
+            setSavedToken("");
+        }
+    }
+    cookieSessionActive = false;
+    return false;
+}
+
+/** Exchange SAMSAKU_DEV_TOKEN for an HttpOnly SameSite=Strict session cookie (never persisted in localStorage). */
+export async function loginWithServerToken(token: string): Promise<boolean> {
+    const clean = token.trim();
+    if (!clean) throw new Error("Masukkan password/token akses Anda.");
+    let res: Response;
+    try {
+        res = await fetch(endpoint + "/auth/session", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: clean }),
+            cache: "no-store",
+        });
+    } catch {
+        throw new Error("API tidak terjangkau. Periksa koneksi dan alamat server SamSaku.");
+    }
+    if (!res.ok) {
+        let msg = "Password/Token akses tidak sesuai.";
+        try {
+            const body = await res.json();
+            if (typeof body.detail === "string") msg = body.detail;
+        } catch {}
+        throw new Error(msg);
+    }
+    cookieSessionActive = true;
+    setSavedToken("");
+    return true;
+}
+
+export async function logoutServerSession(): Promise<void> {
+    cookieSessionActive = false;
+    setSavedToken("");
+    try {
+        await fetch(endpoint + "/auth/session", {
+            method: "DELETE",
+            credentials: "include",
+            cache: "no-store",
+        });
+    } catch {
+        // Ignore network errors on logout.
     }
 }
 
@@ -42,8 +140,15 @@ export function wsEndpoint(): string {
 }
 
 export async function getAuthCredentials(): Promise<{ token?: string; dev_token?: string } | null> {
-    const token = (await supabase()?.auth.getSession())?.data.session?.access_token;
-    if (token) return { token };
+    if (hasSupabaseConfig()) {
+        const client = await supabase();
+        const token = (await client?.auth.getSession())?.data.session?.access_token;
+        if (token) return { token };
+    }
+    if (cookieSessionActive) {
+        // HttpOnly cookie is automatically sent during same-origin WS handshake.
+        return {};
+    }
     if (allowDev()) {
         const key = getSavedToken();
         if (key) return { dev_token: key };
@@ -54,10 +159,16 @@ export async function getAuthCredentials(): Promise<{ token?: string; dev_token?
 export async function request(path: string, init: RequestInit = {}, asBlob = false): Promise<unknown> {
     const headers = new Headers(init.headers);
     if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
-    const token = (await supabase()?.auth.getSession())?.data.session?.access_token;
+    let token: string | undefined;
+    if (hasSupabaseConfig()) {
+        const client = await supabase();
+        token = (await client?.auth.getSession())?.data.session?.access_token;
+    }
     let hasAuth = false;
     if (token) {
         headers.set("Authorization", "Bearer " + token);
+        hasAuth = true;
+    } else if (cookieSessionActive) {
         hasAuth = true;
     } else if (allowDev()) {
         const key = getSavedToken();
@@ -67,15 +178,18 @@ export async function request(path: string, init: RequestInit = {}, asBlob = fal
         }
     }
 
-    // Lazy-load demo store ONLY when unauthenticated so logged-in users never download demo.ts (24KB)
-    if (!hasAuth && !asBlob) {
+    // Lazy-load demo store ONLY when unauthenticated so logged-in users never download demo.ts
+    if (!hasAuth) {
+        if (asBlob) {
+            throw new Error("Hubungkan ke server SamSaku terlebih dahulu untuk mengunduh file.");
+        }
         const { handleDemoRequest } = await import("./demo");
         return handleDemoRequest(path, init);
     }
 
     let res: Response;
     try {
-        res = await fetch(endpoint + path, { ...init, headers, cache: "no-store" });
+        res = await fetch(endpoint + path, { ...init, headers, credentials: "include", cache: "no-store" });
     } catch {
         throw new Error("API tidak terjangkau. Periksa koneksi dan alamat server SamSaku.");
     }

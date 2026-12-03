@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { partitionDonutItems } from "../../lib/charts";
 import { compactMoney, money } from "../../lib/domain";
 
-const PALETTE = ["#334155", "#2563eb", "#d97706", "#7c3aed", "#0284c7", "#64748b", "#4f46e5", "#94a3b8"];
+const PALETTE = ["#0ea5e9", "#2563eb", "#d97706", "#7c3aed", "#10b981", "#ec4899", "#4f46e5", "#94a3b8"];
 
 export function DonutChart({
     items,

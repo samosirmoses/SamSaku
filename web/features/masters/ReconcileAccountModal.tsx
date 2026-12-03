@@ -9,7 +9,7 @@ import {
     type Data,
     formatSignedDots,
     money,
-    parseSignedDigits,
+    parseSignedDigitsOrNull,
     today,
 } from "../../lib/domain";
 
@@ -31,8 +31,9 @@ export function ReconcileAccountModal({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    const actualNum = parseSignedDigits(actualText);
+    const actualNum = parseSignedDigitsOrNull(actualText);
     const parsedValid = actualNum !== null;
+    const isNegative = actualText.trim().startsWith("-");
     const currentBal = account.balance ?? 0;
     const delta = hasAnchor && parsedValid ? actualNum - currentBal : null;
 
@@ -84,10 +85,24 @@ export function ReconcileAccountModal({
             <div className="amount-hero-box">
                 <span className="amount-hero-label">Saldo Aktual di Dunia Nyata Sekarang (Rp)</span>
                 <div className="amount-hero-input-row">
+                    <button
+                        type="button"
+                        className={"nominal-chip " + (isNegative ? "active" : "")}
+                        style={{ flexShrink: 0, padding: "4px 10px" }}
+                        title="Ubah tanda positif/negatif"
+                        onClick={() =>
+                            setActualText(prev => {
+                                const trimmed = prev.trim();
+                                return trimmed.startsWith("-") ? trimmed.slice(1) : "-" + trimmed;
+                            })
+                        }
+                    >
+                        {isNegative ? "−" : "+"}
+                    </button>
                     <span className="currency-prefix">Rp</span>
                     <input
                         type="text"
-                        inputMode="numeric"
+                        inputMode="text"
                         autoFocus
                         required
                         aria-label="Saldo aktual sekarang"

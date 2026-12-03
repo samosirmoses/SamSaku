@@ -1,4 +1,6 @@
-# SamSaku Roadmap (`ROADMAP.md`)
+# SamSaku Historical Roadmap (`ROADMAP.md` — Arsip `v2.5`–`v2.7`)
+
+> **Catatan Arsip:** Dokumen ini adalah arsip historis roadmap stabilisasi Milestone 0–3 (`v2.5`–`v2.7`). Roadmap aktif dan terkini (**`v2.8` – `v3.4`**) berada di [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 This roadmap defines the phased stabilization and product evolution plan for **SamSaku**, grounded in the technical findings from [`AUDIT.md`](AUDIT.md) and the daily usage loop aligned with [`SPEC.md`](SPEC.md).
 

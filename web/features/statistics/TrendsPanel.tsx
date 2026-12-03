@@ -13,7 +13,7 @@ function shortMonthLabel(ym: string): string {
     return `${label} ${String(y || "").slice(-2)}`;
 }
 
-export function TrendsPanel({ month }: { month: string }) {
+export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?: string }) {
     const [cycles, setCycles] = useState<6 | 12>(6);
     const [trends, setTrends] = useState<TrendsData | null>(null);
     const [selectedIdx, setSelectedIdx] = useState<number>(-1);
@@ -42,7 +42,7 @@ export function TrendsPanel({ month }: { month: string }) {
         return () => {
             active = false;
         };
-    }, [cycles, month]);
+    }, [cycles, month, refreshKey]);
 
     if (loading && !trends) {
         return (
@@ -126,7 +126,7 @@ export function TrendsPanel({ month }: { month: string }) {
                             Klik kolom siklus untuk melihat detail pemasukan, pengeluaran, dan rasio tabungan.
                         </small>
                     </div>
-                    <div className="scope-toggle" role="tablist" aria-label="Rentang siklus">
+                    <div className="segmented-pills scope-toggle" role="tablist" aria-label="Rentang siklus">
                         <button
                             type="button"
                             role="tab"
@@ -222,7 +222,7 @@ export function TrendsPanel({ month }: { month: string }) {
                 </div>
             </section>
 
-            {nwSeries.length > 0 && nwMax > 0 && (
+            {nwSeries.length > 0 && nwValues.some(v => v !== 0) && (
                 <section className="card">
                     <div className="section-title">
                         <div>

@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { LogIn } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
-import { allowDev, get, setSavedToken, supabase } from "../../lib/api";
+import { allowDev, hasSupabaseConfig, loginWithServerToken, supabase } from "../../lib/api";
 
 export function LoginModal({
     authed,
@@ -18,13 +18,14 @@ export function LoginModal({
     const [key, setKey] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const sbEnabled = hasSupabaseConfig();
 
     async function emailLogin(e: FormEvent) {
         e.preventDefault();
         setBusy(true);
         setError("");
         try {
-            const sb = supabase();
+            const sb = await supabase();
             if (!sb) throw new Error("Koneksi Supabase belum dikonfigurasi.");
             const { error: authErr } = await sb.auth.signInWithPassword({
                 email: email.trim(),
@@ -43,7 +44,7 @@ export function LoginModal({
         setBusy(true);
         setError("");
         try {
-            const sb = supabase();
+            const sb = await supabase();
             if (!sb) throw new Error("Login Google belum dikonfigurasi pada aplikasi ini.");
             const { error: authErr } = await sb.auth.signInWithOAuth({
                 provider: "google",
@@ -56,16 +57,16 @@ export function LoginModal({
         }
     }
 
-    async function tokenLogin() {
+    async function tokenLogin(e: FormEvent) {
+        e.preventDefault();
         setError("");
         setBusy(true);
         try {
-            setSavedToken(key.trim());
-            await get("/accounts");
+            await loginWithServerToken(key);
+            setKey("");
             onConnected();
-        } catch (e) {
-            setSavedToken("");
-            setError(e instanceof Error ? e.message : "Password/Token akses tidak sesuai.");
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Password/Token akses tidak sesuai.");
         } finally {
             setBusy(false);
         }
@@ -74,7 +75,7 @@ export function LoginModal({
     if (authed) {
         return (
             <div className="form">
-                <p className="muted">Terhubung ke database PostgreSQL SamSaku.</p>
+                <p className="muted">Terhubung ke database PostgreSQL SamSaku melalui sesi aman.</p>
                 <button className="btn" onClick={onLogout}>
                     Keluar ke Sandbox Interaktif
                 </button>
@@ -85,7 +86,7 @@ export function LoginModal({
     return (
         <div className="form">
             <p className="muted">Masuk ke akun pemilik untuk menyinkronkan data dengan database PostgreSQL.</p>
-            {supabase() && (
+            {sbEnabled && (
                 <>
                     <form className="form" onSubmit={emailLogin}>
                         <Field label="Email pemilik">
@@ -116,22 +117,25 @@ export function LoginModal({
                 </>
             )}
             {allowDev() && (
-                <>
+                <form className="form" onSubmit={tokenLogin}>
                     <Field label="Password / Token Akses Server (SAMSAKU_DEV_TOKEN)">
                         <input
                             type="password"
                             value={key}
-                            autoComplete="off"
+                            autoComplete="current-password"
                             onChange={e => setKey(e.target.value)}
                             placeholder="Masukkan password/token akses Anda"
                         />
                     </Field>
-                    <button disabled={busy || !key} className="btn primary" onClick={tokenLogin}>
-                        Hubungkan Server SamSaku
+                    <button type="submit" disabled={busy || !key.trim()} className="btn primary">
+                        <LogIn size={16} /> {busy ? "Menghubungkan…" : "Hubungkan Server SamSaku"}
                     </button>
-                </>
+                    <small className="muted">
+                        Sesi disimpan menggunakan cookie HttpOnly terenkripsi, bukan di localStorage.
+                    </small>
+                </form>
             )}
-            {!supabase() && !allowDev() && <p>Login belum dikonfigurasi. Atur koneksi Supabase pada deployment.</p>}
+            {!sbEnabled && !allowDev() && <p>Login belum dikonfigurasi. Atur koneksi Supabase pada deployment.</p>}
             <ErrorNote message={error} />
         </div>
     );

@@ -1,11 +1,12 @@
 {
   "name": "samsaku-web",
-  "version": "0.2.0",
+  "version": "3.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node -e \"require('fs').rmSync('.test-dist',{recursive:true,force:true})\" && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js && node -e \"require('fs').rmSync('.test-dist',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.2.0",

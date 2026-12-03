@@ -318,7 +318,12 @@ export function StatisticsView({
                 </>
             )}
 
-            {tab === "trends" && <TrendsPanel month={month} />}
+            {tab === "trends" && (
+                <TrendsPanel
+                    month={month}
+                    refreshKey={`${data.transactions.length}-${data.wealth_overview?.net_worth ?? 0}-${data.summary?.expense ?? 0}`}
+                />
+            )}
 
             {tab === "networth" && <NetWorthPanel data={data} onAddAsset={onAddAsset} onDone={onDone} />}
         </div>

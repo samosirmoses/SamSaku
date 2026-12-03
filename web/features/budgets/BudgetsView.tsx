@@ -54,6 +54,7 @@ export function BudgetsView({
     const safeDailyTotal = pacing?.safe_daily_allowance ?? 0;
 
     async function removeBudget(b: Budget) {
+        if (!window.confirm(`Hapus anggaran kategori "${b.category_name}"?`)) return;
         setBusyId(b.id);
         setError("");
         try {

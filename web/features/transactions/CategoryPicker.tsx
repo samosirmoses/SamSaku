@@ -102,7 +102,12 @@ export function CategoryPicker({
         try {
             const created = await post<Category>("/categories", {
                 name,
-                code: name.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 40) || "CAT",
+                code:
+                    name
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]+/g, "-")
+                        .replace(/^-+|-+$/g, "")
+                        .slice(0, 40) || "CAT",
                 kind,
             });
             onCategoryCreated(created);

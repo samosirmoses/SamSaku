@@ -69,6 +69,7 @@ export function PageContent({
     setSearch,
     onNav,
     onOpenDialog,
+    onOpenAssetDialog,
     onOpenEntry,
     onPickMonth,
     onRefresh,
@@ -104,6 +105,7 @@ export function PageContent({
     setSearch: (v: string) => void;
     onNav: (nextPage: Page, tab?: string) => void;
     onOpenDialog: (d: Dialog) => void;
+    onOpenAssetDialog: () => void;
     onOpenEntry: (opts?: EntryPreset) => void;
     onPickMonth: (month: string, manual?: boolean) => void;
     onRefresh: (silent?: boolean) => void;
@@ -211,10 +213,7 @@ export function PageContent({
                     onNav("transactions", "daily");
                     setFilter(catName);
                 }}
-                onAddAsset={() => {
-                    onSelectAccount(null);
-                    onOpenDialog("account");
-                }}
+                onAddAsset={onOpenAssetDialog}
                 onDone={msg => {
                     onRefresh(true);
                     if (msg) onShowToast(msg);

@@ -42,9 +42,19 @@
 }
 
 .btn.danger {
-  background: var(--expense-fg);
-  border-color: var(--expense-fg);
+  background: #dc2626;
+  border-color: #dc2626;
   color: #fff;
+}
+
+.btn.danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.danger-text {
+  color: var(--expense-fg);
+  font-size: 12px;
 }
 
 .btn.danger-outline {
@@ -981,6 +991,12 @@ input[type="radio"] {
   border-color: var(--pine);
   background: var(--pine);
   color: var(--btn-fg);
+}
+
+.selector-card.active .muted,
+.selector-card.active small {
+  color: var(--btn-fg);
+  opacity: 0.85;
 }
 
 .wallet-chip-row,

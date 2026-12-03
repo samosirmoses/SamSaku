@@ -4,6 +4,38 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [3.4.0] — 2026-12-03 — Optimasi Bundle PWA, UX Polish, Paritas Sandbox & Suite Unit Test Frontend
+
+### Lazy Bundle, Autentikasi Cookie PWA & Pemulihan Backup di Browser (`web/lib/api.ts`, `useAuth.ts`, `useLedgerData.ts`, `useRealtimeSync.ts`, `BackupRestoreSection.tsx`)
+- **Penghematan Bundle Awal −238 KB raw / −62 KB gzip:** Memindahkan `@supabase/supabase-js` ke *dynamic import* yang hanya dimuat saat env Supabase terkonfigurasi (`web/out/index.html` menyusut dari `914,3 KB` / `263,0 KB gzip` menjadi `675,9 KB` / `201,4 KB gzip`).
+- **Sesi Cookie `HttpOnly` & Anti-Reconnect-Storm WS:** `useAuth.ts` & `api.ts` kini menggunakan cookie `HttpOnly` via `/v1/auth/session` (otomatis meningkatkan dan menghapus token `localStorage` lama), menghilangkan *double fetch* `/v1/bootstrap` pada custom `monthly_start_day`, dan menghentikan reconnect storm WebSocket pada close code fatal (`4401`/`4403`/`4429`).
+- **UI Verifikasi & Pemulihan `.samsaku.enc` (`BackupRestoreSection.tsx`):** Menambahkan konfirmasi + toggle intip passphrase saat backup serta alur unggah → verifikasi pratinjau jumlah baris → modal konfirmasi `"PULIHKAN DATA"` langsung di **Pengaturan & Data → Impor & Data**.
+
+### Perbaikan Akurasi Form, Filter, PWA Share Target, Aksesibilitas & Sandbox (`web/`)
+- **Akurasi Input & Edit (`entryPayload.ts`, `EntryForm.tsx`, `useReceiptAutoFill.ts`, `ReconcileAccountModal.tsx`):** Memperbaiki indeks edit split agar mengabaikan `role="fee"` & mempertahankan 3+ baris split, membalik mutasi lama pada pratinjau saldo edit agar tidak terhitung ganda, membatasi fetch refund ke `?kind=expense&limit=200`, menghapus parser angka dari nama file struk (`IMG_20261201`), serta menambahkan toggle `+/−` & `parseSignedDigitsOrNull` pada modal opname saldo.
+- **Filter, Konfirmasi Hapus & Visual (`TransactionsView.tsx`, `Modal.tsx`, `layout.tsx`, `sw.js`, `styles/`):** Menyelaraskan filter kategori induk di `Siklus Ini` agar mencakup subkategori (`categoryMatches`), konfirmasi pada seluruh aksi hapus permanen & kirim `expected_due_date` pada bayar/lewati tagihan, `useId()` ARIA + *ref-counted scroll lock* pada `Modal`, skrip anti-FOUC dark theme, Service Worker `samsaku-public-v4` dengan precache `/` + validasi share 6 MB, serta perbaikan kontras dark mode, responsif mobile, dan `@media print`.
+- **Paritas Sandbox & Unit Test Frontend (`demo.ts`, `web/tests/`, `.github/workflows/verify.yml`):** Memperbaiki *route shadowing* `/accounts/:id/valuations` dan tie-break `created_at` valuasi, mempertahankan `opening_balance: null`, pembersihan referensi berantai saat hapus dompet/kategori, idempotensi `expected_due_date`, serta menambahkan **19 unit test frontend** (`npm test` via `node --test`) yang otomatis berjalan di CI.
+
+---
+
+## [3.3.0] — 2026-12-03 — Hardening Keamanan, Pemulihan Backup Atomik, Integritas Buku Kas & Stabilitas Telegram/VPS
+
+### Keamanan Auth Cookie, WebSocket `/v1/ws`, Rate-Limit & Edge VPS (`auth.py`, `routers/auth.py`, `realtime.py`, `rate_limit.py`, `Caddyfile`, `compose.prod.yaml`)
+- **Cookie Sesi `HttpOnly SameSite=Strict` (`/v1/auth/session`):** Menambahkan `GET`/`POST`/`DELETE /v1/auth/session` bertanda HMAC-SHA256 terikat `SAMSAKU_DEV_TOKEN` (`Path=/v1`, TTL 30 hari, `Secure` otomatis di HTTPS) sambil menjaga kompatibilitas penuh `X-Dev-Token` dan Supabase JWT.
+- **Penutupan Celah Brute-Force & Origin `/v1/ws`:** Menerapkan `auth_fail_limiter` (`4429`) pada frame auth WebSocket, batas koneksi pra-auth (`SAMSAKU_WS_MAX_PREAUTH`), batas frame `8 KB`, dukungan auth cookie WS, penolakan ketat missing/mismatched `Origin` pada `production` (`4403`), dan `threading.Lock` pada `RealtimeHub`.
+- **Rate-Limiter & Edge Hardening:** Pengelompokan IPv6 `/64`, parsing rightmost trusted-hop `X-Forwarded-For` (`SAMSAKU_TRUSTED_PROXY_HOPS`), pembersihan key kedaluwarsa sebelum eviksi, HSTS + CSP `connect-src` ketat + fallback `@share_target` + cap `16MB` restore di `ops/Caddyfile`, serta rotasi log Docker `10m × 3` & `shm_size: 128m` di `compose.prod.yaml`.
+
+### Backup `.samsaku.enc` Verify & Atomic Restore, Excel 9-Sheet & PDF/Import (`backup_export.py`, `tools.py`, `reports.py`, `imports.py`, `ops/restore_snapshot.py`)
+- **Snapshot `v3.3.0` + Verify & Restore Atomik:** Menyertakan `source_events` dan metadata `file_jobs`/`import_entries`, menambahkan `POST /v1/backups/verify`, `POST /v1/backups/restore` (dekripsi di luar `lock_owner`, urutan topologi FK atomik, wajib `"PULIHKAN DATA"`), semaphore `_BACKUP_SEMAPHORE`, serta CLI mandiri `ops/restore_snapshot.py`.
+- **Arsip Excel 9-Sheet Streaming & Perbaikan PDF/Import:** Menambahkan sheet `Rincian_Split` dan `Kamus_Merchant` dengan `yield_per(500)` hemat RAM, menerima jenis akun `gold`/`deposit`/`asset` pada impor Excel, melepas koneksi DB sebelum render PDF (`db.rollback()`), memantau `proc.is_alive()` setiap 0,25 detik untuk deteksi dini OOMKill WeasyPrint, dan memindahkan `load_remote_file` ke luar `lock_owner`.
+
+### Integritas Buku Kas, Tagihan Rutin, SQL Analytics, Telegram & Migrasi `0011` (`transactions.py`, `accounts.py`, `categories.py`, `bills.py`, `summary.py`, `analytics.py`, `telegram*.py`, `ocr.py`, `scheduler.py`, `0011`)
+- **Integritas Reserve, Refund, Akun & Ringkasan:** Rekonsiliasi eksak `Reserve.remaining` (`amount - SUM(movements)`) pada edit/hapus refund & hapus kategori, pemblokiran ubah dompet pada pengeluaran yang sudah direfund, penyelarasan `GET /v1/summary` ↔ `/v1/bootstrap` (`reserved`, `market_value`, `unrealized_gain`, deduplikasi budget induk+anak, serta `unpaid_bills_cycle` sejajar siklus hari ini), validasi batas tanggal valuasi/opname & larangan alokasi amplop target pada akun aset, serta perlindungan saldo dompet tujuan saat `delete_account(transfer_to=...)`.
+- **Tagihan Rutin & Optimasi SQL O(1):** Menambahkan `expected_due_date` idempoten pada `pay`/`skip`, perbaikan hitung kejadian tunggakan multi-bulan, agregasi `GROUP BY` untuk log tagihan, valuasi aset, dan analitik tren + `bisect` prefix sum, serta **Migrasi `0011_performance_indexes_v33.py`** (hapus index duplikat `ix_recurring_bill_logs_owner_bill_due` & tambah `ix_transaction_allocations_owner_cat`).
+- **Modularisasi & Ketahanan Telegram, OCR & Scheduler:** Memecah `telegram.py` menjadi `telegram_api.py`, `telegram_callbacks.py` (aksi baca bebas `lock_owner`), dan `telegram.py`; menangani nominal ekstrem/error OCR dengan HTTP `200` + balasan ramah (anti *retry storm*), redaksi PII termasuk `rek`/`OTP` di deskripsi Telegram & token bot di log, skip blok `thought: true` Gemini + retry `429`/`503` + pemulihan *lease* `FileJob` macet `> 5` menit, serta melepas `lock_owner` sebelum enkripsi backup terjadwal + fallback pengingat saat `auto_post` tanpa dompet.
+
+---
+
 ## [3.2.0] — 2026-12-01 — Analitik Tren 6–12 Siklus, Kekayaan Bersih (*Mark-to-Market*) & Backup Terenkripsi Mandiri (Fase 4)
 
 ### Akun Aset/Investasi & Valuasi *Mark-to-Market* (`0010`, `accounts.py`, `summary.py`, `NetWorthPanel.tsx`, `ValuationModal.tsx`, `MasterForm.tsx`)

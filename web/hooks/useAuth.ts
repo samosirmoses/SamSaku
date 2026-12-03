@@ -1,6 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { allowDev, getSavedToken, setSavedToken, supabase } from "../lib/api";
+import {
+    checkServerSession,
+    hasSupabaseConfig,
+    logoutServerSession,
+    setCookieSessionActive,
+    supabase,
+} from "../lib/api";
 
 export function useAuth() {
     const [authed, setAuthed] = useState(false);
@@ -8,28 +14,52 @@ export function useAuth() {
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
-        const sb = supabase();
         let alive = true;
-        const listen = sb?.auth.onAuthStateChange((_ev, session) => {
-            if (alive) {
-                const ok = !!session || (allowDev() && !!getSavedToken());
-                setAuthed(ok);
-                setDemoMode(!ok);
+        let unsubscribe: (() => void) | undefined;
+
+        async function init() {
+            const cookieOk = await checkServerSession();
+            if (!alive) return;
+            if (cookieOk) {
+                setAuthed(true);
+                setDemoMode(false);
                 setReady(true);
+                return;
             }
-        });
-        if (!sb) {
-            const ok = allowDev() && !!getSavedToken();
-            setAuthed(ok);
-            setDemoMode(!ok);
+            if (hasSupabaseConfig()) {
+                const sb = await supabase();
+                if (!alive) return;
+                if (sb) {
+                    const { data } = await sb.auth.getSession();
+                    if (!alive) return;
+                    const ok = !!data.session;
+                    setAuthed(ok);
+                    setDemoMode(!ok);
+                    setReady(true);
+                    const listen = sb.auth.onAuthStateChange((_ev, session) => {
+                        if (!alive) return;
+                        const nextOk = !!session;
+                        setAuthed(nextOk);
+                        setDemoMode(!nextOk);
+                        setReady(true);
+                    });
+                    unsubscribe = () => listen.data.subscription.unsubscribe();
+                    return;
+                }
+            }
+            setAuthed(false);
+            setDemoMode(true);
             setReady(true);
         }
+
+        void init();
+
         if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
             navigator.serviceWorker.register("/sw.js").catch(() => {});
         }
         return () => {
             alive = false;
-            listen?.data.subscription.unsubscribe();
+            unsubscribe?.();
         };
     }, []);
 
@@ -39,9 +69,13 @@ export function useAuth() {
     }, []);
 
     const logout = useCallback(async (): Promise<string | null> => {
-        const { error } = (await supabase()?.auth.signOut()) || {};
-        if (error) return error.message;
-        setSavedToken("");
+        if (hasSupabaseConfig()) {
+            const sb = await supabase();
+            const { error } = (await sb?.auth.signOut()) || {};
+            if (error) return error.message;
+        }
+        setCookieSessionActive(false);
+        await logoutServerSession();
         setAuthed(false);
         setDemoMode(true);
         return null;

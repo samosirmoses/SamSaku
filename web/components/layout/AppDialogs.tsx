@@ -41,6 +41,7 @@ export type EntryPreset = {
 export function AppDialogs({
     dialog,
     entryPreset,
+    accountDefaultKind = "bank",
     authed,
     data,
     selectedTx,
@@ -57,6 +58,7 @@ export function AppDialogs({
 }: {
     dialog: Dialog;
     entryPreset: EntryPreset;
+    accountDefaultKind?: string;
     authed: boolean;
     data: Data | null;
     selectedTx: Transaction | null;
@@ -96,8 +98,8 @@ export function AppDialogs({
         <Modal
             title={dialogTitles[dialog]}
             onClose={onClose}
-            wide={["entry", "edit-entry", "receipt", "account", "edit-account"].includes(dialog)}
-            key={dialog}
+            wide={["entry", "edit-entry", "receipt", "review", "account", "edit-account"].includes(dialog)}
+            key={dialog === "receipt" ? `${dialog}-${entryPreset.sharedFile?.name || ""}-${entryPreset.sharedNote || ""}` : dialog}
         >
             {dialog === "login" && <LoginModal authed={authed} onLogout={onLogout} onConnected={onConnected} />}
 
@@ -121,12 +123,18 @@ export function AppDialogs({
                         <EntryForm
                             data={data}
                             tx={selectedTx}
+                            onDeleted={() => onFinishMutation("Transaksi dihapus.")}
                             onDone={() => onFinishMutation("Perubahan transaksi disimpan.")}
                         />
                     )}
 
                     {dialog === "account" && (
-                        <MasterForm mode="account" data={data} onDone={() => onFinishMutation()} />
+                        <MasterForm
+                            mode="account"
+                            data={data}
+                            defaultAccountKind={accountDefaultKind}
+                            onDone={() => onFinishMutation()}
+                        />
                     )}
 
                     {dialog === "edit-account" && selectedAccount && (

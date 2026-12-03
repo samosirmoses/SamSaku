@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "incremental": false,
+    "plugins": []
+  },
+  "include": [
+    "tests/**/*.ts",
+    "lib/csv.ts",
+    "lib/format.ts",
+    "lib/domain.ts",
+    "lib/charts.ts",
+    "lib/demo.ts",
+    "lib/api.ts",
+    "features/transactions/entryPayload.ts",
+    "hooks/useRealtimeSync.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".test-dist"
+  ]
+}

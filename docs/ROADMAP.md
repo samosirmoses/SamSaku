@@ -1,4 +1,4 @@
-# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap & Fitur (`v2.8` – `v3.2`)
+# Roadmap Terpadu SamSaku — UI/UX Minimalis, Anti-Overlap, Hardening & Fitur (`v2.8` – `v3.4`)
 
 > **Status Dokumen:** Rencana induk pengembangan antarmuka pengguna (UI/UX), penyelarasan *Single Source of Truth* Frontend ↔ Backend, dan fitur lanjutan pasca `v2.7.0`. Seluruh fase wajib mematuhi aturan Living Spec dan batasan efisiensi di [AGENTS.md](../AGENTS.md).
 
@@ -107,8 +107,10 @@ flowchart TD
     V30["Fase 2 — v3.0.0 (Tagihan Rutin, Cicilan & Scheduler Ringan)\nTab Tagihan Rutin & Cicilan Ber-Tenor, integrasi ke Aman RpX/hr,\nscheduler asyncio in-process (Pengingat Telegram H-3 & Rekap 21:00)"]
     V31["Fase 3 — v3.1.0 (Otomasi Input Pintar)\nAuto-Learn Kategori + Kamus Merchant, input chat multi-baris Telegram,\nserta PWA Web Share Target ('Share Bukti -> SamSaku' via sw.js + Gemini)"]
     V32["Fase 4 — v3.2.0 (Analitik 6-12 Bulan, Net Worth & Backup Mandiri)\nTab Tren 6-12 Bulan & Proyeksi Kas, Akun Aset + Tab Kekayaan Bersih\n(asset_valuations), serta Backup Terenkripsi 1-Klik & Auto-Backup Telegram"]
+    V33["Fase 5 — v3.3.0 (Hardening Keamanan, Restore Atomik & Integritas)\nCookie HttpOnly /v1/auth/session, proteksi WS & edge Caddy/Docker,\nVerify & Restore .samsaku.enc, 9-sheet Excel, rekonsiliasi eksak & Migrasi 0011"]
+    V34["Fase 6 — v3.4.0 (PWA Polish, Lazy Bundle, Sandbox & Unit Test)\nLazy @supabase/supabase-js (-238 KB), UI Restore, akurasi edit/filter,\nSW v4, perbaikan kontras/print, paritas demo.ts & 19 unit test frontend di CI"]
 
-    V28 --> V29 --> V30 --> V31 --> V32
+    V28 --> V29 --> V30 --> V31 --> V32 --> V33 --> V34
 ```
 
 ---
@@ -182,6 +184,23 @@ flowchart TD
 
 ---
 
+### ✅ Fase 5 (`v3.3.0` — Selesai) — Hardening Keamanan, Pemulihan Backup Atomik & Integritas Buku Kas
+**Fokus:** Menutup seluruh celah keamanan/integritas dari audit produksi `v3.2.0` tanpa menambah container baru.
+
+- **Sesi Cookie `HttpOnly` & Pertahanan Edge:** Endpoint `/v1/auth/session`, rate-limit & Origin ketat pada `/v1/ws`, IPv6 `/64` + trusted XFF, HSTS/CSP ketat & cap body `16MB` di `ops/Caddyfile`, serta rotasi log Docker + `shm_size: 128m` di `compose.prod.yaml`.
+- **Verifikasi & Pemulihan `.samsaku.enc` + Excel 9-Sheet:** Endpoint `/v1/backups/verify`, `/v1/backups/restore` (topologi FK atomik, wajib `"PULIHKAN DATA"`), CLI `ops/restore_snapshot.py`, serta arsip Excel 9-sheet streaming (`Rincian_Split`, `Kamus_Merchant`).
+- **Integritas Ledger, SQL O(1), Telegram/OCR & Migrasi `0011`:** Rekonsiliasi eksak `Reserve.remaining`, penyelarasan `/v1/summary` ↔ `/v1/bootstrap`, idempotensi `expected_due_date` tagihan rutin, modularisasi `telegram_api.py`/`telegram_callbacks.py`/`telegram.py` anti-*retry storm*, pemulihan *lease* OCR macet, dan Migrasi `0011_performance_indexes_v33.py`.
+
+---
+
+### ✅ Fase 6 (`v3.4.0` — Selesai) — PWA Polish, Lazy Bundle, Paritas Sandbox & Unit Test Frontend
+**Fokus:** Memangkas beban bundle awal PWA, memoles akurasi form/aksesibilitas/CSS, dan mengunci kualitas frontend melalui unit test otomatis di CI.
+
+- **Lazy Supabase & UI Pemulihan Backup:** Dynamic import `@supabase/supabase-js` (menghemat `~238 KB` raw / `~62 KB` gzip di muatan awal), `BackupRestoreSection.tsx`, dan penghilangan *double fetch* `/v1/bootstrap` serta WS reconnect storm.
+- **Akurasi Form, PWA SW v4 & Paritas Sandbox:** Perbaikan edit split/saldo, filter kategori induk, konfirmasi hapus permanen, kontras dark mode/print, `sw.js` (`samsaku-public-v4`), perbaikan rute & tie-break valuasi `demo.ts`, serta **19 unit test frontend** (`web/tests/`) di CI.
+
+---
+
 ## 4. Ringkasan Dampak Skema Database & Anggaran RAM VPS
 
 | Fase | Perubahan Skema Alembic | Tambahan Beban RAM VPS |
@@ -191,3 +210,5 @@ flowchart TD
 | **Fase 2 (`v3.0.0`)** | Tabel `recurring_bills` & `recurring_bill_logs` (+ RLS PostgreSQL & `CHECK` constraint) | **< 2 MB** (1 coroutine `asyncio` di proses `api`) |
 | **Fase 3 (`v3.1.0`)** | `merchants.default_category_id` (`VARCHAR(36)`, FK `categories.id`) | **0 MB** (Share Target di Service Worker klien) |
 | **Fase 4 (`v3.2.0`)** | Tabel `asset_valuations` + composite index `(owner_id, account_id, valued_at)` | **< 5 MB** saat streaming kompresi backup |
+| **Fase 5 (`v3.3.0`)** | Migrasi `0011`: hapus index duplikat `ix_recurring_bill_logs_owner_bill_due`, tambah `ix_transaction_allocations_owner_cat` | **Lebih hemat** (streaming Excel `yield_per(500)`, SQL `GROUP BY`, OOMKill PDF terdeteksi dini) |
+| **Fase 6 (`v3.4.0`)** | Tidak ada perubahan skema DB | **0 MB** (bundle PWA awal `−238 KB` / `−62 KB gzip`) |

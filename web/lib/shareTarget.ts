@@ -6,6 +6,18 @@ export type SharedReceiptPayload = {
     note?: string;
 };
 
+/** Peek whether a shared receipt is waiting in Cache Storage without consuming or deleting it. */
+export async function hasPendingSharedReceipt(): Promise<boolean> {
+    if (typeof window === "undefined" || !("caches" in window)) return false;
+    try {
+        const cache = await caches.open(SHARE_CACHE);
+        const match = await cache.match(SHARE_KEY);
+        return !!match;
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Consume a receipt image handed off by the PWA Web Share Target Service Worker.
  * Deletes the temporary cache entry and cleans `?shared=receipt` from the browser URL.

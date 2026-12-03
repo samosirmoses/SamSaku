@@ -44,10 +44,10 @@ backend/app/
 ├── core/
 │   ├── config.py            # Konstanta timezone Asia/Jakarta, CORS produksi wajib eksplisit & pembacaan env
 │   ├── db.py                # Engine SQLAlchemy (pool 4+2), SessionLocal, lock_owner
-│   ├── auth.py              # Verifikasi Supabase JWKS JWT & SAMSAKU_DEV_TOKEN
-│   ├── rate_limit.py        # SlidingWindowLimiter per IP berbatas memori untuk webhook & kegagalan auth
+│   ├── auth.py              # Verifikasi Supabase JWKS JWT, SAMSAKU_DEV_TOKEN & HttpOnly HMAC-SHA256 cookie (samsaku_session)
+│   ├── rate_limit.py        # SlidingWindowLimiter per IP (IPv6 /64, trusted XFF, pruner) untuk HTTP & WebSocket
 │   ├── http_client.py       # Shared pooled httpx.Client untuk integrasi eksternal
-│   └── realtime.py          # WebSocket hub (/v1/ws) dengan batas koneksi per pemilik/global & cek Origin
+│   └── realtime.py          # WebSocket hub (/v1/ws) thread-safe dengan auth_fail_limiter, batas pra-auth, cookie auth & cek Origin ketat
 ├── models/
 │   ├── ledger.py            # 17 model buku kas termasuk RecurringBill, RecurringBillLog & AssetValuation (SQLAlchemy 2.0 Mapped style)
 │   └── jobs.py              # FileJob & ImportEntry (SQLAlchemy 2.0 Mapped style)
@@ -59,27 +59,30 @@ backend/app/
 │   ├── calculations.py      # Aturan rupiah(), cycle(), divide()
 │   ├── settings.py          # Pengaturan siklus & helper tanggal periode
 │   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, bebas advisory lock, bebas duplikasi summary)
-│   ├── accounts.py          # Batch balance/reserves/tx_count (3 query total, anti N+1) & CRUD
-│   ├── categories.py        # CRUD kategori & validasi hirarki 2 tingkat
+│   ├── accounts.py          # Batch balance/reserves/tx_count/market_value (O(1) SQL GROUP BY) & CRUD/reconcile
+│   ├── categories.py        # CRUD kategori, validasi hirarki 2 tingkat, proteksi arsip/hapus
 │   ├── merchants.py         # Kamus merchant auto-learn (normalisasi label, upsert alias & default_category_id, O(1) read)
-│   ├── transactions.py      # Posting double-entry, refund, idempotensi, batch serialize_transactions
-│   ├── summary.py           # Summary, pacing siklus, wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets dengan SQL SUM/GROUP BY (tanpa lock_owner)
-│   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth & proyeksi akhir siklus (O(1) batch query, bebas lock)
-│   ├── backup_export.py     # Ekspor snapshot terenkripsi AES-256-GCM (.samsaku.enc) & arsip Excel 7-sheet write_only hemat RAM
+│   ├── transactions.py      # Posting double-entry, refund, rekonsiliasi eksak reserve, idempotensi, batch serialize_transactions
+│   ├── summary.py           # Summary, pacing siklus (dedup parent+child), wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets
+│   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth (SQL GROUP BY + bisect) & proyeksi akhir siklus
+│   ├── backup_export.py     # Ekspor, verifikasi & pemulihan atomik AES-256-GCM (.samsaku.enc v3.3.0) serta arsip Excel 9-sheet streaming write_only
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
-│   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) batch query, pay/skip idempoten)
-│   ├── scheduler.py         # Coroutine asyncio ringan pada lifespan FastAPI (auto-post, pengingat Telegram H-3/Hari-H, rekap 21:00 WIB, cleanup FileJob)
+│   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) SQL GROUP BY, pay/skip idempoten via expected_due_date)
+│   ├── scheduler.py         # Coroutine asyncio ringan pada lifespan FastAPI (auto-post + fallback reminder, pengingat H-3/Hari-H, rekap 21:00 WIB, backup Telegram, cleanup FileJob)
 │   ├── reviews.py           # Antrean tinjauan, status konektor, dan resolusi idempoten
-│   ├── telegram.py          # Bridge webhook Telegram, state machine tombol inline, dan long-polling
-│   ├── intake.py            # Redaksi PII, cache parser-rules JSON, ingest bukti
-│   ├── imports.py           # Evaluasi savepoint, riwayat impor, & publikasi atomik workbook Excel
+│   ├── telegram_api.py      # Konfigurasi Bot Telegram, redaksi token, normalisasi PUBLIC_API_URL & helper HTTP/formatting
+│   ├── telegram_callbacks.py # Handler tombol inline Telegram (aksi baca bebas lock_owner, aksi tulis tahan error)
+│   ├── telegram.py          # Bridge webhook Telegram (anti-retry-storm), batch multi-baris & long-polling
+│   ├── intake.py            # Redaksi PII (termasuk rek/rekening/OTP), cache parser-rules JSON, ingest bukti
+│   ├── imports.py           # Evaluasi savepoint, riwayat impor, & publikasi atomik workbook Excel (I/O jarak jauh di luar lock_owner)
 │   ├── jobs.py              # Penyimpanan file sementara (DB lokal / Supabase Storage) & tick job
-│   ├── ocr.py               # Scan struk & bukti transfer Gemini Vision only (tanpa Tesseract lokal)
+│   ├── ocr.py               # Scan struk & bukti transfer Gemini Vision only (skip thought parts, retry 429/503, lease recovery 5 menit)
 │   ├── receipt_matching.py  # Pencocokan nomor rekening/VA (suffix match), klasifikasi transfer/income/expense & redaksi PII
 │   ├── receipt_text.py      # Ekstraksi tanggal, inferensi kategori & ekspor category_hints tunggal untuk klien/server
-│   ├── reports.py           # CSV & render PDF WeasyPrint di subprocess spawn terisolasi + semaphore tunggal & batas rentang/baris
+│   ├── reports.py           # CSV & render PDF WeasyPrint di subprocess spawn terisolasi (deteksi dini OOMKill + semaphore tunggal)
 │   └── xlsx.py              # Parser/generator workbook openpyxl yang aman
 └── routers/
+    ├── auth.py              # Thin routes GET/POST/DELETE /v1/auth/session (HttpOnly cookie)
     ├── bootstrap.py         # Thin route GET /v1/bootstrap
     ├── accounts.py          # Thin routes /v1/accounts
     ├── categories.py        # Thin routes /v1/categories
@@ -91,7 +94,7 @@ backend/app/
     ├── summary.py           # Thin route /v1/summary
     ├── reviews.py           # Thin routes /v1/reviews, /v1/connections, /v1/events/{source}
     ├── planning.py          # Thin routes /v1/goals & /v1/schemes
-    ├── tools.py             # Thin routes /v1/imports/*, /v1/receipts/*, /v1/reports/*, /v1/jobs/tick
+    ├── tools.py             # Thin routes /v1/imports/*, /v1/receipts/*, /v1/reports/*, /v1/backups/*, /v1/jobs/tick
     └── telegram.py          # Thin route /v1/webhooks/telegram
 ```
 
@@ -104,41 +107,44 @@ Frontend dipecah dari file monolitik menjadi modul per fitur, custom hooks, komp
 ```text
 web/
 ├── app/
-│   ├── layout.tsx           # Metadata PWA & font DM Sans saja
-│   ├── page.tsx             # Shell utama ringkas (< 320 baris) pengatur state global & navigasi
+│   ├── layout.tsx           # Metadata PWA (themeColor #0f172a), skrip anti-FOUC dark theme & font DM Sans
+│   ├── page.tsx             # Shell utama ringkas (< 400 baris) pengatur state global & navigasi
 │   └── globals.css          # Entry import 4 file CSS modular
 ├── styles/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
 │   ├── components.css       # Card, button, modal, form, chip, tx-list
-│   └── pages.css            # Dashboard, kalender, statistik, anggaran, pacing, alert banner, laporan, impor, FAB
+│   └── pages.css            # Dashboard, kalender, statistik, anggaran, pacing, alert banner, laporan, impor, media print
 ├── lib/
-│   ├── api.ts               # HTTP client + lazy dynamic import ./demo hanya saat sandbox
+│   ├── api.ts               # HTTP client (cookie credentials + lazy dynamic import @supabase/supabase-js & ./demo)
 │   ├── charts.ts            # Agregasi harian/mingguan/kalender & partisi DonutChart bebas refund clamp
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── domain.ts            # Tipe data (termasuk Goal, CyclePacing, CategoryDelta) & logika periode/filter
-│   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback & tanggal terpusat
+│   ├── format.ts            # Formatter Rupiah, input bertanda (parseSignedDigitsOrNull), UUID fallback & tanggal terpusat
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
 │   └── demo.ts              # Sandbox interaktif di localStorage (hanya dimuat jika belum login)
 ├── hooks/
-│   ├── useAuth.ts           # Status login Supabase / dev token + registrasi service worker
+│   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase + auto-upgrade token legacy + registrasi SW
 │   ├── useTheme.ts          # Persistensi tema terang/gelap
-│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap & silent refresh in-place
-│   └── useRealtimeSync.ts   # Jittered backoff WebSocket, rekonsiliasi reconnect/online & cooldown 30 detik
+│   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap & silent refresh in-place (bebas double fetch)
+│   └── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
 ├── components/
-│   ├── ui/                  # Modal, Field, ErrorNote, CatIcon, WalletIcon, TxList
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Field, ErrorNote, CatIcon, WalletIcon, TxList
 │   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar, PageHeader, BottomNav 1-tap), PageContent, AppDialogs
-└── features/
-    ├── auth/                # LoginModal
-    ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
-    ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
-    ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
-    ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart
-    ├── reports/             # ReportsView (di dalam Pengaturan & Data)
-    ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
-    ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
-    ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
-    └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), BackupCard (AES-256 & Excel), DangerZone
+├── features/
+│   ├── auth/                # LoginModal
+│   ├── dashboard/           # DashboardView (3-lapis tenang), SmartInsightStrip (1 strip tunggal), WalletStrip, AccountsSection, CategoriesBreakdown
+│   ├── transactions/        # TransactionsView, TransactionsToolbar (+ tab Tinjauan), DailyLedgerView, CalendarLedgerView, WeeklyLedgerView, EntryForm & submodul, CategoryPicker, TransactionDetailModal
+│   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
+│   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart
+│   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
+│   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
+│   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
+│   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
+│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
+└── tests/
+    ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload & useRealtimeSync (node --test)
+    └── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
 ```
 
 ---

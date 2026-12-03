@@ -65,6 +65,7 @@ export function BillsPanel({
         try {
             const res = await post<{ completed?: boolean }>(`/recurring-bills/${bill.id}/pay`, {
                 account_id: targetAcc,
+                expected_due_date: bill.next_due_date,
             });
             onDone(
                 res?.completed
@@ -79,10 +80,11 @@ export function BillsPanel({
     }
 
     async function skipBill(bill: RecurringBill) {
+        if (!window.confirm(`Lewati jadwal "${bill.name}" (${bill.next_due_date}) tanpa mencatat transaksi?`)) return;
         setBusyId(bill.id);
         setError("");
         try {
-            await post(`/recurring-bills/${bill.id}/skip`, {});
+            await post(`/recurring-bills/${bill.id}/skip`, { expected_due_date: bill.next_due_date });
             onDone(`${bill.name} periode ini dilewati.`);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal melewati tagihan.");
@@ -105,6 +107,9 @@ export function BillsPanel({
     }
 
     async function removeBill(bill: RecurringBill) {
+        if (!window.confirm(`Hapus jadwal tagihan "${bill.name}" secara permanen? Transaksi yang sudah lunas tetap aman.`)) {
+            return;
+        }
         setBusyId(bill.id);
         setError("");
         try {

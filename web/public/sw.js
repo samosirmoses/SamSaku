@@ -1,8 +1,9 @@
-const CACHE = "samsaku-public-v3";
+const CACHE = "samsaku-public-v4";
 const CACHE_PREFIX = "samsaku-public-";
 const SHARE_CACHE = "samsaku-share-v1";
 const SHARE_KEY = "/_shared-receipt";
-const PRECACHE_URLS = ["/icon.svg", "/manifest.webmanifest"];
+const MAX_SHARE_BYTES = 6 * 1024 * 1024;
+const PRECACHE_URLS = ["/", "/icon.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", event => {
   self.skipWaiting();
@@ -41,7 +42,9 @@ async function handleShareTarget(req) {
       .join(" ")
       .trim()
       .slice(0, 240);
-    if (file instanceof File && file.size > 0) {
+    const mime = (file instanceof File ? file.type || "" : "").toLowerCase();
+    const isAllowedImage = !mime || mime.startsWith("image/");
+    if (file instanceof File && file.size > 0 && file.size <= MAX_SHARE_BYTES && isAllowedImage) {
       const shareCache = await caches.open(SHARE_CACHE);
       const headers = new Headers({
         "Content-Type": file.type || "image/jpeg",
@@ -76,7 +79,7 @@ self.addEventListener("fetch", event => {
     req.method === "GET" &&
     url.origin === self.location.origin &&
     url.pathname === "/" &&
-    url.searchParams.get("shared") === "receipt";
+    (url.searchParams.get("shared") === "receipt" || url.searchParams.get("share-fallback") === "1");
 
   if (
     req.method !== "GET" ||
@@ -102,11 +105,11 @@ self.addEventListener("fetch", event => {
         .then(res => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then(cache => cache.put("/", copy));
+            event.waitUntil(caches.open(CACHE).then(cache => cache.put("/", copy)));
           }
           return res;
         })
-        .catch(async () => (await caches.match("/")) || (await caches.match(req)))
+        .catch(async () => (await caches.match("/")) || (await caches.match(req)) || new Response("Offline", { status: 503 }))
     );
     return;
   }
@@ -134,6 +137,7 @@ self.addEventListener("fetch", event => {
             return res;
           })
           .catch(() => cached);
+        event.waitUntil(networkPromise);
         return cached || networkPromise;
       })
     );

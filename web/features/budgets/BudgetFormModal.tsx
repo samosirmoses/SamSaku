@@ -59,7 +59,7 @@ export function BudgetFormModal({
                                     onClick={() => {
                                         setCatId(c.id);
                                         const ex = budgets.find(b => b.category_id === c.id);
-                                        if (ex) setAmount(String(ex.amount));
+                                        setAmount(ex ? String(ex.amount) : "");
                                     }}
                                 >
                                     <CatIcon name={c.name} size={15} />

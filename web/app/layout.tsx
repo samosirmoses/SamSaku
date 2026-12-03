@@ -13,10 +13,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-    themeColor: "#183d35",
+    themeColor: "#0f172a",
     width: "device-width",
     initialScale: 1,
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("samsaku-theme");if(t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();`;
 
 export default function Layout({
     children,
@@ -24,7 +26,10 @@ export default function Layout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="id">
+        <html lang="id" suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+            </head>
             <body>{children}</body>
         </html>
     );

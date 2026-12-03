@@ -17,7 +17,7 @@ import { useLedgerData } from "../hooks/useLedgerData";
 import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
-import { consumeSharedReceipt } from "../lib/shareTarget";
+import { consumeSharedReceipt, hasPendingSharedReceipt } from "../lib/shareTarget";
 
 type ToastState = {
     text: string;
@@ -53,6 +53,7 @@ export default function SamSakuApp() {
     const [selectedReview, setSelectedReview] = useState<Review | null>(null);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+    const [accountDefaultKind, setAccountDefaultKind] = useState<string>("bank");
     const [entryPreset, setEntryPreset] = useState<EntryPreset>({});
 
     useEffect(() => {
@@ -129,7 +130,22 @@ export default function SamSakuApp() {
     useEffect(() => {
         if (!ready || !hasData) return;
         let active = true;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("share-fallback") === "1") {
+            params.delete("share-fallback");
+            const qs = params.toString();
+            window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
+            showToast("Service Worker belum aktif — gunakan tombol Foto Struk untuk memindai bukti.");
+        }
         const checkShared = async () => {
+            if (!authed) {
+                if (await hasPendingSharedReceipt()) {
+                    if (!active) return;
+                    showToast("Hubungkan server SamSaku untuk memindai bukti yang dibagikan.");
+                    setDialog("login");
+                }
+                return;
+            }
             const shared = await consumeSharedReceipt();
             if (!active || !shared) return;
             setEntryPreset({
@@ -150,7 +166,7 @@ export default function SamSakuApp() {
             active = false;
             document.removeEventListener("visibilitychange", onVisible);
         };
-    }, [ready, hasData, showToast]);
+    }, [ready, hasData, authed, showToast]);
 
     function openDialog(nextDialog: Dialog) {
         setDialog(nextDialog);
@@ -291,7 +307,15 @@ export default function SamSakuApp() {
                             search={search}
                             setSearch={setSearch}
                             onNav={nav}
-                            onOpenDialog={openDialog}
+                            onOpenDialog={d => {
+                                if (d === "account") setAccountDefaultKind("bank");
+                                openDialog(d);
+                            }}
+                            onOpenAssetDialog={() => {
+                                setSelectedAccount(null);
+                                setAccountDefaultKind("investment");
+                                openDialog("account");
+                            }}
                             onOpenEntry={openEntry}
                             onPickMonth={pickMonth}
                             onRefresh={refresh}
@@ -328,6 +352,7 @@ export default function SamSakuApp() {
             <AppDialogs
                 dialog={dialog}
                 entryPreset={entryPreset}
+                accountDefaultKind={accountDefaultKind}
                 authed={authed}
                 data={data}
                 selectedTx={selectedTx}

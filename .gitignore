@@ -10,6 +10,7 @@ __pycache__/
 *.db
 node_modules/
 .next/
+.test-dist/
 out/
 *.tsbuildinfo
 .gradle/

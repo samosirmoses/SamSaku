@@ -46,9 +46,13 @@ export function DashboardView({
             onNavigate("budgets", "bills");
             return;
         }
+        if (!window.confirm(`Catat "${b.name}" (${money(b.amount)}) sebagai lunas sekarang?`)) return;
         setPayingBillId(b.id);
         try {
-            const res = await post<{ completed?: boolean }>(`/recurring-bills/${b.id}/pay`, { account_id: targetAcc });
+            const res = await post<{ completed?: boolean }>(`/recurring-bills/${b.id}/pay`, {
+                account_id: targetAcc,
+                expected_due_date: b.next_due_date,
+            });
             onReviewResolved(
                 res?.completed
                     ? `Cicilan ${b.name} lunas seluruhnya!`

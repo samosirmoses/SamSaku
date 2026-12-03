@@ -48,6 +48,15 @@ export function parseSignedDigits(val: string): number {
     return neg && n > 0 ? -n : n;
 }
 
+export function parseSignedDigitsOrNull(val: string): number | null {
+    const raw = val.trim();
+    const neg = raw.startsWith("-");
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return null;
+    const n = Number(digits);
+    return neg && n > 0 ? -n : n;
+}
+
 export function generateUUID(): string {
     const c = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
     if (c && typeof c.randomUUID === "function") {

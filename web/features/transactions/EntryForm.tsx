@@ -2,27 +2,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ErrorNote, Field } from "../../components/ui";
 import { del, get, post, put } from "../../lib/api";
-import {
-    type Data,
-    type Transaction,
-    generateUUID,
-    matchCategoryClient,
-    money,
-    parseDigits,
-    today,
-} from "../../lib/domain";
+import { type Data, type Transaction, generateUUID, matchCategoryClient, money, parseDigits, today } from "../../lib/domain";
 import { EntryAdvancedSection } from "./EntryAdvancedSection";
 import { EntryAmountBox } from "./EntryAmountBox";
 import { EntryFormFooter } from "./EntryFormFooter";
 import { EntryHeaderControls } from "./EntryHeaderControls";
 import { EntryStandardFields } from "./EntryStandardFields";
 import { EntryTransferFields } from "./EntryTransferFields";
-import {
-    buildTransactionPayload,
-    computeAfterBalance,
-    resolveEntryDefaults,
-    shiftIsoDays,
-} from "./entryPayload";
+import { buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults, shiftIsoDays } from "./entryPayload";
 import { useReceiptAutoFill } from "./useReceiptAutoFill";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
@@ -30,6 +17,7 @@ const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan
 export function EntryForm({
     data,
     onDone,
+    onDeleted,
     onSavedKeepOpen,
     tx,
     autoScan = false,
@@ -40,6 +28,7 @@ export function EntryForm({
 }: {
     data: Data;
     onDone: () => void;
+    onDeleted?: () => void;
     onSavedKeepOpen?: () => void;
     tx?: Transaction | null;
     autoScan?: boolean;
@@ -72,21 +61,21 @@ export function EntryForm({
     );
     const [originalId, setOriginalId] = useState<string>(tx?.original_id || "");
 
-    const hasExistingSplits = !!(tx?.splits && tx.splits.filter(s => s.role !== "fee").length > 1);
-    const [split, setSplit] = useState(hasExistingSplits);
+    const { nonFeeSplits, hasMultiSplits, hasComplexSplits } = extractEditableSplits(tx);
+    const [split, setSplit] = useState(hasMultiSplits);
     const [catId, setCatId] = useState<string>(
-        tx?.category_id || (hasExistingSplits ? tx?.splits?.[0]?.category_id || "" : "") || initial.category_id || ""
+        tx?.category_id || (hasMultiSplits ? nonFeeSplits[0]?.category_id || "" : "") || initial.category_id || ""
     );
     const [userPickedCat, setUserPickedCat] = useState<boolean>(!!(tx?.category_id || initial.category_id));
     const [autoSuggestedCat, setAutoSuggestedCat] = useState<boolean>(false);
     const [splitAmount, setSplitAmount] = useState<string>(
-        hasExistingSplits && tx?.splits?.[0] ? String(Math.abs(tx.splits[0].amount)) : ""
+        hasMultiSplits && nonFeeSplits[0] ? String(nonFeeSplits[0].amount) : ""
     );
     const [splitCatId, setSplitCatId] = useState<string>(
-        hasExistingSplits && tx?.splits?.[1] ? tx.splits[1].category_id || "" : ""
+        hasMultiSplits && nonFeeSplits[1] ? nonFeeSplits[1].category_id || "" : ""
     );
     const [showAdvanced, setShowAdvanced] = useState<boolean>(
-        hasExistingSplits || (tx?.kind || initial.kind) === "refund"
+        hasMultiSplits || (tx?.kind || initial.kind) === "refund"
     );
     const [categories, setCategories] = useState(data.categories);
     const [expenses, setExpenses] = useState(data.transactions.filter(t => t.kind === "expense" && t.id !== tx?.id));
@@ -140,7 +129,7 @@ export function EntryForm({
     useEffect(() => {
         let active = true;
         if (kind === "refund") {
-            get<Transaction[]>("/transactions")
+            get<Transaction[]>("/transactions?kind=expense&limit=200")
                 .then(rows => {
                     if (active) setExpenses(rows.filter(t => t.kind === "expense" && t.id !== tx?.id));
                 })
@@ -176,6 +165,7 @@ export function EntryForm({
             splitCatId,
             originalId,
             learnMerchant: usedScan && userPickedCat,
+            preservedSplits: hasComplexSplits ? nonFeeSplits : undefined,
         });
         if ("error" in built) {
             setError(built.error);
@@ -219,7 +209,8 @@ export function EntryForm({
         setError("");
         try {
             await del("/transactions/" + tx.id);
-            onDone();
+            if (onDeleted) onDeleted();
+            else onDone();
         } catch (err) {
             setError(toErr(err));
         } finally {
@@ -233,12 +224,7 @@ export function EntryForm({
     const numFee = parseDigits(fee);
     const todayIso = today();
     const yesterdayIso = shiftIsoDays(todayIso, -1);
-    const activeAccountAfterBalance = computeAfterBalance(
-        data.accounts.find(a => a.id === accountId),
-        kind,
-        numAmount,
-        numFee
-    );
+    const activeAccountAfterBalance = computeAfterBalance(data.accounts.find(a => a.id === accountId), kind, numAmount, numFee, tx);
 
     return (
         <form className="form quick-entry-form" onSubmit={submit}>
@@ -288,6 +274,7 @@ export function EntryForm({
                     fee={fee}
                     numAmount={numAmount}
                     numFee={numFee}
+                    editingTx={tx}
                     onAccountId={setAccountId}
                     onToAccountId={setToAccountId}
                     onFee={setFee}
