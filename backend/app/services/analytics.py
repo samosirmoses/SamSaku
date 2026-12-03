@@ -1,4 +1,5 @@
 """Multi-cycle (3-12) trend analytics, category trajectories, net worth history, and cashflow projection (O(1) SQL queries, zero locks)."""
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import date, datetime
 import re
@@ -22,6 +23,24 @@ def _locate_cycle(day: date, periods: list[tuple[str, date, date]]) -> int:
     return -1
 
 
+def _range_sum(dates: list[date], prefix: list[int], low_inclusive: date, high_inclusive: date) -> int:
+    """Return sum of daily deltas where low_inclusive <= day <= high_inclusive in O(log D)."""
+    if not dates or high_inclusive < low_inclusive:
+        return 0
+    left = bisect_left(dates, low_inclusive)
+    right = bisect_right(dates, high_inclusive)
+    return prefix[right] - prefix[left]
+
+
+def _range_sum_strict_after(dates: list[date], prefix: list[int], low_exclusive: date, high_inclusive: date) -> int:
+    """Return sum of daily deltas where low_exclusive < day <= high_inclusive in O(log D)."""
+    if not dates or high_inclusive <= low_exclusive:
+        return 0
+    left = bisect_right(dates, low_exclusive)
+    right = bisect_right(dates, high_inclusive)
+    return prefix[right] - prefix[left]
+
+
 def _compute_net_worth_history(
     db: Session,
     owner_id: str,
@@ -29,7 +48,7 @@ def _compute_net_worth_history(
     periods: list[tuple[str, date, date]],
     today_date: date,
 ) -> list[dict]:
-    """Compute liquid, mark-to-market asset, and net worth balances at the close of each cycle in O(1) queries."""
+    """Compute liquid, mark-to-market asset, and net worth balances at the close of each cycle in O(1) SQL GROUP BY queries."""
     if not accounts_orm or not periods:
         return [
             {"month": m, "liquid_balance": 0, "asset_balance": 0, "net_worth": 0}
@@ -39,19 +58,25 @@ def _compute_net_worth_history(
     as_of_dates = [min(end, today_date) for _m, _s, end in periods]
     max_as_of = max(as_of_dates)
 
-    # 1 query: all entries on or before max_as_of for owner's accounts
-    entry_rows = db.execute(
-        select(Entry.account_id, Transaction.date, Entry.delta)
+    # 1 SQL GROUP BY query: daily net delta per account on or before max_as_of (drastically smaller than raw entries)
+    daily_rows = db.execute(
+        select(Entry.account_id, Transaction.date, func.coalesce(func.sum(Entry.delta), 0))
         .join(Transaction, Transaction.id == Entry.transaction_id)
         .where(
             Entry.owner_id == owner_id,
             Transaction.owner_id == owner_id,
             Transaction.date <= max_as_of,
         )
+        .group_by(Entry.account_id, Transaction.date)
+        .order_by(Entry.account_id, Transaction.date)
     ).all()
-    entries_by_acc: dict[str, list[tuple[date, int]]] = defaultdict(list)
-    for acc_id, tx_date, delta in entry_rows:
-        entries_by_acc[acc_id].append((tx_date, int(delta or 0)))
+
+    dates_by_acc: dict[str, list[date]] = defaultdict(list)
+    prefix_by_acc: dict[str, list[int]] = defaultdict(lambda: [0])
+    for acc_id, tx_date, day_delta in daily_rows:
+        dates_by_acc[acc_id].append(tx_date)
+        pref = prefix_by_acc[acc_id]
+        pref.append(pref[-1] + int(day_delta or 0))
 
     # Optional 1 query: asset valuations only when owner has asset accounts
     asset_ids = [a.id for a in accounts_orm if is_asset_account(a)]
@@ -75,13 +100,14 @@ def _compute_net_worth_history(
         liquid = 0
         asset = 0
         for acc in accounts_orm:
+            acc_dates = dates_by_acc.get(acc.id, [])
+            acc_prefix = prefix_by_acc.get(acc.id, [0])
             book_bal: int | None = None
             if acc.opening_date is not None and cutoff >= acc.opening_date:
-                flow = sum(d for td, d in entries_by_acc.get(acc.id, ()) if acc.opening_date <= td <= cutoff)
+                flow = _range_sum(acc_dates, acc_prefix, acc.opening_date, cutoff)
                 book_bal = (acc.opening_balance or 0) + flow
 
             if is_asset_account(acc):
-                # Latest valuation on or before cutoff
                 latest_val = None
                 for v_date, mv in vals_by_acc.get(acc.id, ()):
                     if v_date <= cutoff:
@@ -90,7 +116,7 @@ def _compute_net_worth_history(
                         break
                 if latest_val is not None:
                     v_date, mv = latest_val
-                    post_flow = sum(d for td, d in entries_by_acc.get(acc.id, ()) if v_date < td <= cutoff)
+                    post_flow = _range_sum_strict_after(acc_dates, acc_prefix, v_date, cutoff)
                     asset += max(0, mv + post_flow)
                 elif book_bal is not None:
                     asset += book_bal
@@ -144,6 +170,7 @@ def build_trends_analytics(
     agg_rows = db.execute(
         select(
             Transaction.date,
+            Transaction.source,
             Split.role,
             Split.category_id,
             func.coalesce(func.sum(Split.amount), 0),
@@ -154,14 +181,15 @@ def build_trends_analytics(
             Transaction.owner_id == owner_id,
             Transaction.date.between(first_start, last_end),
         )
-        .group_by(Transaction.date, Split.role, Split.category_id)
+        .group_by(Transaction.date, Transaction.source, Split.role, Split.category_id)
     ).all()
 
     inc_by_idx = [0] * span
     exp_by_idx = [0] * span
+    recurring_exp_by_idx = [0] * span
     cat_by_name: dict[str, list[int]] = defaultdict(lambda: [0] * span)
 
-    for tx_date, role, cat_id, raw_total in agg_rows:
+    for tx_date, tx_source, role, cat_id, raw_total in agg_rows:
         idx = _locate_cycle(tx_date, periods)
         if idx < 0:
             continue
@@ -170,6 +198,8 @@ def build_trends_analytics(
             inc_by_idx[idx] += val
         else:
             exp_by_idx[idx] += val
+            if tx_source == "recurring":
+                recurring_exp_by_idx[idx] += val
             c_name = "Biaya admin" if role == "fee" else cat_names.get(cat_id, "Belum dikategorikan")
             cat_by_name[c_name][idx] += val
 
@@ -202,7 +232,7 @@ def build_trends_analytics(
 
     net_worth_series = _compute_net_worth_history(db, owner_id, accounts_orm, periods, day)
 
-    # Cashflow projection for the latest (active) cycle
+    # Cashflow projection for the latest (active) cycle (excludes paid recurring bills from daily burn rate to avoid double-counting)
     active_m, active_start, active_end = periods[-1]
     bills_active = list_recurring_bills(
         db,
@@ -226,7 +256,8 @@ def build_trends_analytics(
 
     curr_inc = inc_by_idx[-1]
     curr_exp = exp_by_idx[-1]
-    avg_daily_exp = (curr_exp // days_elapsed) if days_elapsed > 0 else 0
+    discretionary_exp = max(0, curr_exp - recurring_exp_by_idx[-1])
+    avg_daily_exp = (discretionary_exp // days_elapsed) if days_elapsed > 0 else 0
     projected_remaining_exp = (avg_daily_exp * days_remaining) + unpaid_bills if days_remaining > 0 else unpaid_bills
     projected_expense = curr_exp + projected_remaining_exp
     projected_net = curr_inc - projected_expense

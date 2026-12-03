@@ -3,6 +3,7 @@ import base64
 import json
 import logging
 import re
+import time
 from datetime import date, datetime, timedelta
 from io import BytesIO
 
@@ -25,6 +26,8 @@ from .settings import get_settings
 from .transactions import post_transaction, transaction_matches_input
 
 logger = logging.getLogger("samsaku.ocr")
+PROCESSING_LEASE_MINUTES = 5
+_LAST_GEMINI_STATUS: dict[str, int | None] = {"status": None}
 
 
 def open_image(data: bytes):
@@ -156,22 +159,40 @@ def _scan_with_gemini(
                 }
             ],
             "generationConfig": {
-                "temperature": 0.1,
                 "responseMimeType": "application/json",
             },
         }
-        res = get_http_client().post(url, headers={"x-goog-api-key": api_key}, json=payload, timeout=25.0)
-        if res.status_code != 200:
-            logger.warning("Gemini Vision API returned %s: %s", res.status_code, res.text[:250])
+        _LAST_GEMINI_STATUS["status"] = None
+        res = None
+        for attempt in range(2):
+            res = get_http_client().post(url, headers={"x-goog-api-key": api_key}, json=payload, timeout=25.0)
+            _LAST_GEMINI_STATUS["status"] = res.status_code
+            if res.status_code == 200:
+                break
+            if res.status_code in (429, 503) and attempt == 0 and not is_test_env():
+                time.sleep(0.8)
+                continue
+            break
+        if res is None or res.status_code != 200:
+            code = res.status_code if res is not None else "no-response"
+            snippet = res.text[:250] if res is not None else ""
+            logger.warning("Gemini Vision API returned %s: %s", code, snippet)
             return None
         body = res.json()
-        raw_text = (
-            body.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text", "")
-            .strip()
-        )
+        candidates = body.get("candidates") or []
+        if not candidates or not isinstance(candidates[0], dict):
+            return None
+        parts = (candidates[0].get("content") or {}).get("parts") or []
+        raw_text = ""
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            if part.get("thought") is True:
+                continue
+            candidate_text = str(part.get("text") or "").strip()
+            if candidate_text:
+                raw_text = candidate_text
+                break
         if not raw_text:
             return None
         raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.I | re.S).strip()
@@ -369,6 +390,17 @@ def _call_gemini_for_receipt(
                 503,
                 "Scan struk memerlukan GEMINI_API_KEY pada konfigurasi server (OCR lokal dinonaktifkan agar hemat RAM).",
             )
+        last_status = _LAST_GEMINI_STATUS.get("status")
+        if last_status in (401, 403):
+            raise HTTPException(
+                503,
+                "GEMINI_API_KEY ditolak oleh Google AI (401/403). Periksa kunci API pada konfigurasi server.",
+            )
+        if last_status == 429:
+            raise HTTPException(
+                503,
+                "Kuota sementara Gemini Vision penuh (429). Coba lagi beberapa saat atau isi manual.",
+            )
         raise HTTPException(
             503,
             "Gemini Vision belum berhasil membaca struk ini. Coba foto ulang yang lebih jelas atau isi manual.",
@@ -434,8 +466,19 @@ def process_receipt(
         db.commit()
         return {"id": job.id, "status": status, **result_copy}
     if job.status == "processing":
-        db.rollback()
-        raise HTTPException(409, "Struk sedang diproses. Coba beberapa saat lagi.")
+        lease_started_raw = (job.config or {}).get("processing_started_at") if isinstance(job.config, dict) else None
+        lease_expired = False
+        if isinstance(lease_started_raw, str):
+            try:
+                started_dt = datetime.fromisoformat(lease_started_raw)
+                lease_expired = (now() - started_dt) > timedelta(minutes=PROCESSING_LEASE_MINUTES)
+            except ValueError:
+                lease_expired = True
+        elif job.created_at and (now() - job.created_at) > timedelta(minutes=PROCESSING_LEASE_MINUTES):
+            lease_expired = True
+        if not lease_expired:
+            db.rollback()
+            raise HTTPException(409, "Struk sedang diproses. Coba beberapa saat lagi.")
     if job.expires_at < now():
         db.rollback()
         raise HTTPException(410, "File sementara kedaluwarsa. Unggah kembali.")
@@ -453,6 +496,7 @@ def process_receipt(
     income_cat_names = [c["name"] for c in all_cats if c["kind"] == "income" and not c["archived"]]
     account_names = [a.name for a in db.scalars(select(Account).where(Account.owner_id == owner_id)).all()]
     job.status = "processing"
+    job.config = {**(job.config or {}), "processing_started_at": now().isoformat()}
     db.commit()
 
     # Phase 2: execute external HTTP I/O (storage fetch + Gemini Vision) without any DB lock/transaction.
@@ -496,16 +540,15 @@ def process_receipt(
     result["candidates"] = []
     if result["amount"] and result["date"]:
         day = date.fromisoformat(result["date"])
-        matches = db.scalars(
-            select(Transaction)
-            .where(
-                Transaction.owner_id == owner_id,
-                Transaction.kind == result["kind"],
-                Transaction.amount == result["amount"],
-                Transaction.date.between(day - timedelta(days=1), day + timedelta(days=1)),
-            )
-            .limit(10)
+        cand_stmt = select(Transaction).where(
+            Transaction.owner_id == owner_id,
+            Transaction.kind == result["kind"],
+            Transaction.amount == result["amount"],
+            Transaction.date.between(day - timedelta(days=1), day + timedelta(days=1)),
         )
+        if result.get("account_id"):
+            cand_stmt = cand_stmt.where(Transaction.account_id == result["account_id"])
+        matches = db.scalars(cand_stmt.limit(10))
         result["candidates"] = [
             {"id": x.id, "date": x.date.isoformat(), "description": x.description, "amount": x.amount}
             for x in matches

@@ -1,8 +1,16 @@
 name: samsaku-prod
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
+    shm_size: 128m
     command:
       - postgres
       - -c
@@ -31,6 +39,7 @@ services:
   api:
     build: ./backend
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 384m
     env_file: .env
     environment:
@@ -55,12 +64,14 @@ services:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 128m
     ports:
       - "80:80"
       - "443:443"
     environment:
       SAMSAKU_DOMAIN: ${SAMSAKU_DOMAIN:-:80}
+      SAMSAKU_CSP_CONNECT_EXTRA: ${SAMSAKU_CSP_CONNECT_EXTRA:-}
     volumes:
       - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

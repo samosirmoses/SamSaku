@@ -9,14 +9,12 @@ from ..core.config import JAKARTA
 from ..core.db import lock_owner
 from ..models import Account, Budget, Category, Evidence, Split, Transaction
 from ..schemas import BudgetIn
-from .accounts import batch_balances
+from .accounts import ASSET_ACCOUNT_KINDS, list_accounts_with_stats
 from .bills import list_due_bills_for_insights, list_recurring_bills, sum_unpaid_bills_cycle
 from .calculations import cycle
 from .common import columns, fail, owned, rows
 from .settings import get_settings
 from .transactions import serialize_transactions, transactions
-
-ASSET_ACCOUNT_KINDS = frozenset({"investment", "gold", "deposit", "asset"})
 
 
 def _fmt_rp(amount: int) -> str:
@@ -336,6 +334,7 @@ def list_budgets(
             {
                 "id": b.id,
                 "category_id": b.category_id,
+                "parent_id": cat.parent_id,
                 "category_name": cat.name,
                 "amount": b.amount,
                 "spent": spent,
@@ -415,8 +414,13 @@ def compute_cycle_pacing(
         days_remaining = (end - today_date).days + 1
 
     elapsed_percent = round(100 * days_elapsed / days_total)
-    total_budget = sum(b["amount"] for b in budgets)
-    total_budget_spent = sum(b["spent"] for b in budgets)
+    # Deduplicate child budgets whose parent category already has a budget (parent spent rolls up child spent).
+    budgeted_cat_ids = {b["category_id"] for b in budgets if b.get("category_id")}
+    effective_budgets = [
+        b for b in budgets if not b.get("parent_id") or b["parent_id"] not in budgeted_cat_ids
+    ]
+    total_budget = sum(b["amount"] for b in effective_budgets)
+    total_budget_spent = sum(b["spent"] for b in effective_budgets)
     budget_remaining = total_budget - total_budget_spent
     budget_spent_percent = round(100 * total_budget_spent / total_budget) if total_budget > 0 else 0
     unpaid = max(0, int(unpaid_bills_cycle))
@@ -471,6 +475,7 @@ def summary(
     precomputed_balances: dict[str, int | None] | None = None,
     pending_reviews_count: int | None = None,
     recurring_bills_data: list[dict] | None = None,
+    wealth_unpaid_bills_cycle: int | None = None,
 ) -> dict:
     txs = transactions(db, owner_id, start, end)
     cats_list = categories_list if categories_list is not None else list(rows(db, Category, owner_id))
@@ -600,15 +605,22 @@ def summary(
         as_of=balance_as_of,
     )
 
-    balances = (
-        precomputed_balances
-        if precomputed_balances is not None
-        else batch_balances(db, owner_id, accs_list, balance_as_of or end)
+    if accounts_data is not None:
+        resolved_accounts = accounts_data
+    else:
+        resolved_accounts = list_accounts_with_stats(
+            db,
+            owner_id,
+            balance_as_of or end,
+            preloaded_accounts=accs_list,
+        )
+    summary_accounts = resolved_accounts
+    wealth_unpaid = (
+        unpaid_bills_cycle if wealth_unpaid_bills_cycle is None else max(0, int(wealth_unpaid_bills_cycle))
     )
-    summary_accounts = [{**columns(a), "balance": balances.get(a.id)} for a in accs_list]
     wealth_overview = compute_wealth_overview(
-        accounts_data if accounts_data is not None else summary_accounts,
-        unpaid_bills_cycle=unpaid_bills_cycle,
+        resolved_accounts,
+        unpaid_bills_cycle=wealth_unpaid,
     )
     unbudgeted_categories = compute_unbudgeted_categories(cats_list, budgets_data, spent_by_cat)
     smart_insights = compute_smart_insights(

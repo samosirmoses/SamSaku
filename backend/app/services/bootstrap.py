@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.config import JAKARTA
 from ..models import Account, Category
 from .accounts import list_accounts_with_stats
-from .bills import list_recurring_bills
+from .bills import list_recurring_bills, sum_unpaid_bills_cycle, sum_unpaid_bills_for_period_end
 from .common import columns, rows
 from .merchants import list_merchant_rules
 from .planning import list_goals_with_reserves
@@ -65,6 +65,15 @@ def build_bootstrap(
         categories_map=categories_map,
     )
 
+    # Align wealth_overview unpaid bills with today's active cycle (matching accounts_data as of today_date) with 0 extra queries.
+    current_month = cycle_month_for_date(today_date, start_day)
+    _curr_start, curr_period_end = period_for_month(current_month, start_day)
+    wealth_unpaid_bills = (
+        sum_unpaid_bills_cycle(bills_data)
+        if curr_period_end == period_end
+        else sum_unpaid_bills_for_period_end(bills_data, curr_period_end)
+    )
+
     summary_data = build_summary(
         db,
         owner_id,
@@ -78,6 +87,7 @@ def build_bootstrap(
         precomputed_balances=balances_as_of_today,
         pending_reviews_count=len(reviews_data),
         recurring_bills_data=bills_data,
+        wealth_unpaid_bills_cycle=wealth_unpaid_bills,
     )
 
     # Deduplicate bootstrap payload: keep transactions, budgets, and accounts at root only.

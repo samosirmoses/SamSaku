@@ -5,6 +5,7 @@ import io
 import multiprocessing
 import queue
 import threading
+import time
 
 from fastapi import HTTPException
 from jinja2 import Environment
@@ -135,18 +136,37 @@ def report_pdf(report: dict, details: bool) -> bytes:
         result_queue = ctx.Queue(maxsize=1)
         proc = ctx.Process(target=_pdf_worker, args=(html, result_queue), daemon=True)
         proc.start()
+        deadline = time.monotonic() + PDF_TIMEOUT_SECONDS
+        status: str | None = None
+        payload = None
         try:
-            status, payload = result_queue.get(timeout=PDF_TIMEOUT_SECONDS)
-        except queue.Empty:
-            proc.terminate()
-            proc.join(timeout=5)
-            raise HTTPException(504, "Pembuatan PDF melebihi batas waktu. Coba rentang tanggal lebih pendek.")
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    proc.terminate()
+                    proc.join(timeout=5)
+                    raise HTTPException(504, "Pembuatan PDF melebihi batas waktu. Coba rentang tanggal lebih pendek.")
+                try:
+                    status, payload = result_queue.get(timeout=min(0.25, remaining))
+                    break
+                except queue.Empty:
+                    if not proc.is_alive():
+                        # Child exited unexpectedly (e.g., cgroup OOMKill SIGKILL) without posting result.
+                        try:
+                            status, payload = result_queue.get_nowait()
+                            break
+                        except queue.Empty:
+                            raise HTTPException(
+                                503,
+                                "Proses pembuatan PDF terhenti tak terduga (memori VPS penuh). Coba rentang tanggal lebih pendek atau nonaktifkan rincian.",
+                            )
         finally:
             proc.join(timeout=5)
             if proc.is_alive():
                 proc.kill()
                 proc.join(timeout=2)
             result_queue.close()
+            result_queue.cancel_join_thread()
         if status != "ok":
             raise HTTPException(503, f"Gagal membuat PDF: {payload}")
         return payload

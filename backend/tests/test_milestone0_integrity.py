@@ -515,7 +515,10 @@ def test_concurrency_lock_release_and_telegram_poller_resilience(monkeypatch):
                     headers={"X-Telegram-Bot-Api-Secret-Token": "tg-sec"},
                     json=photo_update,
                 )
-                assert fail_res.status_code == 503
+                # Webhook returns HTTP 200 with user-facing error message (no Telegram retry storm), leaving Evidence in review.
+                assert fail_res.status_code == 200
+                body = fail_res.json()
+                assert body.get("method") == "sendMessage" and "Gemini Vision" in body.get("text", "")
         with Session(engine) as db:
             ev = db.scalar(select(Evidence).where(Evidence.owner_id == OWNER, Evidence.source == "telegram"))
             assert ev is not None and ev.status == "review"

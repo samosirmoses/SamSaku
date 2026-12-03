@@ -91,7 +91,7 @@ def master(db: Session, owner: str, entity: str, v: dict, order: str):
         allowed = (
             ("income", "expense")
             if entity == "categories"
-            else ("bank", "cash", "ewallet", "wallet", "investment", "liability", "e-wallet")
+            else ("bank", "cash", "ewallet", "wallet", "investment", "gold", "deposit", "asset", "liability", "e-wallet")
         )
         if values["kind"] not in allowed:
             raise ValueError("Jenis kategori/dompet tidak dikenali.")
@@ -442,16 +442,33 @@ def import_errors_rows(db: Session, user: str, job_id: str) -> list[list]:
 
 
 def preview_import(db: Session, user: str, job_id: str, body: Preview) -> dict:
+    plans = [s.model_dump() for s in body.sheets]
+    if len({p["name"] for p in plans}) != len(plans):
+        raise HTTPException(422, "Setiap sheet hanya boleh dipilih sekali.")
     lock_owner(db, user)
     job = import_job(db, user, job_id, True)
     if job.status in ("done", "approved"):
         raise HTTPException(409, "Batch ini sudah disetujui.")
-    plans = [s.model_dump() for s in body.sheets]
-    if len({p["name"] for p in plans}) != len(plans):
-        raise HTTPException(422, "Setiap sheet hanya boleh dipilih sekali.")
     if any((p["entity"] == "transactions") != (job.kind == "transactions") for p in plans):
         raise HTTPException(422, "Jenis sheet harus sesuai dengan jenis impor.")
-    result = evaluate(db, user, job, plans)
+    raw_bytes = job.data
+    object_key = job.object_key
+    expires_at = job.expires_at
+    if raw_bytes is None:
+        if expires_at < models.job_now():
+            db.rollback()
+            raise HTTPException(410, "File sementara kedaluwarsa. Unggah kembali.")
+        if not object_key:
+            db.rollback()
+            raise HTTPException(410, "File sementara sudah dihapus.")
+        db.rollback()
+        raw_bytes = load_remote_file(object_key)
+        lock_owner(db, user)
+        job = import_job(db, user, job_id, True)
+        if job.status in ("done", "approved"):
+            raise HTTPException(409, "Batch ini sudah disetujui.")
+    parsed_rows = scan(raw_bytes, plans)
+    result = evaluate(db, user, job, plans, preloaded_rows=parsed_rows)
     job.config = body.model_dump()
     job.result = result
     job.status = "preview"
@@ -580,10 +597,28 @@ def publish_approved(db: Session, user: str, job_id: str) -> dict:
         return job.result
     if job.status != "approved":
         raise HTTPException(409, "Impor memerlukan persetujuan.")
+    raw_bytes = job.data
+    object_key = job.object_key
+    expires_at = job.expires_at
+    if raw_bytes is None:
+        if expires_at < models.job_now():
+            db.rollback()
+            raise HTTPException(410, "File sementara kedaluwarsa. Unggah kembali.")
+        if not object_key:
+            db.rollback()
+            raise HTTPException(410, "File sementara sudah dihapus.")
+        db.rollback()
+        raw_bytes = load_remote_file(object_key)
+        lock_owner(db, user)
+        job = import_job(db, user, job_id, True)
+        if job.status == "done":
+            return job.result
+        if job.status != "approved":
+            raise HTTPException(409, "Impor memerlukan persetujuan.")
     approval = Commit.model_validate(job.config["approval"])
     plans = job.config["sheets"]
     try:
-        final = _execute_import_commit(db, user, job, approval, plans)
+        final = _execute_import_commit(db, user, job, approval, plans, raw_bytes=raw_bytes)
         job.result = final
         job.status = "done"
         purge_key = job.object_key

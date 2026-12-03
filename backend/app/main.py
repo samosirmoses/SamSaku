@@ -21,6 +21,7 @@ from .core.realtime import hub as realtime_hub, router as realtime_router
 from .routers import (
     accounts_router,
     analytics_router,
+    auth_router,
     bills_router,
     bootstrap_router,
     budgets_router,
@@ -49,12 +50,14 @@ async def lifespan(_app: FastAPI):
         close_http_client()
 
 
-app = FastAPI(title="SamSaku", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="SamSaku", version="3.4.0", lifespan=lifespan)
 
+_allowed_origins = cors_origins()
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins(),
+    allow_origins=_allowed_origins,
+    allow_credentials=_allowed_origins != ["*"],
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Content-Type", "Authorization", "X-Dev-Token", "Idempotency-Key"],
 )
@@ -67,11 +70,7 @@ async def enforce_rate_limits(request, call_next):
         return await call_next(request)
 
     ip = client_ip(request)
-    is_webhook_or_intake = (
-        path == "/v1/webhooks/telegram"
-        or path.startswith("/v1/events/")
-        or path.startswith("/v1/intake/")
-    )
+    is_webhook_or_intake = path == "/v1/webhooks/telegram" or path.startswith("/v1/events/")
     if is_webhook_or_intake:
         limited, retry_after = webhook_limiter.hit(ip, webhook_rate_limit())
         if limited:
@@ -111,6 +110,7 @@ def health():
 
 
 for _router in (
+    auth_router,
     bootstrap_router,
     accounts_router,
     categories_router,

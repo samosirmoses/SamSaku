@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..core.auth import owner
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import RecurringBillEdit, RecurringBillIn, RecurringBillPayIn
+from ..schemas import RecurringBillEdit, RecurringBillIn, RecurringBillPayIn, RecurringBillSkipIn
 from ..services.bills import (
     create_recurring_bill,
     delete_recurring_bill,
@@ -61,16 +61,25 @@ def pay_bill(
     db: Session = Depends(get_db),
     user: str = Depends(owner),
 ):
-    result = pay_recurring_bill(db, user, key, data)
+    expected = data.expected_due_date if data else None
+    result = pay_recurring_bill(db, user, key, data, expected_due_date=expected)
     db.commit()
-    msg = "Cicilan lunas seluruhnya!" if result.get("completed") else "Pembayaran tagihan dicatat."
-    realtime_notify(user, "bill:paid", msg)
+    if not result.get("already_processed"):
+        msg = "Cicilan lunas seluruhnya!" if result.get("completed") else "Pembayaran tagihan dicatat."
+        realtime_notify(user, "bill:paid", msg)
     return result
 
 
 @router.post("/recurring-bills/{key}/skip")
-def skip_bill(key: str, db: Session = Depends(get_db), user: str = Depends(owner)):
-    result = skip_recurring_bill(db, user, key)
+def skip_bill(
+    key: str,
+    data: RecurringBillSkipIn | None = None,
+    db: Session = Depends(get_db),
+    user: str = Depends(owner),
+):
+    expected = data.expected_due_date if data else None
+    result = skip_recurring_bill(db, user, key, expected_due_date=expected)
     db.commit()
-    realtime_notify(user, "bill:skipped", "Tagihan periode ini dilewati.")
+    if not result.get("already_processed"):
+        realtime_notify(user, "bill:skipped", "Tagihan periode ini dilewati.")
     return result

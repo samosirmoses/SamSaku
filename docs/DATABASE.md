@@ -85,12 +85,14 @@ erDiagram
 | `0008` | `0008_recurring_bills.py` | Menambahkan tabel `recurring_bills` & `recurring_bill_logs` lengkap dengan `CHECK` constraints moneter/tenor, composite index `(owner_id, active, next_due_date)` & `(owner_id, bill_id, due_date)`, serta RLS PostgreSQL. |
 | `0009` | `0009_merchant_default_category.py` | Menambahkan kolom opsional `merchants.default_category_id (VARCHAR(36), FK categories.id)` dan index `ix_merchants_owner_default_cat` untuk kamus kategori *auto-learn*. |
 | `0010` | `0010_asset_valuations.py` | Menambahkan tabel `asset_valuations` dengan `CHECK (market_value >= 0)`, composite index `ix_asset_valuations_owner_account_date`, dan RLS PostgreSQL untuk pelacakan *Net Worth* aset/investasi. |
+| `0011` | `0011_performance_indexes_v33.py` | Menghapus index duplikat `ix_recurring_bill_logs_owner_bill_due` (sudah dicakup oleh `uq_recurring_bill_logs_occurrence`) dan menambahkan composite index `ix_transaction_allocations_owner_cat` pada `transaction_allocations (owner_id, category_id)`. |
 
-### Index Performa (Migrasi `0004`)
+### Index Performa (Migrasi `0004` & `0011`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.
 - `ix_transactions_owner_account` & `ix_transactions_owner_to_account` — mempercepat mutasi & hapus dompet.
 - `ix_transactions_original_id` — mempercepat validasi refund.
 - `ix_account_entries_owner_account` — mempercepat agregasi saldo & jumlah transaksi semua dompet sekaligus.
+- `ix_transaction_allocations_owner_cat` (Migrasi `0011`) pada `transaction_allocations (owner_id, category_id)` — mempercepat filter kategori pada pencarian `Semua Waktu`, agregasi anggaran, dan pengecekan referensi hapus kategori.
 - `ix_source_events_owner_status_occurred` — mempercepat antrean `/v1/reviews`.
 - `ix_reserves_owner_account` — mempercepat agregasi saldo tercadang per dompet.
 
@@ -101,7 +103,7 @@ erDiagram
 - `reserves`: `ck_reserves_amount_positive` (`amount > 0`), `ck_reserves_remaining_bounds` (`remaining >= 0 AND remaining <= amount`), `ck_reserves_origin` (wajib terikat lengkap ke `application_id`/`scheme_id`/`income_id` ATAU cadangan langsung target dengan `goal_id IS NOT NULL`).
 - `budgets`: `ck_budgets_amount_positive` (`amount > 0`).
 - `recurring_bills` (Migrasi `0008`): `ck_recurring_bills_amount_positive`, `ck_recurring_bills_frequency_valid` (`monthly`/`weekly`/`yearly`), `ck_recurring_bills_kind_valid` (`bill`/`installment`), `ck_recurring_bills_due_day_bounds` (`1..31`), `ck_recurring_bills_remind_bounds` (`0..14`), `ck_recurring_bills_installments_valid`, serta index `ix_recurring_bills_owner_active_due`.
-- `recurring_bill_logs` (Migrasi `0008`): `uq_recurring_bill_logs_occurrence` (`owner_id, bill_id, due_date`), `ck_recurring_bill_logs_status_valid` (`reminded`/`paid`/`skipped`), `ck_recurring_bill_logs_amount_positive`, serta index `ix_recurring_bill_logs_owner_bill_due`.
+- `recurring_bill_logs` (Migrasi `0008`, dibersihkan di `0011`): `uq_recurring_bill_logs_occurrence` (`owner_id, bill_id, due_date`, sekaligus berperan sebagai unique index), `ck_recurring_bill_logs_status_valid` (`reminded`/`paid`/`skipped`), dan `ck_recurring_bill_logs_amount_positive`.
 
 ---
 

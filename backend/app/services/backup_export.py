@@ -1,18 +1,24 @@
-"""Self-service AES-256-GCM encrypted ledger snapshot & full multi-sheet Excel archive export (low-RAM)."""
+"""Self-service AES-256-GCM encrypted ledger snapshot (export, verify, restore) & full multi-sheet Excel archive."""
+from collections import defaultdict
 from datetime import date, datetime, timezone
 import gzip
 from io import BytesIO
 import json
 import os
+import threading
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from fastapi import HTTPException
 from openpyxl import Workbook
-from sqlalchemy import select
+from sqlalchemy import Date, DateTime, delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
+from ..core.db import lock_owner
 from ..models import (
     Account,
     Alias,
@@ -21,7 +27,10 @@ from ..models import (
     Budget,
     Category,
     Entry,
+    Evidence,
+    FileJob,
     Goal,
+    ImportEntry,
     Merchant,
     RecurringBill,
     RecurringBillLog,
@@ -38,6 +47,33 @@ from .reports import safe_cell
 
 BACKUP_MAGIC = b"SAMSAKU1"
 KDF_ITERATIONS = 200_000
+RESTORE_CONFIRMATION_PHRASE = "PULIHKAN DATA"
+BACKUP_LOCK_TIMEOUT_SECONDS = 0.5
+_BACKUP_SEMAPHORE = threading.BoundedSemaphore(1)
+
+# Ordered parent -> child for FK-safe restore.
+_RESTORE_TABLES: list[tuple[str, type]] = [
+    ("accounts", Account),
+    ("categories", Category),
+    ("merchants", Merchant),
+    ("merchant_aliases", Alias),
+    ("user_settings", UserSettings),
+    ("budgets", Budget),
+    ("goals", Goal),
+    ("schemes", Scheme),
+    ("scheme_applications", Allocation),
+    ("transactions", Transaction),
+    ("account_entries", Entry),
+    ("transaction_allocations", Split),
+    ("reserves", Reserve),
+    ("reserve_movements", ReserveMovement),
+    ("recurring_bills", RecurringBill),
+    ("recurring_bill_logs", RecurringBillLog),
+    ("asset_valuations", AssetValuation),
+    ("source_events", Evidence),
+    ("file_jobs", FileJob),
+    ("import_entries", ImportEntry),
+]
 
 
 def _json_value(val):
@@ -46,8 +82,9 @@ def _json_value(val):
     return val
 
 
-def _serialize_rows(items) -> list[dict]:
-    return [{k: _json_value(v) for k, v in columns(obj).items()} for obj in items]
+def _serialize_rows(items, *, exclude: set[str] | None = None) -> list[dict]:
+    skip = exclude or set()
+    return [{k: _json_value(v) for k, v in columns(obj).items() if k not in skip} for obj in items]
 
 
 def _derive_key(passphrase: str, salt: bytes) -> bytes:
@@ -62,9 +99,23 @@ def _derive_key(passphrase: str, salt: bytes) -> bytes:
 
 def export_owner_snapshot(db: Session, owner_id: str) -> dict:
     """Export complete owner ledger tables into a deterministic JSON-serializable snapshot (read-only)."""
+    file_jobs = list(
+        db.scalars(
+            select(FileJob)
+            .where(FileJob.owner_id == owner_id)
+            .order_by(FileJob.created_at.asc())
+        ).all()
+    )
+    import_entries = list(
+        db.scalars(
+            select(ImportEntry)
+            .where(ImportEntry.owner_id == owner_id)
+            .order_by(ImportEntry.id.asc())
+        ).all()
+    )
     return {
         "format": "samsaku-ledger-snapshot",
-        "version": "3.2.0",
+        "version": "3.3.0",
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "owner_id": owner_id,
         "data": {
@@ -91,6 +142,15 @@ def export_owner_snapshot(db: Session, owner_id: str) -> dict:
             "recurring_bills": _serialize_rows(rows(db, RecurringBill, owner_id)),
             "recurring_bill_logs": _serialize_rows(rows(db, RecurringBillLog, owner_id)),
             "asset_valuations": _serialize_rows(rows(db, AssetValuation, owner_id)),
+            "source_events": _serialize_rows(
+                db.scalars(
+                    select(Evidence)
+                    .where(Evidence.owner_id == owner_id)
+                    .order_by(Evidence.occurred_at.asc())
+                ).all()
+            ),
+            "file_jobs": _serialize_rows(file_jobs, exclude={"data", "object_key"}),
+            "import_entries": _serialize_rows(import_entries, exclude={"id"}),
         },
     }
 
@@ -109,8 +169,13 @@ def encrypt_snapshot_bytes(snapshot: dict, passphrase: str) -> bytes:
 
 
 def encrypt_owner_snapshot(db: Session, owner_id: str, passphrase: str) -> bytes:
-    snapshot = export_owner_snapshot(db, owner_id)
-    return encrypt_snapshot_bytes(snapshot, passphrase)
+    if not _BACKUP_SEMAPHORE.acquire(timeout=BACKUP_LOCK_TIMEOUT_SECONDS):
+        raise HTTPException(429, "Proses backup lain sedang berjalan. Coba beberapa detik lagi.")
+    try:
+        snapshot = export_owner_snapshot(db, owner_id)
+        return encrypt_snapshot_bytes(snapshot, passphrase)
+    finally:
+        _BACKUP_SEMAPHORE.release()
 
 
 def decrypt_owner_snapshot(blob: bytes, passphrase: str) -> dict:
@@ -126,112 +191,373 @@ def decrypt_owner_snapshot(blob: bytes, passphrase: str) -> dict:
     return json.loads(gzip.decompress(compressed).decode("utf-8"))
 
 
+def _decrypt_and_validate(blob: bytes, passphrase: str) -> dict:
+    if not passphrase or len(passphrase) < 8:
+        raise HTTPException(422, "Passphrase minimal 8 karakter.")
+    try:
+        snapshot = decrypt_owner_snapshot(blob, passphrase)
+    except InvalidTag:
+        raise HTTPException(422, "Passphrase salah atau file cadangan telah rusak.")
+    except (ValueError, OSError, UnicodeDecodeError) as err:
+        raise HTTPException(422, f"Arsip cadangan tidak valid: {err}") from err
+    if not isinstance(snapshot, dict) or snapshot.get("format") != "samsaku-ledger-snapshot":
+        raise HTTPException(422, "Format isi snapshot tidak dikenali sebagai arsip SamSaku.")
+    version = str(snapshot.get("version") or "")
+    if not version.startswith("3."):
+        raise HTTPException(422, f"Versi snapshot tidak didukung ({version or 'kosong'}).")
+    data = snapshot.get("data")
+    if not isinstance(data, dict):
+        raise HTTPException(422, "Struktur data snapshot tidak valid.")
+    return snapshot
+
+
+def verify_owner_snapshot(blob: bytes, passphrase: str) -> dict:
+    """Decrypt and validate a .samsaku.enc archive without modifying the database."""
+    if not _BACKUP_SEMAPHORE.acquire(timeout=BACKUP_LOCK_TIMEOUT_SECONDS):
+        raise HTTPException(429, "Proses backup/pemulihan lain sedang berjalan. Coba beberapa detik lagi.")
+    try:
+        snapshot = _decrypt_and_validate(blob, passphrase)
+    finally:
+        _BACKUP_SEMAPHORE.release()
+
+    data = snapshot["data"]
+    counts = {
+        table_name: len(data.get(table_name) or [])
+        for table_name, _ in _RESTORE_TABLES
+        if isinstance(data.get(table_name), list)
+    }
+    return {
+        "valid": True,
+        "format": snapshot["format"],
+        "version": str(snapshot.get("version") or ""),
+        "exported_at": snapshot.get("exported_at"),
+        "counts": counts,
+        "total_records": sum(counts.values()),
+    }
+
+
+def _coerce_row(model, row: dict, owner_id: str) -> dict:
+    """Validate and coerce JSON snapshot dict into typed ORM constructor kwargs bound to owner_id."""
+    if not isinstance(row, dict):
+        raise HTTPException(422, f"Baris tidak valid pada tabel {model.__tablename__}.")
+    result: dict = {}
+    for col in model.__table__.columns:
+        name = col.name
+        if name == "owner_id":
+            result["owner_id"] = owner_id
+            continue
+        if model is FileJob and name in ("data", "object_key"):
+            result[name] = None
+            continue
+        if model is ImportEntry and name == "id":
+            continue
+        if name not in row:
+            continue
+        val = row[name]
+        if val is None:
+            result[name] = None
+            continue
+        if isinstance(col.type, DateTime):
+            if isinstance(val, str):
+                dt = datetime.fromisoformat(val)
+                if not col.type.timezone and dt.tzinfo is not None:
+                    dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+                elif col.type.timezone and dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                result[name] = dt
+            else:
+                result[name] = val
+        elif isinstance(col.type, Date):
+            result[name] = date.fromisoformat(val) if isinstance(val, str) else val
+        else:
+            result[name] = val
+    return result
+
+
+def _order_self_referential(rows_list: list[dict], parent_field: str) -> list[dict]:
+    """Ensure parent rows (parent_field is None or unseen) are inserted before child rows."""
+    by_id = {r.get("id"): r for r in rows_list if isinstance(r, dict) and r.get("id")}
+    ordered: list[dict] = []
+    emitted: set[str] = set()
+
+    def emit(item: dict, stack: set[str]) -> None:
+        item_id = item.get("id")
+        if item_id in emitted:
+            return
+        parent_id = item.get(parent_field)
+        if parent_id and parent_id in by_id and parent_id not in emitted and parent_id not in stack:
+            emit(by_id[parent_id], stack | ({item_id} if item_id else set()))
+        ordered.append(item)
+        if item_id:
+            emitted.add(item_id)
+
+    for item in rows_list:
+        if isinstance(item, dict):
+            emit(item, set())
+    return ordered
+
+
+def restore_owner_snapshot(
+    db: Session,
+    owner_id: str,
+    blob: bytes,
+    passphrase: str,
+    confirmation: str,
+) -> dict:
+    """Atomically replace owner ledger records with a decrypted .samsaku.enc snapshot."""
+    if confirmation.strip() != RESTORE_CONFIRMATION_PHRASE:
+        raise HTTPException(
+            422,
+            f'Ketik tepat "{RESTORE_CONFIRMATION_PHRASE}" untuk mengonfirmasi pemulihan buku kas.',
+        )
+
+    # Decrypt and validate BEFORE acquiring lock_owner so PBKDF2/gzip never blocks other writers.
+    if not _BACKUP_SEMAPHORE.acquire(timeout=BACKUP_LOCK_TIMEOUT_SECONDS):
+        raise HTTPException(429, "Proses backup/pemulihan lain sedang berjalan. Coba beberapa detik lagi.")
+    try:
+        snapshot = _decrypt_and_validate(blob, passphrase)
+    finally:
+        _BACKUP_SEMAPHORE.release()
+
+    data = snapshot["data"]
+    lock_owner(db, owner_id)
+    restored_counts: dict[str, int] = {}
+
+    try:
+        # 1. Clear existing owner tables in reverse FK order (breaking self-FKs first).
+        db.execute(delete(ImportEntry).where(ImportEntry.owner_id == owner_id))
+        db.execute(delete(FileJob).where(FileJob.owner_id == owner_id))
+        db.execute(delete(Evidence).where(Evidence.owner_id == owner_id))
+        db.execute(delete(AssetValuation).where(AssetValuation.owner_id == owner_id))
+        db.execute(delete(RecurringBillLog).where(RecurringBillLog.owner_id == owner_id))
+        db.execute(delete(RecurringBill).where(RecurringBill.owner_id == owner_id))
+        db.execute(delete(ReserveMovement).where(ReserveMovement.owner_id == owner_id))
+        db.execute(delete(Reserve).where(Reserve.owner_id == owner_id))
+        db.execute(delete(Split).where(Split.owner_id == owner_id))
+        db.execute(delete(Entry).where(Entry.owner_id == owner_id))
+        db.execute(update(Transaction).where(Transaction.owner_id == owner_id).values(original_id=None))
+        db.execute(delete(Transaction).where(Transaction.owner_id == owner_id))
+        db.execute(delete(Allocation).where(Allocation.owner_id == owner_id))
+        db.execute(delete(Scheme).where(Scheme.owner_id == owner_id))
+        db.execute(delete(Goal).where(Goal.owner_id == owner_id))
+        db.execute(delete(Budget).where(Budget.owner_id == owner_id))
+        db.execute(delete(UserSettings).where(UserSettings.owner_id == owner_id))
+        db.execute(delete(Alias).where(Alias.owner_id == owner_id))
+        db.execute(delete(Merchant).where(Merchant.owner_id == owner_id))
+        db.execute(update(Category).where(Category.owner_id == owner_id).values(parent_id=None))
+        db.execute(delete(Category).where(Category.owner_id == owner_id))
+        db.execute(delete(Account).where(Account.owner_id == owner_id))
+        db.flush()
+
+        # 2. Insert snapshot tables in strict topological FK order.
+        for table_name, model in _RESTORE_TABLES:
+            raw_items = data.get(table_name)
+            if not raw_items:
+                restored_counts[table_name] = 0
+                continue
+            if not isinstance(raw_items, list):
+                raise HTTPException(422, f"Daftar data pada tabel {table_name} tidak valid.")
+            items_to_insert = raw_items
+            if table_name == "categories":
+                items_to_insert = _order_self_referential(raw_items, "parent_id")
+            elif table_name == "transactions":
+                items_to_insert = _order_self_referential(raw_items, "original_id")
+            for raw_row in items_to_insert:
+                kwargs = _coerce_row(model, raw_row, owner_id)
+                db.add(model(**kwargs))
+            db.flush()
+            restored_counts[table_name] = len(items_to_insert)
+
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as err:
+        db.rollback()
+        raise HTTPException(
+            422,
+            "Snapshot gagal dipulihkan karena relasi atau constraint data tidak konsisten. Data lama tetap utuh.",
+        ) from err
+    except Exception as err:
+        db.rollback()
+        raise HTTPException(422, f"Gagal memulihkan snapshot: {err}") from err
+
+    return {
+        "restored": True,
+        "version": str(snapshot.get("version") or ""),
+        "exported_at": snapshot.get("exported_at"),
+        "counts": restored_counts,
+        "total_records": sum(restored_counts.values()),
+    }
+
+
 def _safe_row(values: list) -> list:
     return [safe_cell(v) if isinstance(v, str) else v for v in values]
 
 
 def export_owner_workbook_xlsx(db: Session, owner_id: str) -> bytes:
-    """Stream complete owner ledger archive to a low-RAM write-only .xlsx workbook."""
-    today_wib = datetime.now(JAKARTA).date()
-    accounts_stats = list_accounts_with_stats(db, owner_id, today_wib)
-    acc_names = {a["id"]: a["name"] for a in accounts_stats}
-    cats = list(rows(db, Category, owner_id))
-    cat_names = {c.id: c.name for c in cats}
+    """Stream complete owner ledger archive to a low-RAM write-only .xlsx workbook (including splits & merchants)."""
+    if not _BACKUP_SEMAPHORE.acquire(timeout=BACKUP_LOCK_TIMEOUT_SECONDS):
+        raise HTTPException(429, "Proses ekspor lain sedang berjalan. Coba beberapa detik lagi.")
+    try:
+        today_wib = datetime.now(JAKARTA).date()
+        accounts_stats = list_accounts_with_stats(db, owner_id, today_wib)
+        acc_names = {a["id"]: a["name"] for a in accounts_stats}
+        cats = list(rows(db, Category, owner_id))
+        cat_names = {c.id: c.name for c in cats}
 
-    wb = Workbook(write_only=True)
+        wb = Workbook(write_only=True)
 
-    ws_acc = wb.create_sheet("Dompet")
-    ws_acc.append(["Kode", "Nama", "Jenis", "Tanggal Saldo Awal", "Saldo Awal", "Saldo Buku", "Nilai Pasar", "Tercadang"])
-    for a in accounts_stats:
-        ws_acc.append(
-            _safe_row(
-                [
-                    a["code"],
-                    a["name"],
-                    a["kind"],
-                    a["opening_date"] or "",
-                    a["opening_balance"] if a["opening_balance"] is not None else "",
-                    a["balance"] if a["balance"] is not None else "",
-                    a["market_value"] if a.get("market_value") is not None else "",
-                    a["reserved"] or 0,
-                ]
+        ws_acc = wb.create_sheet("Dompet")
+        ws_acc.append(["Kode", "Nama", "Jenis", "Tanggal Saldo Awal", "Saldo Awal", "Saldo Buku", "Nilai Pasar", "Tercadang"])
+        for a in accounts_stats:
+            ws_acc.append(
+                _safe_row(
+                    [
+                        a["code"],
+                        a["name"],
+                        a["kind"],
+                        a["opening_date"] or "",
+                        a["opening_balance"] if a["opening_balance"] is not None else "",
+                        a["balance"] if a["balance"] is not None else "",
+                        a["market_value"] if a.get("market_value") is not None else "",
+                        a["reserved"] or 0,
+                    ]
+                )
             )
-        )
 
-    ws_cat = wb.create_sheet("Kategori")
-    ws_cat.append(["Kode", "Nama", "Jenis", "Induk", "Diarsipkan"])
-    for c in cats:
-        ws_cat.append(_safe_row([c.code, c.name, c.kind, cat_names.get(c.parent_id, "") if c.parent_id else "", "Ya" if c.archived else "Tidak"]))
+        ws_cat = wb.create_sheet("Kategori")
+        ws_cat.append(["Kode", "Nama", "Jenis", "Induk", "Diarsipkan"])
+        for c in cats:
+            ws_cat.append(_safe_row([c.code, c.name, c.kind, cat_names.get(c.parent_id, "") if c.parent_id else "", "Ya" if c.archived else "Tidak"]))
 
-    ws_tx = wb.create_sheet("Transaksi")
-    ws_tx.append(["Tanggal", "Jenis", "Dompet Asal", "Dompet Tujuan", "Kategori", "Nominal", "Biaya Admin", "Keterangan", "Sumber"])
-    txs = list(
-        db.scalars(
+        # Batch-load split rows as lightweight tuples (O(1) query, low RAM).
+        splits_by_tx: dict[str, list[tuple[str | None, int, str]]] = defaultdict(list)
+        for tx_id, cat_id, amt, role in db.execute(
+            select(Split.transaction_id, Split.category_id, Split.amount, Split.role).where(
+                Split.owner_id == owner_id
+            )
+        ).all():
+            splits_by_tx[tx_id].append((cat_id, int(amt), role))
+
+        ws_tx = wb.create_sheet("Transaksi")
+        ws_tx.append(["Tanggal", "Jenis", "Dompet Asal", "Dompet Tujuan", "Kategori", "Nominal", "Biaya Admin", "Keterangan", "Sumber"])
+        split_archive_rows: list[list] = []
+        tx_stream = db.scalars(
             select(Transaction)
             .where(Transaction.owner_id == owner_id)
             .order_by(Transaction.date.desc(), Transaction.created_at.desc())
-        ).all()
-    )
-    for t in txs:
-        ws_tx.append(
-            _safe_row(
-                [
-                    t.date.isoformat(),
-                    t.kind,
-                    acc_names.get(t.account_id, ""),
-                    acc_names.get(t.to_account_id, "") if t.to_account_id else "",
-                    cat_names.get(t.category_id, "") if t.category_id else "",
-                    int(t.amount),
-                    int(t.fee),
-                    t.description or "",
-                    t.source,
-                ]
-            )
+            .execution_options(yield_per=500)
         )
+        for t in tx_stream:
+            tx_splits = [sp for sp in splits_by_tx.get(t.id, []) if sp[2] != "fee"]
+            if t.category_id:
+                cat_label = cat_names.get(t.category_id, "")
+            elif len(tx_splits) > 1:
+                cat_label = "; ".join(
+                    f"{cat_names.get(cid, 'Belum dikategorikan')} ({abs(amt):,})".replace(",", ".")
+                    for cid, amt, _role in tx_splits
+                )
+            elif len(tx_splits) == 1 and tx_splits[0][0]:
+                cat_label = cat_names.get(tx_splits[0][0], "")
+            else:
+                cat_label = ""
 
-    ws_bud = wb.create_sheet("Anggaran")
-    ws_bud.append(["Kategori", "Batas Bulanan"])
-    for b in rows(db, Budget, owner_id):
-        ws_bud.append(_safe_row([cat_names.get(b.category_id, ""), int(b.amount)]))
-
-    ws_bill = wb.create_sheet("Tagihan_Rutin")
-    ws_bill.append(["Nama", "Jenis", "Nominal", "Frekuensi", "Jatuh Tempo Berikutnya", "Dompet", "Kategori", "Terbayar", "Total Tenor", "Auto-Post", "Aktif"])
-    for rb in rows(db, RecurringBill, owner_id):
-        ws_bill.append(
-            _safe_row(
-                [
-                    rb.name,
-                    rb.kind,
-                    int(rb.amount),
-                    rb.frequency,
-                    rb.next_due_date.isoformat(),
-                    acc_names.get(rb.account_id, "") if rb.account_id else "",
-                    cat_names.get(rb.category_id, "") if rb.category_id else "",
-                    int(rb.paid_installments),
-                    int(rb.total_installments) if rb.total_installments is not None else "",
-                    "Ya" if rb.auto_post else "Tidak",
-                    "Ya" if rb.active else "Tidak",
-                ]
+            ws_tx.append(
+                _safe_row(
+                    [
+                        t.date.isoformat(),
+                        t.kind,
+                        acc_names.get(t.account_id, ""),
+                        acc_names.get(t.to_account_id, "") if t.to_account_id else "",
+                        cat_label,
+                        int(t.amount),
+                        int(t.fee),
+                        t.description or "",
+                        t.source,
+                    ]
+                )
             )
+            if len(tx_splits) > 1:
+                for cid, amt, role in tx_splits:
+                    split_archive_rows.append(
+                        [
+                            t.id,
+                            t.date.isoformat(),
+                            t.description or "",
+                            cat_names.get(cid, "Belum dikategorikan") if cid else "Belum dikategorikan",
+                            amt,
+                            role,
+                        ]
+                    )
+
+        ws_bud = wb.create_sheet("Anggaran")
+        ws_bud.append(["Kategori", "Batas Bulanan"])
+        for b in rows(db, Budget, owner_id):
+            ws_bud.append(_safe_row([cat_names.get(b.category_id, ""), int(b.amount)]))
+
+        ws_bill = wb.create_sheet("Tagihan_Rutin")
+        ws_bill.append(["Nama", "Jenis", "Nominal", "Frekuensi", "Jatuh Tempo Berikutnya", "Dompet", "Kategori", "Terbayar", "Total Tenor", "Auto-Post", "Aktif"])
+        for rb in rows(db, RecurringBill, owner_id):
+            ws_bill.append(
+                _safe_row(
+                    [
+                        rb.name,
+                        rb.kind,
+                        int(rb.amount),
+                        rb.frequency,
+                        rb.next_due_date.isoformat(),
+                        acc_names.get(rb.account_id, "") if rb.account_id else "",
+                        cat_names.get(rb.category_id, "") if rb.category_id else "",
+                        int(rb.paid_installments),
+                        int(rb.total_installments) if rb.total_installments is not None else "",
+                        "Ya" if rb.auto_post else "Tidak",
+                        "Ya" if rb.active else "Tidak",
+                    ]
+                )
+            )
+
+        ws_goal = wb.create_sheet("Target_Tabungan")
+        ws_goal.append(["Nama", "Target Nominal", "Tanggal Target"])
+        for g in rows(db, Goal, owner_id):
+            ws_goal.append(_safe_row([g.name, int(g.target), g.target_date.isoformat() if g.target_date else ""]))
+
+        ws_val = wb.create_sheet("Valuasi_Aset")
+        ws_val.append(["Tanggal", "Akun Aset", "Nilai Pasar", "Catatan"])
+        vals = list(
+            db.scalars(
+                select(AssetValuation)
+                .where(AssetValuation.owner_id == owner_id)
+                .order_by(AssetValuation.valued_at.desc(), AssetValuation.created_at.desc())
+            ).all()
         )
+        for v in vals:
+            ws_val.append(_safe_row([v.valued_at.isoformat(), acc_names.get(v.account_id, ""), int(v.market_value), v.note or ""]))
 
-    ws_goal = wb.create_sheet("Target_Tabungan")
-    ws_goal.append(["Nama", "Target Nominal", "Tanggal Target"])
-    for g in rows(db, Goal, owner_id):
-        ws_goal.append(_safe_row([g.name, int(g.target), g.target_date.isoformat() if g.target_date else ""]))
+        ws_splits = wb.create_sheet("Rincian_Split")
+        ws_splits.append(["ID Transaksi", "Tanggal", "Keterangan", "Kategori", "Nominal", "Peran"])
+        for row_vals in split_archive_rows:
+            ws_splits.append(_safe_row(row_vals))
 
-    ws_val = wb.create_sheet("Valuasi_Aset")
-    ws_val.append(["Tanggal", "Akun Aset", "Nilai Pasar", "Catatan"])
-    vals = list(
-        db.scalars(
-            select(AssetValuation)
-            .where(AssetValuation.owner_id == owner_id)
-            .order_by(AssetValuation.valued_at.desc(), AssetValuation.created_at.desc())
-        ).all()
-    )
-    for v in vals:
-        ws_val.append(_safe_row([v.valued_at.isoformat(), acc_names.get(v.account_id, ""), int(v.market_value), v.note or ""]))
+        ws_merch = wb.create_sheet("Kamus_Merchant")
+        ws_merch.append(["Kode", "Nama Merchant", "Kategori Default", "Alias"])
+        aliases_by_m: dict[str, list[str]] = defaultdict(list)
+        for al in rows(db, Alias, owner_id):
+            aliases_by_m[al.merchant_id].append(al.name)
+        for m in rows(db, Merchant, owner_id):
+            ws_merch.append(
+                _safe_row(
+                    [
+                        m.code,
+                        m.name,
+                        cat_names.get(m.default_category_id, "") if m.default_category_id else "",
+                        ", ".join(sorted(aliases_by_m.get(m.id, []))),
+                    ]
+                )
+            )
 
-    buf = BytesIO()
-    wb.save(buf)
-    return buf.getvalue()
+        buf = BytesIO()
+        wb.save(buf)
+        return buf.getvalue()
+    finally:
+        _BACKUP_SEMAPHORE.release()

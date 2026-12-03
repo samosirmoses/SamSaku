@@ -5,7 +5,8 @@
     encode zstd gzip
 
     header {
-        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' {$SAMSAKU_CSP_CONNECT_EXTRA:}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
@@ -13,9 +14,35 @@
         -Server
     }
 
+    @share_target {
+        method POST
+        path /
+        query share-target=1
+    }
+    handle @share_target {
+        request_body {
+            max_size 8MB
+        }
+        redir /?share-fallback=1 303
+    }
+
     handle /v1/webhooks/* {
         request_body {
             max_size 1MB
+        }
+        reverse_proxy api:8000
+    }
+
+    handle /v1/backups/restore {
+        request_body {
+            max_size 16MB
+        }
+        reverse_proxy api:8000
+    }
+
+    handle /v1/backups/verify {
+        request_body {
+            max_size 16MB
         }
         reverse_proxy api:8000
     }

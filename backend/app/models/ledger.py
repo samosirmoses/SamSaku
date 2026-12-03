@@ -119,6 +119,7 @@ class Entry(Owned, Base):
 
 class Split(Owned, Base):
     __tablename__ = "transaction_allocations"
+    __table_args__ = (Index("ix_transaction_allocations_owner_cat", "owner_id", "category_id"),)
     transaction_id: Mapped[str] = mapped_column(ForeignKey("transactions.id"), index=True)
     category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"))
     amount: Mapped[int] = mapped_column(BigInteger)
@@ -256,7 +257,6 @@ class RecurringBillLog(Owned, Base):
     __tablename__ = "recurring_bill_logs"
     __table_args__ = (
         UniqueConstraint("owner_id", "bill_id", "due_date", name="uq_recurring_bill_logs_occurrence"),
-        Index("ix_recurring_bill_logs_owner_bill_due", "owner_id", "bill_id", "due_date"),
         CheckConstraint("status IN ('reminded', 'paid', 'skipped')", name="ck_recurring_bill_logs_status_valid"),
         CheckConstraint("paid_amount IS NULL OR paid_amount > 0", name="ck_recurring_bill_logs_amount_positive"),
     )

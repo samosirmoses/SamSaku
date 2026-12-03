@@ -43,56 +43,93 @@ def _load_parser_rules() -> list[dict]:
 
 def redact(text: str) -> str:
     text = re.sub(
-        r"(?im)((?:rekening|account|kartu|card|pan)(?:\s+(?:asal|tujuan|number|no\.?))?\s*[:#-]?\s*)[\d -]{7,25}(\d{4})\b",
+        r"(?im)((?:rekening|rek\.?|account|kartu|card|pan)(?:\s+(?:asal|tujuan|number|no\.?))?\s*[:#-]?\s*)[\d -]{7,25}(\d{4})\b",
         r"\1****\2",
         text,
     )
     return re.sub(r"(?i)((?:kode\s+)?(?:OTP|PIN|password)\s*[:#-]?\s*)\d{4,8}\b", r"\1[disamarkan]", text)
 
 
-def draft(db: Session, owner_id: str, source: str, text: str, event_date) -> tuple[dict, bool]:
-    accounts = db.scalars(select(Account).where(Account.owner_id == owner_id)).all()
+def draft(
+    db: Session,
+    owner_id: str,
+    source: str,
+    text: str,
+    event_date,
+    *,
+    preloaded: dict | None = None,
+) -> tuple[dict, bool]:
+    accounts = preloaded["accounts"] if preloaded and "accounts" in preloaded else list(
+        db.scalars(select(Account).where(Account.owner_id == owner_id)).all()
+    )
     if source == "telegram":
-        amounts = re.findall(r"(?<!\w)(?:rp\s*)?\d[\d.]*(?:,00)?(?:rb|jt|k)?(?!\w)", text.lower())
+        clean_text = redact(text)
+        amounts = re.findall(r"(?<![\w*])(?:rp\s*)?\d[\d.]*(?:,00)?(?:rb|jt|k)?(?!\w)", clean_text.lower())
         account = None
         for acc in sorted(accounts, key=lambda a: max(len(a.name), len(a.code)), reverse=True):
             for token in (acc.name, acc.code):
-                if token and re.search(rf"(?<!\w){re.escape(token)}(?!\w)", text, re.I):
+                if token and re.search(rf"(?<!\w){re.escape(token)}(?!\w)", clean_text, re.I):
                     account = acc
                     break
             if account:
                 break
         if account is None:
-            account = next((a for a in accounts if a.name.lower() in text.lower() or a.code.lower() in text.lower()), None)
+            account = next(
+                (
+                    a
+                    for a in accounts
+                    if (len(a.name) >= 5 and a.name.lower() in clean_text.lower())
+                    or (len(a.code) >= 5 and a.code.lower() in clean_text.lower())
+                ),
+                None,
+            )
         account_guessed = False
         if account is None:
-            default_id = get_settings(db, owner_id).get("default_account_id")
+            default_id = (
+                preloaded["default_account_id"]
+                if preloaded and "default_account_id" in preloaded
+                else get_settings(db, owner_id).get("default_account_id")
+            )
             if default_id:
                 account = next((a for a in accounts if a.id == default_id), None)
                 account_guessed = account is not None
-        kind = "income" if re.search(r"\b(gaji|bonus|pemasukan|thr|dividen|komisi)\b", text, re.I) else "expense"
-        cats = [
-            {"id": c.id, "name": c.name, "kind": c.kind, "archived": c.archived}
-            for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()
-        ]
-        recent_tx = [
-            {"description": t.description, "category_id": t.category_id}
-            for t in db.scalars(
-                select(Transaction)
-                .where(Transaction.owner_id == owner_id, Transaction.kind == kind, Transaction.category_id.is_not(None))
-                .order_by(Transaction.date.desc(), Transaction.created_at.desc())
-                .limit(100)
-            ).all()
-        ]
-        learned_rules = list_merchant_rules(db, owner_id)
-        cat_id, cat_name = infer_category(cats, recent_tx, text, text, kind=kind, learned_rules=learned_rules)
+        kind = "income" if re.search(r"\b(gaji|bonus|pemasukan|thr|dividen|komisi)\b", clean_text, re.I) else "expense"
+        cats = (
+            preloaded["cats"]
+            if preloaded and "cats" in preloaded
+            else [
+                {"id": c.id, "name": c.name, "kind": c.kind, "archived": c.archived}
+                for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()
+            ]
+        )
+        if preloaded and "recent_tx" in preloaded:
+            recent_tx = preloaded["recent_tx"].get(kind, [])
+        else:
+            recent_tx = [
+                {"description": t.description, "category_id": t.category_id}
+                for t in db.scalars(
+                    select(Transaction)
+                    .where(Transaction.owner_id == owner_id, Transaction.kind == kind, Transaction.category_id.is_not(None))
+                    .order_by(Transaction.date.desc(), Transaction.created_at.desc())
+                    .limit(100)
+                ).all()
+            ]
+        learned_rules = (
+            preloaded["learned_rules"]
+            if preloaded and "learned_rules" in preloaded
+            else list_merchant_rules(db, owner_id)
+        )
+        cat_id, cat_name = infer_category(cats, recent_tx, clean_text, clean_text, kind=kind, learned_rules=learned_rules)
+        parsed_amount = rupiah(amounts[0]) if len(amounts) == 1 else None
+        if parsed_amount is not None and parsed_amount > 9_000_000_000_000_000:
+            parsed_amount = None
         payload = {
             "date": event_date.isoformat(),
-            "description": text[:500],
+            "description": clean_text[:500],
             "kind": kind,
             "account_id": account.id if account else None,
             "account_guessed": account_guessed,
-            "amount": rupiah(amounts[0]) if len(amounts) == 1 else None,
+            "amount": parsed_amount,
         }
         if cat_id:
             payload["category_id"] = cat_id
@@ -182,7 +219,14 @@ def draft(db: Session, owner_id: str, source: str, text: str, event_date) -> tup
     return {}, False
 
 
-def ingest_with_status(db: Session, owner_id: str, source: str, data: EventIn) -> tuple[Evidence, bool]:
+def ingest_with_status(
+    db: Session,
+    owner_id: str,
+    source: str,
+    data: EventIn,
+    *,
+    preloaded: dict | None = None,
+) -> tuple[Evidence, bool]:
     lock_owner(db, owner_id)
     raw = data.text.strip()
     digest = hashlib.sha256(raw.encode()).hexdigest()
@@ -199,7 +243,7 @@ def ingest_with_status(db: Session, owner_id: str, source: str, data: EventIn) -
     when = data.occurred_at or datetime.now(timezone.utc)
     if when.tzinfo is None:
         when = when.replace(tzinfo=JAKARTA)
-    parsed, auto = draft(db, owner_id, source, raw, when.astimezone(JAKARTA).date())
+    parsed, auto = draft(db, owner_id, source, raw, when.astimezone(JAKARTA).date(), preloaded=preloaded)
     event = Evidence(
         owner_id=owner_id,
         source=source,

@@ -99,7 +99,7 @@ def tick_pending_jobs(db: Session, owner_id: str) -> dict:
     purge_key = None
     old_id = None
     if old:
-        if old.expires_at <= now() and old.status in ("preview", "uploaded", "approved"):
+        if old.expires_at <= now() and old.status in ("preview", "uploaded", "approved", "processing"):
             old.status, old.result = "expired", None
         old.data = None
         purge_key = old.object_key

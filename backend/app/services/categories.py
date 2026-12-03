@@ -2,7 +2,7 @@
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..core.db import lock_owner
@@ -34,6 +34,8 @@ def _is_category_referenced(db: Session, owner_id: str, category_id: str) -> boo
         (Split, Split.category_id),
         (Budget, Budget.category_id),
         (ReserveMovement, ReserveMovement.category_id),
+        (RecurringBill, RecurringBill.category_id),
+        (Merchant, Merchant.default_category_id),
     ):
         if db.scalar(select(model.id).where(model.owner_id == owner_id, col == category_id).limit(1)):
             return True
@@ -77,6 +79,21 @@ def edit_category_item(db: Session, owner_id: str, key: str, data: CategoryEdit)
     if data.kind is not None:
         obj.kind = data.kind
     if data.archived is not None:
+        if data.archived and not obj.archived:
+            active_bill = db.scalar(
+                select(RecurringBill.id)
+                .where(
+                    RecurringBill.owner_id == owner_id,
+                    RecurringBill.category_id == obj.id,
+                    RecurringBill.active.is_(True),
+                )
+                .limit(1)
+            )
+            if active_bill:
+                raise HTTPException(
+                    409,
+                    "Kategori masih dipakai oleh tagihan rutin aktif. Ganti kategori tagihan terlebih dahulu sebelum mengarsipkan.",
+                )
         obj.archived = data.archived
     db.flush()
     return obj
@@ -130,25 +147,38 @@ def delete_category(db: Session, owner_id: str, key: str, transfer_to: str | Non
             .values(category_id=target_id)
         )
     else:
-        movements = list(
+        affected_reserve_ids = set(
             db.scalars(
-                select(ReserveMovement).where(
+                select(ReserveMovement.reserve_id).where(
                     ReserveMovement.owner_id == owner_id,
                     ReserveMovement.category_id == key,
                 )
             ).all()
         )
-        for mv in movements:
-            reserve = db.get(Reserve, mv.reserve_id)
-            if reserve and reserve.owner_id == owner_id:
-                reserve.remaining = max(0, min(reserve.amount, reserve.remaining + mv.amount))
-        if movements:
+        if affected_reserve_ids:
             db.execute(
                 delete(ReserveMovement).where(
                     ReserveMovement.owner_id == owner_id,
                     ReserveMovement.category_id == key,
                 )
             )
+            db.flush()
+            consumed_map = {
+                rid: int(total or 0)
+                for rid, total in db.execute(
+                    select(ReserveMovement.reserve_id, func.coalesce(func.sum(ReserveMovement.amount), 0))
+                    .where(
+                        ReserveMovement.owner_id == owner_id,
+                        ReserveMovement.reserve_id.in_(affected_reserve_ids),
+                    )
+                    .group_by(ReserveMovement.reserve_id)
+                ).all()
+            }
+            for reserve in db.scalars(
+                select(Reserve).where(Reserve.owner_id == owner_id, Reserve.id.in_(affected_reserve_ids))
+            ).all():
+                consumed = consumed_map.get(reserve.id, 0)
+                reserve.remaining = max(0, min(reserve.amount, reserve.amount - consumed))
     for scheme in db.scalars(select(Scheme).where(Scheme.owner_id == owner_id)).all():
         changed = False
         new_rules = []

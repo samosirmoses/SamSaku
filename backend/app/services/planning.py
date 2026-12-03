@@ -13,7 +13,7 @@ from ..core.config import JAKARTA
 from ..core.db import lock_owner
 from ..models import Account, Allocation, Category, Goal, Reserve, ReserveMovement, Scheme, Transaction
 from ..schemas import ApplyIn, GoalEdit, GoalIn, GoalTransferIn, SchemeIn
-from .accounts import active_reserves, balance
+from .accounts import active_reserves, balance, is_asset_account
 from .calculations import cycle, divide
 from .common import columns, fail, owned, rows
 
@@ -141,6 +141,8 @@ def allocate_goal_funds(db: Session, owner_id: str, key: str, data: GoalTransfer
     lock_owner(db, owner_id)
     goal = owned(db, Goal, owner_id, key)
     account = owned(db, Account, owner_id, data.account_id)
+    if is_asset_account(account):
+        fail("Target tabungan hanya dapat mengambil dana dari dompet kas likuid, bukan akun aset/investasi.")
     day = today()
     account_balance = balance(db, account, day)
     if account_balance is None:

@@ -235,6 +235,11 @@ class RecurringBillPayIn(BaseModel):
     amount: Money | None = None
     date: Date | None = None
     description: str | None = Field(default=None, max_length=500)
+    expected_due_date: Date | None = None
+
+
+class RecurringBillSkipIn(BaseModel):
+    expected_due_date: Date | None = None
 
 
 class MerchantRuleIn(BaseModel):

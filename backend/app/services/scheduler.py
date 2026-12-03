@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 from ..core.auth import configured_owner
 from ..core.config import JAKARTA, is_test_env
 from ..core.db import SessionLocal, lock_owner
-from ..core.http_client import get_http_client
 from ..core.realtime import notify as realtime_notify
 from ..models import Account, Category, Evidence, FileJob, RecurringBill, RecurringBillLog, job_now
 from ..schemas import RecurringBillPayIn
@@ -20,13 +19,9 @@ from .bills import pay_recurring_bill
 from .jobs import purge_remote_file
 from .settings import get_settings
 from .telegram import is_daily_recap_enabled, maybe_send_daily_recap
+from .telegram_api import _fmt_rp, redact_secret_text, send_telegram_document, send_telegram_message
 
 logger = logging.getLogger("samsaku.scheduler")
-
-
-def _fmt_rp(amount: int) -> str:
-    prefix = "−Rp" if amount < 0 else "Rp"
-    return prefix + f"{abs(amount):,}".replace(",", ".")
 
 
 def is_scheduler_enabled() -> bool:
@@ -42,23 +37,6 @@ def scheduler_interval_seconds() -> int:
         return max(60, int(raw))
     except ValueError:
         return 900
-
-
-def send_telegram_message(chat_id: str, text: str, rows: list[list[dict]] | None = None) -> bool:
-    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
-    target_chat = (chat_id or os.environ.get("TELEGRAM_USER_ID") or "").strip()
-    if not token or not target_chat:
-        return False
-    payload: dict = {"chat_id": target_chat, "text": text}
-    if rows:
-        payload["reply_markup"] = {"inline_keyboard": rows}
-    res = get_http_client().post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        json=payload,
-        timeout=15,
-    )
-    res.raise_for_status()
-    return True
 
 
 def format_bill_reminder_text(
@@ -139,6 +117,7 @@ def process_recurring_bills_tick(
 
     auto_posted: list[str] = []
     reminded: list[str] = []
+    failed_autopost_ids: set[str] = set()
 
     def _deliver(text: str, buttons: list[list[dict]] | None = None) -> bool:
         if sender is not None:
@@ -153,6 +132,8 @@ def process_recurring_bills_tick(
         acc_id = bill.account_id or settings.get("default_account_id")
         acc = accounts_map.get(acc_id) if acc_id else None
         if not acc:
+            logger.warning("Auto-post skipped for bill %s (%s): no wallet configured.", bill.id, bill.name)
+            failed_autopost_ids.add(bill.id)
             continue
         due_date = bill.next_due_date
         pay_date = due_date
@@ -169,7 +150,8 @@ def process_recurring_bills_tick(
             db.commit()
         except Exception as exc:
             db.rollback()
-            logger.warning("Auto-post failed for bill %s: %s", bill.id, exc)
+            logger.warning("Auto-post failed for bill %s: %s", bill.id, redact_secret_text(exc))
+            failed_autopost_ids.add(bill.id)
             continue
 
         if res.get("already_processed"):
@@ -181,11 +163,15 @@ def process_recurring_bills_tick(
             notice = f"✓ Auto-debit tercatat · {bill.name}\n−{_fmt_rp(res['amount'])} · {acc.name} ({pay_date.isoformat()}){done_note}"
             _deliver(notice, None)
         except Exception as notify_exc:
-            logger.warning("Telegram notice failed for auto-posted bill %s: %s", bill.id, notify_exc)
+            logger.warning(
+                "Telegram notice failed for auto-posted bill %s: %s",
+                bill.id,
+                redact_secret_text(notify_exc),
+            )
 
-    # 2. Send Telegram reminders for non-auto-post bills within remind window
+    # 2. Send Telegram reminders for non-auto-post bills (and auto-post bills that failed to execute)
     for bill in active_bills:
-        if bill.auto_post:
+        if bill.auto_post and bill.id not in failed_autopost_ids:
             continue
         window_end = today_wib + timedelta(days=bill.remind_days_before)
         if bill.next_due_date > window_end:
@@ -228,6 +214,8 @@ def process_recurring_bills_tick(
             account_name=acc_name,
             category_name=cat_name,
         )
+        if fresh.id in failed_autopost_ids:
+            reminder_text += "\n⚠️ Auto-debit gagal (cek dompet/kategori tagihan ini di PWA)."
         buttons = _bill_reminder_buttons(fresh.id, due_date)
         db.rollback()  # Never hold advisory lock during outbound Telegram HTTP I/O
 
@@ -237,7 +225,11 @@ def process_recurring_bills_tick(
         try:
             sent = _deliver(reminder_text, buttons)
         except Exception as send_exc:
-            logger.warning("Telegram reminder delivery failed for bill %s: %s", fresh.id, send_exc)
+            logger.warning(
+                "Telegram reminder delivery failed for bill %s: %s",
+                fresh.id,
+                redact_secret_text(send_exc),
+            )
             continue
 
         if not sent:
@@ -271,11 +263,12 @@ def process_recurring_bills_tick(
 
 
 def purge_expired_file_jobs(db: Session, owner_id: str, *, limit: int = 5) -> int:
-    """Clear expired or completed temporary FileJob payloads in small batches."""
+    """Clear expired/stuck/completed temporary FileJob payloads in small batches without starvation."""
     purged_count = 0
+    skipped_ids: list[str] = []
     for _ in range(limit):
         lock_owner(db, owner_id)
-        old = db.scalar(
+        stmt = (
             select(FileJob)
             .where(
                 FileJob.owner_id == owner_id,
@@ -286,10 +279,13 @@ def purge_expired_file_jobs(db: Session, owner_id: str, *, limit: int = 5) -> in
             .limit(1)
             .with_for_update()
         )
+        if skipped_ids:
+            stmt = stmt.where(FileJob.id.notin_(skipped_ids))
+        old = db.scalar(stmt)
         if not old:
             db.rollback()
             break
-        if old.expires_at <= job_now() and old.status in ("preview", "uploaded", "approved"):
+        if old.expires_at <= job_now() and old.status in ("preview", "uploaded", "approved", "processing"):
             old.status, old.result = "expired", None
         old.data = None
         purge_key = old.object_key
@@ -306,7 +302,8 @@ def purge_expired_file_jobs(db: Session, owner_id: str, *, limit: int = 5) -> in
                 db.commit()
             except Exception as exc:
                 db.rollback()
-                logger.warning("Failed to purge remote file job %s: %s", old_id, exc)
+                skipped_ids.append(old_id)
+                logger.warning("Failed to purge remote file job %s: %s", old_id, redact_secret_text(exc))
     return purged_count
 
 
@@ -331,21 +328,6 @@ def connector_stale_days() -> int:
         return 7
 
 
-def send_telegram_document(chat_id: str, filename: str, content: bytes, caption: str) -> bool:
-    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
-    target_chat = (chat_id or os.environ.get("TELEGRAM_USER_ID") or "").strip()
-    if not token or not target_chat:
-        return False
-    res = get_http_client().post(
-        f"https://api.telegram.org/bot{token}/sendDocument",
-        data={"chat_id": target_chat, "caption": caption},
-        files={"document": (filename, content, "application/octet-stream")},
-        timeout=30,
-    )
-    res.raise_for_status()
-    return True
-
-
 def maybe_send_scheduled_backup(
     db: Session,
     owner_id: str,
@@ -353,7 +335,7 @@ def maybe_send_scheduled_backup(
     now_dt: datetime | None = None,
     document_sender=None,
 ) -> dict:
-    """Send scheduled AES-256 encrypted ledger snapshot to owner's private Telegram chat (idempotent)."""
+    """Send scheduled AES-256 encrypted ledger snapshot to owner's private Telegram chat (idempotent, lock-free crypto)."""
     if not is_telegram_backup_enabled():
         return {"sent": False, "reason": "disabled"}
     passphrase = (os.environ.get("SAMSAKU_BACKUP_PASSPHRASE") or "").strip()
@@ -375,15 +357,15 @@ def maybe_send_scheduled_backup(
             Evidence.source == "telegram_backup",
         )
     )
+    db.rollback()  # Release advisory lock BEFORE heavy 17-table export + 200k-iteration PBKDF2
     if last_backup is not None:
         if last_backup.tzinfo is None:
             last_backup = last_backup.replace(tzinfo=timezone.utc)
         if (now_utc - last_backup) < timedelta(days=interval):
-            db.rollback()
             return {"sent": False, "reason": "recent_backup"}
 
     blob = encrypt_owner_snapshot(db, owner_id, passphrase)
-    db.rollback()  # Never hold advisory lock during outbound Telegram file upload
+    db.rollback()
 
     filename = f"SamSaku_backup_{day.isoformat()}.samsaku.enc"
     caption = f"🔐 Backup Terenkripsi SamSaku · {day.isoformat()} (AES-256-GCM · {len(blob):,} byte)"
@@ -522,7 +504,7 @@ def run_scheduled_cycle(
             recap_result = maybe_send_daily_recap(db, owner_id, now_dt=now_dt, sender=recap_sender)
         except Exception as exc:
             db.rollback()
-            logger.warning("Scheduled daily recap failed: %s", exc)
+            logger.warning("Scheduled daily recap failed: %s", redact_secret_text(exc))
             recap_result = {"sent": False, "reason": "error"}
 
     backup_result: dict = {"sent": False, "reason": "disabled"}
@@ -533,7 +515,7 @@ def run_scheduled_cycle(
             )
         except Exception as exc:
             db.rollback()
-            logger.warning("Scheduled Telegram backup failed: %s", exc)
+            logger.warning("Scheduled Telegram backup failed: %s", redact_secret_text(exc))
             backup_result = {"sent": False, "reason": "error"}
 
     health_result: dict = {"sent": False, "reason": "skipped"}
@@ -541,7 +523,7 @@ def run_scheduled_cycle(
         health_result = maybe_send_connector_health_alert(db, owner_id, now_dt=now_dt, sender=sender)
     except Exception as exc:
         db.rollback()
-        logger.warning("Scheduled connector health check failed: %s", exc)
+        logger.warning("Scheduled connector health check failed: %s", redact_secret_text(exc))
         health_result = {"sent": False, "reason": "error"}
 
     purged = 0
@@ -549,7 +531,7 @@ def run_scheduled_cycle(
         purged = purge_expired_file_jobs(db, owner_id)
     except Exception as exc:
         db.rollback()
-        logger.warning("Scheduled file-job cleanup failed: %s", exc)
+        logger.warning("Scheduled file-job cleanup failed: %s", redact_secret_text(exc))
 
     return {
         "auto_posted": bills_result["auto_posted"],
@@ -566,7 +548,7 @@ def _run_once_safe() -> None:
         with SessionLocal() as db:
             run_scheduled_cycle(db, configured_owner())
     except Exception as exc:
-        logger.warning("In-process scheduler cycle error: %s", exc)
+        logger.warning("In-process scheduler cycle error: %s", redact_secret_text(exc))
 
 
 async def _scheduler_loop(stop_event: asyncio.Event, interval_seconds: int) -> None:
@@ -597,6 +579,11 @@ async def stop_scheduler(task: asyncio.Task | None, stop_event: asyncio.Event | 
     if stop_event is not None:
         stop_event.set()
     if task is not None:
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=3.0)
+            return
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            pass
         task.cancel()
         try:
             await task

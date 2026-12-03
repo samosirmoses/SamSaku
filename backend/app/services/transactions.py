@@ -18,28 +18,49 @@ def splits(db: Session, tx: Transaction) -> list[Split]:
     return list(db.scalars(select(Split).where(Split.owner_id == tx.owner_id, Split.transaction_id == tx.id)).all())
 
 
-def _reverse_reserve_movements(db: Session, owner_id: str, tx_id: str) -> None:
-    """Reverse reserve consumption/restoration recorded for a transaction before deleting movements."""
-    movements = list(
+def _recompute_reserves(db: Session, owner_id: str, reserve_ids: set[str]) -> None:
+    """Recompute Reserve.remaining from exact invariant: amount - sum(ReserveMovement.amount)."""
+    if not reserve_ids:
+        return
+    consumed_by_reserve: dict[str, int] = {
+        rid: int(total or 0)
+        for rid, total in db.execute(
+            select(ReserveMovement.reserve_id, func.coalesce(func.sum(ReserveMovement.amount), 0))
+            .where(ReserveMovement.owner_id == owner_id, ReserveMovement.reserve_id.in_(reserve_ids))
+            .group_by(ReserveMovement.reserve_id)
+        ).all()
+    }
+    reserves = list(
         db.scalars(
-            select(ReserveMovement).where(
+            select(Reserve).where(Reserve.owner_id == owner_id, Reserve.id.in_(reserve_ids))
+        ).all()
+    )
+    for reserve in reserves:
+        consumed = consumed_by_reserve.get(reserve.id, 0)
+        reserve.remaining = max(0, min(reserve.amount, reserve.amount - consumed))
+
+
+def _reverse_reserve_movements(db: Session, owner_id: str, tx_id: str) -> set[str]:
+    """Delete reserve movements for a transaction and recompute affected reserves cleanly."""
+    reserve_ids = set(
+        db.scalars(
+            select(ReserveMovement.reserve_id).where(
                 ReserveMovement.owner_id == owner_id,
                 ReserveMovement.transaction_id == tx_id,
             )
         ).all()
     )
-    if not movements:
-        return
-    for mv in movements:
-        reserve = db.get(Reserve, mv.reserve_id)
-        if reserve and reserve.owner_id == owner_id:
-            reserve.remaining = max(0, min(reserve.amount, reserve.remaining + mv.amount))
+    if not reserve_ids:
+        return set()
     db.execute(
         delete(ReserveMovement).where(
             ReserveMovement.owner_id == owner_id,
             ReserveMovement.transaction_id == tx_id,
         )
     )
+    db.flush()
+    _recompute_reserves(db, owner_id, reserve_ids)
+    return reserve_ids
 
 
 def restore_reserves(db: Session, tx: Transaction, cat: str, amount: int) -> None:
@@ -308,8 +329,27 @@ def _validate_parent_expense_update(
         return
     if data.kind != "expense":
         raise HTTPException(409, "Pengeluaran yang memiliki refund tidak dapat diubah jenisnya.")
+    if data.account_id != tx.account_id:
+        raise HTTPException(409, "Dompet pengeluaran yang memiliki refund tidak dapat diubah.")
     if any(r.date < data.date for r in child_refunds):
         raise HTTPException(409, "Tanggal pengeluaran tidak boleh setelah tanggal refund yang tertaut.")
+    refund_reserve_ids = set(
+        db.scalars(
+            select(ReserveMovement.reserve_id).where(
+                ReserveMovement.owner_id == owner_id,
+                ReserveMovement.transaction_id.in_([r.id for r in child_refunds]),
+            )
+        ).all()
+    )
+    if refund_reserve_ids:
+        for res in db.scalars(
+            select(Reserve).where(Reserve.owner_id == owner_id, Reserve.id.in_(refund_reserve_ids))
+        ).all():
+            if res.expires is not None and data.date > res.expires:
+                raise HTTPException(
+                    409,
+                    "Tanggal pengeluaran tidak boleh melewati masa berlaku pos cadangan yang tertaut refund.",
+                )
     refunded_by_cat: dict[str | None, int] = defaultdict(int)
     for cat_id, total in db.execute(
         select(Split.category_id, func.sum(func.abs(Split.amount)))
@@ -355,13 +395,16 @@ def update_transaction(db: Session, owner_id: str, key: str, data: TransactionIn
     _validate_parent_expense_update(db, owner_id, tx, data, portions)
     _validate_allocated_income_update(db, owner_id, tx, data)
     old_cat_id = tx.category_id
-    _reverse_reserve_movements(db, owner_id, tx.id)
+    touched_reserve_ids = _reverse_reserve_movements(db, owner_id, tx.id)
     db.execute(delete(Entry).where(Entry.owner_id == owner_id, Entry.transaction_id == tx.id))
     db.execute(delete(Split).where(Split.owner_id == owner_id, Split.transaction_id == tx.id))
     for field, value in data.model_dump(exclude={"source_ref", "splits", "learn_merchant"}).items():
         setattr(tx, field, value)
     db.flush()
     _write_entries_and_splits(db, owner_id, tx, data, portions)
+    if touched_reserve_ids:
+        db.flush()
+        _recompute_reserves(db, owner_id, touched_reserve_ids)
     if (
         data.kind in ("expense", "income")
         and data.category_id

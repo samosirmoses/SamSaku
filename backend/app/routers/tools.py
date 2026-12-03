@@ -1,4 +1,4 @@
-"""Workbook import, Gemini receipt scanning, report downloads, and pending job tick routes."""
+"""Workbook import, Gemini receipt scanning, report downloads, backup verify/restore, and pending job tick routes."""
 from datetime import date, datetime
 from typing import Literal
 
@@ -12,7 +12,12 @@ from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
 from ..schemas import Commit, ConfirmReceipt, EncryptedBackupIn, Preview
 from ..services import imports
-from ..services.backup_export import encrypt_owner_snapshot, export_owner_workbook_xlsx
+from ..services.backup_export import (
+    encrypt_owner_snapshot,
+    export_owner_workbook_xlsx,
+    restore_owner_snapshot,
+    verify_owner_snapshot,
+)
 from ..services.jobs import store_file, tick_pending_jobs
 from ..services.ocr import confirm_receipt_job, create_receipt, process_receipt, scan_receipt_auto
 from ..services.reports import csv_bytes, report_csv, report_pdf
@@ -37,6 +42,7 @@ router = APIRouter(prefix="/v1", route_class=WorkbookRoute, tags=["tools"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 Kind = Literal["transactions", "masters"]
 UPLOAD_LIMIT = 6 * 1024 * 1024
+BACKUP_UPLOAD_LIMIT = 15 * 1024 * 1024
 
 
 def attachment(content: bytes, filename: str, mime: str) -> Response:
@@ -50,10 +56,11 @@ def attachment(content: bytes, filename: str, mime: str) -> Response:
     )
 
 
-def read_upload(file: UploadFile) -> bytes:
-    content = file.file.read(UPLOAD_LIMIT + 1)
-    if not content or len(content) > UPLOAD_LIMIT:
-        raise HTTPException(422, "Ukuran file harus antara 1 byte dan 6 MB.")
+def read_upload(file: UploadFile, *, limit: int = UPLOAD_LIMIT) -> bytes:
+    content = file.file.read(limit + 1)
+    if not content or len(content) > limit:
+        max_mb = max(1, limit // (1024 * 1024))
+        raise HTTPException(422, f"Ukuran file harus antara 1 byte dan {max_mb} MB.")
     return content
 
 
@@ -117,6 +124,8 @@ def report(
     db: Session = Depends(get_db),
 ):
     report_data = build_summary(db, user, start, end)
+    # Release DB connection back to pool before running heavy WeasyPrint subprocess.
+    db.rollback()
     data = report_csv(report_data) if format == "csv" else report_pdf(report_data, details)
     return attachment(
         data,
@@ -166,6 +175,30 @@ def download_encrypted_backup(
     blob = encrypt_owner_snapshot(db, user, body.passphrase)
     today_iso = datetime.now(JAKARTA).date().isoformat()
     return attachment(blob, f"SamSaku_backup_{today_iso}.samsaku.enc", "application/octet-stream")
+
+
+@router.post("/backups/verify")
+def verify_encrypted_backup(
+    file: UploadFile = File(),
+    passphrase: str = Form(),
+    _user=Depends(owner),
+):
+    blob = read_upload(file, limit=BACKUP_UPLOAD_LIMIT)
+    return verify_owner_snapshot(blob, passphrase)
+
+
+@router.post("/backups/restore")
+def restore_encrypted_backup(
+    file: UploadFile = File(),
+    passphrase: str = Form(),
+    confirmation: str = Form(),
+    user=Depends(owner),
+    db: Session = Depends(get_db),
+):
+    blob = read_upload(file, limit=BACKUP_UPLOAD_LIMIT)
+    result = restore_owner_snapshot(db, user, blob, passphrase, confirmation)
+    realtime_notify(user, "data:restored", "Pemulihan cadangan terenkripsi selesai.")
+    return result
 
 
 @router.get("/backups/workbook")

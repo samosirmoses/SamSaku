@@ -2,7 +2,7 @@
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
@@ -69,14 +69,15 @@ def count_unpaid_occurrences_in_cycle(bill: RecurringBill, period_end: date) -> 
             return 0
     if bill.next_due_date > period_end:
         return 0
-    if bill.frequency == "weekly":
-        count = 0
-        cursor = bill.next_due_date
-        while cursor <= period_end and count < 5:
-            count += 1
-            cursor = cursor + timedelta(days=7)
-    else:
-        count = 1
+    max_occ = 5 if bill.frequency == "weekly" else 24
+    count = 0
+    cursor = bill.next_due_date
+    while cursor <= period_end and count < max_occ:
+        count += 1
+        nxt = advance_due_date(cursor, bill.frequency, bill.due_day)
+        if nxt <= cursor:
+            break
+        cursor = nxt
     if rem_installments is not None:
         count = min(count, rem_installments)
     return count
@@ -148,6 +149,36 @@ def _serialize_bill(
     }
 
 
+def _batch_bill_log_summary(
+    db: Session,
+    owner_id: str,
+    bill_ids: list[str],
+) -> tuple[dict[str, date], dict[str, datetime]]:
+    """Aggregate last_paid and last_reminded timestamps per bill in 1 SQL GROUP BY query."""
+    if not bill_ids:
+        return {}, {}
+    rows_agg = db.execute(
+        select(
+            RecurringBillLog.bill_id,
+            func.max(case((RecurringBillLog.status == "paid", RecurringBillLog.due_date), else_=None)),
+            func.max(RecurringBillLog.reminded_at),
+        )
+        .where(
+            RecurringBillLog.owner_id == owner_id,
+            RecurringBillLog.bill_id.in_(bill_ids),
+        )
+        .group_by(RecurringBillLog.bill_id)
+    ).all()
+    last_paid: dict[str, date] = {}
+    last_reminded: dict[str, datetime] = {}
+    for bid, paid_dt, rem_at in rows_agg:
+        if paid_dt is not None:
+            last_paid[bid] = paid_dt
+        if rem_at is not None:
+            last_reminded[bid] = rem_at
+    return last_paid, last_reminded
+
+
 def list_recurring_bills(
     db: Session,
     owner_id: str,
@@ -176,25 +207,7 @@ def list_recurring_bills(
     cats = categories_map if categories_map is not None else {c.id: c for c in rows(db, Category, owner_id)}
 
     bill_ids = [b.id for b in bills]
-    logs = list(
-        db.scalars(
-            select(RecurringBillLog).where(
-                RecurringBillLog.owner_id == owner_id,
-                RecurringBillLog.bill_id.in_(bill_ids),
-            )
-        ).all()
-    )
-    last_paid: dict[str, date] = {}
-    last_reminded: dict[str, datetime] = {}
-    for lg in logs:
-        if lg.status == "paid":
-            prev = last_paid.get(lg.bill_id)
-            if prev is None or lg.due_date > prev:
-                last_paid[lg.bill_id] = lg.due_date
-        if lg.reminded_at is not None:
-            prev_r = last_reminded.get(lg.bill_id)
-            if prev_r is None or lg.reminded_at > prev_r:
-                last_reminded[lg.bill_id] = lg.reminded_at
+    last_paid, last_reminded = _batch_bill_log_summary(db, owner_id, bill_ids)
 
     items = [
         _serialize_bill(
@@ -212,6 +225,37 @@ def list_recurring_bills(
     return items
 
 
+def sum_unpaid_bills_for_period_end(serialized_bills: list[dict], period_end: date) -> int:
+    """Recompute active unpaid bill total for a different period_end purely in memory (0 extra SQL queries)."""
+    total = 0
+    for b in serialized_bills:
+        if not b.get("active"):
+            continue
+        rem_installments: int | None = None
+        if b.get("kind") == "installment" and b.get("total_installments") is not None:
+            rem_installments = max(0, int(b["total_installments"]) - int(b.get("paid_installments") or 0))
+            if rem_installments == 0:
+                continue
+        next_due = date.fromisoformat(b["next_due_date"])
+        if next_due > period_end:
+            continue
+        freq = str(b.get("frequency") or "monthly")
+        due_day = int(b.get("due_day") or next_due.day)
+        max_occ = 5 if freq == "weekly" else 24
+        count = 0
+        cursor = next_due
+        while cursor <= period_end and count < max_occ:
+            count += 1
+            nxt = advance_due_date(cursor, freq, due_day)
+            if nxt <= cursor:
+                break
+            cursor = nxt
+        if rem_installments is not None:
+            count = min(count, rem_installments)
+        total += count * int(b.get("amount") or 0)
+    return total
+
+
 def sum_unpaid_bills_cycle(serialized_bills: list[dict]) -> int:
     return sum(int(b.get("cycle_amount") or 0) for b in serialized_bills if b.get("active"))
 
@@ -223,6 +267,8 @@ def _validate_refs(db: Session, owner_id: str, account_id: str | None, category_
         cat = owned(db, Category, owner_id, category_id)
         if cat.kind != "expense":
             fail("Kategori tagihan rutin harus bertipe pengeluaran.")
+        if cat.archived:
+            fail("Kategori yang diarsipkan tidak dapat dipakai untuk tagihan rutin.")
 
 
 def _single_serialized(db: Session, owner_id: str, bill: RecurringBill) -> dict:
@@ -232,25 +278,7 @@ def _single_serialized(db: Session, owner_id: str, bill: RecurringBill) -> dict:
     period_end = next_start - timedelta(days=1)
     accs = {a.id: a for a in rows(db, Account, owner_id)}
     cats = {c.id: c for c in rows(db, Category, owner_id)}
-    logs = list(
-        db.scalars(
-            select(RecurringBillLog).where(
-                RecurringBillLog.owner_id == owner_id,
-                RecurringBillLog.bill_id == bill.id,
-            )
-        ).all()
-    )
-    last_paid: dict[str, date] = {}
-    last_reminded: dict[str, datetime] = {}
-    for lg in logs:
-        if lg.status == "paid":
-            prev = last_paid.get(lg.bill_id)
-            if prev is None or lg.due_date > prev:
-                last_paid[lg.bill_id] = lg.due_date
-        if lg.reminded_at is not None:
-            prev_r = last_reminded.get(lg.bill_id)
-            if prev_r is None or lg.reminded_at > prev_r:
-                last_reminded[lg.bill_id] = lg.reminded_at
+    last_paid, last_reminded = _batch_bill_log_summary(db, owner_id, [bill.id])
     return _serialize_bill(
         bill,
         today_date=day,
@@ -376,30 +404,32 @@ def pay_recurring_bill(
     bill = owned(db, RecurringBill, owner_id, key)
     payload = data or RecurringBillPayIn()
 
-    if expected_due_date is not None:
-        existing_log = db.scalar(
-            select(RecurringBillLog).where(
-                RecurringBillLog.owner_id == owner_id,
-                RecurringBillLog.bill_id == bill.id,
-                RecurringBillLog.due_date == expected_due_date,
-            )
+    if expected_due_date is None and not bill.active:
+        fail("Tagihan ini sudah selesai atau sedang dijeda.")
+
+    due_date = expected_due_date or bill.next_due_date
+    existing_log = db.scalar(
+        select(RecurringBillLog).where(
+            RecurringBillLog.owner_id == owner_id,
+            RecurringBillLog.bill_id == bill.id,
+            RecurringBillLog.due_date == due_date,
         )
-        if existing_log and existing_log.status in ("paid", "skipped"):
-            return {
-                "bill": _single_serialized(db, owner_id, bill),
-                "transaction_id": existing_log.transaction_id,
-                "amount": existing_log.paid_amount or bill.amount,
-                "account_name": None,
-                "completed": not bill.active,
-                "paid_due_date": expected_due_date.isoformat(),
-                "already_processed": True,
-                "existing_status": existing_log.status,
-            }
+    )
+    if existing_log and existing_log.status in ("paid", "skipped"):
+        return {
+            "bill": _single_serialized(db, owner_id, bill),
+            "transaction_id": existing_log.transaction_id,
+            "amount": existing_log.paid_amount or bill.amount,
+            "account_name": None,
+            "completed": not bill.active,
+            "paid_due_date": due_date.isoformat(),
+            "already_processed": True,
+            "existing_status": existing_log.status,
+        }
 
     if not bill.active:
         fail("Tagihan ini sudah selesai atau sedang dijeda.")
 
-    due_date = expected_due_date or bill.next_due_date
     settings = get_settings(db, owner_id)
     account_id = payload.account_id or bill.account_id or settings.get("default_account_id")
     if not account_id:
@@ -421,7 +451,7 @@ def pay_recurring_bill(
         desc = bill.name
 
     source_ref = f"{bill.id}:{due_date.isoformat()}"
-    tx, _created = post_transaction_with_status(
+    tx, created = post_transaction_with_status(
         db,
         owner_id,
         TransactionIn(
@@ -436,13 +466,7 @@ def pay_recurring_bill(
         source_ref=source_ref,
     )
 
-    log = db.scalar(
-        select(RecurringBillLog).where(
-            RecurringBillLog.owner_id == owner_id,
-            RecurringBillLog.bill_id == bill.id,
-            RecurringBillLog.due_date == due_date,
-        )
-    )
+    log = existing_log
     resolved_ts = utc_now()
     if log:
         log.status = "paid"
@@ -463,15 +487,18 @@ def pay_recurring_bill(
         )
 
     completed = False
-    if bill.kind == "installment" and bill.total_installments is not None:
-        bill.paid_installments = min(bill.total_installments, bill.paid_installments + 1)
-        if bill.paid_installments >= bill.total_installments:
-            bill.active = False
-            completed = True
+    if created:
+        if bill.kind == "installment" and bill.total_installments is not None:
+            bill.paid_installments = min(bill.total_installments, bill.paid_installments + 1)
+            if bill.paid_installments >= bill.total_installments:
+                bill.active = False
+                completed = True
+            elif due_date >= bill.next_due_date:
+                bill.next_due_date = advance_due_date(due_date, bill.frequency, bill.due_day)
         elif due_date >= bill.next_due_date:
             bill.next_due_date = advance_due_date(due_date, bill.frequency, bill.due_day)
-    elif due_date >= bill.next_due_date:
-        bill.next_due_date = advance_due_date(due_date, bill.frequency, bill.due_day)
+    else:
+        completed = not bill.active
 
     db.flush()
     return {
@@ -481,8 +508,8 @@ def pay_recurring_bill(
         "account_name": acc.name,
         "completed": completed,
         "paid_due_date": due_date.isoformat(),
-        "already_processed": False,
-        "existing_status": None,
+        "already_processed": not created,
+        "existing_status": "paid" if not created else None,
     }
 
 
@@ -497,33 +524,29 @@ def skip_recurring_bill(
     lock_owner(db, owner_id)
     bill = owned(db, RecurringBill, owner_id, key)
 
-    if expected_due_date is not None:
-        existing_log = db.scalar(
-            select(RecurringBillLog).where(
-                RecurringBillLog.owner_id == owner_id,
-                RecurringBillLog.bill_id == bill.id,
-                RecurringBillLog.due_date == expected_due_date,
-            )
-        )
-        if existing_log and existing_log.status in ("paid", "skipped"):
-            return {
-                "bill": _single_serialized(db, owner_id, bill),
-                "skipped_due_date": expected_due_date.isoformat(),
-                "already_processed": True,
-                "existing_status": existing_log.status,
-            }
-
-    if not bill.active:
+    if expected_due_date is None and not bill.active:
         fail("Tagihan ini sudah selesai atau sedang dijeda.")
 
     due_date = expected_due_date or bill.next_due_date
-    log = db.scalar(
+    existing_log = db.scalar(
         select(RecurringBillLog).where(
             RecurringBillLog.owner_id == owner_id,
             RecurringBillLog.bill_id == bill.id,
             RecurringBillLog.due_date == due_date,
         )
     )
+    if existing_log and existing_log.status in ("paid", "skipped"):
+        return {
+            "bill": _single_serialized(db, owner_id, bill),
+            "skipped_due_date": due_date.isoformat(),
+            "already_processed": True,
+            "existing_status": existing_log.status,
+        }
+
+    if not bill.active:
+        fail("Tagihan ini sudah selesai atau sedang dijeda.")
+
+    log = existing_log
     resolved_ts = utc_now()
     if log:
         log.status = "skipped"
