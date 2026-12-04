@@ -1,8 +1,7 @@
 "use client";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { TxList } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Transaction, shortDate, today } from "../../lib/domain";
+import { type Account, type Transaction, money, shortDate, today } from "../../lib/domain";
 
 export type WeeklyGroup = {
     startDate: string;
@@ -29,7 +28,6 @@ export function WeeklyLedgerView({
     onOpenTx: (t: Transaction) => void;
     onAddAtDate: (date: string) => void;
 }) {
-    const { fmt } = usePrivacy();
     const todayIso = today();
 
     return (
@@ -54,13 +52,13 @@ export function WeeklyLedgerView({
                                 </div>
                             </button>
                             <div className="daily-header-right">
-                                <span className="daily-pill income">+{fmt(w.inc)}</span>
+                                <span className="daily-pill income">+{money(w.inc)}</span>
                                 <span className={"daily-pill " + (w.exp < 0 ? "income" : "expense-amt")}>
-                                    {w.exp < 0 ? `+${fmt(Math.abs(w.exp))}` : `−${fmt(w.exp)}`}
+                                    {w.exp < 0 ? `+${money(Math.abs(w.exp))}` : `−${money(w.exp)}`}
                                 </span>
                                 <span className={"daily-pill " + (net >= 0 ? "income" : "expense-amt")}>
                                     Net {net > 0 ? "+" : ""}
-                                    {fmt(net)}
+                                    {money(net)}
                                 </span>
                                 <button
                                     type="button"

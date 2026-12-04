@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { CyclePickerControl } from "../../components/layout/AppChrome";
 import type { TxViewMode } from "../../components/layout/navigation";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Data, type Transaction, formatDots, kindLabels, money } from "../../lib/domain";
 
 export type SearchScope = "cycle" | "all";
@@ -77,7 +76,6 @@ export function TransactionsToolbar({
     filteredExpense: number;
     onClearFilters: () => void;
 }) {
-    const { fmt } = usePrivacy();
     const activeFilterCount =
         (filter ? 1 : 0) +
         (accountFilter ? 1 : 0) +
@@ -345,15 +343,15 @@ export function TransactionsToolbar({
                         </span>
                         <span className="summary-dot">·</span>
                         <span>
-                            Masuk <strong className="income">+{fmt(filteredIncome)}</strong>
+                            Masuk <strong className="income">+{money(filteredIncome)}</strong>
                         </span>
                         <span className="summary-dot">·</span>
                         <span>
                             Keluar{" "}
                             <strong className={filteredExpense < 0 ? "income" : "expense-amt"}>
                                 {filteredExpense < 0
-                                    ? `+${fmt(Math.abs(filteredExpense))}`
-                                    : `−${fmt(filteredExpense)}`}
+                                    ? `+${money(Math.abs(filteredExpense))}`
+                                    : `−${money(filteredExpense)}`}
                             </strong>
                         </span>
                         <span className="summary-dot">·</span>
@@ -361,7 +359,7 @@ export function TransactionsToolbar({
                             Selisih{" "}
                             <strong className={filteredIncome - filteredExpense >= 0 ? "income" : "expense-amt"}>
                                 {filteredIncome - filteredExpense > 0 ? "+" : ""}
-                                {fmt(filteredIncome - filteredExpense)}
+                                {money(filteredIncome - filteredExpense)}
                             </strong>
                         </span>
                     </div>

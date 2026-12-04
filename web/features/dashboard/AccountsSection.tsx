@@ -1,7 +1,8 @@
 "use client";
 import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, TrendingUp, Wallet } from "lucide-react";
+import { BalancePrivacyToggle } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber } from "../../lib/domain";
+import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber, money } from "../../lib/domain";
 
 export function AccountsSection({
     data,
@@ -22,7 +23,7 @@ export function AccountsSection({
     onFilterAccount?: (accountId: string) => void;
     onAdd?: () => void;
 }) {
-    const { fmt } = usePrivacy();
+    const { fmtBalance } = usePrivacy();
     const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
     const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
     const reservedTotal = data.wealth_overview?.reserved_balance ?? 0;
@@ -31,11 +32,14 @@ export function AccountsSection({
         <section className="card">
             <div className="section-title">
                 <div>
-                    <h2>Dompet &amp; Rekening</h2>
+                    <div className="hero-eyebrow-row">
+                        <h2>Dompet &amp; Rekening</h2>
+                        <BalancePrivacyToggle variant="card" />
+                    </div>
                     {!horizontal && (
-                        <small className="muted">
-                            Total kas likuid: {fmt(liquidTotal)}
-                            {reservedTotal > 0 ? ` · Bebas: ${fmt(freeTotal)}` : ""}
+                        <small className="muted" style={{ display: "block" }}>
+                            Total kas likuid: {fmtBalance(liquidTotal)}
+                            {reservedTotal > 0 ? ` · Bebas: ${fmtBalance(freeTotal)}` : ""}
                         </small>
                     )}
                 </div>
@@ -158,7 +162,7 @@ export function AccountsSection({
                                     title={onFilterAccount ? `Klik untuk filter transaksi ${a.name}` : undefined}
                                 >
                                     <span className="wvc-balance">
-                                        {displayVal == null ? "Saldo belum diatur" : fmt(displayVal)}
+                                        {displayVal == null ? "Saldo belum diatur" : fmtBalance(displayVal)}
                                     </span>
                                     {assetFlag && gain !== 0 ? (
                                         <small
@@ -166,11 +170,11 @@ export function AccountsSection({
                                             style={{ display: "block", marginTop: 2 }}
                                         >
                                             Imbal hasil {gain > 0 ? "+" : "−"}
-                                            {fmt(Math.abs(gain))}
+                                            {fmtBalance(Math.abs(gain))}
                                         </small>
                                     ) : a.reserved ? (
                                         <small className="muted" style={{ display: "block", marginTop: 2 }}>
-                                            Bebas {fmt(a.free_balance ?? 0)} · Amplop {fmt(a.reserved)}
+                                            Bebas {fmtBalance(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
                                         </small>
                                     ) : null}
                                 </button>

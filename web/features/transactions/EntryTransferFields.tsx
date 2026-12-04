@@ -1,7 +1,8 @@
 "use client";
 import { ArrowLeftRight, ArrowRight } from "lucide-react";
 import { Field, WalletIcon } from "../../components/ui";
-import { type Account, type Transaction, formatDots, money } from "../../lib/domain";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { type Account, type Transaction, formatDots } from "../../lib/domain";
 import { computeTransferAfterBalances } from "./entryPayload";
 
 export function EntryTransferFields({
@@ -27,6 +28,7 @@ export function EntryTransferFields({
     onToAccountId: (id: string) => void;
     onFee: (val: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const fromAcc = accounts.find(a => a.id === accountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
     const sim = computeTransferAfterBalances(fromAcc, toAcc, numAmount, numFee, editingTx);
@@ -53,7 +55,7 @@ export function EntryTransferFields({
                                 <WalletIcon kind={a.kind} name={a.name} size={16} />
                                 <div>
                                     <strong>{a.name}</strong>
-                                    <small>{a.balance != null ? money(a.balance) : "—"}</small>
+                                    <small>{a.balance != null ? fmtBalance(a.balance) : "—"}</small>
                                 </div>
                             </button>
                         ))}
@@ -92,7 +94,7 @@ export function EntryTransferFields({
                                 <WalletIcon kind={a.kind} name={a.name} size={16} />
                                 <div>
                                     <strong>{a.name}</strong>
-                                    <small>{a.balance != null ? money(a.balance) : "—"}</small>
+                                    <small>{a.balance != null ? fmtBalance(a.balance) : "—"}</small>
                                 </div>
                             </button>
                         ))}
@@ -132,8 +134,8 @@ export function EntryTransferFields({
                             <b>{fromAcc.name}</b>
                         </span>
                         <span>
-                            {money(sim.fromBefore)} <ArrowRight size={13} />{" "}
-                            <b className="expense-amt">{money(sim.fromAfter)}</b>
+                            {fmtBalance(sim.fromBefore)} <ArrowRight size={13} />{" "}
+                            <b className="expense-amt">{fmtBalance(sim.fromAfter)}</b>
                         </span>
                     </div>
                     <div className="transfer-sim-row">
@@ -141,8 +143,8 @@ export function EntryTransferFields({
                             <b>{toAcc.name}</b>
                         </span>
                         <span>
-                            {money(sim.toBefore)} <ArrowRight size={13} />{" "}
-                            <b className="income">{money(sim.toAfter)}</b>
+                            {fmtBalance(sim.toBefore)} <ArrowRight size={13} />{" "}
+                            <b className="income">{fmtBalance(sim.toAfter)}</b>
                         </span>
                     </div>
                 </div>

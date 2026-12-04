@@ -42,7 +42,8 @@ import {
     MASKED_FULL,
     formatDisplayCompact,
     formatDisplayMoney,
-    maskRupiahInText,
+    formatScopedMoney,
+    shouldMaskScope,
 } from "../lib/privacy";
 import { parseIndonesianAmount, parseQuickTransaction } from "../lib/quickParse";
 import {
@@ -325,16 +326,22 @@ describe("realtime websocket backoff & fatal close code policy", () => {
     });
 });
 
-describe("Phase 7 privacy masking, relative sync & donut top-5 grouping", () => {
-    it("masks full, compact, and inline insight Rupiah text cleanly", () => {
+describe("Phase 7 wallet-balance-only privacy masking, relative sync & donut top-5 grouping", () => {
+    it("masks only 'balance' scope and never masks 'activity' cashflow/transactions/budgets", () => {
         assert.equal(formatDisplayMoney(150000, false), "Rp150.000");
         assert.equal(formatDisplayMoney(150000, true), MASKED_FULL);
         assert.equal(formatDisplayCompact(2_500_000, true), MASKED_COMPACT);
-        assert.equal(
-            maskRupiahInText("Pos Makan naik 20% (+Rp120.000) · Aman Rp85.000/hari", true),
-            "Pos Makan naik 20% (+Rp •••) · Aman Rp •••/hari"
-        );
-        assert.equal(maskRupiahInText("Tetap utuh Rp50.000", false), "Tetap utuh Rp50.000");
+
+        assert.equal(shouldMaskScope("balance", { hideBalances: true }), true);
+        assert.equal(shouldMaskScope("balance", { hideBalances: false }), false);
+        assert.equal(shouldMaskScope("activity", { hideBalances: true }), false);
+        assert.equal(shouldMaskScope("activity", { hideBalances: false }), false);
+
+        assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: true }), MASKED_FULL);
+        assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: true }, true), MASKED_COMPACT);
+        assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: false }), "Rp12.500.000");
+        assert.equal(formatScopedMoney(45_000, "activity", { hideBalances: true }), "Rp45.000");
+        assert.equal(formatScopedMoney(2_500_000, "activity", { hideBalances: true }, true), "Rp2.5jt");
     });
 
     it("formats relative sync timestamps accurately", () => {

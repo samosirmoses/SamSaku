@@ -125,7 +125,7 @@ web/
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
 │   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
 │   ├── offlineMerge.ts      # Penggabungan transaksi Pending ke siklus aktif dengan deduplikasi source_ref
-│   ├── privacy.ts           # Helper murni Hide Balance Mode (formatDisplayMoney, formatDisplayCompact, maskRupiahInText)
+│   ├── privacy.ts           # Kontrak semantik MoneyScope ("balance" | "activity") & helper formatScopedMoney untuk Hide Balance khusus saldo dompet
 │   ├── pwaDetect.ts         # Deteksi Safari iOS/iPadOS non-standalone & persistensi dismiss 14 hari
 │   ├── quickParse.ts        # Pengurai teks transaksi Indonesia deterministik lokal (0 ms, expense/income/transfer + admin)
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
@@ -136,14 +136,14 @@ web/
 │   ├── useAppNavigation.ts  # State navigasi 6 menu, sub-tab, filter & persistensi sessionStorage tampilan transaksi
 │   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase, preservasi sesi offline tercache & bersih IndexedDB saat logout
 │   ├── useTheme.ts          # Persistensi tema terang/gelap
-│   ├── usePrivacy.tsx       # Context & hook Hide Balance Mode global (persistensi localStorage + Alt+H)
+│   ├── usePrivacy.tsx       # Context & hook Hide Balance khusus saldo dompet (fmtBalance, fmtScoped, persistensi localStorage + Alt+H)
 │   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap, warm-start & fallback read-cache IndexedDB, silent refresh & lastSyncedAt
 │   ├── useOfflineOutbox.ts  # Antrean tulis transaksi offline IndexedDB & flush foreground ber-Idempotency-Key (aman Safari iOS)
 │   ├── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
-│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Lock/Hide/Offline dot, PageHeader, BottomNav), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Lock/Offline dot & sync pill, PageHeader, BottomNav), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown

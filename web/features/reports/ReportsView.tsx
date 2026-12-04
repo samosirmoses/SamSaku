@@ -2,10 +2,9 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, Download, FileText } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { download, get, saveBlob } from "../../lib/api";
 import { buildCsvRows } from "../../lib/csv";
-import { type Data, type Summary, kindLabels, period, shortDate } from "../../lib/domain";
+import { type Data, type Summary, kindLabels, money, period, shortDate } from "../../lib/domain";
 
 export function ReportsView({
     data,
@@ -18,7 +17,6 @@ export function ReportsView({
     demoMode: boolean;
     setMonth: (v: string) => void;
 }) {
-    const { fmt } = usePrivacy();
     const [details, setDetails] = useState(true);
     const [busy, setBusy] = useState("");
     const [error, setError] = useState("");
@@ -134,7 +132,7 @@ export function ReportsView({
                         ].map(([k, v]) => (
                             <div key={k}>
                                 <span>{k}</span>
-                                <b>{fmt(Number(v))}</b>
+                                <b>{money(Number(v))}</b>
                             </div>
                         ))}
                     </div>
@@ -150,7 +148,7 @@ export function ReportsView({
                         summary.categories.map(c => (
                             <div className="paper-line" key={c.name}>
                                 <span>{c.name}</span>
-                                <strong>{fmt(c.amount)}</strong>
+                                <strong>{money(c.amount)}</strong>
                             </div>
                         ))
                     ) : (
@@ -170,7 +168,7 @@ export function ReportsView({
                                             </small>
                                             {t.description || t.category_name || kindLabels[t.kind]}
                                         </span>
-                                        <strong>{fmt(t.amount)}</strong>
+                                        <strong>{money(t.amount)}</strong>
                                     </div>
                                 ))
                             ) : (

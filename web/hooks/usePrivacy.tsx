@@ -1,45 +1,46 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
+    type MoneyScope,
     PRIVACY_STORAGE_KEY,
     formatDisplayCompact,
     formatDisplayMoney,
-    maskRupiahInText,
+    formatScopedMoney,
 } from "../lib/privacy";
 
 type PrivacyContextValue = {
-    hidden: boolean;
-    togglePrivacy: () => void;
-    setHidden: (next: boolean) => void;
-    fmt: (v: number) => string;
-    fmtCompact: (v: number) => string;
-    maskText: (text: string) => string;
+    hideBalances: boolean;
+    toggleBalancePrivacy: () => void;
+    setHideBalances: (next: boolean) => void;
+    fmtBalance: (v: number) => string;
+    fmtBalanceCompact: (v: number) => string;
+    fmtScoped: (v: number, scope: MoneyScope, compact?: boolean) => string;
 };
 
 const PrivacyContext = createContext<PrivacyContextValue>({
-    hidden: false,
-    togglePrivacy: () => {},
-    setHidden: () => {},
-    fmt: v => formatDisplayMoney(v, false),
-    fmtCompact: v => formatDisplayCompact(v, false),
-    maskText: text => text,
+    hideBalances: false,
+    toggleBalancePrivacy: () => {},
+    setHideBalances: () => {},
+    fmtBalance: v => formatDisplayMoney(v, false),
+    fmtBalanceCompact: v => formatDisplayCompact(v, false),
+    fmtScoped: (v, _scope, compact) => (compact ? formatDisplayCompact(v, false) : formatDisplayMoney(v, false)),
 });
 
 export function PrivacyProvider({ children }: { children: ReactNode }) {
-    const [hidden, setHiddenState] = useState(false);
+    const [hideBalances, setHideBalancesState] = useState(false);
 
     useEffect(() => {
         try {
             const saved = localStorage.getItem(PRIVACY_STORAGE_KEY);
             if (saved === "1" || saved === "true") {
-                setHiddenState(true);
+                setHideBalancesState(true);
                 document.documentElement.setAttribute("data-privacy", "hidden");
             }
         } catch {}
     }, []);
 
-    const setHidden = useCallback((next: boolean) => {
-        setHiddenState(next);
+    const setHideBalances = useCallback((next: boolean) => {
+        setHideBalancesState(next);
         try {
             localStorage.setItem(PRIVACY_STORAGE_KEY, next ? "1" : "0");
         } catch {}
@@ -47,8 +48,8 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         else document.documentElement.removeAttribute("data-privacy");
     }, []);
 
-    const togglePrivacy = useCallback(() => {
-        setHiddenState(prev => {
+    const toggleBalancePrivacy = useCallback(() => {
+        setHideBalancesState(prev => {
             const next = !prev;
             try {
                 localStorage.setItem(PRIVACY_STORAGE_KEY, next ? "1" : "0");
@@ -65,18 +66,31 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
             const tag = (e.target as HTMLElement | null)?.tagName;
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
             e.preventDefault();
-            togglePrivacy();
+            toggleBalancePrivacy();
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [togglePrivacy]);
+    }, [toggleBalancePrivacy]);
 
-    const fmt = useCallback((v: number) => formatDisplayMoney(v, hidden), [hidden]);
-    const fmtCompact = useCallback((v: number) => formatDisplayCompact(v, hidden), [hidden]);
-    const maskText = useCallback((text: string) => maskRupiahInText(text, hidden), [hidden]);
+    const fmtBalance = useCallback((v: number) => formatDisplayMoney(v, hideBalances), [hideBalances]);
+    const fmtBalanceCompact = useCallback((v: number) => formatDisplayCompact(v, hideBalances), [hideBalances]);
+    const fmtScoped = useCallback(
+        (v: number, scope: MoneyScope, compact = false) =>
+            formatScopedMoney(v, scope, { hideBalances }, compact),
+        [hideBalances]
+    );
 
     return (
-        <PrivacyContext.Provider value={{ hidden, togglePrivacy, setHidden, fmt, fmtCompact, maskText }}>
+        <PrivacyContext.Provider
+            value={{
+                hideBalances,
+                toggleBalancePrivacy,
+                setHideBalances,
+                fmtBalance,
+                fmtBalanceCompact,
+                fmtScoped,
+            }}
+        >
             {children}
         </PrivacyContext.Provider>
     );

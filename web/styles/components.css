@@ -230,6 +230,17 @@
   color: #ffffff;
 }
 
+.privacy-toggle-inline.card-tone {
+  border-color: var(--border);
+  background: var(--surface-muted, rgba(148, 163, 184, 0.12));
+  color: var(--muted);
+}
+
+.privacy-toggle-inline.card-tone:hover {
+  background: var(--surface-hover, rgba(148, 163, 184, 0.22));
+  color: var(--ink);
+}
+
 .clean-hero-main h2 {
   font: 700 clamp(26px, 3vw, 42px) / 1.15 var(--body);
   letter-spacing: -1.4px;

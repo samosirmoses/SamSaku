@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, PieChart, Table as TableIcon } from "lucide-react";
 import { EmptyState } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { groupTopDonutSlices, partitionDonutItems } from "../../lib/charts";
+import { compactMoney, money } from "../../lib/domain";
 
 const PALETTE = ["#0ea5e9", "#2563eb", "#d97706", "#7c3aed", "#15803d", "#64748b"];
 
@@ -18,7 +18,6 @@ export function DonutChart({
     kind: "expense" | "income";
     onSelectCategory?: (name: string) => void;
 }) {
-    const { fmt, fmtCompact } = usePrivacy();
     const [activeIdx, setActiveIdx] = useState<number | null>(null);
     const [viewMode, setViewMode] = useState<"chart" | "table">("chart");
     const [othersExpanded, setOthersExpanded] = useState(false);
@@ -102,7 +101,7 @@ export function DonutChart({
                                         </td>
                                         <td className="num muted">{pct}%</td>
                                         <td className="num">
-                                            <strong>{fmt(item.amount)}</strong>
+                                            <strong>{money(item.amount)}</strong>
                                         </td>
                                     </tr>
                                 );
@@ -121,7 +120,7 @@ export function DonutChart({
                                     </td>
                                     <td className="num muted">—</td>
                                     <td className="num income">
-                                        <strong>+{fmt(Math.abs(item.amount))}</strong>
+                                        <strong>+{money(Math.abs(item.amount))}</strong>
                                     </td>
                                 </tr>
                             ))}
@@ -168,7 +167,7 @@ export function DonutChart({
                                 {focused ? focused.name.slice(0, 14) : "Total"}
                             </text>
                             <text x="90" y="102" textAnchor="middle" className="donut-center-value">
-                                {fmtCompact(focused ? focused.amount : total)}
+                                {compactMoney(focused ? focused.amount : total)}
                             </text>
                             {focused && (
                                 <text x="90" y="118" textAnchor="middle" className="donut-center-label">
@@ -210,7 +209,7 @@ export function DonutChart({
                                             </span>
                                             <span className="donut-amount-wrap">
                                                 <span className="donut-pct-badge">{pct}%</span>
-                                                <strong>{fmt(item.amount)}</strong>
+                                                <strong>{money(item.amount)}</strong>
                                                 {item.isOthers ? (
                                                     othersExpanded ? (
                                                         <ChevronUp size={14} className="muted" />
@@ -247,7 +246,7 @@ export function DonutChart({
                                                         <span>{sub.name}</span>
                                                         <span className="donut-amount-wrap">
                                                             <small className="muted">{subPct}%</small>
-                                                            <strong>{fmt(sub.amount)}</strong>
+                                                            <strong>{money(sub.amount)}</strong>
                                                         </span>
                                                     </button>
                                                 );
@@ -271,7 +270,7 @@ export function DonutChart({
                                         <span className="donut-legend-name">{item.name} (Refund)</span>
                                     </span>
                                     <span className="donut-amount-wrap">
-                                        <strong className="income">+{fmt(Math.abs(item.amount))}</strong>
+                                        <strong className="income">+{money(Math.abs(item.amount))}</strong>
                                         {onSelectCategory && <ArrowRight size={13} className="muted" />}
                                     </span>
                                 </div>

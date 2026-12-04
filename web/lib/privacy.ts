@@ -1,11 +1,22 @@
-/** Pure privacy masking helpers for Hide Balance Mode (FinPlan Rule #6). */
+/** Semantic privacy helpers for Wallet Balance Hide Mode.
+ * Only values classified under scope "balance" are masked; operational cashflow,
+ * transactions, budgets, bills, goals, charts, and reports ("activity") stay visible.
+ */
 import { compactMoney, money } from "./format";
 
 export const PRIVACY_STORAGE_KEY = "samsaku-privacy";
 export const MASKED_FULL = "Rp ••••••";
 export const MASKED_COMPACT = "•••";
 
-const RUPIAH_TEXT_RX = /([+\-−]\s*)?Rp\.?\s*\d[\d.]*(?:,\d+)?(?:rb|jt|M)?/gi;
+export type MoneyScope = "balance" | "activity";
+
+export type PrivacyState = {
+    hideBalances: boolean;
+};
+
+export function shouldMaskScope(scope: MoneyScope, state: PrivacyState): boolean {
+    return scope === "balance" && state.hideBalances;
+}
 
 export function formatDisplayMoney(v: number, hidden: boolean): string {
     if (hidden) return MASKED_FULL;
@@ -17,8 +28,12 @@ export function formatDisplayCompact(v: number, hidden: boolean): string {
     return compactMoney(v);
 }
 
-/** Mask any inline Rupiah figures inside server-generated insight text or tooltips. */
-export function maskRupiahInText(text: string, hidden: boolean): string {
-    if (!hidden || !text) return text;
-    return text.replace(RUPIAH_TEXT_RX, (_, sign?: string) => `${sign ? sign.trim() : ""}Rp •••`);
+export function formatScopedMoney(
+    v: number,
+    scope: MoneyScope,
+    state: PrivacyState,
+    compact = false
+): string {
+    const masked = shouldMaskScope(scope, state);
+    return compact ? formatDisplayCompact(v, masked) : formatDisplayMoney(v, masked);
 }

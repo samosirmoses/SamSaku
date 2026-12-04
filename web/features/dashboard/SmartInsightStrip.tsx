@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, Inbox, Info } from "lucide-react";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { post } from "../../lib/api";
 import type { Data, SmartInsight } from "../../lib/domain";
 import { buildQuickReviewPayload } from "../reviews/reviewHelpers";
@@ -17,7 +16,6 @@ export function SmartInsightStrip({
     onResolved: (msg: string) => void;
     onError?: (msg: string) => void;
 }) {
-    const { maskText } = usePrivacy();
     const [busy, setBusy] = useState(false);
     const top = data.smart_insights?.[0];
     if (!top) return null;
@@ -54,8 +52,8 @@ export function SmartInsightStrip({
                     <Icon size={16} />
                 </span>
                 <div className="sis-copy">
-                    <strong>{maskText(top.title)}</strong>
-                    {top.detail && <small>{maskText(top.detail)}</small>}
+                    <strong>{top.title}</strong>
+                    {top.detail && <small>{top.detail}</small>}
                 </div>
             </div>
             <div className="sis-actions">

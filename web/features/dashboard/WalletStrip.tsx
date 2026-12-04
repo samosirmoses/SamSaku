@@ -16,7 +16,7 @@ export function WalletStrip({
     onAddAccount: () => void;
     onOpenMasters: () => void;
 }) {
-    const { fmt } = usePrivacy();
+    const { fmtBalance } = usePrivacy();
     const liquidAccounts = data.accounts.filter(a => !isAssetAccount(a));
 
     return (
@@ -64,7 +64,7 @@ export function WalletStrip({
                                         {isDefault && <em className="wvc-default-tag">Utama</em>}
                                     </span>
                                     <strong className="wsp-bal">
-                                        {a.balance == null ? "Belum diatur" : fmt(a.balance)}
+                                        {a.balance == null ? "Belum diatur" : fmtBalance(a.balance)}
                                     </strong>
                                 </span>
                             </button>

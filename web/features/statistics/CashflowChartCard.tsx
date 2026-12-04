@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { usePrivacy } from "../../hooks/usePrivacy";
+import { money } from "../../lib/domain";
 
 export type CashflowBarItem = {
     label: string;
@@ -16,7 +16,6 @@ export function CashflowChartCard({
     dailySeries: CashflowBarItem[];
     weeklySeries: CashflowBarItem[];
 }) {
-    const { fmt } = usePrivacy();
     const [barMode, setBarMode] = useState<"daily" | "weekly">("daily");
     const [selectedBarIdx, setSelectedBarIdx] = useState<number | null>(null);
 
@@ -31,7 +30,7 @@ export function CashflowChartCard({
                     <h2>Grafik arus kas ({barMode === "daily" ? "Harian" : "Mingguan"})</h2>
                     <small className="muted">
                         {activeBarItem
-                            ? `${activeBarItem.fullLabel} · Masuk: +${fmt(activeBarItem.income)} · Keluar: ${activeBarItem.expense < 0 ? "+" + fmt(Math.abs(activeBarItem.expense)) : "−" + fmt(activeBarItem.expense)}`
+                            ? `${activeBarItem.fullLabel} · Masuk: +${money(activeBarItem.income)} · Keluar: ${activeBarItem.expense < 0 ? "+" + money(Math.abs(activeBarItem.expense)) : "−" + money(activeBarItem.expense)}`
                             : "Arahkan atau klik batang grafik untuk melihat rincian nominal"}
                     </small>
                 </div>
@@ -70,7 +69,7 @@ export function CashflowChartCard({
                                 className={"cf-col " + (selectedBarIdx === i ? "selected" : "")}
                                 onMouseEnter={() => setSelectedBarIdx(i)}
                                 onClick={() => setSelectedBarIdx(i)}
-                                title={`${b.fullLabel} · Masuk: ${fmt(b.income)} · Keluar: ${fmt(b.expense)}`}
+                                title={`${b.fullLabel} · Masuk: ${money(b.income)} · Keluar: ${money(b.expense)}`}
                             >
                                 <div className="cf-pair">
                                     <span

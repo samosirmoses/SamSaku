@@ -1,7 +1,6 @@
 "use client";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Clock } from "lucide-react";
-import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Transaction, kindLabels, shortDate } from "../../lib/domain";
+import { type Account, type Transaction, kindLabels, money, shortDate } from "../../lib/domain";
 
 export function TxList({
     rows,
@@ -16,7 +15,6 @@ export function TxList({
     showDate?: boolean;
     highlightIds?: Set<string>;
 }) {
-    const { fmt } = usePrivacy();
     if (!rows.length) return <p className="empty">Belum ada transaksi untuk pilihan ini.</p>;
     return (
         <div className="tx-list">
@@ -35,7 +33,7 @@ export function TxList({
                 const isSplit = nonFeeSplits.length > 1;
                 const metaParts = [walletLabel];
                 if (!isTransfer && !isSplit && t.category_name) metaParts.push(t.category_name);
-                if (isTransfer && t.fee) metaParts.push(`Biaya ${fmt(t.fee)}`);
+                if (isTransfer && t.fee) metaParts.push(`Biaya ${money(t.fee)}`);
                 if (showDate) metaParts.push(shortDate(t.date));
                 const isFresh = highlightIds?.has(t.id);
                 const isPending = Boolean(t.pending);
@@ -66,7 +64,7 @@ export function TxList({
                                 <span className="tx-split-badges">
                                     {nonFeeSplits.map((s, idx) => (
                                         <span key={idx} className="tx-split-pill">
-                                            {s.category_name || "Kategori"}: {fmt(Math.abs(s.amount))}
+                                            {s.category_name || "Kategori"}: {money(Math.abs(s.amount))}
                                         </span>
                                     ))}
                                 </span>
@@ -75,7 +73,7 @@ export function TxList({
                         <span className="tx-right">
                             <strong className={"amount " + amountClass}>
                                 {positive ? "+" : isTransfer ? "⇄ " : "−"}
-                                {fmt(t.amount)}
+                                {money(t.amount)}
                             </strong>
                             <small className={"tx-kind-pill " + toneClass}>
                                 {isSplit ? `Split (${nonFeeSplits.length})` : kindLabels[t.kind]}

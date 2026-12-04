@@ -1,12 +1,11 @@
 "use client";
 import {
-    BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff,
+    BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight,
     Home, Inbox, Lock, LogIn, LogOut, Menu, Moon, Plus, ReceiptText, RefreshCw,
     Settings as SettingsIcon, Sun, Target, Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ThemeMode } from "../../hooks/useTheme";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { cycleMonthForDate, formatRelativeSync, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
 import { NAV_LINKS, PAGE_LABELS, type Page } from "./navigation";
 
@@ -92,7 +91,6 @@ export function Topbar({
     onLockNow?: () => void;
     onRefresh?: () => void;
 }) {
-    const { hidden, togglePrivacy } = usePrivacy();
     const [nowMs, setNowMs] = useState(() => Date.now());
 
     useEffect(() => {
@@ -155,16 +153,6 @@ export function Topbar({
                         <Lock size={17} />
                     </button>
                 )}
-                <button
-                    type="button"
-                    className={"icon-btn" + (hidden ? " active-icon" : "")}
-                    title={hidden ? "Tampilkan saldo (Alt+H)" : "Sembunyikan saldo / Mode Privasi (Alt+H)"}
-                    aria-label={hidden ? "Tampilkan nominal saldo" : "Sembunyikan nominal saldo"}
-                    aria-pressed={hidden}
-                    onClick={togglePrivacy}
-                >
-                    {hidden ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
                 <button
                     type="button"
                     className={"icon-btn" + (page === "masters" ? " active-icon" : "")}

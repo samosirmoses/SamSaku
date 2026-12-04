@@ -1,11 +1,12 @@
 "use client";
 import { ArrowLeftRight, Camera, Plus } from "lucide-react";
 import { TxList } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import {
     type Account,
     type Transaction,
+    compactMoney,
     fullDate,
+    money,
     shortDate,
     today,
     weekdayShort,
@@ -49,7 +50,6 @@ export function CalendarLedgerView({
     onScanAtDate: (date?: string) => void;
     onTransferAtDate: (date?: string) => void;
 }) {
-    const { fmt, fmtCompact } = usePrivacy();
     const orderedWeekdayHeaders = Array.from({ length: 7 }, (_, i) => weekdayShort[(weekStart + i) % 7]);
     const todayIso = today();
 
@@ -81,12 +81,12 @@ export function CalendarLedgerView({
                                     {cell.dayNum === 1 ? ` ${cell.monthShort}` : ""}
                                 </span>
                                 <span className="cal-amounts">
-                                    {cell.inc > 0 && <small className="cal-inc">+{fmtCompact(cell.inc)}</small>}
+                                    {cell.inc > 0 && <small className="cal-inc">+{compactMoney(cell.inc)}</small>}
                                     {cell.exp !== 0 && (
                                         <small className={cell.exp < 0 ? "cal-inc" : "cal-exp"}>
                                             {cell.exp < 0
-                                                ? `+${fmtCompact(Math.abs(cell.exp))}`
-                                                : `−${fmtCompact(cell.exp)}`}
+                                                ? `+${compactMoney(Math.abs(cell.exp))}`
+                                                : `−${compactMoney(cell.exp)}`}
                                         </small>
                                     )}
                                 </span>
@@ -103,11 +103,11 @@ export function CalendarLedgerView({
                     <div>
                         <h2>{fullDate(activeDate)}</h2>
                         <small className="muted">
-                            Masuk: <b className="income">+{fmt(selectedDayStat.inc)}</b> · Keluar:{" "}
+                            Masuk: <b className="income">+{money(selectedDayStat.inc)}</b> · Keluar:{" "}
                             <b className={selectedDayStat.exp < 0 ? "income" : "expense-amt"}>
                                 {selectedDayStat.exp < 0
-                                    ? `+${fmt(Math.abs(selectedDayStat.exp))}`
-                                    : `−${fmt(selectedDayStat.exp)}`}
+                                    ? `+${money(Math.abs(selectedDayStat.exp))}`
+                                    : `−${money(selectedDayStat.exp)}`}
                             </b>
                         </small>
                     </div>

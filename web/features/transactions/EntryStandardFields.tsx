@@ -1,5 +1,6 @@
 "use client";
 import { Field, WalletIcon } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Category, type Transaction, money } from "../../lib/domain";
 import { CategoryPicker } from "./CategoryPicker";
 
@@ -40,6 +41,7 @@ export function EntryStandardFields({
     onCategoryCreated: (cat: Category) => void;
     onError: (msg: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const fromAcc = accounts.find(a => a.id === accountId);
 
     return (
@@ -79,7 +81,7 @@ export function EntryStandardFields({
                     <span>Dompet</span>
                     {fromAcc && activeAccountAfterBalance !== null && (
                         <small className="wallet-after-hint">
-                            Sisa {fromAcc.name}: <b>{money(activeAccountAfterBalance)}</b>
+                            Sisa {fromAcc.name}: <b>{fmtBalance(activeAccountAfterBalance)}</b>
                         </small>
                     )}
                 </div>
@@ -94,7 +96,7 @@ export function EntryStandardFields({
                             <WalletIcon kind={a.kind} name={a.name} size={16} />
                             <div>
                                 <strong>{a.name}</strong>
-                                <small>{a.balance != null ? money(a.balance) : "—"}</small>
+                                <small>{a.balance != null ? fmtBalance(a.balance) : "—"}</small>
                             </div>
                         </button>
                     ))}

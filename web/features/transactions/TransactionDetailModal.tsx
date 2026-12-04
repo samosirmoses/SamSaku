@@ -1,9 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { del } from "../../lib/api";
-import { type Data, type Transaction, kindLabels } from "../../lib/domain";
+import { type Data, type Transaction, kindLabels, money } from "../../lib/domain";
 
 export function TransactionDetailModal({
     doc,
@@ -22,7 +21,6 @@ export function TransactionDetailModal({
     onRemovePending?: (id: string) => Promise<void>;
     onError: (msg: string) => void;
 }) {
-    const { fmt } = usePrivacy();
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [retrying, setRetrying] = useState(false);
@@ -52,7 +50,7 @@ export function TransactionDetailModal({
                 }
             >
                 {doc.kind === "income" || doc.kind === "refund" ? "+" : doc.kind === "transfer" ? "⇄ " : "−"}
-                {fmt(doc.amount)}
+                {money(doc.amount)}
             </div>
             <h3>{doc.description || kindLabels[doc.kind]}</h3>
             {[
@@ -70,7 +68,7 @@ export function TransactionDetailModal({
                     "Kategori",
                     doc.category_name || data.categories.find(c => c.id === doc.category_id)?.name,
                 ],
-                ["Biaya admin", doc.fee ? fmt(doc.fee) : null],
+                ["Biaya admin", doc.fee ? money(doc.fee) : null],
                 ["Sumber", doc.source],
             ].map(([key, val]) =>
                 val ? (
@@ -94,7 +92,7 @@ export function TransactionDetailModal({
                             return (
                                 <div className="paper-line" key={idx}>
                                     <span>{cName}</span>
-                                    <b>{fmt(Math.abs(s.amount))}</b>
+                                    <b>{money(Math.abs(s.amount))}</b>
                                 </div>
                             );
                         })}

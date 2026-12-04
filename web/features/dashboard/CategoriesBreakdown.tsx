@@ -1,7 +1,6 @@
 "use client";
 import { CatIcon } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
-import type { Data } from "../../lib/domain";
+import { type Data, money } from "../../lib/domain";
 
 export function CategoriesBreakdown({
     data,
@@ -12,7 +11,6 @@ export function CategoriesBreakdown({
     limit?: number;
     onSelect: (name: string) => void;
 }) {
-    const { fmt } = usePrivacy();
     const allCats = data.summary.categories.filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
     const cats = limit ? allCats.slice(0, limit) : allCats;
     const budgetsByName = new Map((data.budgets || []).map(b => [b.category_name, b]));
@@ -31,7 +29,7 @@ export function CategoriesBreakdown({
                             <span className="category-text">
                                 <span className="category-label">
                                     <strong>{c.name}</strong>
-                                    <b>{fmt(c.amount)}</b>
+                                    <b>{money(c.amount)}</b>
                                 </span>
                                 <span className="bar-line">
                                     <span className="bar-track">
