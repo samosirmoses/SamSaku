@@ -28,6 +28,8 @@ import {
     recordFailedPinAttempt,
     resetFailedPinAttempts,
     shouldAutoLockAfterBackground,
+    shouldStayUnlockedAfterReload,
+    REFRESH_GRACE_MS,
     verifyPinHash,
 } from "../lib/appLock";
 import { buildPendingPreviewTransaction, mergePendingTransactions } from "../lib/offlineMerge";
@@ -579,6 +581,15 @@ describe("Phase 8 offline outbox merge, Safari iOS detect & App Lock PIN", () =>
         assert.equal(shouldAutoLockAfterBackground(now - 59_000, 1, now), false);
         assert.equal(shouldAutoLockAfterBackground(now - 60_000, 1, now), true);
         assert.equal(shouldAutoLockAfterBackground(now - 300_000, 5, now), true);
+
+        // Refresh in the same tab keeps the unlock session within the auto-lock window.
+        assert.equal(shouldStayUnlockedAfterReload(null, 1, now), false);
+        const session = { unlockedAt: now - 120_000, lastSeenAt: now - 2_000 };
+        assert.equal(shouldStayUnlockedAfterReload(session, 1, now), true);
+        assert.equal(shouldStayUnlockedAfterReload(session, 0, now), true);
+        assert.equal(shouldStayUnlockedAfterReload({ ...session, lastSeenAt: now - REFRESH_GRACE_MS }, 0, now), false);
+        assert.equal(shouldStayUnlockedAfterReload({ ...session, lastSeenAt: now - 60_000 }, 1, now), false);
+        assert.equal(shouldStayUnlockedAfterReload({ ...session, lastSeenAt: now + 5_000 }, 1, now), false);
     });
 });
 

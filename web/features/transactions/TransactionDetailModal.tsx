@@ -156,8 +156,8 @@ export function TransactionDetailModal({
                     </div>
                 </div>
             ) : (
-                <>
-                    <div className="btns" style={{ marginTop: 18 }}>
+                <div className="detail-actions">
+                    <div className="btns">
                         <button type="button" className="btn primary" onClick={onEdit}>
                             <Pencil size={15} /> Ubah transaksi
                         </button>
@@ -188,7 +188,7 @@ export function TransactionDetailModal({
                     )}
 
                     {confirmDelete && (
-                        <div className="danger-box" style={{ marginTop: 14 }}>
+                        <div className="danger-box" style={{ marginTop: 12 }}>
                             <strong>Hapus transaksi ini?</strong>
                             <p className="muted">Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.</p>
                             <div className="btns">
@@ -206,7 +206,7 @@ export function TransactionDetailModal({
                             </div>
                         </div>
                     )}
-                </>
+                </div>
             )}
 
             {billOpen && onBillCreated && (

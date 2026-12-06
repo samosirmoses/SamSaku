@@ -7,6 +7,9 @@ import {
     hashPin,
     isValidPin,
     loadAppLockConfig,
+    loadAppLockSession,
+    saveAppLockSession,
+    shouldStayUnlockedAfterReload,
     recordFailedPinAttempt,
     resetFailedPinAttempts,
     saveAppLockConfig,
@@ -24,29 +27,63 @@ export function useAppLock() {
     const [locked, setLocked] = useState(false);
     const [biometricAvailable, setBiometricAvailable] = useState(false);
     const hiddenAtRef = useRef<number | null>(null);
+    const lockedRef = useRef(false);
+
+    const applyLocked = useCallback((next: boolean) => {
+        lockedRef.current = next;
+        setLocked(next);
+        if (next) {
+            saveAppLockSession(null);
+        } else {
+            const now = Date.now();
+            saveAppLockSession({ unlockedAt: now, lastSeenAt: now });
+        }
+    }, []);
 
     useEffect(() => {
         const stored = loadAppLockConfig();
         setConfig(stored);
-        if (stored?.enabled) setLocked(true);
+        if (stored?.enabled) {
+            // A refresh in the same tab keeps the unlock session; a new tab / cold start locks.
+            const session = loadAppLockSession();
+            if (shouldStayUnlockedAfterReload(session, stored.autoLockMinutes)) {
+                lockedRef.current = false;
+                saveAppLockSession({ unlockedAt: session!.unlockedAt, lastSeenAt: Date.now() });
+            } else {
+                applyLocked(true);
+            }
+        } else {
+            saveAppLockSession(null);
+        }
         void isBiometricLockAvailable().then(setBiometricAvailable);
-    }, []);
+    }, [applyLocked]);
 
     useEffect(() => {
         if (!config?.enabled) return;
+        const stampLastSeen = () => {
+            if (lockedRef.current) return;
+            const session = loadAppLockSession();
+            const now = Date.now();
+            saveAppLockSession({ unlockedAt: session?.unlockedAt || now, lastSeenAt: now });
+        };
         const onVisibility = () => {
             if (document.visibilityState === "hidden") {
                 hiddenAtRef.current = Date.now();
+                stampLastSeen();
             } else if (document.visibilityState === "visible") {
                 if (shouldAutoLockAfterBackground(hiddenAtRef.current, config.autoLockMinutes)) {
-                    setLocked(true);
+                    applyLocked(true);
                 }
                 hiddenAtRef.current = null;
             }
         };
         document.addEventListener("visibilitychange", onVisibility);
-        return () => document.removeEventListener("visibilitychange", onVisibility);
-    }, [config]);
+        window.addEventListener("pagehide", stampLastSeen);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisibility);
+            window.removeEventListener("pagehide", stampLastSeen);
+        };
+    }, [config, applyLocked]);
 
     const persistConfig = useCallback((next: AppLockConfig | null) => {
         saveAppLockConfig(next);
@@ -69,14 +106,16 @@ export function useAppLock() {
                 lockedUntil: null,
             };
             persistConfig(next);
+            // User just proved knowledge of the PIN: start an unlock session so a refresh does not re-lock.
+            applyLocked(false);
         },
-        [config?.webauthnCredentialId, persistConfig]
+        [config?.webauthnCredentialId, persistConfig, applyLocked]
     );
 
     const unlockWithPin = useCallback(
         async (pin: string): Promise<{ ok: boolean; error?: string; lockoutSec?: number }> => {
             if (!config?.enabled) {
-                setLocked(false);
+                applyLocked(false);
                 return { ok: true };
             }
             const rem = getLockoutRemainingSeconds(config);
@@ -86,7 +125,7 @@ export function useAppLock() {
             const matched = await verifyPinHash(pin, config);
             if (matched) {
                 persistConfig(resetFailedPinAttempts(config));
-                setLocked(false);
+                applyLocked(false);
                 return { ok: true };
             }
             const updated = recordFailedPinAttempt(config);
@@ -101,7 +140,7 @@ export function useAppLock() {
             }
             return { ok: false, error: `PIN tidak sesuai (${updated.failedAttempts}/5).` };
         },
-        [config, persistConfig]
+        [config, persistConfig, applyLocked]
     );
 
     const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
@@ -109,10 +148,10 @@ export function useAppLock() {
         const ok = await verifyLocalBiometric(config.webauthnCredentialId);
         if (ok) {
             persistConfig(resetFailedPinAttempts(config));
-            setLocked(false);
+            applyLocked(false);
         }
         return ok;
-    }, [config, persistConfig]);
+    }, [config, persistConfig, applyLocked]);
 
     const enableBiometric = useCallback(async (): Promise<void> => {
         if (!config?.enabled) throw new Error("Aktifkan PIN cadangan terlebih dahulu sebelum mengaktifkan biometrik.");
@@ -139,20 +178,22 @@ export function useAppLock() {
             const ok = await verifyPinHash(currentPin, config);
             if (!ok) return false;
             persistConfig(null);
-            setLocked(false);
+            applyLocked(false);
+            saveAppLockSession(null);
             return true;
         },
-        [config, persistConfig]
+        [config, persistConfig, applyLocked]
     );
 
     const lockNow = useCallback(() => {
-        if (config?.enabled) setLocked(true);
-    }, [config?.enabled]);
+        if (config?.enabled) applyLocked(true);
+    }, [config?.enabled, applyLocked]);
 
     const clearLockOnLogout = useCallback(() => {
         persistConfig(null);
-        setLocked(false);
-    }, [persistConfig]);
+        applyLocked(false);
+        saveAppLockSession(null);
+    }, [persistConfig, applyLocked]);
 
     return {
         config,

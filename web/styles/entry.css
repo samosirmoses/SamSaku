@@ -100,7 +100,7 @@
 }
 
 .tx-recurring-row {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .tx-recurring-row small {
@@ -183,4 +183,9 @@
   .quick-entry-form .entry-v4-segments button {
     min-height: 34px;
   }
+}
+
+.detail-actions .tx-recurring-btn {
+  width: 100%;
+  justify-content: center;
 }
