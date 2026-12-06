@@ -166,3 +166,50 @@ export function saveAppLockConfig(config: AppLockConfig | null): void {
         else localStorage.setItem(APP_LOCK_STORAGE_KEY, JSON.stringify(config));
     } catch {}
 }
+
+/**
+ * Per-tab unlock session (sessionStorage). Survives a page refresh in the same tab but is
+ * cleared when the tab/PWA is closed, so a reload no longer forces PIN/biometric again while
+ * a cold start still does. `lastSeenAt` is stamped on hide/pagehide so the auto-lock timer
+ * keeps working across reloads (incl. mobile tab discards).
+ */
+export const APP_LOCK_SESSION_KEY = "samsaku-app-lock-session-v1";
+/** Grace window for "lock immediately" (0 minutes) so a plain refresh does not re-lock. */
+export const REFRESH_GRACE_MS = 15_000;
+
+export type AppLockSession = { unlockedAt: number; lastSeenAt: number };
+
+export function shouldStayUnlockedAfterReload(
+    session: AppLockSession | null,
+    autoLockMinutes: AutoLockMinutes,
+    nowMs = Date.now()
+): boolean {
+    if (!session || !session.unlockedAt || !session.lastSeenAt) return false;
+    const elapsed = nowMs - session.lastSeenAt;
+    if (elapsed < 0) return false;
+    const windowMs = autoLockMinutes <= 0 ? REFRESH_GRACE_MS : autoLockMinutes * 60_000;
+    return elapsed < windowMs;
+}
+
+export function loadAppLockSession(): AppLockSession | null {
+    if (typeof window === "undefined") return null;
+    try {
+        const raw = sessionStorage.getItem(APP_LOCK_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<AppLockSession>;
+        const unlockedAt = Number(parsed.unlockedAt || 0);
+        const lastSeenAt = Number(parsed.lastSeenAt || 0);
+        if (!unlockedAt || !lastSeenAt) return null;
+        return { unlockedAt, lastSeenAt };
+    } catch {
+        return null;
+    }
+}
+
+export function saveAppLockSession(session: AppLockSession | null): void {
+    if (typeof window === "undefined") return;
+    try {
+        if (!session) sessionStorage.removeItem(APP_LOCK_SESSION_KEY);
+        else sessionStorage.setItem(APP_LOCK_SESSION_KEY, JSON.stringify(session));
+    } catch {}
+}
