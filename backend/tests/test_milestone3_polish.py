@@ -16,6 +16,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import cors_origins
 from app.core.db import Base, get_db
 from app.core.rate_limit import reset_rate_limiters
+from app.core.realtime import hub as realtime_hub
 from app.main import app
 from app.models import Account, Allocation, Category, Goal, Reserve, Scheme, Transaction
 from app.schemas import TransactionIn
@@ -295,23 +296,25 @@ def test_websocket_caps_origin_check_and_reconnect_sync(monkeypatch):
 
     try:
         with TestClient(app) as client:
-            # 1. Per-owner cap rejects 3rd concurrent WebSocket with 4429
+            # 1. Per-owner cap: 3rd concurrent WebSocket evicts the OLDEST (4409) instead of locking the user out
             with client.websocket_connect("/v1/ws") as ws1:
                 ws1.send_json({"type": "auth", "dev_token": "ws-cap-secret"})
-                assert ws1.receive_json() == {"type": "connected"}
+                assert ws1.receive_json()["type"] == "connected"
                 with client.websocket_connect("/v1/ws") as ws2:
                     ws2.send_json({"type": "auth", "dev_token": "ws-cap-secret"})
-                    assert ws2.receive_json() == {"type": "connected"}
+                    assert ws2.receive_json()["type"] == "connected"
                     with client.websocket_connect("/v1/ws") as ws3:
                         ws3.send_json({"type": "auth", "dev_token": "ws-cap-secret"})
+                        assert ws3.receive_json()["type"] == "connected"
                         with pytest.raises(Exception) as exc:
-                            ws3.receive_json()
-                        assert getattr(exc.value, "code", None) == 4429
+                            ws1.receive_json()
+                        assert getattr(exc.value, "code", None) == 4409
+                        assert realtime_hub.total_connections() == 2
 
             # 2. Disconnected -> offline mutation -> reconnect + /bootstrap reconciles new balance
             with client.websocket_connect("/v1/ws") as ws:
                 ws.send_json({"type": "auth", "dev_token": "ws-cap-secret"})
-                assert ws.receive_json() == {"type": "connected"}
+                assert ws.receive_json()["type"] == "connected"
                 acc = client.post(
                     "/v1/accounts",
                     headers=headers,
@@ -330,7 +333,7 @@ def test_websocket_caps_origin_check_and_reconnect_sync(monkeypatch):
             # Reconnect WebSocket + trigger silent /bootstrap reconciliation
             with client.websocket_connect("/v1/ws") as ws_reconnected:
                 ws_reconnected.send_json({"type": "auth", "dev_token": "ws-cap-secret"})
-                assert ws_reconnected.receive_json() == {"type": "connected"}
+                assert ws_reconnected.receive_json()["type"] == "connected"
                 reconciled = client.get("/v1/bootstrap", headers=headers).json()
                 dompet = next(a for a in reconciled["accounts"] if a["id"] == acc["id"])
                 assert dompet["balance"] == 750_000

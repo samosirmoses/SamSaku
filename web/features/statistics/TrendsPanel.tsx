@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Landmark, Percent, TrendingUp } from "lucide-react";
 import { ErrorNote } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
+import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { get } from "../../lib/api";
 import { type TrendsData, compactMoney, money } from "../../lib/domain";
 
@@ -21,6 +22,8 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const [selectedIdx, setSelectedIdx] = useState<number>(-1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [rtTick, setRtTick] = useState(0);
+    useRealtimeTopics(["transactions", "accounts", "valuations", "categories"], () => setRtTick(v => v + 1));
 
     useEffect(() => {
         let active = true;
@@ -44,7 +47,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
         return () => {
             active = false;
         };
-    }, [cycles, month, refreshKey]);
+    }, [cycles, month, refreshKey, rtTick]);
 
     if (loading && !trends) {
         return (

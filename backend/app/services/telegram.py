@@ -320,6 +320,7 @@ def handle_webhook_update(
             linked_user = consume_telegram_link_code(db, parts[1].strip(), sender_str)
             if linked_user is not None:
                 db.commit()
+                realtime_notify(linked_user.id, "profile:updated", "Akun Telegram berhasil ditautkan.")
                 return reply(
                     chat_id,
                     f"✅ Akun Telegram berhasil ditautkan ke SamSaku ({linked_user.display_name}).\n"

@@ -55,7 +55,13 @@ import {
     computeTransferAfterBalances,
     extractEditableSplits,
 } from "../features/transactions/entryPayload";
-import { computeReconnectDelayMs, isFatalCloseCode } from "../hooks/useRealtimeSync";
+import {
+    classifyClose,
+    computeReconnectDelayMs,
+    isFatalCloseCode,
+    shouldReconcileOnConnect,
+} from "../hooks/useRealtimeSync";
+import { isOwnEcho, needsBootstrap, publishRealtime, subscribeRealtime, topicsForEvent } from "../lib/realtimeBus";
 
 describe("csv formula injection guard", () => {
     it("neutralizes leading formula triggers including leading whitespace", () => {
@@ -313,9 +319,14 @@ describe("entryPayload split preservation & edit balance preview", () => {
 
 describe("realtime websocket backoff & fatal close code policy", () => {
     it("recognizes fatal close codes 4401, 4403, and 4429", () => {
-        assert.equal(isFatalCloseCode(4401), true);
+        // Only a forbidden origin is permanently fatal; auth/cap/replaced closes recover on their own.
+        assert.equal(isFatalCloseCode(4401), false);
         assert.equal(isFatalCloseCode(4403), true);
-        assert.equal(isFatalCloseCode(4429), true);
+        assert.equal(isFatalCloseCode(4429), false);
+        assert.equal(classifyClose(4401), "auth");
+        assert.equal(classifyClose(4429), "slow");
+        assert.equal(classifyClose(4409), "paused");
+        assert.equal(classifyClose(4408), "retry");
         assert.equal(isFatalCloseCode(1006), false);
         assert.equal(isFatalCloseCode(1000), false);
         assert.equal(isFatalCloseCode(undefined), false);
@@ -612,3 +623,49 @@ describe("v4.0 icon catalog & Indonesian wallet brand resolver", () => {
     });
 });
 
+
+describe("realtime reconcile & topic fan-out", () => {
+    it("reconciles after reconnect only when the server sequence moved", () => {
+        const base = { hasConnectedOnce: true, needsReconcile: true, lastSeq: 7, msSinceFetch: 0 };
+        assert.equal(shouldReconcileOnConnect({ ...base, serverSeq: 7 }), false);
+        assert.equal(shouldReconcileOnConnect({ ...base, serverSeq: 9 }), true);
+        // Server restarted (sequence reset) → must refetch.
+        assert.equal(shouldReconcileOnConnect({ ...base, serverSeq: 0 }), true);
+        // Older server without seq → always reconcile after a drop.
+        assert.equal(shouldReconcileOnConnect({ ...base, serverSeq: undefined }), true);
+        // First connect: only when data is older than the handshake window.
+        assert.equal(
+            shouldReconcileOnConnect({ hasConnectedOnce: false, needsReconcile: false, lastSeq: null, serverSeq: 3, msSinceFetch: 500 }),
+            false
+        );
+        assert.equal(
+            shouldReconcileOnConnect({ hasConnectedOnce: false, needsReconcile: false, lastSeq: null, serverSeq: 3, msSinceFetch: 9000 }),
+            true
+        );
+    });
+
+    it("maps backend events to topics and skips bootstrap for profile-only pushes", () => {
+        assert.ok(topicsForEvent("bill:paid").includes("bills"));
+        assert.ok(topicsForEvent("asset:valued").includes("valuations"));
+        assert.ok(topicsForEvent("data:restored").includes("imports"));
+        assert.ok(topicsForEvent("something:new").includes("ledger"));
+        assert.equal(needsBootstrap("transaction:created"), true);
+        assert.equal(needsBootstrap("profile:updated"), false);
+        assert.equal(needsBootstrap("users:updated"), false);
+    });
+
+    it("recognises own-tab echoes and fans out only to matching listeners", () => {
+        assert.equal(isOwnEcho({ origin: "tab-1" }, "tab-1"), true);
+        assert.equal(isOwnEcho({ origin: "tab-2" }, "tab-1"), false);
+        assert.equal(isOwnEcho({}, "tab-1"), false);
+        const seen: string[] = [];
+        const off = subscribeRealtime((msg, topics) => {
+            if (topics.includes("imports")) seen.push(msg.event);
+        });
+        publishRealtime({ event: "import:done" });
+        publishRealtime({ event: "goal:updated" });
+        off();
+        publishRealtime({ event: "import:done" });
+        assert.deepEqual(seen, ["import:done"]);
+    });
+});

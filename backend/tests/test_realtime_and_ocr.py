@@ -36,7 +36,7 @@ def test_websocket_auth_and_broadcast(monkeypatch):
         with TestClient(app) as client:
             with client.websocket_connect("/v1/ws") as ws:
                 ws.send_json({"type": "auth", "dev_token": "ws-secret-123"})
-                assert ws.receive_json() == {"type": "connected"}
+                assert ws.receive_json()["type"] == "connected"
 
                 ws.send_json({"type": "ping"})
                 assert ws.receive_json() == {"type": "pong"}
@@ -459,3 +459,93 @@ def test_telegram_photo_bca_transfer_end_to_end(monkeypatch):
     finally:
         app.dependency_overrides.clear()
         test_engine.dispose()
+
+
+def _ws_client_env(monkeypatch, token: str):
+    test_engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(test_engine)
+
+    def sessions():
+        with Session(test_engine, expire_on_commit=False) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = sessions
+    monkeypatch.setenv("SAMSAKU_DEV_TOKEN", token)
+    monkeypatch.setenv("SAMSAKU_ENV", "test")
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    return test_engine
+
+
+def test_websocket_sync_carries_seq_and_origin_client_id(monkeypatch):
+    engine = _ws_client_env(monkeypatch, "ws-seq-secret")
+    headers = {"X-Dev-Token": "ws-seq-secret"}
+    try:
+        with TestClient(app) as client:
+            with client.websocket_connect("/v1/ws") as ws:
+                ws.send_json({"type": "auth", "dev_token": "ws-seq-secret"})
+                hello = ws.receive_json()
+                assert hello["type"] == "connected" and isinstance(hello["seq"], int)
+
+                res = client.post(
+                    "/v1/accounts",
+                    headers={**headers, "X-Client-Id": "tab-aaaaaaaa"},
+                    json={"name": "Dompet Seq", "kind": "bank"},
+                )
+                assert res.status_code == 201
+                first = ws.receive_json()
+                assert first["event"] == "account:created"
+                assert first["origin"] == "tab-aaaaaaaa"
+                assert first["seq"] == hello["seq"] + 1
+
+                # Invalid/absent client id is never echoed back.
+                client.patch(
+                    f"/v1/accounts/{res.json()['id']}",
+                    headers={**headers, "X-Client-Id": "bad id!"},
+                    json={"name": "Dompet Seq 2"},
+                )
+                second = ws.receive_json()
+                assert second["event"] == "account:updated"
+                assert "origin" not in second
+                assert second["seq"] == first["seq"] + 1
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_websocket_profile_events_reach_client(monkeypatch):
+    engine = _ws_client_env(monkeypatch, "ws-prof-secret")
+    headers = {"X-Dev-Token": "ws-prof-secret"}
+    try:
+        with TestClient(app) as client:
+            with client.websocket_connect("/v1/ws") as ws:
+                ws.send_json({"type": "auth", "dev_token": "ws-prof-secret"})
+                assert ws.receive_json()["type"] == "connected"
+                with patch("app.routers.auth.unlink_telegram", return_value={"id": "x"}):
+                    assert client.delete("/v1/auth/telegram/link", headers=headers).status_code == 200
+                msg = ws.receive_json()
+                assert msg["type"] == "sync" and msg["event"] == "profile:updated"
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_websocket_drops_half_open_socket_after_missed_heartbeats(monkeypatch):
+    from app.core import realtime
+
+    engine = _ws_client_env(monkeypatch, "ws-stale-secret")
+    monkeypatch.setattr(realtime, "HEARTBEAT_SECONDS", 0.05)
+    try:
+        with TestClient(app) as client:
+            with client.websocket_connect("/v1/ws") as ws:
+                ws.send_json({"type": "auth", "dev_token": "ws-stale-secret"})
+                assert ws.receive_json()["type"] == "connected"
+                # Silent client: server pings STALE_ROUNDS-1 times, then closes with 4408.
+                for _ in range(realtime.STALE_ROUNDS - 1):
+                    assert ws.receive_json() == {"type": "ping"}
+                with pytest.raises(Exception) as exc:
+                    ws.receive_json()
+                assert getattr(exc.value, "code", None) == 4408
+            assert realtime.hub.total_connections() == 0
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
