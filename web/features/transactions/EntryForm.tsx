@@ -213,7 +213,7 @@ export function EntryForm({
     const balanceValue = activeAcc && activeAcc.balance != null ? afterBalance ?? activeAcc.balance : null;
     const balanceLabel = `${afterBalance !== null ? "Sisa" : "Saldo"} ${activeAcc?.name || "dompet"}`;
     const statusLine = calcExpr
-        ? `${calcExpr} =`
+        ? calcState.current && !calcState.freshOperand ? `${calcExpr} =` : calcExpr
         : savedFlash || (scanning ? "Membaca foto struk dengan AI…" : scanInfo);
 
     const formattedAmount = formatDots(amount);

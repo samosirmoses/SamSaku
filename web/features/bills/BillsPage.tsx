@@ -63,7 +63,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                         <span className="bar-track">
                             <span className="bar bar-safe" style={{ width: `${Math.max(2, paidPct)}%` }} />
                         </span>
-                        <small>{paidPct}% lunas</small>
+                        <small>{paidPct}% dibayar bulan ini</small>
                     </div>
                 )}
             </section>
@@ -107,7 +107,8 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                     <span className="bill-line-amount">{money(b.amount)}</span>
                                     <ChevronRight size={15} className="muted" />
                                 </button>
-                                {b.active && (
+                                {/* One-tap pay only for bills due now or this cycle; later ones go through the detail sheet. */}
+                                {b.active && key !== "later" && (
                                     <button
                                         type="button"
                                         className="btn sm primary bill-line-pay"

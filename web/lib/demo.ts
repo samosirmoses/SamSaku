@@ -992,11 +992,16 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
     const bills = computeDemoBills(store, end);
     const unpaidBillsCycle = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
     const dueBills = bills.filter(b => b.active && (b.status === "overdue" || b.status === "due_soon"));
+    // Same rule as the backend: only bills inside a budgeted category tree eat the remaining budget.
+    const budgetedTree = new Set(budgets.filter(b => b.status !== "paused").flatMap(b => [b.category_id, ...(b.child_category_ids || [])]));
+    const unpaidInBudget = bills
+        .filter(b => b.active && b.category_id && budgetedTree.has(b.category_id))
+        .reduce((s, b) => s + b.cycle_amount, 0);
     const safeDaily =
         daysRemaining <= 0
             ? 0
             : totalBudget > 0
-              ? Math.floor(Math.max(0, budgetRemaining - unpaidBillsCycle) / daysRemaining)
+              ? Math.floor(Math.max(0, budgetRemaining - unpaidInBudget) / daysRemaining)
               : inc > 0
                 ? Math.floor(Math.max(0, inc - ex - unpaidBillsCycle) / daysRemaining)
                 : 0;

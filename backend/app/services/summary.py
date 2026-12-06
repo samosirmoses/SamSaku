@@ -17,7 +17,12 @@ from .budgets import (  # noqa: F401 - re-exported for backward-compatible impor
     transfer_budget,
     upsert_budget,
 )
-from .bills import list_due_bills_for_insights, list_recurring_bills, sum_unpaid_bills_cycle
+from .bills import (
+    list_due_bills_for_insights,
+    list_recurring_bills,
+    sum_unpaid_bills_cycle,
+    sum_unpaid_bills_in_budget,
+)
 from .calculations import cycle
 from .common import rows
 from .settings import get_settings
@@ -291,9 +296,17 @@ def compute_cycle_pacing(
     income: int,
     expense: int,
     unpaid_bills_cycle: int = 0,
+    unpaid_bills_in_budget: int | None = None,
     as_of: date | None = None,
 ) -> dict:
-    """Compute cycle pacing metrics and safe daily spending allowance."""
+    """Compute cycle pacing metrics and safe daily spending allowance.
+
+    Budget basis: category budgets are a separate pot from bills (see the month plan), so only unpaid bills
+    whose category sits inside a budgeted tree are reserved from the remaining budget; other bills are
+    already set aside in the plan and must not be subtracted twice. Income basis: every unpaid bill is
+    reserved. ``unpaid_bills_in_budget=None`` keeps the old behaviour (all unpaid bills) for callers that
+    cannot tell which bills are budgeted.
+    """
     today_date = as_of or datetime.now(JAKARTA).date()
     days_total = max(1, (end - start).days + 1)
     if today_date < start:
@@ -314,11 +327,12 @@ def compute_cycle_pacing(
     budget_remaining = total_budget - total_budget_spent
     budget_spent_percent = round(100 * total_budget_spent / total_budget) if total_budget > 0 else 0
     unpaid = max(0, int(unpaid_bills_cycle))
+    unpaid_in_budget = unpaid if unpaid_bills_in_budget is None else max(0, min(unpaid, int(unpaid_bills_in_budget)))
 
     if days_remaining <= 0:
         safe_daily_allowance = 0
     elif total_budget > 0:
-        safe_daily_allowance = max(0, budget_remaining - unpaid) // days_remaining
+        safe_daily_allowance = max(0, budget_remaining - unpaid_in_budget) // days_remaining
     elif income > 0:
         safe_daily_allowance = max(0, income - expense - unpaid) // days_remaining
     else:
@@ -345,6 +359,7 @@ def compute_cycle_pacing(
         "budget_remaining": budget_remaining,
         "budget_spent_percent": budget_spent_percent,
         "unpaid_bills_cycle": unpaid,
+        "unpaid_bills_in_budget": unpaid_in_budget,
         "safe_daily_allowance": safe_daily_allowance,
         "allowance_basis": allowance_basis,
         "pacing_status": pacing_status,
@@ -494,6 +509,7 @@ def summary(
         income=income,
         expense=expense,
         unpaid_bills_cycle=unpaid_bills_cycle,
+        unpaid_bills_in_budget=sum_unpaid_bills_in_budget(bills_list, budgets_data),
         as_of=balance_as_of,
     )
 

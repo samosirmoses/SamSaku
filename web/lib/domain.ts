@@ -294,6 +294,8 @@ export type CyclePacing = {
     budget_remaining: number;
     budget_spent_percent: number;
     unpaid_bills_cycle?: number;
+    /** Unpaid bills whose category is inside a budget (the only ones reserved from the budget pace). */
+    unpaid_bills_in_budget?: number;
     safe_daily_allowance: number;
     allowance_basis: "budget" | "income" | "none";
     pacing_status: "on_track" | "ahead" | "over" | "no_budget";
