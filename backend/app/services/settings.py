@@ -16,6 +16,7 @@ from ..models import (
     Allocation,
     AssetValuation,
     Budget,
+    BudgetMonth,
     Category,
     Entry,
     Evidence,
@@ -23,6 +24,7 @@ from ..models import (
     Goal,
     ImportEntry,
     Merchant,
+    MonthPlan,
     RecurringBill,
     RecurringBillLog,
     Reserve,
@@ -206,6 +208,8 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
         _del(Split)
         db.execute(update(Transaction).where(Transaction.owner_id == owner_id).values(original_id=None))
         deleted["transactions"] = _del(Transaction)
+        _del(BudgetMonth)
+        _del(MonthPlan)
         deleted["budgets"] = _del(Budget)
         _del(UserSettings)
         _del(Alias)
@@ -263,6 +267,8 @@ def reset_owner_data(db: Session, owner_id: str, data: DataResetIn) -> dict:
         zeroed_accounts = int(res.rowcount or 0)
 
     if data.clear_budgets:
+        _del(BudgetMonth)
+        _del(MonthPlan)
         deleted["budgets"] = _del(Budget)
 
     db.commit()

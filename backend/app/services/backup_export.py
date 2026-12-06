@@ -26,6 +26,7 @@ from ..models import (
     Allocation,
     AssetValuation,
     Budget,
+    BudgetMonth,
     Category,
     Entry,
     Evidence,
@@ -33,6 +34,7 @@ from ..models import (
     Goal,
     ImportEntry,
     Merchant,
+    MonthPlan,
     RecurringBill,
     RecurringBillLog,
     Reserve,
@@ -60,6 +62,8 @@ _RESTORE_TABLES: list[tuple[str, type]] = [
     ("merchant_aliases", Alias),
     ("user_settings", UserSettings),
     ("budgets", Budget),
+    ("budget_months", BudgetMonth),
+    ("month_plans", MonthPlan),
     ("goals", Goal),
     ("schemes", Scheme),
     ("scheme_applications", Allocation),
@@ -126,6 +130,8 @@ def export_owner_snapshot(db: Session, owner_id: str) -> dict:
             "merchants": _serialize_rows(rows(db, Merchant, owner_id)),
             "merchant_aliases": _serialize_rows(rows(db, Alias, owner_id)),
             "budgets": _serialize_rows(rows(db, Budget, owner_id)),
+            "budget_months": _serialize_rows(rows(db, BudgetMonth, owner_id)),
+            "month_plans": _serialize_rows(rows(db, MonthPlan, owner_id)),
             "goals": _serialize_rows(rows(db, Goal, owner_id)),
             "schemes": _serialize_rows(rows(db, Scheme, owner_id)),
             "scheme_applications": _serialize_rows(rows(db, Allocation, owner_id)),
@@ -412,6 +418,8 @@ def restore_owner_snapshot(
         db.execute(delete(Allocation).where(Allocation.owner_id == owner_id))
         db.execute(delete(Scheme).where(Scheme.owner_id == owner_id))
         db.execute(delete(Goal).where(Goal.owner_id == owner_id))
+        db.execute(delete(BudgetMonth).where(BudgetMonth.owner_id == owner_id))
+        db.execute(delete(MonthPlan).where(MonthPlan.owner_id == owner_id))
         db.execute(delete(Budget).where(Budget.owner_id == owner_id))
         db.execute(delete(UserSettings).where(UserSettings.owner_id == owner_id))
         db.execute(delete(Alias).where(Alias.owner_id == owner_id))

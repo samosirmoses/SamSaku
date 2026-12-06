@@ -6,13 +6,20 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
-from ..core.db import lock_owner
-from ..models import Account, Budget, Category, Evidence, Split, Transaction
-from ..schemas import BudgetIn, BudgetTransferIn
+from ..models import Account, Category, Evidence, Split, Transaction
 from .accounts import ASSET_ACCOUNT_KINDS, list_accounts_with_stats
+from .budgets import (  # noqa: F401 - re-exported for backward-compatible imports
+    compute_unbudgeted_categories,
+    delete_budget,
+    list_budgets,
+    spent_by_category as _spent_by_category,
+    top_level_budgets,
+    transfer_budget,
+    upsert_budget,
+)
 from .bills import list_due_bills_for_insights, list_recurring_bills, sum_unpaid_bills_cycle
 from .calculations import cycle
-from .common import columns, fail, owned, rows
+from .common import rows
 from .settings import get_settings
 from .transactions import serialize_transactions, transactions
 
@@ -59,39 +66,6 @@ def compute_wealth_overview(accounts_data: list[dict], *, unpaid_bills_cycle: in
         "net_worth": liquid_balance + asset_balance,
         "unconfigured_accounts": unconfigured_accounts,
     }
-
-
-def compute_unbudgeted_categories(
-    cats_list: list[Category],
-    budgets_data: list[dict],
-    spent_by_cat: dict[str, int],
-) -> list[dict]:
-    """Compute unbudgeted expense categories with exact split-aware spending (zero extra queries)."""
-    budgeted_ids = {b["category_id"] for b in budgets_data}
-    children_map: dict[str, list[str]] = defaultdict(list)
-    for c in cats_list:
-        if c.parent_id:
-            children_map[c.parent_id].append(c.id)
-
-    items = []
-    for c in cats_list:
-        if c.kind != "expense" or c.archived or c.id in budgeted_ids:
-            continue
-        if c.parent_id and c.parent_id in budgeted_ids:
-            continue
-        cat_ids = [c.id, *(cid for cid in children_map.get(c.id, []) if cid not in budgeted_ids)]
-        spent = max(0, sum(spent_by_cat.get(cid, 0) for cid in cat_ids))
-        suggested = ((spent + 99_999) // 100_000) * 100_000 if spent > 0 else 500_000
-        items.append(
-            {
-                "category_id": c.id,
-                "category_name": c.name,
-                "parent_id": c.parent_id,
-                "spent": spent,
-                "suggested_amount": suggested,
-            }
-        )
-    return sorted(items, key=lambda x: (-x["spent"], x["category_name"].casefold()))
 
 
 def compute_smart_insights(
@@ -287,136 +261,6 @@ def compute_smart_insights(
     return insights[:3]
 
 
-def _spent_by_category(db: Session, owner_id: str, start: date, end: date) -> dict[str, int]:
-    rows_agg = db.execute(
-        select(Split.category_id, func.coalesce(func.sum(Split.amount), 0))
-        .join(Transaction, Transaction.id == Split.transaction_id)
-        .where(
-            Split.owner_id == owner_id,
-            Transaction.owner_id == owner_id,
-            Transaction.date.between(start, end),
-            Split.role != "income",
-            Split.category_id.is_not(None),
-        )
-        .group_by(Split.category_id)
-    ).all()
-    return {cat_id: int(total) for cat_id, total in rows_agg}
-
-
-def list_budgets(
-    db: Session,
-    owner_id: str,
-    start: date,
-    end: date,
-    *,
-    cats_map: dict[str, Category] | None = None,
-    spent_by_cat: dict[str, int] | None = None,
-) -> list[dict]:
-    cats = cats_map if cats_map is not None else {c.id: c for c in rows(db, Category, owner_id)}
-    children_map: dict[str, list[str]] = defaultdict(list)
-    for c in cats.values():
-        if c.parent_id:
-            children_map[c.parent_id].append(c.id)
-
-    spent_map = spent_by_cat if spent_by_cat is not None else _spent_by_category(db, owner_id, start, end)
-    budget_rows = db.scalars(select(Budget).where(Budget.owner_id == owner_id)).all()
-    result = []
-    for b in budget_rows:
-        cat = cats.get(b.category_id)
-        if not cat:
-            continue
-        cat_ids = [b.category_id, *children_map.get(b.category_id, [])]
-        spent = max(0, sum(spent_map.get(cid, 0) for cid in cat_ids))
-        remaining = b.amount - spent
-        percent = (spent * 100 + b.amount // 2) // b.amount if b.amount > 0 else 0
-        status = "over" if spent > b.amount else "warning" if spent * 5 >= b.amount * 4 else "safe"
-        result.append(
-            {
-                "id": b.id,
-                "category_id": b.category_id,
-                "parent_id": cat.parent_id,
-                "category_name": cat.name,
-                "amount": b.amount,
-                "spent": spent,
-                "remaining": remaining,
-                "percent": percent,
-                "status": status,
-            }
-        )
-    return sorted(result, key=lambda x: (-x["percent"], -x["amount"]))
-
-
-def upsert_budget(db: Session, owner_id: str, data: BudgetIn) -> dict:
-    lock_owner(db, owner_id)
-    cat = owned(db, Category, owner_id, data.category_id)
-    if cat.kind != "expense":
-        fail("Anggaran hanya dapat dibuat untuk kategori pengeluaran.")
-    row = db.scalar(select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == data.category_id))
-    if row:
-        row.amount = data.amount
-    else:
-        row = Budget(owner_id=owner_id, category_id=data.category_id, amount=data.amount)
-        db.add(row)
-    db.flush()
-    return {"id": row.id, "category_id": row.category_id, "category_name": cat.name, "amount": row.amount}
-
-
-def transfer_budget(db: Session, owner_id: str, data: BudgetTransferIn) -> dict:
-    """Atomically shift budget ceiling from one expense category to another (Roll with the Punches)."""
-    lock_owner(db, owner_id)
-    from_cat = owned(db, Category, owner_id, data.from_category_id)
-    to_cat = owned(db, Category, owner_id, data.to_category_id)
-    if from_cat.kind != "expense" or to_cat.kind != "expense":
-        fail("Geser dana anggaran hanya berlaku untuk kategori pengeluaran.")
-    if to_cat.archived:
-        fail("Kategori tujuan sedang diarsipkan dan tidak dapat menerima anggaran.")
-
-    from_row = db.scalar(
-        select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == from_cat.id)
-    )
-    if not from_row:
-        fail("Kategori asal belum memiliki anggaran.")
-    if data.amount >= from_row.amount:
-        fail(
-            f"Nominal geser harus lebih kecil dari batas pos {from_cat.name} ({_fmt_rp(from_row.amount)}) agar tersisa minimal Rp1."
-        )
-
-    to_row = db.scalar(
-        select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == to_cat.id)
-    )
-    from_row.amount -= data.amount
-    if to_row:
-        if to_row.amount + data.amount > 9_000_000_000_000_000:
-            fail("Total anggaran kategori tujuan melebihi batas maksimum.")
-        to_row.amount += data.amount
-    else:
-        to_row = Budget(owner_id=owner_id, category_id=to_cat.id, amount=data.amount)
-        db.add(to_row)
-    db.flush()
-    return {
-        "amount": data.amount,
-        "from_budget": {
-            "id": from_row.id,
-            "category_id": from_row.category_id,
-            "category_name": from_cat.name,
-            "amount": from_row.amount,
-        },
-        "to_budget": {
-            "id": to_row.id,
-            "category_id": to_row.category_id,
-            "category_name": to_cat.name,
-            "amount": to_row.amount,
-        },
-    }
-
-
-def delete_budget(db: Session, owner_id: str, key: str) -> None:
-    lock_owner(db, owner_id)
-    row = owned(db, Budget, owner_id, key)
-    db.delete(row)
-    db.flush()
-
-
 def _period_totals_and_categories(
     db: Session, owner_id: str, start: date, end: date, category_names: dict[str, str]
 ) -> tuple[dict, dict[str, int]]:
@@ -463,11 +307,8 @@ def compute_cycle_pacing(
         days_remaining = (end - today_date).days + 1
 
     elapsed_percent = round(100 * days_elapsed / days_total)
-    # Deduplicate child budgets whose parent category already has a budget (parent spent rolls up child spent).
-    budgeted_cat_ids = {b["category_id"] for b in budgets if b.get("category_id")}
-    effective_budgets = [
-        b for b in budgets if not b.get("parent_id") or b["parent_id"] not in budgeted_cat_ids
-    ]
+    # Deduplicate budgets nested under a budgeted ancestor (ancestor spent rolls up descendants) and skip paused ones.
+    effective_budgets = top_level_budgets(budgets)
     total_budget = sum(b["amount"] for b in effective_budgets)
     total_budget_spent = sum(b["spent"] for b in effective_budgets)
     budget_remaining = total_budget - total_budget_spent
@@ -642,7 +483,9 @@ def summary(
     unpaid_bills_cycle = sum_unpaid_bills_cycle(bills_list)
     due_bills = list_due_bills_for_insights(bills_list)
 
-    budgets_data = list_budgets(db, owner_id, start, end, cats_map=cats_map, spent_by_cat=spent_by_cat)
+    budgets_data = list_budgets(
+        db, owner_id, start, end, cats_map=cats_map, spent_by_cat=spent_by_cat, as_of=balance_as_of
+    )
     budget_alerts = [b for b in budgets_data if b["status"] in ("warning", "over")]
     pacing = compute_cycle_pacing(
         start,

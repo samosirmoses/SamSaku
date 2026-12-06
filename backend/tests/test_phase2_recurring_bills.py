@@ -314,7 +314,8 @@ def test_recurring_bills_query_budget_and_anti_n_plus_1(monkeypatch):
             r_boot = client.get("/v1/bootstrap", params={"month": "2026-06"}, headers=HEADERS)
             assert r_boot.status_code == 200
             assert len(r_boot.json()["recurring_bills"]) == 15
-            assert q_count <= 16, f"Expected bounded queries for /v1/bootstrap with 15 bills, got {q_count}"
+            # +2 constant queries since v3.5: budget_months overrides + month_plans expected income.
+            assert q_count <= 18, f"Expected bounded queries for /v1/bootstrap with 15 bills, got {q_count}"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()

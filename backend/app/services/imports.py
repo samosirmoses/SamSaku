@@ -13,6 +13,7 @@ from .. import models
 from ..core.db import lock_owner
 from ..schemas import Commit, Preview, SchemeIn, TransactionIn
 from .accounts import balance
+from .categories import validate_category_parent
 from .jobs import FileJob, ImportEntry, get_job, load_file, load_remote_file, purge_file, purge_remote_file
 from .planning import validate_scheme
 from .transactions import post_transaction
@@ -107,14 +108,10 @@ def master(db: Session, owner: str, entity: str, v: dict, order: str):
             )
     if entity == "categories" and v.get("parent"):
         parent = need(db, owner, entity, v["parent"], values.get("kind") or obj.kind)
-        if parent.parent_id or (obj and obj.id == parent.id):
-            raise ValueError("Kategori mendukung maksimal dua tingkat.")
-        if obj and db.scalar(
-            select(models.Category.id)
-            .where(models.Category.owner_id == owner, models.Category.parent_id == obj.id)
-            .limit(1)
-        ):
-            raise ValueError("Kategori ini memiliki anak dan harus tetap menjadi induk.")
+        try:
+            validate_category_parent(db, owner, obj, parent.id, values.get("kind") or obj.kind)
+        except HTTPException as exc:
+            raise ValueError(str(exc.detail)) from exc
         values["parent_id"] = parent.id
     if entity == "aliases":
         values["merchant_id"] = need(db, owner, "merchants", required("merchant")).id

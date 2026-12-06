@@ -5,9 +5,11 @@ from sqlalchemy.orm import Session
 from ..core.auth import owner
 from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
-from ..schemas import CategoryEdit, CategoryIn
+from ..schemas import CategoryEdit, CategoryIn, CategoryReorderIn
 from ..services.categories import (
+    category_tree,
     create_category_item,
+    reorder_categories,
     delete_category,
     edit_category_item,
     list_categories,
@@ -20,6 +22,19 @@ router = APIRouter(prefix="/v1", tags=["categories"])
 @router.get("/categories")
 def list_categories_route(db: Session = Depends(get_db), user: str = Depends(owner)):
     return list_categories(db, user)
+
+
+@router.get("/categories/tree")
+def category_tree_route(db: Session = Depends(get_db), user: str = Depends(owner)):
+    return category_tree(db, user)
+
+
+@router.post("/categories/reorder")
+def reorder_categories_route(data: CategoryReorderIn, db: Session = Depends(get_db), user: str = Depends(owner)):
+    result = reorder_categories(db, user, data.ids)
+    db.commit()
+    realtime_notify(user, "category:updated")
+    return result
 
 
 @router.post("/categories", status_code=201)

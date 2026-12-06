@@ -3,6 +3,7 @@ from datetime import date as CalendarDate, datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
+    false,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -52,6 +53,7 @@ class Category(Owned, Base):
         UniqueConstraint("owner_id", "code"),
         CheckConstraint("kind IN ('income', 'expense')", name="ck_categories_kind_valid"),
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="ck_categories_no_self_parent"),
+        CheckConstraint("nature IS NULL OR nature IN ('need', 'want', 'saving')", name="ck_categories_nature_valid"),
     )
     code: Mapped[str] = mapped_column(String(80))
     name: Mapped[str] = mapped_column(String(160))
@@ -59,6 +61,8 @@ class Category(Owned, Base):
     parent_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"))
     icon: Mapped[str | None] = mapped_column(String(40), nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    nature: Mapped[str | None] = mapped_column(String(12), nullable=True)
 
 
 class Merchant(Owned, Base):
@@ -219,6 +223,32 @@ class Budget(Owned, Base):
     )
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"), index=True)
     amount: Mapped[int] = mapped_column(BigInteger)
+    rollover: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+class BudgetMonth(Owned, Base):
+    """Per-cycle override of a category budget (amount 0 pauses the budget for that cycle)."""
+
+    __tablename__ = "budget_months"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "category_id", "cycle_start"),
+        CheckConstraint("amount >= 0", name="ck_budget_months_amount_non_negative"),
+    )
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"), index=True)
+    cycle_start: Mapped[CalendarDate] = mapped_column(Date)
+    amount: Mapped[int] = mapped_column(BigInteger)
+
+
+class MonthPlan(Owned, Base):
+    """Expected income per cycle; the latest earlier row acts as the template for later cycles."""
+
+    __tablename__ = "month_plans"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "cycle_start"),
+        CheckConstraint("expected_income >= 0", name="ck_month_plans_income_non_negative"),
+    )
+    cycle_start: Mapped[CalendarDate] = mapped_column(Date)
+    expected_income: Mapped[int] = mapped_column(BigInteger)
 
 
 class RecurringBill(Owned, Base):

@@ -16,6 +16,8 @@ from ..models import Account, Category, Transaction
 from .accounts import balance
 from .calculations import cycle
 from .settings import get_settings
+from .categories import ancestor_ids
+from .common import rows
 from .summary import list_budgets
 
 MAX_PHOTO = 5 * 1024 * 1024
@@ -251,9 +253,8 @@ def _budget_feedback_line(db, owner_id: str, tx: Transaction, category: Category
     c_start, c_next = cycle(start_day, tx.date)
     c_end = c_next - timedelta(days=1)
     budgets = list_budgets(db, owner_id, c_start, c_end)
-    target_ids = [tx.category_id]
-    if category and category.parent_id:
-        target_ids.append(category.parent_id)
+    cats_by_id = {c.id: c for c in rows(db, Category, owner_id)}
+    target_ids = [tx.category_id, *ancestor_ids(cats_by_id, tx.category_id)]
     matched = None
     for cid in target_ids:
         matched = next((b for b in budgets if b["category_id"] == cid), None)

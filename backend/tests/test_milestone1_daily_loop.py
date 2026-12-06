@@ -107,7 +107,7 @@ def test_read_endpoints_and_scheme_preview_never_acquire_lock_owner(monkeypatch)
                 patch("app.services.accounts.lock_owner", side_effect=spy_lock),
                 patch("app.services.categories.lock_owner", side_effect=spy_lock),
                 patch("app.services.transactions.lock_owner", side_effect=spy_lock),
-                patch("app.services.summary.lock_owner", side_effect=spy_lock),
+                patch("app.services.budgets.lock_owner", side_effect=spy_lock),
                 patch("app.services.planning.lock_owner", side_effect=spy_lock),
                 patch("app.services.reviews.lock_owner", side_effect=spy_lock),
             ):
