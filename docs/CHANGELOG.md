@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.1] — 2026-12-06 — Perbaikan Alur Aktivasi Admin & Tombol Keluar Sesi Lama
+
+- **Wajib Tampil Halaman Aktivasi Admin Saat `needsSetup` (`web/app/page.tsx`):** Memastikan perangkat yang masih menyimpan cookie sesi v1 lama (`SAMSAKU_DEV_TOKEN`) tetap diarahkan ke `AuthScreen` untuk aktivasi akun Admin pertama saat belum ada user terdaftar di database, serta menunda pemuatan ledger hingga setup selesai.
+- **Tombol Keluar untuk Sesi Token Lama (`web/features/profile/UserAccessPanel.tsx`):** Menampilkan kartu *Sesi Akses Server* dengan tombol **Keluar** di halaman Profil → Akun & Preferensi apabila pengguna masih masuk dengan sesi lama tanpa objek `user`.
+
+---
+
 ## [4.0.0] — 2026-12-06 — Rombakan UI/UX *Warm Quiet Luxury*, 4 Pilar Navigasi, & Multi-User Mandiri
 
 ### Sistem Desain *Warm Quiet Luxury*, 42 Ikon *Squircle*, & Navigasi 4 Pilar (`web/`)

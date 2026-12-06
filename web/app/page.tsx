@@ -28,7 +28,7 @@ function SamSakuAppInner() {
     const appLock = useAppLock();
     const navState = useAppNavigation();
     const { page, canGoBack, goBack, resetFilters, nav } = navState;
-    const canLoadLedger = ready && (authed || demoMode);
+    const canLoadLedger = ready && ((authed && !needsSetup) || demoMode);
     const { month, pickMonth, data: rawData, loading, refreshing, recentIds, error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt } =
         useLedgerData({ ready: canLoadLedger, demoMode });
 
@@ -160,7 +160,7 @@ function SamSakuAppInner() {
         );
     }
 
-    if (!authed && !demoMode) {
+    if ((!authed || needsSetup) && !demoMode) {
         return (
             <AuthScreen
                 needsSetup={needsSetup}
