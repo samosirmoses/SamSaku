@@ -4,11 +4,20 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [4.0.5] — 2026-12-06 — Realtime Tanpa Refresh Manual: WebSocket Tangguh & Semua Layar Ikut Live
+## [4.0.6] — 2026-12-06 — Realtime Tanpa Refresh Manual: WebSocket Tangguh & Semua Layar Ikut Live
 
 - **Koneksi WebSocket tidak lagi mati diam-diam (`useRealtimeSync.ts`, `realtime.py`):** Watchdog klien mengganti socket yang diam > 65 dtk, probe ping saat layar aktif/online/`pageshow`, server menutup socket half-open (`4408`) setelah 3 heartbeat. Batas koneksi per pemilik kini mengusir socket **tertua** (`4409`) alih-alih menolak koneksi baru, dan klien tidak lagi berhenti permanen pada `4401`/`4429` (hanya `4403`), sehingga tab yang lama terbuka atau HP yang baru bangun tidur tetap live.
 - **Event realtime lengkap & ber-urutan (`realtime.py`, `routers/auth.py`, `routers/tools.py`, `services/jobs.py`, `services/telegram.py`):** Payload `sync` membawa `seq` per pemilik dan `origin` (header `X-Client-Id`); menambah event `profile:updated` (profil, tautan/lepas Telegram), `users:updated` (undangan & pengguna), `receipt:processed`, serta `import:done` dari job terjadwal.
 - **Semua layar ikut ter-update (`useRealtimeDispatcher.ts`, `useRealtimeTopics.ts`, `useLiveSelection.ts`, `lib/realtimeBus.ts`):** Burst event digabung menjadi 1 silent `/v1/bootstrap`, panel yang memuat data sendiri (Tren, Laporan rentang kustom, Riwayat Impor, Akses Pengguna, Valuasi Aset) refetch per topik, detail transaksi yang terbuka ikut data terbaru (tutup otomatis bila dihapus di perangkat lain), profil diperbarui otomatis, dan toast hanya muncul untuk perubahan dari perangkat/tab lain. Rekonsiliasi saat tersambung ulang memakai `seq` agar tidak memanggil `/v1/bootstrap` sia-sia.
+
+---
+
+## [4.0.5] — 2026-12-06 — Input Transaksi Lebih Nyaman & Ubah Transaksi Jadi Tagihan Rutin
+
+- **Form input tidak lagi "gerak-gerak" saat pakai kalkulator (`EntryForm.tsx`, `EntryNumpad.tsx`, `useEntryCalculator.ts`, `styles/entry.css`):** Sheet input di HP kini bertinggi tetap (`92dvh`) dengan numpad & tombol `Simpan` menempel di bawah; ekspresi kalkulator dipindah ke 1 baris status bertinggi tetap di bawah nominal (bar ekspresi di dalam numpad dihapus), nominal bertinggi tetap, grid kategori tidak lagi mengecil saat numpad dibuka, dan kapsul dompet tidak lagi berubah lebar per ketikan. Mengetuk nominal di HP membuka numpad (bukan keyboard sistem), fokus ke *Catatan* menutup numpad.
+- **Penjaga saldo dompet (`EntryBalanceHint.tsx`, `EntryTransferFields.tsx`):** Saldo tidak lagi tampil terbuka di form; sisa saldo tampil `Rp ••••••` dengan ikon 👁 untuk mengintip, termasuk kartu dompet & simulasi transfer. Peringatan *Saldo tidak cukup* tetap muncul tanpa membuka angka.
+- **Input beruntun lebih cepat:** Tombol `+ Simpan & Lagi` kini selalu ada di samping `Simpan` (sebelumnya tersembunyi di `⋯ Opsi`); grid kategori cepat di HP menjadi 1 baris (3 tersering + `Semua`) agar numpad muat tanpa scroll.
+- **Ubah transaksi jadi tagihan rutin (`recurringFromTx.ts`, `EntryOptionsSheet.tsx`, `TransactionDetailModal.tsx`, `BillFormModal.tsx`):** Dari form input via `⋯ Opsi → Jadikan tagihan rutin` (Bulanan/Mingguan/Tahunan) atau dari *Detail Transaksi* via tombol `Jadikan tagihan rutin` (form tagihan terisi otomatis). Jatuh tempo berikutnya = tanggal transaksi + 1 periode; ada peringatan anti-duplikat bila tagihan bernama sama sudah ada. Tanpa endpoint/migrasi baru.
 
 ---
 

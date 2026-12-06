@@ -1,7 +1,6 @@
 "use client";
 import { Check, Delete, Minus, Plus } from "lucide-react";
-import { type CalcKey, type CalcState, calcExpressionLabel, calcPreviewValue } from "../../lib/calculator";
-import { money } from "../../lib/domain";
+import type { CalcKey, CalcState } from "../../lib/calculator";
 
 export function EntryNumpad({
     state,
@@ -12,18 +11,12 @@ export function EntryNumpad({
     onKey: (key: CalcKey) => void;
     onDone?: () => void;
 }) {
-    const expr = calcExpressionLabel(state);
-    const previewVal = calcPreviewValue(state);
+    // Ekspresi kalkulator ditampilkan di baris status nominal (tinggi tetap), bukan di dalam numpad,
+    // supaya tinggi numpad tidak berubah saat operator ditekan.
     const hasOp = state.operator !== null;
 
     return (
         <div className="entry-numpad" role="group" aria-label="Papan angka transaksi">
-            {expr && (
-                <div className="numpad-expr-bar" aria-live="polite">
-                    <span className="numpad-expr-text">{expr}</span>
-                    <strong className="numpad-expr-total">= {money(previewVal)}</strong>
-                </div>
-            )}
             <div className="numpad-grid">
                 <button type="button" className="numpad-key" onClick={() => onKey("7")}>7</button>
                 <button type="button" className="numpad-key" onClick={() => onKey("8")}>8</button>

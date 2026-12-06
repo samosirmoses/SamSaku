@@ -25,6 +25,7 @@
     "lib/demo.ts",
     "lib/api.ts",
     "features/transactions/entryPayload.ts",
+    "features/transactions/recurringFromTx.ts",
     "hooks/useRealtimeSync.ts"
   ],
   "exclude": [

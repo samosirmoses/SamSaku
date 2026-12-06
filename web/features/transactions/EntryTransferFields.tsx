@@ -1,8 +1,8 @@
 "use client";
 import { ArrowRight, ArrowUpDown } from "lucide-react";
 import { Field, WalletIcon } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Transaction, formatDots } from "../../lib/domain";
+import { type Account, type Transaction, formatDots, money } from "../../lib/domain";
+import { MASKED_FULL } from "../../lib/privacy";
 import { computeTransferAfterBalances } from "./entryPayload";
 
 export function EntryTransferFields({
@@ -13,6 +13,7 @@ export function EntryTransferFields({
     numAmount,
     numFee,
     editingTx,
+    showBalances = false,
     onAccountId,
     onToAccountId,
     onFee,
@@ -24,11 +25,13 @@ export function EntryTransferFields({
     numAmount: number;
     numFee: number;
     editingTx?: Transaction | null;
+    /** Saldo disamarkan secara default; dibuka lewat ikon mata di form. */
+    showBalances?: boolean;
     onAccountId: (id: string) => void;
     onToAccountId: (id: string) => void;
     onFee: (val: string) => void;
 }) {
-    const { fmtBalance } = usePrivacy();
+    const fmtBalance = (v: number) => (showBalances ? money(v) : MASKED_FULL);
     const fromAcc = accounts.find(a => a.id === accountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
     const sim = computeTransferAfterBalances(fromAcc, toAcc, numAmount, numFee, editingTx);
@@ -127,7 +130,7 @@ export function EntryTransferFields({
                 </div>
             </div>
 
-            {fromAcc && toAcc && sim && (
+            {showBalances && fromAcc && toAcc && sim && (
                 <div className="transfer-sim-card">
                     <div className="transfer-sim-row">
                         <span>
