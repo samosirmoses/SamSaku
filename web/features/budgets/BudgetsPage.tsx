@@ -115,7 +115,7 @@ export function BudgetsPage({
                     </div>
                 )}
 
-                {groups.length === 0 && (
+                {groups.length === 0 ? (
                     <div className="empty-hint-box">
                         <Target size={22} />
                         <p className="empty" style={{ margin: 0 }}>
@@ -123,32 +123,35 @@ export function BudgetsPage({
                             bulan tertentu.
                         </p>
                     </div>
+                ) : (
+                    groups.map(g => {
+                        const showHeader = g.rows.length > 1 || g.rows[0].budget.category_id !== g.rootId;
+                        return (
+                            <div key={g.rootId} className="budget-group">
+                                {showHeader && (
+                                    <div className="budget-group-head">
+                                        <h3 className="budget-group-title">{g.rootName}</h3>
+                                        <small className="muted">
+                                            {compactMoney(g.spent)} / {compactMoney(g.total)}
+                                        </small>
+                                    </div>
+                                )}
+                                {g.rows.map(({ budget, depth }) => (
+                                    <BudgetCard
+                                        key={budget.id}
+                                        budget={budget}
+                                        category={cats.find(c => c.id === budget.category_id)}
+                                        depth={depth}
+                                        elapsedPercent={elapsed}
+                                        daysRemaining={daysRemaining}
+                                        onOpen={() => setForm({ catId: budget.category_id })}
+                                    />
+                                ))}
+                            </div>
+                        );
+                    })
                 )}
             </section>
-
-            {groups.map(g => (
-                <section key={g.rootId} className="card budget-group">
-                    <div className="section-title">
-                        <h3 className="budget-group-title">{g.rootName}</h3>
-                        <small className="muted">
-                            {compactMoney(g.spent)} / {compactMoney(g.total)}
-                        </small>
-                    </div>
-                    <div className="flat-list">
-                        {g.rows.map(({ budget, depth }) => (
-                            <BudgetCard
-                                key={budget.id}
-                                budget={budget}
-                                category={cats.find(c => c.id === budget.category_id)}
-                                depth={depth}
-                                elapsedPercent={elapsed}
-                                daysRemaining={daysRemaining}
-                                onOpen={() => setForm({ catId: budget.category_id })}
-                            />
-                        ))}
-                    </div>
-                </section>
-            ))}
 
             {unbudgeted.length > 0 && (
                 <section className="card">

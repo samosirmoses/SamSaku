@@ -463,3 +463,15 @@
 }
 .budget-hint.warn { color: var(--warn-fg); }
 .budget-hint.over { color: var(--expense-fg); }
+
+.budget-group {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.budget-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 4px 0;
+}

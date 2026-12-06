@@ -8,7 +8,7 @@ function paceMessage(b: Budget, daysRemaining: number): { text: string; tone: "o
     if (b.remaining < 0) return { text: `Lewat ${money(-b.remaining)}. Geser dari pos lain bila perlu.`, tone: "over" };
     if (b.pace === "fast") {
         return {
-            text: `Terlalu cepat: proyeksi ${compactMoney(b.projected || 0)}. Batasi ${compactMoney(b.daily_allowance || 0)}/hari.`,
+            text: `Lebih cepat dari rencana, proyeksi ${compactMoney(b.projected || 0)}. Jaga ${compactMoney(b.daily_allowance || 0)}/hari.`,
             tone: "warn",
         };
     }
