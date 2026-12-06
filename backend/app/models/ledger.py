@@ -57,6 +57,7 @@ class Category(Owned, Base):
     name: Mapped[str] = mapped_column(String(160))
     kind: Mapped[str] = mapped_column(String(12))
     parent_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id"))
+    icon: Mapped[str | None] = mapped_column(String(40), nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -279,4 +280,41 @@ class AssetValuation(Owned, Base):
     valued_at: Mapped[CalendarDate] = mapped_column(Date)
     market_value: Mapped[int] = mapped_column(BigInteger)
     note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("email", name="uq_users_email"),
+        UniqueConstraint("username", name="uq_users_username"),
+        UniqueConstraint("telegram_chat_id", name="uq_users_telegram_chat_id"),
+        CheckConstraint("role IN ('admin', 'member')", name="ck_users_role_valid"),
+        Index("ix_users_active", "active"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    email: Mapped[str] = mapped_column(String(180))
+    username: Mapped[str] = mapped_column(String(60))
+    display_name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default="member")
+    session_version: Mapped[int] = mapped_column(Integer, default=1)
+    telegram_chat_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class InviteCode(Base):
+    __tablename__ = "invite_codes"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_invite_codes_code"),
+        Index("ix_invite_codes_created_by", "created_by"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    code: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    used_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    note: Mapped[str] = mapped_column(String(160), default="")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

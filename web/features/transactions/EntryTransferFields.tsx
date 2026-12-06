@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeftRight, ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpDown } from "lucide-react";
 import { Field, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Transaction, formatDots } from "../../lib/domain";
@@ -72,7 +72,7 @@ export function EntryTransferFields({
                         onToAccountId(prevFrom);
                     }}
                 >
-                    <ArrowLeftRight size={18} />
+                    <ArrowUpDown size={18} />
                 </button>
 
                 <div className="field">

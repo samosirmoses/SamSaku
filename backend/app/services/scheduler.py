@@ -12,7 +12,7 @@ from ..core.auth import configured_owner
 from ..core.config import JAKARTA, is_test_env
 from ..core.db import SessionLocal, lock_owner
 from ..core.realtime import notify as realtime_notify
-from ..models import Account, Category, Evidence, FileJob, RecurringBill, RecurringBillLog, job_now
+from ..models import Account, Category, Evidence, FileJob, RecurringBill, RecurringBillLog, User, job_now
 from ..schemas import RecurringBillPayIn
 from .backup_export import encrypt_owner_snapshot
 from .bills import pay_recurring_bill
@@ -20,6 +20,7 @@ from .jobs import purge_remote_file
 from .settings import get_settings
 from .telegram import is_daily_recap_enabled, maybe_send_daily_recap
 from .telegram_api import _fmt_rp, redact_secret_text, send_telegram_document, send_telegram_message
+from .users import resolve_owner_telegram_chat_id
 
 logger = logging.getLogger("samsaku.scheduler")
 
@@ -113,7 +114,7 @@ def process_recurring_bills_tick(
     settings = get_settings(db, owner_id)
     accounts_map = {a.id: a for a in db.scalars(select(Account).where(Account.owner_id == owner_id)).all()}
     categories_map = {c.id: c for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()}
-    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    chat_id = resolve_owner_telegram_chat_id(db, owner_id, os.environ.get("TELEGRAM_USER_ID") or "")
 
     auto_posted: list[str] = []
     reminded: list[str] = []
@@ -369,7 +370,7 @@ def maybe_send_scheduled_backup(
 
     filename = f"SamSaku_backup_{day.isoformat()}.samsaku.enc"
     caption = f"🔐 Backup Terenkripsi SamSaku · {day.isoformat()} (AES-256-GCM · {len(blob):,} byte)"
-    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    chat_id = resolve_owner_telegram_chat_id(db, owner_id, os.environ.get("TELEGRAM_USER_ID") or "")
     if document_sender is not None:
         document_sender(chat_id or "0", filename, blob, caption)
     else:
@@ -454,7 +455,7 @@ def maybe_send_connector_health_alert(
 
     details = " · ".join(f"{name} ({days} hari pasif)" for name, days in sorted(stale_sources))
     text = f"🩺 Pantauan Konektor SamSaku\n{details}\nPeriksa skrip Gmail / aplikasi Android jika Anda mengharapkan mutasi otomatis."
-    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    chat_id = resolve_owner_telegram_chat_id(db, owner_id, os.environ.get("TELEGRAM_USER_ID") or "")
     if sender is not None:
         sender(chat_id or "0", text, None)
     else:
@@ -546,7 +547,16 @@ def run_scheduled_cycle(
 def _run_once_safe() -> None:
     try:
         with SessionLocal() as db:
-            run_scheduled_cycle(db, configured_owner())
+            owner_ids: list[str] = []
+            primary = configured_owner()
+            if primary:
+                owner_ids.append(primary)
+            active_users = db.scalars(select(User.id).where(User.active.is_(True))).all()
+            for uid in active_users:
+                if uid not in owner_ids:
+                    owner_ids.append(uid)
+            for oid in owner_ids:
+                run_scheduled_cycle(db, oid)
     except Exception as exc:
         logger.warning("In-process scheduler cycle error: %s", redact_secret_text(exc))
 

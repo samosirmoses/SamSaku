@@ -121,7 +121,7 @@ def test_auth_httponly_cookie_session_and_ws_cookie_auth(monkeypatch):
             # Unauthenticated check
             r0 = client.get("/v1/auth/session")
             assert r0.status_code == 200
-            assert r0.json() == {"authenticated": False, "mode": "none"}
+            assert r0.json()["authenticated"] is False and r0.json()["mode"] == "none"
 
             # Bad token rejected
             assert client.post("/v1/auth/session", json={"token": "wrong"}).status_code == 401
@@ -137,7 +137,8 @@ def test_auth_httponly_cookie_session_and_ws_cookie_auth(monkeypatch):
             assert "path=/v1" in set_cookie.lower()
 
             # Cookie alone authenticates GET /v1/auth/session & GET /v1/accounts
-            assert client.get("/v1/auth/session").json() == {"authenticated": True, "mode": "cookie"}
+            s_after = client.get("/v1/auth/session").json()
+            assert s_after["authenticated"] is True and s_after["mode"] == "cookie"
             r_acc = client.get("/v1/accounts")
             assert r_acc.status_code == 200
             assert len(r_acc.json()) == 3
@@ -150,7 +151,8 @@ def test_auth_httponly_cookie_session_and_ws_cookie_auth(monkeypatch):
 
             # Rotating SAMSAKU_DEV_TOKEN immediately invalidates issued cookie
             monkeypatch.setenv("SAMSAKU_DEV_TOKEN", "rotated-new-token")
-            assert client.get("/v1/auth/session").json() == {"authenticated": False, "mode": "none"}
+            s_rot = client.get("/v1/auth/session").json()
+            assert s_rot["authenticated"] is False and s_rot["mode"] == "none"
             assert client.get("/v1/accounts").status_code == 401
 
             # Logout clears cookie

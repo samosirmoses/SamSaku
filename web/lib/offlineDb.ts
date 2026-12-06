@@ -6,6 +6,24 @@ const DB_VERSION = 1;
 const STORE_SNAPSHOTS = "snapshots";
 const STORE_OUTBOX = "outbox";
 export const AUTH_HINT_KEY = "samsaku-was-authed";
+export const AUTH_USER_KEY = "samsaku-auth-uid";
+
+export function getAuthOfflineUserId(): string {
+    if (typeof window === "undefined") return "";
+    try {
+        return localStorage.getItem(AUTH_USER_KEY) || "";
+    } catch {
+        return "";
+    }
+}
+
+export function setAuthOfflineUserId(uid: string | null): void {
+    if (typeof window === "undefined") return;
+    try {
+        if (uid) localStorage.setItem(AUTH_USER_KEY, uid);
+        else localStorage.removeItem(AUTH_USER_KEY);
+    } catch {}
+}
 
 export type CachedSnapshot = {
     month: string;

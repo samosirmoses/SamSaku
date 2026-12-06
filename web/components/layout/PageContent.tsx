@@ -3,23 +3,21 @@ import dynamic from "next/dynamic";
 import { DashboardView } from "../../features/dashboard/DashboardView";
 import {
     type Account,
+    type AuthUser,
     type Category,
     type Data,
     type Review,
     type SmartInsight,
     type Transaction,
-    cycleMonthForDate,
-    today,
 } from "../../lib/domain";
-import type { Dialog, EntryPreset } from "./AppDialogs";
 import type { AppLockControl } from "../../features/settings/SettingsView";
+import type { Dialog, EntryPreset } from "./AppDialogs";
 import type {
-    MastersTab,
+    AnalyticsTab,
     Page,
-    PlanTab,
-    SettingsTab,
-    StatsTab,
+    ProfileTab,
     TxViewMode,
+    WealthTab,
 } from "./navigation";
 
 const LoadingCard = () => (
@@ -32,35 +30,34 @@ const TransactionsView = dynamic(
     () => import("../../features/transactions/TransactionsView").then(m => m.TransactionsView),
     { loading: LoadingCard }
 );
-const BudgetsView = dynamic(() => import("../../features/budgets/BudgetsView").then(m => m.BudgetsView), {
-    loading: LoadingCard,
-});
-const StatisticsView = dynamic(() => import("../../features/statistics/StatisticsView").then(m => m.StatisticsView), {
-    loading: LoadingCard,
-});
-const MastersView = dynamic(() => import("../../features/masters/MastersView").then(m => m.MastersView), {
-    loading: LoadingCard,
-});
-const SettingsView = dynamic(() => import("../../features/settings/SettingsView").then(m => m.SettingsView), {
-    loading: LoadingCard,
-});
+const AnalyticsView = dynamic(
+    () => import("../../features/analytics/AnalyticsView").then(m => m.AnalyticsView),
+    { loading: LoadingCard }
+);
+const WealthView = dynamic(
+    () => import("../../features/wealth/WealthView").then(m => m.WealthView),
+    { loading: LoadingCard }
+);
+const ProfileView = dynamic(
+    () => import("../../features/profile/ProfileView").then(m => m.ProfileView),
+    { loading: LoadingCard }
+);
 
 export function PageContent({
     page,
     data,
     month,
+    user,
     demoMode,
     theme,
     txView,
     setTxView,
-    planTab,
-    setPlanTab,
-    statsTab,
-    setStatsTab,
-    mastersTab,
-    setMastersTab,
-    settingsTab,
-    setSettingsTab,
+    analyticsTab,
+    setAnalyticsTab,
+    wealthTab,
+    setWealthTab,
+    profileTab,
+    setProfileTab,
     appLock,
     recentIds,
     filter,
@@ -78,6 +75,8 @@ export function PageContent({
     onShowToast,
     onError,
     onToggleTheme,
+    onUserUpdated,
+    onLogout,
     onSelectTx,
     onSelectReview,
     onSelectAccount,
@@ -86,18 +85,17 @@ export function PageContent({
     page: Page;
     data: Data;
     month: string;
+    user: AuthUser | null;
     demoMode: boolean;
     theme: "light" | "dark";
     txView: TxViewMode;
     setTxView: (next: TxViewMode) => void;
-    planTab: PlanTab;
-    setPlanTab: (next: PlanTab) => void;
-    statsTab: StatsTab;
-    setStatsTab: (next: StatsTab) => void;
-    mastersTab: MastersTab;
-    setMastersTab: (next: MastersTab) => void;
-    settingsTab: SettingsTab;
-    setSettingsTab: (next: SettingsTab) => void;
+    analyticsTab: AnalyticsTab;
+    setAnalyticsTab: (next: AnalyticsTab) => void;
+    wealthTab: WealthTab;
+    setWealthTab: (next: WealthTab) => void;
+    profileTab: ProfileTab;
+    setProfileTab: (next: ProfileTab) => void;
     appLock?: AppLockControl;
     recentIds: Set<string>;
     filter: string;
@@ -106,7 +104,7 @@ export function PageContent({
     setAccountFilter: (v: string) => void;
     search: string;
     setSearch: (v: string) => void;
-    onNav: (nextPage: Page, tab?: string) => void;
+    onNav: (nextPage: string, tab?: string) => void;
     onOpenDialog: (d: Dialog) => void;
     onOpenAssetDialog: () => void;
     onOpenEntry: (opts?: EntryPreset) => void;
@@ -115,6 +113,8 @@ export function PageContent({
     onShowToast: (msg: string) => void;
     onError: (msg: string) => void;
     onToggleTheme: (next: "light" | "dark") => void;
+    onUserUpdated: (u: AuthUser) => void;
+    onLogout: () => void;
     onSelectTx: (tx: Transaction | null) => void;
     onSelectReview: (r: Review | null) => void;
     onSelectAccount: (a: Account | null) => void;
@@ -125,25 +125,12 @@ export function PageContent({
             <DashboardView
                 data={data}
                 highlightIds={recentIds}
-                onCategory={name => {
-                    onNav("transactions", "daily");
-                    setFilter(name);
-                }}
                 onTx={t => {
                     onSelectTx(t);
                     onOpenDialog("detail");
                 }}
                 onAll={() => onNav("transactions", "daily")}
-                onNavigate={(targetPage: SmartInsight["action_page"], tab?: string) => onNav(targetPage, tab)}
-                onAddAccount={() => {
-                    onSelectAccount(null);
-                    onOpenDialog("account");
-                }}
-                onFilterAccount={accId => {
-                    onNav("transactions", "daily");
-                    setAccountFilter(accId);
-                }}
-                onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
+                onNavigate={(targetPage: SmartInsight["action_page"] | string, tab?: string) => onNav(targetPage, tab)}
                 onNewEntry={() => onOpenEntry()}
                 onReviewResolved={msg => {
                     onRefresh(true);
@@ -188,36 +175,17 @@ export function PageContent({
         );
     }
 
-    if (page === "budgets") {
+    if (page === "analytics") {
         return (
-            <BudgetsView
-                data={data}
-                tab={planTab}
-                setTab={setPlanTab}
-                onSelectCategory={catName => {
-                    onNav("transactions", "daily");
-                    setFilter(catName);
-                }}
-                onDone={msg => {
-                    onRefresh(true);
-                    onShowToast(msg || "Perencanaan diperbarui.");
-                }}
-            />
-        );
-    }
-
-    if (page === "stats") {
-        return (
-            <StatisticsView
+            <AnalyticsView
                 data={data}
                 month={month}
-                tab={statsTab}
-                setTab={setStatsTab}
-                onSelectCategory={catName => {
-                    onNav("transactions", "daily");
-                    setFilter(catName);
+                tab={analyticsTab}
+                setTab={setAnalyticsTab}
+                onOpenTx={t => {
+                    onSelectTx(t);
+                    onOpenDialog("detail");
                 }}
-                onAddAsset={onOpenAssetDialog}
                 onDone={msg => {
                     onRefresh(true);
                     if (msg) onShowToast(msg);
@@ -226,12 +194,12 @@ export function PageContent({
         );
     }
 
-    if (page === "masters") {
+    if (page === "wealth") {
         return (
-            <MastersView
+            <WealthView
                 data={data}
-                tab={mastersTab}
-                setTab={setMastersTab}
+                tab={wealthTab}
+                setTab={setWealthTab}
                 onEditAccount={a => {
                     onSelectAccount(a);
                     onOpenDialog("edit-account");
@@ -244,17 +212,12 @@ export function PageContent({
                     onSelectAccount(null);
                     onOpenDialog("account");
                 }}
+                onAddAsset={onOpenAssetDialog}
                 onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
                 onFilterAccount={accId => {
                     onNav("transactions", "daily");
                     setAccountFilter(accId);
                 }}
-                onAddCategory={() => onOpenDialog("category")}
-                onEditCategory={c => {
-                    onSelectCategory(c);
-                    onOpenDialog("edit-category");
-                }}
-                onOpenImport={() => onNav("settings", "data")}
                 onDone={msg => {
                     onRefresh(true);
                     if (msg) onShowToast(msg);
@@ -264,24 +227,29 @@ export function PageContent({
     }
 
     return (
-        <SettingsView
+        <ProfileView
             data={data}
             month={month}
+            tab={profileTab}
+            setTab={setProfileTab}
+            user={user}
             demoMode={demoMode}
             theme={theme}
-            tab={settingsTab}
-            setTab={setSettingsTab}
             appLock={appLock}
-            onPickMonth={m => onPickMonth(m, true)}
-            onOpenLogin={() => onOpenDialog("login")}
+            onUserUpdated={onUserUpdated}
             onToggleTheme={onToggleTheme}
-            onDone={nextStartDay => {
-                if (typeof nextStartDay === "number") {
-                    onPickMonth(cycleMonthForDate(today(), nextStartDay), false);
-                }
-                onRefresh(true);
-                onShowToast("Pengaturan & data diperbarui.");
+            onPickMonth={onPickMonth}
+            onAddCategory={() => onOpenDialog("category")}
+            onEditCategory={c => {
+                onSelectCategory(c);
+                onOpenDialog("edit-category");
             }}
+            onDone={msg => {
+                onRefresh(true);
+                if (msg) onShowToast(msg);
+            }}
+            onToast={onShowToast}
+            onLogout={onLogout}
         />
     );
 }

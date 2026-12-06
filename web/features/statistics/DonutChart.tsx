@@ -5,7 +5,7 @@ import { EmptyState } from "../../components/ui";
 import { groupTopDonutSlices, partitionDonutItems } from "../../lib/charts";
 import { compactMoney, money } from "../../lib/domain";
 
-const PALETTE = ["#0ea5e9", "#2563eb", "#d97706", "#7c3aed", "#15803d", "#64748b"];
+const PALETTE = ["#183d35", "#c8a96e", "#1b7a4e", "#2b6478", "#b45a3c", "#7a5c72"];
 
 export function DonutChart({
     items,

@@ -13,7 +13,8 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 3. **`docs/DATABASE.md`**: Wajib diperbarui setiap kali menambah/mengubah tabel, kolom, constraint, atau index Alembic.
 4. **`docs/ARCHITECTURE.md`**: Wajib diperbarui jika menambah modul, mengubah alur data, atau mengubah struktur folder.
 5. **`docs/VPS_DEPLOYMENT.md`**: Wajib diperbarui jika mengubah environment variable, `compose.prod.yaml`, `Caddyfile`, atau prosedur backup/deploy.
-6. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna.
+6. **`docs/UI_UX_RULES.md`**: Konstitusi wajib sistem desain, palet warna *Warm Quiet Luxury*, navigasi 4 pilar, *Bottom Sheet*, dan aturan anti-AI aesthetic pada frontend; wajib dipatuhi dan dijaga sinkron bila ada perubahan standar UI/UX.
+7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna.
 
 ---
 
@@ -26,7 +27,8 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 - **Pertahankan kompatibilitas `/v1/*`** agar APK Android (`android/`), Google Apps Script (`connectors/gmail/`), dan webhook Telegram tidak rusak.
 
 ### Frontend (`web/`)
-- Pertahankan struktur modular: `hooks/`, `components/ui/`, `components/layout/`, `features/<domain>/`, `lib/`, `styles/`.
+- **WAJIB mematuhi penuh konstitusi desain di `@[docs/UI_UX_RULES.md](docs/UI_UX_RULES.md)`** (estetika *Warm Quiet Luxury* `#183D35` + `#E7D0A2` di atas `#F7F5F0` / `#0C1412`, larangan *Tailwind Slate* / *box-in-a-box* / badge redundan, kanvas tengah `max-width: 920px`, *Mobile Bottom Sheet*, *History Back Stack*, 40+ ikon *squircle* kurasi, analisa bebas grafik gepeng, dan *Clean Calculator Sheet* + *Grid Kategori 4 Kolom*).
+- Pertahankan struktur modular: `hooks/`, `components/ui/`, `components/layout/`, `features/<domain>/`, `lib/`, `styles/` (setiap file `< 400` baris).
 - **Dilarang** membuat file monolitik baru di `app/page.tsx` atau menumpuk seluruh fitur dalam satu file.
 - Gunakan `next/dynamic` untuk lazy-loading halaman/modal non-utama dan dynamic `import("./demo")` agar mode sandbox tidak ikut terunduh oleh pengguna yang sudah login.
 - **Jangan menambahkan kembali** Tailwind CSS atau font yang tidak terpakai; letakkan styling pada file modular di `web/styles/`.

@@ -3,6 +3,7 @@ import { ArrowLeftRight, Camera, Plus } from "lucide-react";
 import { TxList } from "../../components/ui";
 import {
     type Account,
+    type Category,
     type Transaction,
     compactMoney,
     fullDate,
@@ -30,6 +31,7 @@ export function CalendarLedgerView({
     activeDate,
     selectedDayStat,
     accounts,
+    categories = [],
     highlightIds,
     onSelectDate,
     onOpenTx,
@@ -43,6 +45,7 @@ export function CalendarLedgerView({
     activeDate: string;
     selectedDayStat: { inc: number; exp: number; items: Transaction[] };
     accounts: Account[];
+    categories?: Category[];
     highlightIds?: Set<string>;
     onSelectDate: (iso: string) => void;
     onOpenTx: (t: Transaction) => void;
@@ -141,6 +144,7 @@ export function CalendarLedgerView({
                     <TxList
                         rows={selectedDayStat.items}
                         accounts={accounts}
+                        categories={categories}
                         open={onOpenTx}
                         showDate={false}
                         highlightIds={highlightIds}

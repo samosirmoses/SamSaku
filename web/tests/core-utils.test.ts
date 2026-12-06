@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { aggregateDailyTransactions, groupTopDonutSlices, partitionDonutItems } from "../lib/charts";
+import { CATEGORY_ICON_CATALOG, resolveCategoryIconSpec, resolveWalletBrand } from "../lib/iconCatalog";
 import { calcCommit, calcExpressionLabel, calcPress, calcPreviewValue, createCalcState } from "../lib/calculator";
 import { buildCsvRows, formatCsvCell, safeCsvCell } from "../lib/csv";
 import {
@@ -580,3 +581,15 @@ describe("Phase 8 offline outbox merge, Safari iOS detect & App Lock PIN", () =>
         assert.equal(shouldAutoLockAfterBackground(now - 300_000, 5, now), true);
     });
 });
+
+describe("v4.0 icon catalog & Indonesian wallet brand resolver", () => {
+    it("provides 40+ curated icons and matches Indonesian categories & banks accurately", () => {
+        assert.ok(CATEGORY_ICON_CATALOG.length >= 40);
+        assert.equal(resolveCategoryIconSpec("Kopi Kenangan").key, "coffee");
+        assert.equal(resolveCategoryIconSpec("Custom", "health").key, "health");
+        assert.equal(resolveWalletBrand("BCA Utama", "bank").code, "BCA");
+        assert.equal(resolveWalletBrand("GoPay", "ewallet").code, "GP");
+        assert.equal(resolveWalletBrand("Emas Antam", "gold").code, "AU");
+    });
+});
+

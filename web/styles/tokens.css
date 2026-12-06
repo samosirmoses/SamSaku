@@ -1,66 +1,109 @@
 :root {
-  --ivory: #f4f6f9;
+  /* Warm Quiet Luxury — Light Mode (Warm Alabaster) */
+  --ivory: #f7f5f0;
+  --bg-canvas: #f7f5f0;
   --paper: #ffffff;
-  --paper-subtle: #f8fafc;
-  --sidebar-bg: #ffffff;
-  --topbar-bg: rgba(255, 255, 255, 0.88);
-  --ink: #0f172a;
-  --pine: #0f172a;
-  --pine-hover: #1e293b;
-  --pine-soft: #f1f5f9;
-  --btn-fg: #ffffff;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --track-bg: #e2e8f0;
-  --brass: #334155;
-  --body: "DM Sans", system-ui, -apple-system, sans-serif;
-  --serif: "DM Sans", system-ui, -apple-system, sans-serif;
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.02);
-  --card-hover-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  --bg-surface: #ffffff;
+  --paper-subtle: #efece4;
+  --bg-subtle: #efece4;
+  --sidebar-bg: #fbfaf7;
+  --topbar-bg: rgba(247, 245, 240, 0.86);
+  --ink: #14231f;
+  --pine: #183d35;
+  --pine-hover: #214f45;
+  --pine-soft: rgba(24, 61, 53, 0.08);
+  --btn-fg: #f9f7f2;
+  --muted: #61706b;
+  --line: rgba(24, 61, 53, 0.08);
+  --track-bg: #e7e3d9;
+  --brass: #c8a96e;
+  --brass-bright: #e7d0a2;
+  --brass-soft: rgba(200, 169, 110, 0.16);
+  --body: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --card-shadow: 0 2px 14px rgba(20, 35, 31, 0.04);
+  --card-hover-shadow: 0 8px 24px rgba(20, 35, 31, 0.07);
+  --radius-card: 22px;
+  --radius-control: 13px;
+  --radius-squircle: 14px;
 
-  /* Pure Semantic Financial Accents (10% Rule) */
-  --income-fg: #15803d;
-  --income-bg: #f0fdf4;
-  --income-border: #bbf7d0;
-  --expense-fg: #dc2626;
-  --expense-bg: #fef2f2;
-  --expense-border: #fecaca;
-  --transfer-fg: #1d4ed8;
-  --transfer-bg: #eff6ff;
-  --transfer-border: #bfdbfe;
-  --warn-fg: #b45309;
-  --warn-bg: #fffbeb;
+  /* Harmonious Botanical Financial Semantics */
+  --income-fg: #1b7a4e;
+  --income-bg: rgba(27, 122, 78, 0.09);
+  --income-border: rgba(27, 122, 78, 0.22);
+  --expense-fg: #c24136;
+  --expense-bg: rgba(194, 65, 54, 0.09);
+  --expense-border: rgba(194, 65, 54, 0.22);
+  --transfer-fg: #2b6478;
+  --transfer-bg: rgba(43, 100, 120, 0.1);
+  --transfer-border: rgba(43, 100, 120, 0.22);
+  --warn-fg: #a86214;
+  --warn-bg: rgba(168, 98, 20, 0.1);
+  --warn-border: rgba(168, 98, 20, 0.24);
+
+  /* Tinted Squircle Icon Palettes */
+  --tone-sage-bg: rgba(27, 122, 78, 0.11);
+  --tone-sage-fg: #186b44;
+  --tone-terra-bg: rgba(194, 65, 54, 0.11);
+  --tone-terra-fg: #b43a30;
+  --tone-ochre-bg: rgba(180, 115, 30, 0.12);
+  --tone-ochre-fg: #995a12;
+  --tone-teal-bg: rgba(43, 100, 120, 0.12);
+  --tone-teal-fg: #24586a;
+  --tone-plum-bg: rgba(126, 74, 114, 0.12);
+  --tone-plum-fg: #724066;
+  --tone-brass-bg: rgba(186, 148, 76, 0.15);
+  --tone-brass-fg: #8c6a2b;
 }
 
 [data-theme="dark"] {
+  /* Warm Quiet Luxury — Dark Mode (Obsidian Botanical Night) */
   color-scheme: dark;
-  --ivory: #090d16;
-  --paper: #111827;
-  --paper-subtle: #182234;
-  --sidebar-bg: #0c121e;
-  --topbar-bg: rgba(12, 18, 30, 0.88);
-  --ink: #f8fafc;
-  --pine: #f1f5f9;
-  --pine-hover: #ffffff;
-  --pine-soft: rgba(148, 163, 184, 0.14);
-  --btn-fg: #0f172a;
-  --muted: #94a3b8;
-  --line: #1e293b;
-  --track-bg: #1e293b;
-  --brass: #94a3b8;
-  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-  --card-hover-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --ivory: #0c1412;
+  --bg-canvas: #0c1412;
+  --paper: #131f1c;
+  --bg-surface: #131f1c;
+  --paper-subtle: #1b2b26;
+  --bg-subtle: #1b2b26;
+  --sidebar-bg: #0f1916;
+  --topbar-bg: rgba(12, 20, 18, 0.86);
+  --ink: #f3f1ec;
+  --pine: #e7d0a2;
+  --pine-hover: #f2dfb7;
+  --pine-soft: rgba(231, 208, 162, 0.12);
+  --btn-fg: #112923;
+  --muted: #95a7a1;
+  --line: rgba(231, 208, 162, 0.09);
+  --track-bg: #22352f;
+  --brass: #e7d0a2;
+  --brass-bright: #e7d0a2;
+  --brass-soft: rgba(231, 208, 162, 0.14);
+  --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  --card-hover-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
 
-  --income-fg: #4ade80;
-  --income-bg: rgba(74, 222, 128, 0.12);
-  --income-border: rgba(74, 222, 128, 0.28);
-  --expense-fg: #f87171;
-  --expense-bg: rgba(248, 113, 113, 0.12);
-  --expense-border: rgba(248, 113, 113, 0.28);
-  --transfer-fg: #60a5fa;
-  --transfer-bg: rgba(96, 165, 250, 0.12);
-  --transfer-border: rgba(96, 165, 250, 0.28);
-  --warn-fg: #fbbf24;
-  --warn-bg: rgba(251, 191, 36, 0.12);
+  --income-fg: #52c48a;
+  --income-bg: rgba(82, 196, 138, 0.13);
+  --income-border: rgba(82, 196, 138, 0.26);
+  --expense-fg: #f0756a;
+  --expense-bg: rgba(240, 117, 106, 0.13);
+  --expense-border: rgba(240, 117, 106, 0.26);
+  --transfer-fg: #6db4cc;
+  --transfer-bg: rgba(109, 180, 204, 0.14);
+  --transfer-border: rgba(109, 180, 204, 0.26);
+  --warn-fg: #e9b354;
+  --warn-bg: rgba(233, 179, 84, 0.14);
+  --warn-border: rgba(233, 179, 84, 0.26);
+
+  --tone-sage-bg: rgba(82, 196, 138, 0.15);
+  --tone-sage-fg: #6ad39e;
+  --tone-terra-bg: rgba(240, 117, 106, 0.15);
+  --tone-terra-fg: #f48b81;
+  --tone-ochre-bg: rgba(233, 179, 84, 0.16);
+  --tone-ochre-fg: #efc06d;
+  --tone-teal-bg: rgba(109, 180, 204, 0.16);
+  --tone-teal-fg: #84c5db;
+  --tone-plum-bg: rgba(196, 138, 182, 0.16);
+  --tone-plum-fg: #d49ec7;
+  --tone-brass-bg: rgba(231, 208, 162, 0.16);
+  --tone-brass-fg: #e7d0a2;
 }
-

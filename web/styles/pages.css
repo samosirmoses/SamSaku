@@ -693,12 +693,12 @@
 
 .dow-bar {
   width: 100%;
-  background: #475569;
+  background: var(--pine);
   border-radius: 6px 6px 0 0;
 }
 
 [data-theme="dark"] .dow-bar {
-  background: #94a3b8;
+  background: var(--brass);
 }
 
 .cashflow-chart-scroll {
@@ -1604,10 +1604,10 @@
   :root,
   [data-theme="dark"] {
     --paper: #ffffff !important;
-    --paper-subtle: #f8fafc !important;
-    --ink: #0f172a !important;
-    --muted: #475569 !important;
-    --line: #cbd5e1 !important;
+    --paper-subtle: #f7f5f0 !important;
+    --ink: #14231f !important;
+    --muted: #61706b !important;
+    --line: rgba(24, 61, 53, 0.14) !important;
   }
   body,
   .workspace,

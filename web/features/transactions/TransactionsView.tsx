@@ -324,6 +324,7 @@ export function TransactionsView({
                     <DailyLedgerView
                         groups={dailyGroups}
                         accounts={data.accounts}
+                        categories={data.categories}
                         highlightIds={highlightIds}
                         hasFilters={hasFilters}
                         defaultDate={defaultSelectedDate}
@@ -354,6 +355,7 @@ export function TransactionsView({
                     activeDate={activeCalendarDate}
                     selectedDayStat={selectedDayStat}
                     accounts={data.accounts}
+                    categories={data.categories}
                     highlightIds={highlightIds}
                     onSelectDate={setSelectedDate}
                     onOpenTx={onOpenTx}
@@ -369,6 +371,7 @@ export function TransactionsView({
                     openWeekIdx={openWeekIdx}
                     setOpenWeekIdx={setOpenWeekIdx}
                     accounts={data.accounts}
+                    categories={data.categories}
                     highlightIds={highlightIds}
                     onOpenTx={onOpenTx}
                     onAddAtDate={date => onAddAtDate(date)}

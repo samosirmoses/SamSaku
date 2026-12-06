@@ -242,11 +242,11 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
     assert not (REPO_ROOT / "web/features/dashboard/SpendingLine.tsx").exists()
     assert not (REPO_ROOT / "web/features/reviews/PendingDraftsBanner.tsx").exists()
 
-    # 6-menu focused navigation
+    # 4-pillar connected navigation + profile
     nav_src = (REPO_ROOT / "web/components/layout/navigation.ts").read_text(encoding="utf-8")
-    assert '"home" | "transactions" | "budgets" | "stats" | "masters" | "settings"' in nav_src
+    assert '"home" | "transactions" | "analytics" | "wealth" | "profile"' in nav_src
 
-    # Manifest colors aligned with tokens.css monochrome slate palette
+    # Manifest colors aligned with Warm Quiet Luxury palette in tokens.css
     manifest = (REPO_ROOT / "web/public/manifest.webmanifest").read_text(encoding="utf-8")
-    assert '"#f4f6f9"' in manifest
-    assert '"#0f172a"' in manifest
+    assert '"#f7f5f0"' in manifest
+    assert '"#183d35"' in manifest

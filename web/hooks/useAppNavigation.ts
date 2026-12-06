@@ -1,22 +1,22 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import type {
-    MastersTab,
-    Page,
-    PlanTab,
-    SettingsTab,
-    StatsTab,
-    TxViewMode,
+import {
+    resolveLegacyRoute,
+    type AnalyticsTab,
+    type Page,
+    type ProfileTab,
+    type TxViewMode,
+    type WealthTab,
 } from "../components/layout/navigation";
+import { useBackLayer } from "./useBackStack";
 
 export function useAppNavigation() {
     const [page, setPage] = useState<Page>("home");
+    const [prevPage, setPrevPage] = useState<Page | null>(null);
     const [txView, setTxViewState] = useState<TxViewMode>("daily");
-    const [planTab, setPlanTab] = useState<PlanTab>("budgets");
-    const [statsTab, setStatsTab] = useState<StatsTab>("cycle");
-    const [mastersTab, setMastersTab] = useState<MastersTab>("wallets");
-    const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
-    const [menuOpen, setMenuOpen] = useState(false);
+    const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>("cycle");
+    const [wealthTab, setWealthTab] = useState<WealthTab>("wallets");
+    const [profileTab, setProfileTab] = useState<ProfileTab>("account");
     const [filter, setFilter] = useState("");
     const [accountFilter, setAccountFilter] = useState("");
     const [search, setSearch] = useState("");
@@ -44,40 +44,72 @@ export function useAppNavigation() {
     }, []);
 
     const nav = useCallback(
-        (nextPage: Page, tab?: string) => {
-            setPage(nextPage);
+        (rawPage: string, rawTab?: string) => {
+            const { page: nextPage, tab } = resolveLegacyRoute(rawPage, rawTab);
+            setPage(current => {
+                if (current !== nextPage) {
+                    setPrevPage(current);
+                }
+                return nextPage;
+            });
             if (nextPage === "transactions" && (tab === "daily" || tab === "calendar" || tab === "monthly" || tab === "reviews")) {
                 setTxView(tab);
-            } else if (nextPage === "budgets" && (tab === "budgets" || tab === "bills" || tab === "goals")) {
-                setPlanTab(tab);
-            } else if (nextPage === "stats" && (tab === "cycle" || tab === "trends" || tab === "networth")) {
-                setStatsTab(tab);
-            } else if (nextPage === "masters" && (tab === "wallets" || tab === "categories")) {
-                setMastersTab(tab);
-            } else if (nextPage === "settings" && (tab === "general" || tab === "reports" || tab === "data")) {
-                setSettingsTab(tab);
+            } else if (nextPage === "analytics" && (tab === "cycle" || tab === "trends")) {
+                setAnalyticsTab(tab);
+            } else if (nextPage === "wealth" && (tab === "wallets" || tab === "goals" || tab === "bills")) {
+                setWealthTab(tab);
+            } else if (nextPage === "profile" && (tab === "account" || tab === "categories" || tab === "reports" || tab === "data" || tab === "users")) {
+                setProfileTab(tab);
             }
-            setMenuOpen(false);
             resetFilters();
             window.scrollTo({ top: 0 });
         },
         [setTxView, resetFilters]
     );
 
+    const hasActiveDrillFilter = page === "transactions" && Boolean(filter || accountFilter || search);
+    const canGoBack = page === "profile" || hasActiveDrillFilter;
+
+    const goBack = useCallback((): boolean => {
+        if (hasActiveDrillFilter) {
+            resetFilters();
+            if (prevPage && prevPage !== "transactions") {
+                setPage(prevPage);
+                setPrevPage(null);
+            }
+            return true;
+        }
+        if (page === "profile") {
+            const target = prevPage && prevPage !== "profile" ? prevPage : "home";
+            setPage(target);
+            setPrevPage(null);
+            window.scrollTo({ top: 0 });
+            return true;
+        }
+        if (page !== "home") {
+            setPage("home");
+            setPrevPage(null);
+            window.scrollTo({ top: 0 });
+            return true;
+        }
+        return false;
+    }, [hasActiveDrillFilter, page, prevPage, resetFilters]);
+
+    // Wire non-home pages & drill-down filters into the global History Back Stack
+    useBackLayer(page !== "home" || hasActiveDrillFilter, goBack);
+
     return {
         page,
+        canGoBack,
+        goBack,
         txView,
         setTxView,
-        planTab,
-        setPlanTab,
-        statsTab,
-        setStatsTab,
-        mastersTab,
-        setMastersTab,
-        settingsTab,
-        setSettingsTab,
-        menuOpen,
-        setMenuOpen,
+        analyticsTab,
+        setAnalyticsTab,
+        wealthTab,
+        setWealthTab,
+        profileTab,
+        setProfileTab,
         filter,
         setFilter,
         accountFilter,

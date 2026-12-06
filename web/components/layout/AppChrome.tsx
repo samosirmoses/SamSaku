@@ -1,51 +1,83 @@
 "use client";
 import {
-    BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight,
-    Home, Inbox, Lock, LogIn, LogOut, Menu, Moon, Plus, ReceiptText, RefreshCw,
-    Settings as SettingsIcon, Sun, Target, Wallet,
+    ArrowLeft, BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight,
+    Home, Lock, LogOut, Moon, Plus, ReceiptText, RefreshCw, Sun, User as UserIcon, Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ThemeMode } from "../../hooks/useTheme";
-import { cycleMonthForDate, formatRelativeSync, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
+import { type AuthUser, cycleMonthForDate, formatRelativeSync, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
 import { NAV_LINKS, PAGE_LABELS, type Page } from "./navigation";
+
+function userInitials(user?: AuthUser | null, demoMode?: boolean): string {
+    if (demoMode) return "DM";
+    const name = (user?.display_name || user?.username || "SK").trim();
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+}
 
 export function SidebarNav({
     page,
-    authed,
+    user,
+    demoMode,
     reviewCount = 0,
     onNav,
+    onNewEntry,
+    onOpenProfile,
     onAuthAction,
 }: {
     page: Page;
-    authed: boolean;
+    user?: AuthUser | null;
+    demoMode: boolean;
     reviewCount?: number;
     onNav: (p: Page) => void;
+    onNewEntry: () => void;
+    onOpenProfile: () => void;
     onAuthAction: () => void;
 }) {
     return (
         <>
             <div className="brand">
                 <img src="/icon.svg" alt="" width="34" height="34" />
-                <span>SamSaku</span>
+                <div className="brand-copy">
+                    <span>SamSaku</span>
+                    <small>{demoMode ? "Mode Simulasi" : user?.display_name || "Buku Kas"}</small>
+                </div>
             </div>
+
+            <button type="button" className="btn primary sidebar-add-btn" onClick={onNewEntry}>
+                <Plus size={17} strokeWidth={2.4} />
+                <span>Catat Transaksi</span>
+            </button>
+
             <nav aria-label="Menu utama" className="side-links">
-                {NAV_LINKS.map(({ page: p, icon: Icon }, i) => (
+                {NAV_LINKS.map(({ page: p, icon: Icon }) => (
                     <button
                         key={p}
-                        className={(page === p ? "active " : "") + (i === 4 ? "section-break" : "")}
+                        type="button"
+                        className={page === p ? "active" : ""}
                         aria-current={page === p ? "page" : undefined}
                         onClick={() => onNav(p)}
                     >
-                        <Icon size={18} strokeWidth={1.8} />
+                        <Icon size={18} strokeWidth={1.85} />
                         <span className="side-link-label">{PAGE_LABELS[p]}</span>
                         {p === "transactions" && reviewCount > 0 && <span className="nav-badge">{reviewCount}</span>}
                     </button>
                 ))}
             </nav>
+
             <div className="sidebar-footer">
-                <button onClick={onAuthAction}>
-                    {authed ? <LogOut size={17} /> : <LogIn size={17} />}{" "}
-                    {authed ? "Keluar dari server" : "Hubungkan server"}
+                <button
+                    type="button"
+                    className={page === "profile" ? "active" : ""}
+                    onClick={onOpenProfile}
+                >
+                    <UserIcon size={17} />
+                    <span>Profil &amp; Pengaturan</span>
+                </button>
+                <button type="button" onClick={onAuthAction}>
+                    <LogOut size={17} />
+                    <span>{demoMode ? "Masuk Akun" : "Keluar"}</span>
                 </button>
             </div>
         </>
@@ -54,40 +86,34 @@ export function SidebarNav({
 
 export function Topbar({
     page,
+    canGoBack,
+    onGoBack,
     theme,
-    ready,
     demoMode,
+    user,
     live,
     offlineMode = false,
     lockEnabled = false,
     refreshing = false,
     lastSyncedAt = null,
-    reviewCount = 0,
-    onOpenMenu,
     onToggleTheme,
-    onOpenMasters,
-    onOpenSettings,
-    onOpenReviews,
-    onOpenLogin,
+    onOpenProfile,
     onLockNow,
     onRefresh,
 }: {
     page: Page;
+    canGoBack: boolean;
+    onGoBack: () => void;
     theme: ThemeMode;
-    ready: boolean;
     demoMode: boolean;
+    user?: AuthUser | null;
     live: boolean;
     offlineMode?: boolean;
     lockEnabled?: boolean;
     refreshing?: boolean;
     lastSyncedAt?: number | null;
-    reviewCount?: number;
-    onOpenMenu: () => void;
     onToggleTheme: (next: ThemeMode) => void;
-    onOpenMasters: () => void;
-    onOpenSettings: () => void;
-    onOpenReviews?: () => void;
-    onOpenLogin: () => void;
+    onOpenProfile: () => void;
     onLockNow?: () => void;
     onRefresh?: () => void;
 }) {
@@ -105,49 +131,50 @@ export function Topbar({
     return (
         <header className="topbar">
             <div className="crumb">
-                <button className="icon-btn mobile-menu" aria-label="Buka navigasi" onClick={onOpenMenu}>
-                    <Menu size={20} />
-                </button>
-                <span className="desktop-crumb">SamSaku</span>
-                <ChevronRight className="desktop-crumb" size={13} />
-                <strong>{PAGE_LABELS[page]}</strong>
+                {canGoBack ? (
+                    <button
+                        type="button"
+                        className="back-nav-btn"
+                        aria-label="Kembali"
+                        onClick={onGoBack}
+                    >
+                        <ArrowLeft size={18} />
+                        <span>Kembali</span>
+                    </button>
+                ) : (
+                    <span className="mobile-brand-mini">
+                        <img src="/icon.svg" alt="" width="24" height="24" />
+                        <strong>{PAGE_LABELS[page]}</strong>
+                    </span>
+                )}
+                {!canGoBack && <strong className="desktop-page-crumb">{PAGE_LABELS[page]}</strong>}
                 {refreshing ? (
                     <span className="syncing-pill" aria-live="polite">
-                        <RefreshCw size={12} className="spin-icon" /> Sinkron…
+                        <RefreshCw size={11} className="spin-icon" /> Sinkron…
                     </span>
                 ) : (
-                    syncLabel &&
-                    !demoMode && (
+                    !demoMode &&
+                    syncLabel && (
                         <button
                             type="button"
                             className="syncing-pill sync-fresh-btn"
-                            title={`Terakhir disinkronkan ${syncLabel}. Klik untuk muat ulang.`}
+                            title={`Terakhir diperbarui ${syncLabel}. Ketuk untuk muat ulang.`}
                             onClick={() => onRefresh?.()}
                         >
-                            <RefreshCw size={11} />
-                            <span>{syncLabel}</span>
+                            <span className={"status-dot " + (offlineMode ? "offline" : live ? "live" : "online")} />
+                            <span>{offlineMode ? "Offline" : syncLabel}</span>
                         </button>
                     )
                 )}
             </div>
+
             <div className="top-actions">
-                {reviewCount > 0 && onOpenReviews && (
-                    <button
-                        type="button"
-                        className="review-top-pill"
-                        title="Ada bukti/draf baru menunggu keputusan"
-                        onClick={onOpenReviews}
-                    >
-                        <Inbox size={14} />
-                        <span>{reviewCount} Draf</span>
-                    </button>
-                )}
                 {lockEnabled && onLockNow && (
                     <button
                         type="button"
                         className="icon-btn"
-                        title="Kunci layar SamSaku sekarang"
-                        aria-label="Kunci layar SamSaku"
+                        title="Kunci layar sekarang"
+                        aria-label="Kunci layar"
                         onClick={onLockNow}
                     >
                         <Lock size={17} />
@@ -155,52 +182,22 @@ export function Topbar({
                 )}
                 <button
                     type="button"
-                    className={"icon-btn" + (page === "masters" ? " active-icon" : "")}
-                    title="Dompet & Kategori"
-                    aria-label="Dompet dan Kategori"
-                    onClick={onOpenMasters}
-                >
-                    <Wallet size={18} />
-                </button>
-                <button
-                    type="button"
-                    className={"icon-btn" + (page === "settings" ? " active-icon" : "")}
-                    title="Pengaturan & Data"
-                    aria-label="Pengaturan dan Data"
-                    onClick={onOpenSettings}
-                >
-                    <SettingsIcon size={18} />
-                </button>
-                <button
-                    type="button"
                     className="icon-btn"
-                    title={theme === "dark" ? "Ganti ke Mode Terang" : "Ganti ke Mode Gelap"}
-                    aria-label="Ganti tema tampilan"
+                    title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+                    aria-label="Ganti tema"
                     onClick={() => onToggleTheme(theme === "dark" ? "light" : "dark")}
                 >
-                    {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+                    {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
                 </button>
-                {ready && (
-                    <button
-                        onClick={onOpenLogin}
-                        className="account-badge"
-                        title={syncLabel ? `Terakhir diperbarui: ${syncLabel}` : undefined}
-                    >
-                        <span
-                            className={
-                                "dot " +
-                                (offlineMode
-                                    ? "offline"
-                                    : !demoMode
-                                      ? live
-                                          ? "online live"
-                                          : "online"
-                                      : "")
-                            }
-                        />
-                        {demoMode ? "Sandbox" : offlineMode ? "Offline" : live ? "Live" : "Terhubung"}
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className={"profile-avatar-btn" + (page === "profile" ? " active" : "")}
+                    title="Profil & Pengaturan"
+                    aria-label="Buka Profil dan Pengaturan"
+                    onClick={onOpenProfile}
+                >
+                    <span>{userInitials(user, demoMode)}</span>
+                </button>
             </div>
         </header>
     );
@@ -229,7 +226,7 @@ export function CyclePickerControl({
                 <ChevronLeft size={17} />
             </button>
             <label className="month-btn">
-                <CalendarDays size={15} />
+                <CalendarDays size={14} />
                 <span>{monthLabel(month)}</span>
                 <ChevronDown size={13} />
                 <input
@@ -253,7 +250,7 @@ export function CyclePickerControl({
                     className="btn sm cycle-today-btn"
                     onClick={() => onPickMonth(currentCycleMonth)}
                 >
-                    Hari Ini
+                    Bulan Ini
                 </button>
             )}
         </div>
@@ -275,15 +272,24 @@ export function PageHeader({
     onScanReceipt: () => void;
     onNewEntry: () => void;
 }) {
-    const showCyclePicker = ["home", "budgets", "stats"].includes(page) && !!month;
+    const showCyclePicker = ["home", "analytics"].includes(page) && !!month;
+    if (page === "profile" || page === "wealth") {
+        return (
+            <div className="page-heading compact">
+                <div>
+                    <h1>{PAGE_LABELS[page]}</h1>
+                </div>
+            </div>
+        );
+    }
     return (
         <div className={"page-heading" + (page === "transactions" ? " compact" : "")}>
             <div>
-                <h1>{page === "home" ? "Ringkasan Keuangan" : PAGE_LABELS[page]}</h1>
+                <h1>{page === "home" ? "Beranda" : PAGE_LABELS[page]}</h1>
                 {(showCyclePicker || page === "transactions") && month && (
                     <p>
-                        Siklus aktif: <b>{periodRangeLabel(month, startDay)}</b>
-                        {startDay !== 1 ? ` (Mulai tgl ${startDay})` : ""}
+                        Siklus {periodRangeLabel(month, startDay)}
+                        {startDay !== 1 ? ` · Mulai tgl ${startDay}` : ""}
                     </p>
                 )}
             </div>
@@ -291,15 +297,15 @@ export function PageHeader({
                 {showCyclePicker && (
                     <CyclePickerControl month={month} startDay={startDay} onPickMonth={onPickMonth} />
                 )}
-                {["home", "transactions"].includes(page) && (
-                    <>
-                        <button className="btn desktop-only-action" onClick={onScanReceipt}>
-                            <Camera size={16} /> Foto struk
-                        </button>
-                        <button className="btn primary desktop-only-action" onClick={onNewEntry}>
-                            <Plus size={16} /> Catat transaksi
-                        </button>
-                    </>
+                {page === "home" && (
+                    <button type="button" className="btn desktop-only-action" onClick={onScanReceipt}>
+                        <Camera size={15} /> Scan Struk
+                    </button>
+                )}
+                {page === "transactions" && (
+                    <button type="button" className="btn primary desktop-only-action" onClick={onNewEntry}>
+                        <Plus size={15} /> Catat
+                    </button>
                 )}
             </div>
         </div>
@@ -318,22 +324,24 @@ export function BottomNav({
     onNewEntry: () => void;
 }) {
     return (
-        <nav className="bottom-nav" aria-label="Navigasi bawah">
+        <nav className="bottom-nav" aria-label="Navigasi utama">
             <button
+                type="button"
                 aria-current={page === "home" ? "page" : undefined}
                 className={page === "home" ? "active" : ""}
                 onClick={() => onNav("home")}
             >
-                <Home size={19} />
-                <span>Ringkasan</span>
+                <Home size={20} strokeWidth={page === "home" ? 2.2 : 1.8} />
+                <span>Beranda</span>
             </button>
             <button
+                type="button"
                 aria-current={page === "transactions" ? "page" : undefined}
                 className={page === "transactions" ? "active" : ""}
                 onClick={() => onNav("transactions")}
             >
                 <span className="bottom-nav-icon-wrap">
-                    <ReceiptText size={19} />
+                    <ReceiptText size={20} strokeWidth={page === "transactions" ? 2.2 : 1.8} />
                     {reviewCount > 0 && <span className="bottom-nav-dot">{reviewCount}</span>}
                 </span>
                 <span>Transaksi</span>
@@ -350,20 +358,22 @@ export function BottomNav({
                 <span>Catat</span>
             </button>
             <button
-                aria-current={page === "budgets" ? "page" : undefined}
-                className={page === "budgets" ? "active" : ""}
-                onClick={() => onNav("budgets")}
+                type="button"
+                aria-current={page === "analytics" ? "page" : undefined}
+                className={page === "analytics" ? "active" : ""}
+                onClick={() => onNav("analytics")}
             >
-                <Target size={19} />
-                <span>Rencana</span>
+                <BarChart3 size={20} strokeWidth={page === "analytics" ? 2.2 : 1.8} />
+                <span>Analisa</span>
             </button>
             <button
-                aria-current={page === "stats" ? "page" : undefined}
-                className={page === "stats" ? "active" : ""}
-                onClick={() => onNav("stats")}
+                type="button"
+                aria-current={page === "wealth" ? "page" : undefined}
+                className={page === "wealth" ? "active" : ""}
+                onClick={() => onNav("wealth")}
             >
-                <BarChart3 size={19} />
-                <span>Wawasan</span>
+                <Wallet size={20} strokeWidth={page === "wealth" ? 2.2 : 1.8} />
+                <span>Dompet</span>
             </button>
         </nav>
     );

@@ -1,10 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuthUser } from "./domain";
 import {
     clearOfflineStore,
+    getAuthOfflineUserId,
     hasAuthOfflineHint,
     loadBootstrapSnapshot,
     setAuthOfflineHint,
+    setAuthOfflineUserId,
 } from "./offlineDb";
+
+export type SessionInfo = {
+    authenticated: boolean;
+    needsSetup: boolean;
+    user: AuthUser | null;
+};
 
 export class NetworkOfflineError extends Error {
     constructor(message = "API tidak terjangkau. Periksa koneksi dan alamat server SamSaku.") {
@@ -70,9 +79,9 @@ export function setCookieSessionActive(active: boolean): void {
     cookieSessionActive = active;
 }
 
-/** Check HttpOnly session cookie with server; preserves cached offline session on network outage only. */
-export async function checkServerSession(): Promise<boolean> {
-    if (typeof window === "undefined") return false;
+/** Check HttpOnly session cookie with server; isolates IndexedDB cache per user_id on shared devices. */
+export async function fetchSessionInfo(): Promise<SessionInfo> {
+    if (typeof window === "undefined") return { authenticated: false, needsSetup: false, user: null };
     let networkFailed = false;
     try {
         const res = await fetch(endpoint + "/auth/session", {
@@ -81,12 +90,32 @@ export async function checkServerSession(): Promise<boolean> {
         });
         if (res.ok) {
             const body = await res.json();
+            const needsSetup = Boolean(body?.needs_setup);
+            const user = (body?.user || null) as AuthUser | null;
             if (body?.authenticated) {
+                const prevUid = getAuthOfflineUserId();
+                if (user?.id && prevUid && prevUid !== user.id) {
+                    await clearOfflineStore();
+                }
+                if (user?.id) setAuthOfflineUserId(user.id);
                 cookieSessionActive = true;
                 setSavedToken("");
                 setAuthOfflineHint(true);
-                return true;
+                return { authenticated: true, needsSetup, user };
             }
+            const legacy = getSavedToken();
+            if (legacy && !needsSetup) {
+                try {
+                    const ok = await loginWithServerToken(legacy);
+                    if (ok) return { authenticated: true, needsSetup: false, user: null };
+                } catch {
+                    setSavedToken("");
+                }
+            }
+            await clearOfflineStore();
+            setAuthOfflineUserId(null);
+            cookieSessionActive = false;
+            return { authenticated: false, needsSetup, user: null };
         }
     } catch {
         networkFailed = true;
@@ -96,24 +125,75 @@ export async function checkServerSession(): Promise<boolean> {
         const cached = await loadBootstrapSnapshot();
         if (cached) {
             cookieSessionActive = true;
-            return true;
+            return { authenticated: true, needsSetup: false, user: null };
         }
-    }
-
-    if (!networkFailed) {
-        const legacy = getSavedToken();
-        if (legacy) {
-            try {
-                const ok = await loginWithServerToken(legacy);
-                if (ok) return true;
-            } catch {
-                setSavedToken("");
-            }
-        }
-        await clearOfflineStore();
     }
     cookieSessionActive = false;
-    return false;
+    return { authenticated: false, needsSetup: false, user: null };
+}
+
+export async function checkServerSession(): Promise<boolean> {
+    const info = await fetchSessionInfo();
+    return info.authenticated;
+}
+
+async function postAuthJson(path: string, payload: Record<string, unknown>, fallbackErr: string): Promise<SessionInfo> {
+    let res: Response;
+    try {
+        res = await fetch(endpoint + path, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            cache: "no-store",
+        });
+    } catch {
+        throw new Error("Server SamSaku tidak terjangkau. Periksa koneksi Anda.");
+    }
+    if (!res.ok) {
+        let msg = fallbackErr;
+        try {
+            const body = await res.json();
+            if (typeof body.detail === "string") msg = body.detail;
+            else if (Array.isArray(body.detail) && body.detail[0]?.msg) msg = String(body.detail[0].msg);
+        } catch {}
+        throw new Error(msg);
+    }
+    const body = await res.json();
+    const user = (body?.user || null) as AuthUser | null;
+    const prevUid = getAuthOfflineUserId();
+    if (user?.id && prevUid && prevUid !== user.id) {
+        await clearOfflineStore();
+    }
+    if (user?.id) setAuthOfflineUserId(user.id);
+    cookieSessionActive = true;
+    setSavedToken("");
+    setAuthOfflineHint(true);
+    return { authenticated: true, needsSetup: false, user };
+}
+
+export function setupAdminAccount(payload: {
+    display_name: string;
+    email: string;
+    username: string;
+    password: string;
+    setup_token: string;
+}): Promise<SessionInfo> {
+    return postAuthJson("/auth/setup-admin", payload, "Gagal mengaktifkan akun Admin.");
+}
+
+export function loginWithCredentials(identifier: string, password: string): Promise<SessionInfo> {
+    return postAuthJson("/auth/login", { identifier: identifier.trim(), password }, "Email/username atau password tidak sesuai.");
+}
+
+export function registerWithInviteCode(payload: {
+    invite_code: string;
+    display_name: string;
+    email: string;
+    username: string;
+    password: string;
+}): Promise<SessionInfo> {
+    return postAuthJson("/auth/register", payload, "Gagal mendaftar dengan kode undangan.");
 }
 
 /** Exchange SAMSAKU_DEV_TOKEN for an HttpOnly SameSite=Strict session cookie (never persisted in localStorage). */

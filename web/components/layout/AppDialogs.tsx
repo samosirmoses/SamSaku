@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import type { Account, Category, Data, Review, Transaction } from "../../lib/domain";
+import type { Account, AuthUser, Category, Data, Review, Transaction } from "../../lib/domain";
 import { Modal } from "../ui";
 
 const LoginModal = dynamic(() => import("../../features/auth/LoginModal").then(m => m.LoginModal));
@@ -72,7 +72,7 @@ export function AppDialogs({
     onOpenDialog: (d: Dialog) => void;
     onFinishMutation: (msg?: string) => void;
     onRefresh: (silent?: boolean) => void;
-    onConnected: () => void;
+    onConnected: (user?: AuthUser | null) => void;
     onLogout: () => Promise<void>;
     onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>;
     onRetryPending?: () => Promise<void>;

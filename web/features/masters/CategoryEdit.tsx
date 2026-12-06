@@ -1,9 +1,10 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { CatIcon, ErrorNote, Field } from "../../components/ui";
 import { del, patch } from "../../lib/api";
 import type { Category } from "../../lib/domain";
+import { CATEGORY_ICON_CATALOG } from "../../lib/iconCatalog";
 
 export function CategoryEdit({
     category,
@@ -15,6 +16,7 @@ export function CategoryEdit({
     done: () => void;
 }) {
     const [name, setName] = useState(category.name);
+    const [icon, setIcon] = useState(category.icon || "");
     const [parentId, setParentId] = useState(category.parent_id || "");
     const [archived, setArchived] = useState(!!category.archived);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -34,6 +36,7 @@ export function CategoryEdit({
         try {
             await patch("/categories/" + category.id, {
                 name: name.trim(),
+                icon: icon || null,
                 parent_id: parentId || null,
                 archived,
             });
@@ -63,6 +66,21 @@ export function CategoryEdit({
         <form onSubmit={submit} className="form">
             <Field label="Nama kategori">
                 <input value={name} required maxLength={160} onChange={event => setName(event.target.value)} />
+            </Field>
+            <Field label="Pilih ikon kategori">
+                <div className="cat-grid-4col" style={{ maxHeight: 196, overflowY: "auto", padding: 2 }}>
+                    {CATEGORY_ICON_CATALOG.map(spec => (
+                        <button
+                            key={spec.key}
+                            type="button"
+                            className={"cat-grid-cell" + (icon === spec.key ? " active" : "")}
+                            onClick={() => setIcon(spec.key)}
+                        >
+                            <CatIcon name={spec.label} icon={spec.key} size={17} squircle />
+                            <span>{spec.label}</span>
+                        </button>
+                    ))}
+                </div>
             </Field>
             {parentCandidates.length > 0 && (
                 <Field label="Kategori induk">

@@ -25,7 +25,11 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | Method | Path | Deskripsi |
 | --- | --- | --- |
 | `GET` | `/health` | Cek status server (`{"status": "ok"}`) |
-| `GET` / `POST` / `DELETE` | `/v1/auth/session` | Cek status sesi (`{"authenticated", "mode"}`), tukar `SAMSAKU_DEV_TOKEN` menjadi cookie `HttpOnly SameSite=Strict` (`samsaku_session`, TTL 30 hari, `Path=/v1`), atau keluar & hapus cookie sesi |
+| `GET` / `POST` / `DELETE` | `/v1/auth/session` | Cek status sesi (`{"authenticated", "mode", "needs_setup", "user"}`), tukar `SAMSAKU_DEV_TOKEN` menjadi cookie `HttpOnly SameSite=Strict` (`samsaku_session`, TTL 90 hari, `Path=/v1`), atau keluar & hapus cookie sesi |
+| `POST` | `/v1/auth/setup-admin`, `/v1/auth/login`, `/v1/auth/register` | Aktivasi 1x Admin utama (mewarisi seluruh buku kas lama), login Email/Username + Password (sesi cookie 90 hari), atau daftar akun baru dengan Kode Undangan (otomatis *seed* dompet & kategori berikon) |
+| `GET` / `PATCH` | `/v1/auth/me` | Baca atau perbarui profil (`display_name`, ganti password dengan kenaikan `session_version`) |
+| `POST` / `DELETE` | `/v1/auth/telegram/link-code` & `/v1/auth/telegram/link` | Buat kode tautan Telegram 6 digit (berlaku 10 menit untuk `/start <kode>`) atau lepas tautan Telegram pribadi |
+| `GET` / `POST` / `DELETE` / `PATCH` | `/v1/auth/invites`, `/v1/auth/invites/{id}`, `/v1/auth/users`, `/v1/auth/users/{id}` | Khusus Admin: buat/daftar/hapus kode undangan sekali pakai serta kelola status aktif atau reset password anggota |
 | `GET` | `/v1/bootstrap` | **Endpoint gabungan utama PWA.** Parameter opsional `month=YYYY-MM` (bulan `01–12`, `422` jika tidak valid) atau `start` & `end`. Mengembalikan `month`, `settings`, `accounts`, `categories`, `transactions`, `reviews`, `budgets`, `unbudgeted_categories`, `goals`, `recurring_bills`, `merchants`, `wealth_overview` (dengan `unpaid_bills_cycle` selalu sejajar siklus aktif hari ini), `smart_insights`, `category_hints` (diprioritaskan aturan `learned` di depan `default`), `summary` ringkas (tanpa duplikasi array `transactions`/`budgets`/`accounts`), dan `connections` dalam 1 request bebas lock dengan cutoff saldo seragam (`today`). |
 | `WS` | `/v1/ws` | WebSocket realtime (auth wajib lewat pesan pertama `{"type":"auth", ...}` maksimal `8 KB` atau cookie `samsaku_session`; token query parameter ditolak). Menerapkan `auth_fail_limiter` (`4429`), batas koneksi pra-auth (`SAMSAKU_WS_MAX_PREAUTH`), validasi `Origin` ketat di produksi (`4403`), batas koneksi per pemilik & global (`4429`), dan mendorong event `{"type":"sync","event":"..."}` saat ada mutasi. |
 
@@ -36,7 +40,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `PATCH` / `DELETE` | `/v1/accounts/{key}` | Ubah dompet / hapus dompet (`?transfer_to=<id>` atau `?cascade=true`) |
 | `POST` | `/v1/accounts/{key}/reconcile` | Opname / sesuaikan saldo aktual dompet dalam 2 mode: `transaction` (catat transaksi penyesuaian `source="reconcile"`) atau `opening_balance` (koreksi saldo awal tanpa masuk laporan pengeluaran) |
 | `GET` / `POST` / `DELETE` | `/v1/accounts/{key}/valuations` & `/{valuation_id}` | Riwayat, catat, atau hapus valuasi nilai pasar (*mark-to-market*) khusus akun aset/investasi (`investment`, `gold`, `deposit`, `asset`) untuk memperbarui `market_value`, `unrealized_gain`, dan `net_worth` |
-| `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id`) |
+| `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id` dan `icon` opsional dari katalog 42 ikon) |
 | `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori / hapus kategori (`?transfer_to=<id>`) |
 | `GET` / `POST` | `/v1/merchants` | Daftar kamus merchant *auto-learn* beserta alias (O(1) batch query bebas lock) / tambah atau perbarui aturan merchant → kategori default |
 | `PATCH` / `DELETE` | `/v1/merchants/{key}` | Ubah nama, kategori default, atau alias merchant / hapus aturan kamus merchant |

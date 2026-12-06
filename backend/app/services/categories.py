@@ -78,6 +78,8 @@ def edit_category_item(db: Session, owner_id: str, key: str, data: CategoryEdit)
         obj.name = data.name
     if data.kind is not None:
         obj.kind = data.kind
+    if "icon" in data.model_fields_set:
+        obj.icon = data.icon.strip() if isinstance(data.icon, str) and data.icon.strip() else None
     if data.archived is not None:
         if data.archived and not obj.archived:
             active_bill = db.scalar(

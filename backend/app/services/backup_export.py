@@ -6,6 +6,7 @@ from io import BytesIO
 import json
 import os
 import threading
+from uuid import NAMESPACE_OID, uuid5
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -297,6 +298,75 @@ def _order_self_referential(rows_list: list[dict], parent_field: str) -> list[di
     return ordered
 
 
+_UUID_FK_FIELDS: dict[str, tuple[str, ...]] = {
+    "categories": ("parent_id",),
+    "merchants": ("default_category_id",),
+    "merchant_aliases": ("merchant_id",),
+    "user_settings": ("default_account_id",),
+    "budgets": ("category_id",),
+    "scheme_applications": ("scheme_id",),
+    "transactions": ("account_id", "to_account_id", "category_id", "merchant_id", "original_id"),
+    "account_entries": ("transaction_id", "account_id"),
+    "transaction_allocations": ("transaction_id", "category_id"),
+    "reserves": ("application_id", "scheme_id", "income_id", "account_id", "goal_id"),
+    "reserve_movements": ("reserve_id", "transaction_id", "category_id"),
+    "recurring_bills": ("account_id", "category_id"),
+    "recurring_bill_logs": ("bill_id", "transaction_id"),
+    "asset_valuations": ("account_id",),
+    "source_events": ("transaction_id",),
+    "import_entries": ("job_id", "record_id"),
+}
+
+
+def _remap_snapshot_uuids(data: dict, owner_id: str) -> dict:
+    """Deterministically remap all row PKs & FKs when restoring a snapshot under a different owner_id."""
+    id_map: dict[str, str] = {}
+
+    def map_id(raw: object) -> object:
+        if not isinstance(raw, str) or not raw:
+            return raw
+        if raw not in id_map:
+            id_map[raw] = str(uuid5(NAMESPACE_OID, f"samsaku:{owner_id}:{raw}"))
+        return id_map[raw]
+
+    remapped: dict = {}
+    for table_name, _ in _RESTORE_TABLES:
+        raw_items = data.get(table_name)
+        if not isinstance(raw_items, list):
+            remapped[table_name] = raw_items
+            continue
+        fk_fields = _UUID_FK_FIELDS.get(table_name, ())
+        next_rows: list = []
+        for item in raw_items:
+            if not isinstance(item, dict):
+                next_rows.append(item)
+                continue
+            row_copy = dict(item)
+            if table_name != "import_entries" and "id" in row_copy and row_copy["id"] is not None:
+                row_copy["id"] = map_id(row_copy["id"])
+            for fk in fk_fields:
+                if fk in row_copy and row_copy[fk] is not None:
+                    row_copy[fk] = map_id(row_copy[fk])
+            if table_name == "reserves" and isinstance(row_copy.get("category_ids"), list):
+                row_copy["category_ids"] = [map_id(cid) for cid in row_copy["category_ids"]]
+            if table_name == "schemes" and isinstance(row_copy.get("rules"), list):
+                new_rules = []
+                for rule in row_copy["rules"]:
+                    if isinstance(rule, dict):
+                        rc = dict(rule)
+                        if isinstance(rc.get("category_ids"), list):
+                            rc["category_ids"] = [map_id(cid) for cid in rc["category_ids"]]
+                        if rc.get("goal_id"):
+                            rc["goal_id"] = map_id(rc["goal_id"])
+                        new_rules.append(rc)
+                    else:
+                        new_rules.append(rule)
+                row_copy["rules"] = new_rules
+            next_rows.append(row_copy)
+        remapped[table_name] = next_rows
+    return remapped
+
+
 def restore_owner_snapshot(
     db: Session,
     owner_id: str,
@@ -319,7 +389,9 @@ def restore_owner_snapshot(
     finally:
         _BACKUP_SEMAPHORE.release()
 
-    data = snapshot["data"]
+    raw_data = snapshot["data"]
+    snapshot_owner = str(snapshot.get("owner_id") or "")
+    data = _remap_snapshot_uuids(raw_data, owner_id) if snapshot_owner and snapshot_owner != owner_id else raw_data
     lock_owner(db, owner_id)
     restored_counts: dict[str, int] = {}
 

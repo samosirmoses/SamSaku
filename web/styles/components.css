@@ -96,16 +96,16 @@
   gap: 4px;
 }
 
-/* === Neutral Deep Slate Hero Wealth Card (No Color Clash!) === */
+/* === Signature Pine & Brass Hero Wealth Card === */
 .hero {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  color: #f8fafc;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #183d35 0%, #122f29 60%, #0e241f 100%);
+  color: #f7f4ec;
   padding: 26px 30px 22px;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 32px rgba(16, 42, 36, 0.16);
+  border: 1px solid rgba(231, 208, 162, 0.16);
 }
 
 .hero:before {
@@ -113,7 +113,7 @@
   width: 420px;
   height: 420px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(231, 208, 162, 0.12) 0%, transparent 70%);
   position: absolute;
   right: -120px;
   top: -180px;
@@ -131,7 +131,7 @@
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.7px;
-  color: #94a3b8;
+  color: rgba(231, 208, 162, 0.85);
   font-weight: 600;
 }
 
@@ -159,7 +159,7 @@
   font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
+  color: #f7f4ec;
 }
 
 .hero-btn:hover {
@@ -167,13 +167,13 @@
 }
 
 .hero-btn.primary {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #0f172a;
+  background: #e7d0a2;
+  border-color: #e7d0a2;
+  color: #112923;
 }
 
 .hero-btn.primary:hover {
-  background: #f1f5f9;
+  background: #f2dfb7;
 }
 
 .hero-bottom {
@@ -267,18 +267,18 @@
   border-radius: 99px;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #f8fafc;
+  background: rgba(231, 208, 162, 0.14);
+  border: 1px solid rgba(231, 208, 162, 0.28);
+  color: #f5e6c5;
 }
 
 .hero-safe-pill:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(231, 208, 162, 0.22);
 }
 
 .hero-mini {
   font-size: 12px;
-  color: #94a3b8;
+  color: rgba(247, 244, 236, 0.72);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -419,15 +419,15 @@
 }
 
 .wallet-visual-card.bank {
-  border-left: 3px solid #334155;
+  border-left: 3px solid var(--pine);
 }
 
 .wallet-visual-card.ewallet {
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid var(--transfer-fg);
 }
 
 .wallet-visual-card.cash {
-  border-left: 3px solid #d97706;
+  border-left: 3px solid var(--brass);
 }
 
 .wvc-top {
@@ -604,27 +604,27 @@
   height: 100%;
   border-radius: 20px;
   transition: width 0.22s ease-out;
-  background: #334155;
+  background: var(--pine);
 }
 
 [data-theme="dark"] .bar {
-  background: #94a3b8;
+  background: var(--brass);
 }
 
 .bar-1 {
-  background: #475569;
+  background: var(--pine);
 }
 
 .bar-2 {
-  background: #64748b;
+  background: var(--transfer-fg);
 }
 
 .bar-3 {
-  background: #64748b;
+  background: var(--brass);
 }
 
 .bar-4 {
-  background: #94a3b8;
+  background: var(--muted);
 }
 
 .bar-safe {
@@ -640,7 +640,7 @@
 }
 
 .bar-muted {
-  background: #94a3b8 !important;
+  background: var(--muted) !important;
 }
 
 .bar-line small {

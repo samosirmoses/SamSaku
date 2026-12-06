@@ -1,7 +1,7 @@
 "use client";
 import { Plus, ReceiptText } from "lucide-react";
 import { EmptyState, TxList } from "../../components/ui";
-import { type Account, type Transaction, fullDate, money } from "../../lib/domain";
+import { type Account, type Category, type Transaction, fullDate, money } from "../../lib/domain";
 
 export type DailyGroup = {
     date: string;
@@ -13,6 +13,7 @@ export type DailyGroup = {
 export function DailyLedgerView({
     groups,
     accounts,
+    categories = [],
     highlightIds,
     hasFilters,
     defaultDate,
@@ -22,6 +23,7 @@ export function DailyLedgerView({
 }: {
     groups: DailyGroup[];
     accounts: Account[];
+    categories?: Category[];
     highlightIds?: Set<string>;
     hasFilters: boolean;
     defaultDate: string;
@@ -77,6 +79,7 @@ export function DailyLedgerView({
                     <TxList
                         rows={group.items}
                         accounts={accounts}
+                        categories={categories}
                         open={onOpenTx}
                         showDate={false}
                         highlightIds={highlightIds}

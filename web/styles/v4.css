@@ -1,0 +1,715 @@
+/* === SamSaku v4.0 — Warm Quiet Luxury Design System === */
+
+/* 1. Centered Editorial Canvas & Soft Surfaces */
+.page-body {
+  max-width: 920px !important;
+  margin: 0 auto !important;
+  padding: 20px clamp(18px, 3vw, 38px) 96px !important;
+}
+
+.card {
+  background: var(--paper);
+  border: 0 !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--card-shadow) !important;
+  padding: 20px 22px;
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--sidebar-bg);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-copy > span {
+  font: 700 20px/1.1 var(--body);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.brand-copy > small {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-add-btn {
+  width: 100%;
+  margin-bottom: 18px;
+  min-height: 44px;
+  border-radius: 14px !important;
+  font-weight: 700;
+}
+
+.side-links button,
+.sidebar-footer button {
+  border-radius: 13px;
+  min-height: 44px;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 2. Calm Topbar, Contextual Back Button, & Profile Avatar */
+.topbar {
+  border-bottom: 1px solid var(--line);
+  background: var(--topbar-bg);
+  height: 62px;
+}
+
+.mobile-brand-mini {
+  display: none;
+  align-items: center;
+  gap: 9px;
+}
+
+.mobile-brand-mini img {
+  border-radius: 7px;
+}
+
+.desktop-page-crumb {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.back-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.back-nav-btn:hover {
+  background: var(--paper-subtle);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.status-dot.online,
+.status-dot.live {
+  background: var(--income-fg);
+}
+
+.status-dot.offline {
+  background: var(--warn-fg);
+}
+
+.profile-avatar-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--pine);
+  color: var(--btn-fg);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-grid;
+  place-items: center;
+}
+
+.profile-avatar-btn.active {
+  box-shadow: 0 0 0 2.5px var(--brass);
+}
+
+/* 3. Signature Pine & Brass Hero Card */
+.hero,
+.hero.clean-hero {
+  border-radius: 24px !important;
+  background: linear-gradient(140deg, #183d35 0%, #122f29 58%, #0e241f 100%) !important;
+  color: #f7f4ec !important;
+  border: 1px solid rgba(231, 208, 162, 0.16) !important;
+  box-shadow: 0 14px 36px rgba(16, 42, 36, 0.18) !important;
+  padding: 24px 26px 22px !important;
+}
+
+.hero:before {
+  background: radial-gradient(circle, rgba(231, 208, 162, 0.14) 0%, transparent 68%) !important;
+}
+
+.hero-eyebrow {
+  color: rgba(231, 208, 162, 0.85) !important;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+
+.hero-safe-pill {
+  background: rgba(231, 208, 162, 0.14) !important;
+  border: 1px solid rgba(231, 208, 162, 0.28) !important;
+  color: #f5e6c5 !important;
+  border-radius: 99px;
+}
+
+.hero-cashflow-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(231, 208, 162, 0.14);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hero-cf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-cf-item span {
+  font-size: 11.5px;
+  color: rgba(247, 244, 236, 0.68);
+}
+
+.hero-cf-item strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hero-cf-item strong.cf-in {
+  color: #8ee0b5;
+}
+
+.hero-cf-item strong.cf-out {
+  color: #f6a59c;
+}
+
+.hero-ratio-track {
+  margin-top: 12px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  display: flex;
+}
+
+.hero-ratio-in {
+  background: #6ad39e;
+  height: 100%;
+}
+
+.hero-ratio-out {
+  background: #e7d0a2;
+  height: 100%;
+}
+
+/* 4. Tinted Squircle Category Icons & Wallet Brand Badges */
+.cat-squircle {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: var(--radius-squircle);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cat-squircle.sm {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 11px;
+}
+
+.cat-squircle.tone-sage { background: var(--tone-sage-bg); color: var(--tone-sage-fg); }
+.cat-squircle.tone-terra { background: var(--tone-terra-bg); color: var(--tone-terra-fg); }
+.cat-squircle.tone-ochre { background: var(--tone-ochre-bg); color: var(--tone-ochre-fg); }
+.cat-squircle.tone-teal { background: var(--tone-teal-bg); color: var(--tone-teal-fg); }
+.cat-squircle.tone-plum { background: var(--tone-plum-bg); color: var(--tone-plum-fg); }
+.cat-squircle.tone-brass { background: var(--tone-brass-bg); color: var(--tone-brass-fg); }
+
+.wallet-brand-badge {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+/* 5. Clean Transaction Rows (No Redundant Badges, Hairline Dividers) */
+.tx-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.tx-list .tx {
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 13px 4px !important;
+  min-height: 62px;
+}
+
+.tx-list .tx:last-child {
+  border-bottom: 0 !important;
+}
+
+.tx-list .tx:hover {
+  background: var(--paper-subtle) !important;
+  border-radius: 14px !important;
+  padding-inline: 10px !important;
+  margin-inline: -6px;
+}
+
+.tx-icon.transfer {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-squircle);
+  background: var(--transfer-bg);
+  color: var(--transfer-fg);
+}
+
+/* 6. Responsive Bottom Sheet (Mobile) & Slide-Over Drawer (Desktop) */
+.sheet-handle-wrap {
+  display: none;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--line);
+}
+
+.dialog {
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 24px 64px rgba(12, 24, 20, 0.24) !important;
+}
+
+.dialog::backdrop {
+  background: rgba(12, 20, 18, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dialog-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dialog-close-btn {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 12px;
+}
+
+@media (min-width: 769px) {
+  .dialog.drawer-dialog {
+    margin: 0 0 0 auto !important;
+    height: 100dvh;
+    max-height: 100dvh !important;
+    width: min(460px, 92vw) !important;
+    border-radius: 24px 0 0 24px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobile-brand-mini {
+    display: inline-flex;
+  }
+
+  .desktop-page-crumb {
+    display: none;
+  }
+
+  .sheet-handle-wrap {
+    display: flex;
+  }
+
+  .dialog.sheet-dialog,
+  .dialog.drawer-dialog {
+    margin: auto 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: samsakuSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hero-cashflow-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@keyframes samsakuSheetUp {
+  from {
+    transform: translateY(28px);
+    opacity: 0.92;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 7. Clean Calculator Sheet & 4-Column Uniform Category Icon Grid */
+.entry-v4-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.entry-v4-segments {
+  display: inline-flex;
+  background: var(--paper-subtle);
+  padding: 4px;
+  border-radius: 14px;
+  gap: 3px;
+  flex: 1;
+}
+
+.entry-v4-segments button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.entry-v4-segments button.active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(20, 35, 31, 0.08);
+}
+
+.entry-v4-segments button.active.expense { color: var(--expense-fg); }
+.entry-v4-segments button.active.income { color: var(--income-fg); }
+.entry-v4-segments button.active.transfer { color: var(--transfer-fg); }
+
+.entry-v4-tools {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.entry-v4-amount-stage {
+  text-align: center;
+  padding: 10px 8px 6px;
+}
+
+.entry-v4-note-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: center;
+  padding: 8px 6px;
+  font-size: 14px;
+  color: var(--ink);
+  margin-top: 6px;
+}
+
+.entry-v4-note-input:focus {
+  outline: none;
+  border-bottom-color: var(--brass);
+}
+
+.entry-v4-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.entry-v4-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 0;
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+}
+
+.entry-v4-pill select,
+.entry-v4-pill input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.entry-fav-cats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cat-grid-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  min-height: 74px;
+  text-align: center;
+}
+
+.cat-grid-cell:hover {
+  background: var(--paper-subtle);
+}
+
+.cat-grid-cell.active {
+  background: var(--pine-soft);
+  border-color: var(--brass);
+}
+
+.cat-grid-cell > span:last-child {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.cat-grid-4col {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 8. Analytics: Cashflow Bridge & Cumulative Spending Pace */
+.cashflow-bridge {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.bridge-stat {
+  background: var(--paper-subtle);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bridge-stat span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bridge-stat strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bridge-stat small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pace-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.analytics-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 14px 4px;
+  text-align: left;
+  min-height: 68px;
+}
+
+.analytics-cat-row:last-child {
+  border-bottom: 0;
+}
+
+.analytics-cat-row:hover {
+  background: var(--paper-subtle);
+  border-radius: 14px;
+  padding-inline: 10px;
+  margin-inline: -6px;
+}
+
+.analytics-cat-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analytics-cat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.analytics-cat-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 9. Dedicated Calm Auth Screen */
+.auth-screen-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: radial-gradient(circle at top center, rgba(200, 169, 110, 0.14), transparent 55%), var(--ivory);
+}
+
+.auth-screen-card {
+  width: min(430px, 100%);
+  background: var(--paper);
+  border-radius: 26px;
+  padding: 32px 28px 26px;
+  box-shadow: 0 20px 56px rgba(20, 35, 31, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-brand-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-brand-head img {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(24, 61, 53, 0.22);
+}
+
+.auth-brand-head h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.auth-brand-head p {
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 320px;
+}
+
+.auth-demo-link {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-demo-link:hover {
+  color: var(--ink);
+}
+
+/* 10. Bottom Nav Warm Polish */
+.bottom-nav {
+  background: var(--topbar-bg) !important;
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line) !important;
+}
+
+.bottom-nav button {
+  min-height: 48px;
+}
+
+.bottom-nav-add-circle {
+  background: var(--pine) !important;
+  color: var(--btn-fg) !important;
+  box-shadow: 0 6px 18px rgba(24, 61, 53, 0.28) !important;
+}
+
+@media (max-width: 640px) {
+  .cashflow-bridge {
+    grid-template-columns: 1fr;
+  }
+
+  .entry-fav-cats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog.sheet-dialog,
+  .dialog.drawer-dialog {
+    animation: none !important;
+  }
+}

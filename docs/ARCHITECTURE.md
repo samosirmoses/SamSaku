@@ -60,6 +60,7 @@ backend/app/
 │   ├── settings.py          # Pengaturan siklus & helper tanggal periode
 │   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, bebas advisory lock, bebas duplikasi summary)
 │   ├── accounts.py          # Batch balance/reserves/tx_count/market_value (O(1) SQL GROUP BY) & CRUD/reconcile
+│   ├── users.py             # Autentikasi multi-user PBKDF2, aktivasi Admin 1x, kode undangan, starter onboarding, & pairing Telegram per user
 │   ├── categories.py        # CRUD kategori, validasi hirarki 2 tingkat, proteksi arsip/hapus
 │   ├── merchants.py         # Kamus merchant auto-learn (normalisasi label, upsert alias & default_category_id, O(1) read)
 │   ├── transactions.py      # Posting double-entry, refund, rekonsiliasi eksak reserve, idempotensi, batch serialize_transactions

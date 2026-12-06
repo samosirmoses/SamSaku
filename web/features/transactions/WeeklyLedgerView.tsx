@@ -1,7 +1,7 @@
 "use client";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { TxList } from "../../components/ui";
-import { type Account, type Transaction, money, shortDate, today } from "../../lib/domain";
+import { type Account, type Category, type Transaction, money, shortDate, today } from "../../lib/domain";
 
 export type WeeklyGroup = {
     startDate: string;
@@ -16,6 +16,7 @@ export function WeeklyLedgerView({
     openWeekIdx,
     setOpenWeekIdx,
     accounts,
+    categories = [],
     highlightIds,
     onOpenTx,
     onAddAtDate,
@@ -24,6 +25,7 @@ export function WeeklyLedgerView({
     openWeekIdx: number | null;
     setOpenWeekIdx: (idx: number | null) => void;
     accounts: Account[];
+    categories?: Category[];
     highlightIds?: Set<string>;
     onOpenTx: (t: Transaction) => void;
     onAddAtDate: (date: string) => void;
@@ -74,6 +76,7 @@ export function WeeklyLedgerView({
                                 <TxList
                                     rows={w.items}
                                     accounts={accounts}
+                                    categories={categories}
                                     open={onOpenTx}
                                     highlightIds={highlightIds}
                                 />

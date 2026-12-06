@@ -18,7 +18,7 @@ from ..core.config import JAKARTA
 from ..core.db import SessionLocal, lock_owner
 from ..core.http_client import get_http_client
 from ..core.realtime import notify as realtime_notify
-from ..models import Account, Category, Evidence, Transaction
+from ..models import Account, Category, Evidence, Transaction, User
 from ..schemas import EventIn, TransactionIn
 from .accounts import balance, list_accounts_with_stats
 from .bills import list_due_bills_for_insights, list_recurring_bills
@@ -30,6 +30,7 @@ from .merchants import list_merchant_rules
 from .ocr import create_receipt, process_receipt
 from .settings import get_settings
 from .summary import list_budgets, summary as build_summary
+from .users import consume_telegram_link_code, resolve_owner_telegram_chat_id
 from .telegram_api import (
     MAX_PHOTO,
     MAX_TX_AMOUNT,
@@ -304,16 +305,39 @@ def handle_webhook_update(
     msg = callback.get("message") or update.get("message") or {}
     chat = msg.get("chat", {})
     sender = (callback or msg).get("from", {}).get("id")
-    user = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
-    if not user or chat.get("type") != "private" or str(sender) != user or str(chat.get("id")) != user:
+    if chat.get("type") != "private" or sender is None or str(sender) != str(chat.get("id")):
         return {}
-    owner_id = configured_owner()
     chat_id = chat["id"]
-    if callback:
-        return confirm(db, owner_id, callback, chat_id)
+    sender_str = str(sender)
 
     photos = msg.get("photo", [])
     text = (msg.get("text") or msg.get("caption") or "").strip()[:2000]
+
+    # Per-user Telegram pairing flow: /start <6-char-code>
+    if not callback and text.lower().startswith("/start "):
+        parts = text.split(None, 1)
+        if len(parts) == 2 and parts[1].strip():
+            linked_user = consume_telegram_link_code(db, parts[1].strip(), sender_str)
+            if linked_user is not None:
+                db.commit()
+                return reply(
+                    chat_id,
+                    f"✅ Akun Telegram berhasil ditautkan ke SamSaku ({linked_user.display_name}).\n"
+                    "Kirim catatan seperti “kopi 35k tunai” atau foto struk untuk langsung mencatat.",
+                )
+
+    linked = db.scalar(select(User).where(User.telegram_chat_id == sender_str, User.active.is_(True)))
+    env_tg_user = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    if linked is not None:
+        owner_id = linked.id
+    elif env_tg_user and sender_str == env_tg_user:
+        owner_id = configured_owner()
+    else:
+        return {}
+
+    if callback:
+        return confirm(db, owner_id, callback, chat_id)
+
     if text.startswith("/start") or not (text or photos):
         return reply(
             chat_id,
@@ -690,7 +714,7 @@ def maybe_send_daily_recap(
     recap = build_daily_recap(db, owner_id, day)
     db.rollback()
 
-    chat_id = (os.environ.get("TELEGRAM_USER_ID") or "").strip()
+    chat_id = resolve_owner_telegram_chat_id(db, owner_id, os.environ.get("TELEGRAM_USER_ID") or "")
     if sender is not None:
         sender(chat_id or "0", recap["text"])
     else:

@@ -49,7 +49,7 @@ erDiagram
 | Tabel | Model ORM | Fungsi | Constraint Unik |
 | --- | --- | --- | --- |
 | `accounts` | `Account` | Dompet/rekening, identitas opsional (`account_number` non-unik untuk pencocokan bukti transfer), dan titik saldo awal (`opening_date`, `opening_balance`) | `(owner_id, code)` |
-| `categories` | `Category` | Kategori pemasukan/pengeluaran (maksimal 2 tingkat via `parent_id`) | `(owner_id, code)` |
+| `categories` | `Category` | Kategori pemasukan/pengeluaran (maksimal 2 tingkat via `parent_id` + pilihan ikon kustom `icon`) | `(owner_id, code)` |
 | `merchants` | `Merchant` | Master toko/merchant & kategori default hasil *auto-learn* (`default_category_id`) | `(owner_id, code)` |
 | `merchant_aliases` | `Alias` | Nama alias/kata kunci merchant untuk pencocokan otomatis & impor | `(owner_id, name)` |
 | `transactions` | `Transaction` | Header transaksi (`income`, `expense`, `transfer`, `refund`) | `(owner_id, source, source_ref)` |
@@ -58,6 +58,8 @@ erDiagram
 | `source_events` | `Evidence` | Bukti mentah (teredaksi) dari Gmail, GoPay, Telegram, dan struk | `(owner_id, source, external_id, digest)` |
 | `user_settings` | `UserSettings` | Pengaturan `monthly_start_day`, `weekly_start_day`, `default_account_id` | `(owner_id)` |
 | `budgets` | `Budget` | Batas anggaran bulanan per kategori pengeluaran | `(owner_id, category_id)` |
+| `users` | `User` | Akun multi-user mandiri (`email`, `username`, `display_name`, `password_hash` PBKDF2, `role`, `session_version`, `telegram_chat_id`, `active`, RLS aktif — Migrasi `0012`) | `(email)`, `(username)`, `(telegram_chat_id)` |
+| `invite_codes` | `InviteCode` | Kode undangan sekali pakai buatan Admin untuk pendaftaran user baru (`code`, `created_by`, `used_by`, `expires_at`, RLS aktif — Migrasi `0012`) | `(code)` |
 | `recurring_bills` | `RecurringBill` | Jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan tetap ber-tenor (`total_installments`, `paid_installments`, `auto_post`) | — |
 | `recurring_bill_logs` | `RecurringBillLog` | Jejak pengingat, pembayaran, atau lewati per jatuh tempo tagihan secara idempoten | `(owner_id, bill_id, due_date)` |
 | `asset_valuations` | `AssetValuation` | Riwayat valuasi nilai pasar (*mark-to-market*) untuk akun aset & investasi tanpa mengotori laporan bulanan | — |

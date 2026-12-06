@@ -13,6 +13,7 @@ REQUIRED_DOCS = [
     REPO_ROOT / "docs" / "ARCHITECTURE.md",
     REPO_ROOT / "docs" / "DATABASE.md",
     REPO_ROOT / "docs" / "API.md",
+    REPO_ROOT / "docs" / "UI_UX_RULES.md",
     REPO_ROOT / "docs" / "VPS_DEPLOYMENT.md",
     REPO_ROOT / "docs" / "CHANGELOG.md",
     REPO_ROOT / "docs" / "openapi.json",

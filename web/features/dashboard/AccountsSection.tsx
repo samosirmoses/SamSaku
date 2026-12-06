@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, TrendingUp, Wallet } from "lucide-react";
-import { BalancePrivacyToggle } from "../../components/ui";
+import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber, money } from "../../lib/domain";
 
@@ -92,9 +92,7 @@ export function AccountsSection({
                             >
                                 <div className="wvc-top">
                                     <div className="wvc-brand">
-                                        <span className={`wvc-icon ${kindKey}`}>
-                                            <Icon size={17} />
-                                        </span>
+                                        <WalletIcon kind={a.kind} name={a.name} badge />
                                         <div className="wvc-title-wrap">
                                             <strong>
                                                 {a.name}

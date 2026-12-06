@@ -1160,6 +1160,14 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         };
     }
 
+    // Auth simulation routes
+    if (pathname === "/auth/session") {
+        return { authenticated: false, mode: "demo", needs_setup: false, user: null };
+    }
+    if (pathname === "/auth/me") {
+        return { user: null };
+    }
+
     // Settings
     if (pathname === "/settings") {
         if (method === "GET") return store.settings;
@@ -1346,6 +1354,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
                 code: body.code || id.toUpperCase(),
                 name: body.name,
                 kind: body.kind || "expense",
+                icon: body.icon || null,
                 parent_id: body.parent_id || null,
                 archived: false,
             };

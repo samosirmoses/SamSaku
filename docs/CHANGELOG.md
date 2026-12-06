@@ -4,6 +4,23 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.0] — 2026-12-06 — Rombakan UI/UX *Warm Quiet Luxury*, 4 Pilar Navigasi, & Multi-User Mandiri
+
+### Sistem Desain *Warm Quiet Luxury*, 42 Ikon *Squircle*, & Navigasi 4 Pilar (`web/`)
+- **Konstitusi Desain & Palet Selaras Logo (`docs/UI_UX_RULES.md`, `tokens.css`, `v4.css`, `layout.tsx`, `manifest.webmanifest`):** Menghapus palet dingin *Tailwind Slate* dan kotak ber-border berlapis, menggantinya dengan *Warm Alabaster* (`#F7F5F0`) / *Obsidian Botanical Night* (`#0C1412`), *Deep Forest Pine* (`#183D35`), dan *Champagne Brass* (`#C8A96E`/`#E7D0A2`), kanvas tengah terfokus `max-width: 920px`, sudut kartu organik `22px`, serta *Mobile Bottom Sheet* & *Desktop Slide-over Drawer* pada `Modal.tsx`.
+- **Katalog 42 Ikon *Squircle* & Identitas Dompet Indonesia (`iconCatalog.ts`, `Icons.tsx`, `TxList.tsx`, `AccountsSection.tsx`, `CategoryEdit.tsx`):** Menyediakan 42 ikon kategori terkurasi dengan 6 rona botanikal hangat (mendukung pilihan ikon kustom `category.icon`), badge identitas bank/e-wallet Indonesia (BCA, Mandiri, BRI, BNI, Jago, SeaBank, Blu, GoPay, OVO, DANA, ShopeePay, Tunai, Emas, Investasi), serta pembersihan baris transaksi dari lencana teks redundan.
+- **4 Pilar Menyambung, *History Back Stack*, & Arah Tombol (`navigation.ts`, `useAppNavigation.ts`, `useBackStack.ts`, `AppChrome.tsx`, `DashboardView.tsx`, `AnalyticsView.tsx`, `SpendingPaceChart.tsx`, `WealthView.tsx`, `ProfileView.tsx`):**
+  - Mengonsolidasikan 6 menu + 15 sub-tab menjadi 4 pilar kohesif (`Beranda · Transaksi · Analisa · Dompet`) + `Profil` di kanan atas; menghapus *hamburger menu* mobile diganti tombol kontekstual `← Kembali`.
+  - Memasang *History Back Stack* (`pushState`/`popstate`) berlapis (Sub-Sheet → Sheet → Halaman Turunan → Beranda → toast pengaman *"Tekan kembali sekali lagi untuk keluar"*) agar tombol *Back* di HP tidak langsung menutup aplikasi.
+  - Menyajikan **Beranda 3 fokus tenang**, halaman **Analisa Terpadu** dengan *Cashflow Bridge*, **Kurva Laju Pengeluaran Kumulatif (*Spending Pace*)** bebas skala gepeng, dan *Drawer* rincian kategori di tempat, serta **Dompet & Kekayaan** terpadu.
+- **Input Transaksi *Clean Calculator Sheet* (`EntryForm.tsx`, `CategoryGridSheet.tsx`, `EntryTransferFields.tsx`):** Merampingkan layar catat menjadi 5 zona tenang dengan 1 baris 5 ikon kategori tersering + *Sub-Sheet* **Grid Kategori 4 Kolom seragam**, memisahkan fitur lanjutan ke menu `⋯ Opsi`, dan memperbaiki arah tombol tukar Transfer menjadi vertikal `⇅` (`ArrowUpDown`).
+
+### Autentikasi Multi-User Mandiri & Keamanan Isolasi (`backend/`, `web/features/auth/`, `web/features/profile/`)
+- **Migrasi `0012` (`users`, `invite_codes`, `categories.icon`):** Menambahkan tabel akun multi-user dan kode undangan lengkap PostgreSQL RLS + `REVOKE ALL`, serta kolom opsional `categories.icon` (0 container tambahan, hashing `PBKDF2-HMAC-SHA256` 260k iterasi).
+- **Aktivasi Admin 1x, Sesi 90 Hari, & Kode Undangan (`services/users.py`, `core/auth.py`, `routers/auth.py`, `AuthScreen.tsx`, `UserAccessPanel.tsx`):** Halaman Login khusus di awal (dengan tautan tenang *Simulasi Demo*), aktivasi Admin pertama 1x via web yang otomatis mewarisi seluruh buku kas lama, pendaftaran anggota baru via kode undangan `SAKU-XXXX-XXXX` lengkap *starter* dompet & kategori berikon, penautan Bot Telegram per user (`/start <kode>`), isolasi cache offline IndexedDB per `user_id`, serta pemetaan ulang UUID otomatis pada pemulihan backup `.samsaku.enc` lintas user.
+
+---
+
 ## [3.6.0] — 2026-12-03 — Hybrid Offline Resilience, Panduan Safari iOS & App Lock Lokal (Fase 8)
 
 ### Ketahanan Offline Hibrida: Read-Cache IndexedDB & Outbox `Pending` (`web/`)

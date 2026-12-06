@@ -2,7 +2,8 @@
 import { useState, type FormEvent } from "react";
 import { LogIn } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
-import { allowDev, hasSupabaseConfig, loginWithServerToken, supabase } from "../../lib/api";
+import { loginWithCredentials } from "../../lib/api";
+import type { AuthUser } from "../../lib/domain";
 
 export function LoginModal({
     authed,
@@ -11,62 +12,22 @@ export function LoginModal({
 }: {
     authed: boolean;
     onLogout: () => void;
-    onConnected: () => void;
+    onConnected: (user?: AuthUser | null) => void;
 }) {
-    const [email, setEmail] = useState("");
+    const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
-    const [key, setKey] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const sbEnabled = hasSupabaseConfig();
 
-    async function emailLogin(e: FormEvent) {
-        e.preventDefault();
-        setBusy(true);
-        setError("");
-        try {
-            const sb = await supabase();
-            if (!sb) throw new Error("Koneksi Supabase belum dikonfigurasi.");
-            const { error: authErr } = await sb.auth.signInWithPassword({
-                email: email.trim(),
-                password,
-            });
-            if (authErr) throw authErr;
-            onConnected();
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Email atau password tidak sesuai.");
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function googleLogin() {
-        setBusy(true);
-        setError("");
-        try {
-            const sb = await supabase();
-            if (!sb) throw new Error("Login Google belum dikonfigurasi pada aplikasi ini.");
-            const { error: authErr } = await sb.auth.signInWithOAuth({
-                provider: "google",
-                options: { redirectTo: location.origin + "/" },
-            });
-            if (authErr) throw authErr;
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Login gagal.");
-            setBusy(false);
-        }
-    }
-
-    async function tokenLogin(e: FormEvent) {
+    async function handleLogin(e: FormEvent) {
         e.preventDefault();
         setError("");
         setBusy(true);
         try {
-            await loginWithServerToken(key);
-            setKey("");
-            onConnected();
+            const res = await loginWithCredentials(identifier, password);
+            onConnected(res.user);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Password/Token akses tidak sesuai.");
+            setError(err instanceof Error ? err.message : "Email/username atau password tidak sesuai.");
         } finally {
             setBusy(false);
         }
@@ -75,68 +36,39 @@ export function LoginModal({
     if (authed) {
         return (
             <div className="form">
-                <p className="muted">Terhubung ke database PostgreSQL SamSaku melalui sesi aman.</p>
-                <button className="btn" onClick={onLogout}>
-                    Keluar ke Sandbox Interaktif
+                <p className="muted">Anda sedang terhubung dengan sesi aman SamSaku (berlaku 90 hari).</p>
+                <button type="button" className="btn" onClick={onLogout}>
+                    Keluar dari Akun
                 </button>
             </div>
         );
     }
 
     return (
-        <div className="form">
-            <p className="muted">Masuk ke akun pemilik untuk menyinkronkan data dengan database PostgreSQL.</p>
-            {sbEnabled && (
-                <>
-                    <form className="form" onSubmit={emailLogin}>
-                        <Field label="Email pemilik">
-                            <input
-                                type="email"
-                                required
-                                value={email}
-                                onChange={e => setEmail(e.target.value)}
-                                placeholder="nama@email.com"
-                            />
-                        </Field>
-                        <Field label="Password">
-                            <input
-                                type="password"
-                                required
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                            />
-                        </Field>
-                        <button type="submit" disabled={busy || !email || !password} className="btn primary">
-                            <LogIn size={16} /> Masuk dengan Email
-                        </button>
-                    </form>
-                    <button type="button" disabled={busy} className="btn" onClick={googleLogin}>
-                        <LogIn size={16} /> Masuk dengan Google (Opsional)
-                    </button>
-                </>
-            )}
-            {allowDev() && (
-                <form className="form" onSubmit={tokenLogin}>
-                    <Field label="Password / Token Akses Server (SAMSAKU_DEV_TOKEN)">
-                        <input
-                            type="password"
-                            value={key}
-                            autoComplete="current-password"
-                            onChange={e => setKey(e.target.value)}
-                            placeholder="Masukkan password/token akses Anda"
-                        />
-                    </Field>
-                    <button type="submit" disabled={busy || !key.trim()} className="btn primary">
-                        <LogIn size={16} /> {busy ? "Menghubungkan…" : "Hubungkan Server SamSaku"}
-                    </button>
-                    <small className="muted">
-                        Sesi disimpan menggunakan cookie HttpOnly terenkripsi, bukan di localStorage.
-                    </small>
-                </form>
-            )}
-            {!sbEnabled && !allowDev() && <p>Login belum dikonfigurasi. Atur koneksi Supabase pada deployment.</p>}
+        <form className="form" onSubmit={handleLogin}>
+            <p className="muted">Masuk dengan email atau username akun SamSaku Anda.</p>
+            <Field label="Email atau Username">
+                <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={e => setIdentifier(e.target.value)}
+                    placeholder="nama@email.com atau username"
+                />
+            </Field>
+            <Field label="Password">
+                <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                />
+            </Field>
+            <button type="submit" disabled={busy || !identifier.trim() || !password} className="btn primary">
+                <LogIn size={16} /> {busy ? "Menghubungkan…" : "Masuk"}
+            </button>
             <ErrorNote message={error} />
-        </div>
+        </form>
     );
 }

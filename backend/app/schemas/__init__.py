@@ -1,4 +1,12 @@
 """Pydantic schema exports."""
+from .auth import (
+    AdminSetupIn,
+    InviteCreateIn,
+    InviteRegisterIn,
+    ProfileUpdateIn,
+    UserAdminPatchIn,
+    UserLoginIn,
+)
 from .ledger import (
     AccountEdit,
     AccountIn,
@@ -38,6 +46,7 @@ __all__ = [
     "AccountEdit",
     "AccountIn",
     "AccountReconcileIn",
+    "AdminSetupIn",
     "ApplyIn",
     "AssetValuationIn",
     "BudgetIn",
@@ -53,12 +62,15 @@ __all__ = [
     "GoalEdit",
     "GoalIn",
     "GoalTransferIn",
+    "InviteCreateIn",
+    "InviteRegisterIn",
     "MerchantRuleEdit",
     "MerchantRuleIn",
     "Money",
     "Name",
     "Nonnegative",
     "Preview",
+    "ProfileUpdateIn",
     "RecurringBillEdit",
     "RecurringBillIn",
     "RecurringBillPayIn",
@@ -71,4 +83,6 @@ __all__ = [
     "SheetMap",
     "SplitIn",
     "TransactionIn",
+    "UserAdminPatchIn",
+    "UserLoginIn",
 ]

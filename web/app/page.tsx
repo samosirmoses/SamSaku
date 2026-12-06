@@ -4,11 +4,13 @@ import { BottomNav, PageHeader, SidebarNav, Topbar } from "../components/layout/
 import { AppDialogs, type Dialog, type EntryPreset } from "../components/layout/AppDialogs";
 import { AppStatusBanners } from "../components/layout/AppStatusBanners";
 import { PageContent } from "../components/layout/PageContent";
-import { ErrorNote, Modal } from "../components/ui";
+import { ErrorNote } from "../components/ui";
 import { AppLockOverlay } from "../features/auth/AppLockOverlay";
+import { AuthScreen } from "../features/auth/AuthScreen";
 import { useAppLock } from "../hooks/useAppLock";
 import { useAppNavigation } from "../hooks/useAppNavigation";
 import { useAuth } from "../hooks/useAuth";
+import { useBackExitGuard } from "../hooks/useBackStack";
 import { useLedgerData } from "../hooks/useLedgerData";
 import { useOfflineOutbox } from "../hooks/useOfflineOutbox";
 import { PrivacyProvider } from "../hooks/usePrivacy";
@@ -22,14 +24,13 @@ type ToastState = { text: string; actionLabel?: string; onAction?: () => void } 
 
 function SamSakuAppInner() {
     const { theme, applyTheme } = useTheme();
-    const { authed, demoMode, ready, markConnected, logout } = useAuth();
+    const { authed, demoMode, needsSetup, user, setUser, ready, markConnected, enterDemoMode, exitDemoMode, logout } = useAuth();
     const appLock = useAppLock();
     const navState = useAppNavigation();
-    const { page, menuOpen, setMenuOpen, resetFilters, nav } = navState;
-    const {
-        month, pickMonth, data: rawData, loading, refreshing, recentIds,
-        error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt,
-    } = useLedgerData({ ready, demoMode });
+    const { page, canGoBack, goBack, resetFilters, nav } = navState;
+    const canLoadLedger = ready && (authed || demoMode);
+    const { month, pickMonth, data: rawData, loading, refreshing, recentIds, error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt } =
+        useLedgerData({ ready: canLoadLedger, demoMode });
 
     const [dialog, setDialog] = useState<Dialog>(null);
     const [toast, setToast] = useState<ToastState>(null);
@@ -44,9 +45,13 @@ function SamSakuAppInner() {
         setToast(text ? { text, actionLabel, onAction } : null);
     }, []);
 
+    useBackExitGuard(showToast);
+
     const { pendingItems, syncingOutbox, browserOnline, enqueueTransaction, removePendingItem, flushOutbox } =
         useOfflineOutbox({
-            ready, authed, demoMode,
+            ready: canLoadLedger,
+            authed,
+            demoMode,
             onSynced: count => {
                 refresh(true);
                 showToast(`${count} transaksi pending berhasil disinkronkan.`);
@@ -74,16 +79,22 @@ function SamSakuAppInner() {
         [refresh, showToast, nav]
     );
 
-    const { live } = useRealtimeSync({ ready, authed, demoMode, lastFetchedAt, onSync: handleRealtimeSync });
+    const { live } = useRealtimeSync({
+        ready: canLoadLedger,
+        authed,
+        demoMode,
+        lastFetchedAt,
+        onSync: handleRealtimeSync,
+    });
 
     useEffect(() => {
         if (!toast) return;
-        const timer = setTimeout(() => setToast(null), 5000);
+        const timer = setTimeout(() => setToast(null), 4500);
         return () => clearTimeout(timer);
     }, [toast]);
 
     useShareTarget({
-        ready,
+        ready: canLoadLedger,
         hasData: !!data,
         authed,
         onOpenLogin: () => setDialog("login"),
@@ -114,6 +125,12 @@ function SamSakuAppInner() {
     }
 
     async function handleLogout() {
+        if (demoMode) {
+            exitDemoMode();
+            resetFilters();
+            setDialog(null);
+            return;
+        }
         const errMsg = await logout();
         if (errMsg) {
             showToast(errMsg);
@@ -124,13 +141,39 @@ function SamSakuAppInner() {
         setSelectedReview(null);
         resetFilters();
         setDialog(null);
-        refresh();
     }
 
     async function handleQueueOffline(id: string, payload: Record<string, unknown>) {
         if (!data) return;
         await enqueueTransaction(id, payload, data.accounts, data.categories);
         showToast("Disimpan lokal (Pending) — otomatis terkirim saat online.");
+    }
+
+    if (!ready) {
+        return (
+            <div className="auth-screen-shell">
+                <div className="auth-brand-head">
+                    <img src="/icon.svg" alt="SamSaku" />
+                    <p>Memuat SamSaku…</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (!authed && !demoMode) {
+        return (
+            <AuthScreen
+                needsSetup={needsSetup}
+                onAuthenticated={u => {
+                    markConnected(u);
+                    nav("home");
+                }}
+                onEnterDemo={() => {
+                    enterDemoMode();
+                    nav("home");
+                }}
+            />
+        );
     }
 
     const startDay = data?.settings?.monthly_start_day || 1;
@@ -142,49 +185,31 @@ function SamSakuAppInner() {
             <aside className="sidebar">
                 <SidebarNav
                     page={page}
-                    authed={authed}
+                    user={user}
+                    demoMode={demoMode}
                     reviewCount={reviewCount}
                     onNav={p => nav(p)}
-                    onAuthAction={() => (authed ? handleLogout() : setDialog("login"))}
+                    onNewEntry={() => openEntry()}
+                    onOpenProfile={() => nav("profile")}
+                    onAuthAction={handleLogout}
                 />
             </aside>
-
-            {menuOpen && (
-                <Modal title="Navigasi SamSaku" onClose={() => setMenuOpen(false)}>
-                    <div className="mobile-side">
-                        <SidebarNav
-                            page={page}
-                            authed={authed}
-                            reviewCount={reviewCount}
-                            onNav={p => nav(p)}
-                            onAuthAction={() => {
-                                setMenuOpen(false);
-                                if (authed) handleLogout();
-                                else setDialog("login");
-                            }}
-                        />
-                    </div>
-                </Modal>
-            )}
 
             <main className="workspace">
                 <Topbar
                     page={page}
+                    canGoBack={canGoBack}
+                    onGoBack={goBack}
                     theme={theme}
-                    ready={ready}
                     demoMode={demoMode}
+                    user={user}
                     live={live}
                     offlineMode={isOfflineEffective}
                     lockEnabled={Boolean(appLock.config?.enabled)}
                     refreshing={refreshing}
                     lastSyncedAt={lastSyncedAt}
-                    reviewCount={reviewCount}
-                    onOpenMenu={() => setMenuOpen(true)}
                     onToggleTheme={applyTheme}
-                    onOpenMasters={() => nav("masters")}
-                    onOpenSettings={() => nav("settings")}
-                    onOpenReviews={() => nav("transactions", "reviews")}
-                    onOpenLogin={() => setDialog("login")}
+                    onOpenProfile={() => nav("profile")}
                     onLockNow={appLock.lockNow}
                     onRefresh={() => {
                         void flushOutbox();
@@ -220,17 +245,17 @@ function SamSakuAppInner() {
                         <div className="card" style={{ marginBottom: 18 }}>
                             <ErrorNote message={error} />
                             <div className="btns" style={{ marginTop: 10 }}>
-                                <button className="btn" onClick={() => refresh()}>
+                                <button type="button" className="btn" onClick={() => refresh()}>
                                     Coba lagi
                                 </button>
-                                <button className="btn" onClick={() => setDialog("login")}>
-                                    Pengaturan koneksi
+                                <button type="button" className="btn" onClick={() => setDialog("login")}>
+                                    Masuk ulang
                                 </button>
                             </div>
                         </div>
                     )}
 
-                    {(!ready || (loading && !data)) && (
+                    {loading && !data && (
                         <div role="status" className="card loading">
                             Memuat data keuangan…
                         </div>
@@ -241,18 +266,17 @@ function SamSakuAppInner() {
                             page={page}
                             data={data}
                             month={month}
+                            user={user}
                             demoMode={demoMode}
                             theme={theme}
                             txView={navState.txView}
                             setTxView={navState.setTxView}
-                            planTab={navState.planTab}
-                            setPlanTab={navState.setPlanTab}
-                            statsTab={navState.statsTab}
-                            setStatsTab={navState.setStatsTab}
-                            mastersTab={navState.mastersTab}
-                            setMastersTab={navState.setMastersTab}
-                            settingsTab={navState.settingsTab}
-                            setSettingsTab={navState.setSettingsTab}
+                            analyticsTab={navState.analyticsTab}
+                            setAnalyticsTab={navState.setAnalyticsTab}
+                            wealthTab={navState.wealthTab}
+                            setWealthTab={navState.setWealthTab}
+                            profileTab={navState.profileTab}
+                            setProfileTab={navState.setProfileTab}
                             appLock={appLock}
                             recentIds={recentIds}
                             filter={navState.filter}
@@ -277,6 +301,8 @@ function SamSakuAppInner() {
                             onShowToast={showToast}
                             onError={setError}
                             onToggleTheme={applyTheme}
+                            onUserUpdated={setUser}
+                            onLogout={handleLogout}
                             onSelectTx={setSelectedTx}
                             onSelectReview={setSelectedReview}
                             onSelectAccount={setSelectedAccount}
@@ -318,8 +344,8 @@ function SamSakuAppInner() {
                 onOpenDialog={openDialog}
                 onFinishMutation={finishMutation}
                 onRefresh={refresh}
-                onConnected={() => {
-                    markConnected();
+                onConnected={u => {
+                    markConnected(u);
                     setDialog(null);
                     refresh();
                 }}
@@ -348,17 +374,14 @@ function SamSakuAppInner() {
                     authed={authed}
                     onUnlockPin={appLock.unlockWithPin}
                     onUnlockBiometric={appLock.unlockWithBiometric}
-                    onForgotLogout={async () => {
-                        if (authed) await handleLogout();
-                        else appLock.clearLockOnLogout();
-                    }}
+                    onForgotLogout={handleLogout}
                 />
             )}
         </div>
     );
 }
 
-export default function SamSakuApp() {
+export default function Page() {
     return (
         <PrivacyProvider>
             <SamSakuAppInner />

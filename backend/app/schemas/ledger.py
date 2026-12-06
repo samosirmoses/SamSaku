@@ -76,12 +76,14 @@ class CategoryIn(BaseModel):
     code: Code | None = None
     kind: Literal["income", "expense"]
     parent_id: str | None = None
+    icon: str | None = Field(default=None, max_length=40)
 
 
 class CategoryEdit(BaseModel):
     name: Name | None = None
     kind: Literal["income", "expense"] | None = None
     parent_id: str | None = None
+    icon: str | None = Field(default=None, max_length=40)
     archived: bool | None = None
 
 

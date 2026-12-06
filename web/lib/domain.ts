@@ -107,11 +107,23 @@ export function maskAccountNumber(num?: string | null): string {
     return `•••• ${digits.slice(-4)}`;
 }
 
+export type AuthUser = {
+    id: string;
+    email: string;
+    username: string;
+    display_name: string;
+    role: "admin" | "member";
+    active?: boolean;
+    has_telegram?: boolean;
+    created_at?: string | null;
+};
+
 export type Category = {
     id: string;
     code: string;
     name: string;
     kind: "income" | "expense";
+    icon?: string | null;
     archived?: boolean;
     parent_id?: string | null;
 };

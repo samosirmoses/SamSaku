@@ -1,9 +1,10 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, Coins, Gem, Landmark, PiggyBank, Smartphone, Trash2, TrendingUp } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { CatIcon, ErrorNote, Field } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Account, type Data, formatSignedDots, parseSignedDigits, today } from "../../lib/domain";
+import { CATEGORY_ICON_CATALOG } from "../../lib/iconCatalog";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
 
@@ -24,6 +25,7 @@ export function MasterForm({
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [kind, setKind] = useState<"expense" | "income">("expense");
+    const [catIcon, setCatIcon] = useState("");
     const [name, setName] = useState(account?.name || "");
     const [code, setCode] = useState(account?.code || "");
     const [accountKind, setAccountKind] = useState(account?.kind || defaultAccountKind);
@@ -61,6 +63,7 @@ export function MasterForm({
                     code: cleanCode,
                     name: cleanName,
                     kind,
+                    icon: catIcon || null,
                     parent_id: f.get("parent_id") || null,
                 });
             } else if (isEditAccount && account) {
@@ -154,14 +157,8 @@ export function MasterForm({
                             { id: "gold", label: "Emas", icon: Gem },
                             { id: "deposit", label: "Deposito", icon: PiggyBank },
                         ].map(({ id, label, icon: Icon }) => (
-                            <button
-                                type="button"
-                                key={id}
-                                className={"selector-card " + (accountKind === id ? "active" : "")}
-                                onClick={() => setAccountKind(id)}
-                            >
-                                <Icon size={17} />
-                                <strong>{label}</strong>
+                            <button type="button" key={id} className={"selector-card " + (accountKind === id ? "active" : "")} onClick={() => setAccountKind(id)}>
+                                <Icon size={17} /><strong>{label}</strong>
                             </button>
                         ))}
                     </div>
@@ -172,21 +169,11 @@ export function MasterForm({
                 <div className="field">
                     <span>Jenis kategori</span>
                     <div className="selector-grid two">
-                        <button
-                            type="button"
-                            className={"selector-card expense " + (kind === "expense" ? "active" : "")}
-                            onClick={() => setKind("expense")}
-                        >
-                            <ArrowUpRight size={18} />
-                            <strong>Pengeluaran</strong>
+                        <button type="button" className={"selector-card expense " + (kind === "expense" ? "active" : "")} onClick={() => setKind("expense")}>
+                            <ArrowUpRight size={18} /><strong>Pengeluaran</strong>
                         </button>
-                        <button
-                            type="button"
-                            className={"selector-card income " + (kind === "income" ? "active" : "")}
-                            onClick={() => setKind("income")}
-                        >
-                            <ArrowDownLeft size={18} />
-                            <strong>Pemasukan</strong>
+                        <button type="button" className={"selector-card income " + (kind === "income" ? "active" : "")} onClick={() => setKind("income")}>
+                            <ArrowDownLeft size={18} /><strong>Pemasukan</strong>
                         </button>
                     </div>
                 </div>
@@ -205,18 +192,25 @@ export function MasterForm({
             </Field>
 
             {mode === "category" && (
-                <Field label="Kategori induk (opsional)">
-                    <select name="parent_id" key={kind}>
-                        <option value="">Tanpa induk (Kategori utama)</option>
-                        {data.categories
-                            .filter(c => c.kind === kind && !c.archived && !c.parent_id)
-                            .map(c => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
+                <>
+                    <Field label="Kategori induk (opsional)">
+                        <select name="parent_id" key={kind}>
+                            <option value="">Tanpa induk (Kategori utama)</option>
+                            {data.categories.filter(c => c.kind === kind && !c.archived && !c.parent_id).map(c => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
                             ))}
-                    </select>
-                </Field>
+                        </select>
+                    </Field>
+                    <Field label="Pilih ikon kategori (opsional)">
+                        <div className="cat-grid-4col" style={{ maxHeight: 180, overflowY: "auto", padding: 2 }}>
+                            {CATEGORY_ICON_CATALOG.map(spec => (
+                                <button key={spec.key} type="button" className={"cat-grid-cell" + (catIcon === spec.key ? " active" : "")} onClick={() => setCatIcon(spec.key)}>
+                                    <CatIcon name={spec.label} icon={spec.key} size={17} squircle /><span>{spec.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </Field>
+                </>
             )}
 
             {mode === "account" && (
