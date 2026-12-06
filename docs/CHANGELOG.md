@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.3] — 2026-12-06 — Perbaikan Layout Mobile Layar Sempit (`360px`), Toolbar Transaksi, Kalender & Badge Aset
+
+- **Perbaikan Overflow Toolbar `Transaksi` di HP (`web/styles/v4.css`):** Mengunci `grid-template-columns: minmax(0, 1fr)` pada `.stack`, `.tx-slim-card`, dan panel filter agar tab `Harian | Kalender | Mingguan | Tinjauan`, pemilih bulan `< Bulan >`, pencarian, `Filter`, dan ringkasan `Masuk/Keluar/Selisih` tidak lagi meluber keluar kartu; memperbaiki selector `.tx-search-filter-row .search` agar kolom pencarian tampil penuh 1 baris di mobile (tidak terhimpit menjadi `"Ci"`).
+- **Keterbacaan Kalender & Header Mingguan Mobile (`CalendarLedgerView.tsx`, `v4.css`):** Menghapus prefiks `"Rp"` pada angka ringkas sel kalender (`+8.5jt`, `−35rb`) dan memperhalus padding sel agar nominal terbaca utuh (tidak terpotong `−R...`), serta memisahkan jumlah transaksi ke baris tersendiri pada header `Mingguan`.
+- **Perapian Header Seksi, Analisa, Grid Kategori 4 Kolom, & Badge `Reksadana` (`AnalyticsView.tsx`, `iconCatalog.ts`, `v4.css`, `core-utils.test.ts`):** Mencegah tombol aksi seksi (`Geser Pos`, `+ Dompet`, `+ Tambah Jadwal`) menghimpit judul di layar `360px`, menyatukan nominal `/ anggaran` di Analisa agar tidak patah di tanda `/`, memperhalus ukuran teks grid kategori 4 kolom, serta memprioritaskan jenis akun `investment`/`gold` & batas kata `\bdana\b` agar `Reksadana Pasar Uang` tampil sebagai badge `INV` (bukan `DNA`).
+
+---
+
 ## [4.0.2] — 2026-12-06 — Polish Visual UI/UX: Ikon Kategori, Layar Kalkulator, Profil Mobile & Data Demo
 
 - **Perbaikan Pencocokan Ikon Kategori (`web/lib/iconCatalog.ts`, `core-utils.test.ts`):** Menambahkan batas kata (`\b`) pada kata kunci pendek agar `Transportasi` tidak lagi salah terdeteksi sebagai pakaian (`tas` di dalam `transpor[tas]i`), begitu pula `Kosmetik`, `Investasi`, `Dompet`, dan `Perbankan`.

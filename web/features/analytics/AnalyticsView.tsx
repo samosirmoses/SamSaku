@@ -224,11 +224,11 @@ export function AnalyticsView({
                                             <div className="analytics-cat-body">
                                                 <div className="analytics-cat-top">
                                                     <strong>{row.name}</strong>
-                                                    <span style={{ fontVariantNumeric: "tabular-nums" }}>
+                                                    <span className="analytics-cat-amt">
                                                         <b className={b?.status === "over" ? "expense-amt" : ""}>
                                                             {money(row.spent)}
                                                         </b>
-                                                        {b && <small className="muted"> / {compactMoney(b.amount)}</small>}
+                                                        {b && <small className="muted">/ {compactMoney(b.amount)}</small>}
                                                     </span>
                                                 </div>
                                                 <div className="bar-line">

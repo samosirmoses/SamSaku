@@ -79,26 +79,26 @@ export type WalletBrand = {
 
 export function resolveWalletBrand(name: string, kind?: string): WalletBrand {
     const n = (name || "").toLowerCase();
-    if (/blu\b/.test(n)) return { code: "blu", bg: "rgba(33, 134, 154, 0.14)", fg: "#1b6f80", kindLabel: "Bank Digital" };
+    if (kind === "gold" || /emas|antam|pegadaian/.test(n)) {
+        return { code: "AU", bg: "rgba(196, 154, 62, 0.18)", fg: "#8a681c", kindLabel: "Emas" };
+    }
+    if (kind === "investment" || kind === "deposit" || kind === "asset" || /bibit|saham|reksa|deposito|\brdn\b|invest/.test(n)) {
+        return { code: "INV", bg: "rgba(27, 122, 78, 0.13)", fg: "#176842", kindLabel: "Investasi" };
+    }
+    if (/\bblu\b/.test(n)) return { code: "blu", bg: "rgba(33, 134, 154, 0.14)", fg: "#1b6f80", kindLabel: "Bank Digital" };
     if (/bca/.test(n)) return { code: "BCA", bg: "rgba(30, 88, 152, 0.13)", fg: "#1b4e8a", kindLabel: "Bank" };
     if (/mandiri|livin/.test(n)) return { code: "MDR", bg: "rgba(186, 142, 42, 0.16)", fg: "#8a6614", kindLabel: "Bank" };
     if (/\bbri\b|brimo/.test(n)) return { code: "BRI", bg: "rgba(30, 92, 146, 0.13)", fg: "#1a5284", kindLabel: "Bank" };
     if (/\bbni\b|wondr/.test(n)) return { code: "BNI", bg: "rgba(196, 102, 42, 0.14)", fg: "#9a4b19", kindLabel: "Bank" };
     if (/jago/.test(n)) return { code: "JGO", bg: "rgba(196, 132, 34, 0.15)", fg: "#935f10", kindLabel: "Bank Digital" };
     if (/seabank/.test(n)) return { code: "SEA", bg: "rgba(198, 94, 46, 0.14)", fg: "#9e441c", kindLabel: "Bank Digital" };
-    if (/bsi|syariah/.test(n)) return { code: "BSI", bg: "rgba(27, 122, 104, 0.14)", fg: "#166556", kindLabel: "Bank" };
+    if (/\bbsi\b|syariah/.test(n)) return { code: "BSI", bg: "rgba(27, 122, 104, 0.14)", fg: "#166556", kindLabel: "Bank" };
     if (/cimb|octo/.test(n)) return { code: "CMB", bg: "rgba(176, 56, 58, 0.13)", fg: "#932c2e", kindLabel: "Bank" };
     if (/gopay|gojek/.test(n)) return { code: "GP", bg: "rgba(27, 136, 108, 0.14)", fg: "#156d56", kindLabel: "E-Wallet" };
     if (/\bovo\b/.test(n)) return { code: "OVO", bg: "rgba(116, 74, 150, 0.14)", fg: "#623c82", kindLabel: "E-Wallet" };
-    if (/dana/.test(n)) return { code: "DNA", bg: "rgba(38, 126, 170, 0.14)", fg: "#1d658a", kindLabel: "E-Wallet" };
+    if (/\bdana\b/.test(n)) return { code: "DNA", bg: "rgba(38, 126, 170, 0.14)", fg: "#1d658a", kindLabel: "E-Wallet" };
     if (/shopee|spay/.test(n)) return { code: "SPY", bg: "rgba(198, 86, 48, 0.14)", fg: "#9d3e1e", kindLabel: "E-Wallet" };
-    if (kind === "gold" || /emas|antam|pegadaian/.test(n)) {
-        return { code: "AU", bg: "rgba(196, 154, 62, 0.18)", fg: "#8a681c", kindLabel: "Emas" };
-    }
-    if (kind === "investment" || kind === "deposit" || kind === "asset" || /bibit|saham|reksa|deposito|rdn|invest/.test(n)) {
-        return { code: "INV", bg: "rgba(27, 122, 78, 0.13)", fg: "#176842", kindLabel: "Investasi" };
-    }
-    if (kind === "cash" || /tunai|cash|dompet|kas/.test(n)) {
+    if (kind === "cash" || /tunai|cash|dompet|\bkas\b/.test(n)) {
         return { code: "RP", bg: "rgba(24, 61, 53, 0.12)", fg: "#183d35", kindLabel: "Tunai" };
     }
     if (kind === "bank") {

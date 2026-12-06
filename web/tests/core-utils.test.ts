@@ -595,6 +595,8 @@ describe("v4.0 icon catalog & Indonesian wallet brand resolver", () => {
         assert.equal(resolveCategoryIconSpec("Custom", "health").key, "health");
         assert.equal(resolveWalletBrand("BCA Utama", "bank").code, "BCA");
         assert.equal(resolveWalletBrand("GoPay", "ewallet").code, "GP");
+        assert.equal(resolveWalletBrand("DANA", "ewallet").code, "DNA");
+        assert.equal(resolveWalletBrand("Reksadana Pasar Uang", "investment").code, "INV");
         assert.equal(resolveWalletBrand("Emas Antam", "gold").code, "AU");
     });
 });
