@@ -169,7 +169,7 @@ web/
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
-│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart, health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, BudgetWatchCard, NeedsWantsCard, CategoryGroupsCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju per pos anggaran + proyeksi), health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, BudgetWatchCard, NeedsWantsCard, CategoryGroupsCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)

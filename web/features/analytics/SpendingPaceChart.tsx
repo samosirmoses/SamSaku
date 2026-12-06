@@ -1,147 +1,187 @@
 "use client";
-import { useMemo } from "react";
-import { compactMoney, money } from "../../lib/domain";
+import { useMemo, useState } from "react";
+import { type PaceOption, dailySpend } from "../../lib/analyticsCycle";
+import { type Transaction, compactMoney, money, today } from "../../lib/domain";
 
-export type DailyPoint = {
-    label: string;
-    fullLabel: string;
-    expense: number;
-};
+const W = 360;
+const H = 170;
+const PAD_L = 12;
+const PAD_R = 12;
+const PAD_T = 18;
+const PAD_B = 26;
+const INNER_W = W - PAD_L - PAD_R;
+const INNER_H = H - PAD_T - PAD_B;
 
-/** Build cumulative daily expense curve so big salary income NEVER flattens daily spending charts. */
-export function buildCumulativeSpending(dailySeries: DailyPoint[]): { label: string; fullLabel: string; cumulative: number }[] {
-    let running = 0;
-    return dailySeries.map(d => {
-        running += Math.max(0, d.expense);
-        return { label: d.label, fullLabel: d.fullLabel, cumulative: running };
-    });
-}
-
+/**
+ * Cumulative spending of one budget (or all budgeted categories, or all spending) against its own reference line.
+ * The solid line stops at today; a dotted line projects the end of the cycle at the current pace.
+ */
 export function SpendingPaceChart({
-    dailySeries,
-    referenceTotal,
-    referenceLabel,
+    transactions,
+    start,
+    end,
+    options,
 }: {
-    dailySeries: DailyPoint[];
-    referenceTotal: number;
-    referenceLabel: string;
+    transactions: Transaction[];
+    start: string;
+    end: string;
+    options: PaceOption[];
 }) {
-    const points = useMemo(() => buildCumulativeSpending(dailySeries), [dailySeries]);
-    const finalSpent = points.length ? points[points.length - 1].cumulative : 0;
-    const maxY = Math.max(1, finalSpent, referenceTotal);
+    const [selected, setSelected] = useState(options[0]?.key || "all");
+    const option = options.find(o => o.key === selected) || options[0];
 
-    const w = 640;
-    const h = 190;
-    const padL = 12;
-    const padR = 12;
-    const padT = 18;
-    const padB = 26;
-    const innerW = w - padL - padR;
-    const innerH = h - padT - padB;
-    const n = Math.max(2, points.length);
+    const daily = useMemo(
+        () => dailySpend(transactions, start, end, option?.ids ?? null),
+        [transactions, start, end, option],
+    );
+    const days = daily.length;
+    const todayIso = today();
+    const elapsed =
+        todayIso < start
+            ? 0
+            : todayIso > end
+              ? days
+              : Math.round(
+                    (new Date(todayIso + "T12:00:00").getTime() - new Date(start + "T12:00:00").getTime()) / 86400000,
+                ) + 1;
 
-    const coords = points.map((p, idx) => {
-        const x = padL + (idx / (n - 1)) * innerW;
-        const y = padT + innerH - (p.cumulative / maxY) * innerH;
-        return { x, y, ...p };
-    });
+    const cumulative: number[] = [];
+    daily.slice(0, Math.max(1, elapsed)).reduce((run, v) => {
+        const next = run + v;
+        cumulative.push(Math.max(0, next));
+        return next;
+    }, 0);
+    const spent = cumulative[cumulative.length - 1] || 0;
+    const projected = elapsed > 0 && elapsed < days ? Math.round((spent * days) / elapsed) : spent;
+    const reference = option?.reference || 0;
+    const maxY = Math.max(1, projected, reference);
+    const x = (dayIdx: number) => PAD_L + (dayIdx / Math.max(1, days - 1)) * INNER_W;
+    const y = (v: number) => PAD_T + INNER_H - (v / maxY) * INNER_H;
 
-    const linePath = coords.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
-    const areaPath = coords.length
-        ? `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`
+    const line = cumulative.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const lastX = x(cumulative.length - 1);
+    const area = cumulative.length
+        ? `${line} L${lastX.toFixed(1)},${(PAD_T + INNER_H).toFixed(1)} L${x(0).toFixed(1)},${(PAD_T + INNER_H).toFixed(1)} Z`
         : "";
+    const over = reference > 0 && spent > reference;
+    const willOver = !over && reference > 0 && projected > reference;
+    const tone = over ? "var(--expense-fg)" : willOver ? "var(--warn-fg)" : "var(--pine)";
+    const expectedNow = reference > 0 ? Math.round((reference * Math.max(1, elapsed)) / days) : 0;
 
-    const refStartY = padT + innerH;
-    const refEndY = padT + innerH - (Math.max(0, referenceTotal) / maxY) * innerH;
-    const isOverRef = referenceTotal > 0 && finalSpent > referenceTotal;
+    let status = "";
+    if (reference > 0) {
+        if (over) status = `Sudah lewat ${money(spent - reference)} dari ${option.referenceLabel}.`;
+        else if (willOver)
+            status = `Dengan laju ini akhir siklus sekitar ${money(projected)}, lewat ${money(projected - reference)}.`;
+        else
+            status = `Masih aman. Sisa ${money(reference - spent)}; idealnya sampai hari ini ${compactMoney(expectedNow)}.`;
+    }
 
     return (
         <section className="card">
             <div className="section-title" style={{ marginBottom: 10 }}>
                 <div>
-                    <h2>Laju Pengeluaran Kumulatif</h2>
+                    <h2>Laju Pengeluaran</h2>
                     <small className="muted">
-                        Akumulasi belanja <b>{money(finalSpent)}</b>
-                        {referenceTotal > 0 ? ` vs patokan ${referenceLabel} (${compactMoney(referenceTotal)})` : ""}
+                        {option?.label}: <b>{money(spent)}</b>
+                        {reference > 0 ? ` dari ${option.referenceLabel} ${compactMoney(reference)}` : ""}
                     </small>
                 </div>
             </div>
 
-            <svg viewBox={`0 0 ${w} ${h}`} className="pace-svg" role="img" aria-label="Grafik laju pengeluaran kumulatif">
+            {options.length > 1 && (
+                <div className="pace-chip-row" role="tablist" aria-label="Pilih pos untuk grafik laju">
+                    {options.map(o => (
+                        <button
+                            key={o.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={o.key === option?.key}
+                            className={`chip ${o.key === option?.key ? "active" : ""}`}
+                            onClick={() => setSelected(o.key)}
+                        >
+                            {o.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className="pace-svg"
+                role="img"
+                aria-label={`Grafik laju ${option?.label || ""}`}
+            >
                 <defs>
                     <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={isOverRef ? "var(--expense-fg)" : "var(--pine)"} stopOpacity="0.22" />
-                        <stop offset="100%" stopColor={isOverRef ? "var(--expense-fg)" : "var(--pine)"} stopOpacity="0.01" />
+                        <stop offset="0%" stopColor={tone} stopOpacity="0.22" />
+                        <stop offset="100%" stopColor={tone} stopOpacity="0.01" />
                     </linearGradient>
                 </defs>
-
-                {/* Subtle horizontal guides */}
-                {[0.25, 0.5, 0.75, 1].map(frac => {
-                    const y = padT + innerH * (1 - frac);
-                    return (
-                        <line
-                            key={frac}
-                            x1={padL}
-                            y1={y}
-                            x2={w - padR}
-                            y2={y}
-                            stroke="var(--line)"
-                            strokeWidth="1"
-                        />
-                    );
-                })}
-
-                {/* Ideal reference pace dashed line */}
-                {referenceTotal > 0 && (
+                {[0.25, 0.5, 0.75, 1].map(frac => (
                     <line
-                        x1={padL}
-                        y1={refStartY}
-                        x2={w - padR}
-                        y2={refEndY}
+                        key={frac}
+                        x1={PAD_L}
+                        y1={PAD_T + INNER_H * (1 - frac)}
+                        x2={W - PAD_R}
+                        y2={PAD_T + INNER_H * (1 - frac)}
+                        stroke="var(--line)"
+                        strokeWidth="1"
+                    />
+                ))}
+                {reference > 0 && (
+                    <line
+                        x1={PAD_L}
+                        y1={y(0)}
+                        x2={W - PAD_R}
+                        y2={y(reference)}
                         stroke="var(--brass)"
                         strokeWidth="2"
                         strokeDasharray="5 5"
                     />
                 )}
-
-                {areaPath && <path d={areaPath} fill="url(#paceFill)" />}
-                {linePath && (
+                {area && <path d={area} fill="url(#paceFill)" />}
+                {line && (
                     <path
-                        d={linePath}
+                        d={line}
                         fill="none"
-                        stroke={isOverRef ? "var(--expense-fg)" : "var(--pine)"}
+                        stroke={tone}
                         strokeWidth="2.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     />
                 )}
-
-                {coords.length > 0 && (
-                    <circle
-                        cx={coords[coords.length - 1].x}
-                        cy={coords[coords.length - 1].y}
-                        r="4.5"
-                        fill={isOverRef ? "var(--expense-fg)" : "var(--pine)"}
-                        stroke="var(--paper)"
+                {elapsed > 0 && elapsed < days && (
+                    <line
+                        x1={lastX}
+                        y1={y(spent)}
+                        x2={x(days - 1)}
+                        y2={y(projected)}
+                        stroke={tone}
                         strokeWidth="2"
+                        strokeDasharray="2 5"
+                        strokeLinecap="round"
+                        opacity="0.7"
                     />
                 )}
-
-                {/* Start, mid, end day labels */}
-                {coords.length > 0 && (
-                    <>
-                        <text x={padL} y={h - 6} fontSize="11" fill="var(--muted)">
-                            {coords[0].label}
-                        </text>
-                        <text x={w / 2} y={h - 6} fontSize="11" fill="var(--muted)" textAnchor="middle">
-                            {coords[Math.floor(coords.length / 2)]?.label}
-                        </text>
-                        <text x={w - padR} y={h - 6} fontSize="11" fill="var(--muted)" textAnchor="end">
-                            {coords[coords.length - 1].label}
-                        </text>
-                    </>
+                {cumulative.length > 0 && (
+                    <circle cx={lastX} cy={y(spent)} r="4.5" fill={tone} stroke="var(--paper)" strokeWidth="2" />
                 )}
+                <text x={PAD_L} y={H - 6} fontSize="11" fill="var(--muted)">
+                    {Number(start.slice(8))}
+                </text>
+                {elapsed > 0 && elapsed < days && (
+                    <text x={lastX} y={H - 6} fontSize="11" fill="var(--ink)" fontWeight="600" textAnchor="middle">
+                        Hari ini
+                    </text>
+                )}
+                <text x={W - PAD_R} y={H - 6} fontSize="11" fill="var(--muted)" textAnchor="end">
+                    {Number(end.slice(8))}
+                </text>
             </svg>
+            {status && (
+                <small className={`pace-status ${over ? "expense-amt" : willOver ? "warn" : "muted"}`}>{status}</small>
+            )}
         </section>
     );
 }

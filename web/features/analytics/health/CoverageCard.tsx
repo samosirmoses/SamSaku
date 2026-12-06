@@ -22,10 +22,10 @@ export function CoverageCard({ coverage: c }: { coverage: HealthCoverage }) {
         c.income_basis === "expected"
             ? `Berdasarkan rencana pemasukan${c.income_expected_source === "template" ? " (template bulan sebelumnya)" : ""}. Tercatat masuk ${money(c.income_actual)}.`
             : c.income_basis === "average"
-            ? `Pemasukan siklus ini baru ${money(c.income_actual)}, jadi dipakai rata-rata 3 siklus.`
-            : c.income_basis === "actual"
-              ? "Berdasarkan pemasukan yang sudah tercatat siklus ini."
-              : "Catat pemasukan agar perhitungan bisa dibuat.";
+              ? `Pemasukan siklus ini baru ${money(c.income_actual)}, jadi dipakai rata-rata 3 siklus.`
+              : c.income_basis === "actual"
+                ? "Berdasarkan pemasukan yang sudah tercatat siklus ini."
+                : "Catat pemasukan agar perhitungan bisa dibuat.";
 
     return (
         <section className="card">
@@ -41,7 +41,7 @@ export function CoverageCard({ coverage: c }: { coverage: HealthCoverage }) {
                 {steps.map(s =>
                     s.amount > 0 ? (
                         <span key={s.key} className={s.cls} style={{ width: `${(100 * s.amount) / base}%` }} />
-                    ) : null
+                    ) : null,
                 )}
                 {c.leftover > 0 && <span className="hseg-free" style={{ width: `${(100 * c.leftover) / base}%` }} />}
             </div>

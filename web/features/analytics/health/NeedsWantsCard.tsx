@@ -20,8 +20,8 @@ export function NeedsWantsCard({ split }: { split: HealthNeedsWants }) {
             </div>
             {!split.classified ? (
                 <p className="muted">
-                    Tandai jenis tiap kategori (Kebutuhan, Keinginan, atau Tabungan/Investasi) di menu Kategori. Subkategori
-                    ikut jenis induknya.
+                    Tandai jenis tiap kategori (Kebutuhan, Keinginan, atau Tabungan/Investasi) di menu Kategori.
+                    Subkategori ikut jenis induknya.
                 </p>
             ) : (
                 <>
@@ -33,7 +33,7 @@ export function NeedsWantsCard({ split }: { split: HealthNeedsWants }) {
                                     className={SEG_CLASS[r.nature]}
                                     style={{ width: `${Math.min(100, (100 * r.monthly_average) / income)}%` }}
                                 />
-                            ) : null
+                            ) : null,
                         )}
                     </div>
                     <div className="flat-list">
@@ -56,8 +56,8 @@ export function NeedsWantsCard({ split }: { split: HealthNeedsWants }) {
                     </div>
                     {split.unclassified_percent > 0 && (
                         <small className="muted">
-                            {split.unclassified_percent}% belanja ({money(split.unclassified_monthly_average)}/bln) belum
-                            punya jenis kategori, jadi belum masuk hitungan.
+                            {split.unclassified_percent}% belanja ({money(split.unclassified_monthly_average)}/bln)
+                            belum punya jenis kategori, jadi belum masuk hitungan.
                         </small>
                     )}
                 </>

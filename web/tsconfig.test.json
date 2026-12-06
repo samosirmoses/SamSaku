@@ -22,6 +22,8 @@
     "lib/offlineMerge.ts",
     "lib/pwaDetect.ts",
     "lib/appLock.ts",
+    "lib/analyticsCycle.ts",
+    "lib/categoryTree.ts",
     "lib/demo.ts",
     "lib/api.ts",
     "features/transactions/entryPayload.ts",

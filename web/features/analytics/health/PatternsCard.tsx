@@ -32,7 +32,9 @@ export function PatternsCard({ patterns: p }: { patterns: HealthPatterns }) {
         {
             key: "creep",
             label: "Kenaikan gaya hidup (3 vs 3 siklus)",
-            value: creep.available ? `${creep.expense_growth_percent > 0 ? "+" : ""}${creep.expense_growth_percent}%` : "—",
+            value: creep.available
+                ? `${creep.expense_growth_percent > 0 ? "+" : ""}${creep.expense_growth_percent}%`
+                : "—",
             note: creep.available
                 ? `Pemasukan ${creep.income_growth_percent === null ? "—" : `${creep.income_growth_percent > 0 ? "+" : ""}${creep.income_growth_percent}%`} pada periode yang sama`
                 : "Butuh 6 siklus data",

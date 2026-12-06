@@ -33,7 +33,10 @@ export function HealthScoreCard({ health }: { health: HealthData }) {
     return (
         <section className="card">
             <div className="health-score-head">
-                <div className={`health-score-ring tone-${tone}`} aria-label={`Skor kesehatan ${health.score ?? "belum ada"}`}>
+                <div
+                    className={`health-score-ring tone-${tone}`}
+                    aria-label={`Skor kesehatan ${health.score ?? "belum ada"}`}
+                >
                     <strong>{health.score ?? "—"}</strong>
                     <small>/100</small>
                 </div>

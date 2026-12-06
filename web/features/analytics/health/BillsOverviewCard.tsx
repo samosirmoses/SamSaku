@@ -46,9 +46,7 @@ export function BillsOverviewCard({ bills: b }: { bills: HealthBills }) {
                             ))}
                         </div>
                     )}
-                    <h3 className="health-subhead">
-                        30 hari ke depan · {money(b.upcoming_30d_total)}
-                    </h3>
+                    <h3 className="health-subhead">30 hari ke depan · {money(b.upcoming_30d_total)}</h3>
                     <div className="flat-list">
                         {b.upcoming_30d.length === 0 && <small className="muted">Tidak ada jatuh tempo.</small>}
                         {b.upcoming_30d.slice(0, 8).map(o => (

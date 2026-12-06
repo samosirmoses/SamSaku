@@ -28,7 +28,9 @@ export function GoalsHealthCard({ goals }: { goals: HealthGoal[] }) {
                         <div key={g.id} className="flat-row health-goal">
                             <div className="health-wf-row">
                                 <strong>{g.name}</strong>
-                                <span className={`health-goal-status ${STATUS[g.status].cls}`}>{STATUS[g.status].label}</span>
+                                <span className={`health-goal-status ${STATUS[g.status].cls}`}>
+                                    {STATUS[g.status].label}
+                                </span>
                             </div>
                             <div className="health-progress" aria-hidden="true">
                                 <span style={{ width: `${Math.min(100, g.percent)}%` }} />

@@ -115,7 +115,7 @@ Setiap pekerjaan uang yang berbeda punya halaman sendiri agar tidak terkubur di 
 1. **Larangan Skala Grafik Gepeng:** Grafik pengeluaran harian/mingguan **dilarang** memakai skala tinggi batang yang digabung mentah dengan pemasukan gaji bulanan (karena 1 transaksi gaji jutaan akan membuat seluruh batang belanja puluhan ribu gepeng tak terbaca). Gunakan **Kurva Laju Pengeluaran Kumulatif (*Spending Pace*)** terhadap patokan anggaran/siklus lalu atau pisahkan skala visualnya.
 2. **Alur Analisa Hulu-ke-Hilir:** Halaman *Analisa* harus selalu terbaca berurutan dari makro ke mikro:
    - **Makro (*Cashflow Bridge*):** `Uang Masuk − Uang Keluar = Sisa Kas Bersih (% Ditabung)` + perbandingan siklus lalu.
-   - **Meso (*Spending Pace & Pos Kategori Terpadu*):** Satu baris kategori menggabungkan *ikon + nama + nominal & % porsi + bar progres anggaran (jika diatur) + selisih vs siklus lalu*.
+   - **Meso (*Spending Pace & Pos Kategori Terpadu*):** Grafik laju dipilih per pos lewat chip (*Semua pos beranggaran* · tiap anggaran · *Semua belanja* vs siklus lalu), garis aktual berhenti di hari ini lalu dilanjutkan garis putus-putus proyeksi akhir siklus. Daftar kategori mengikuti pohon kategori: baris induk memuat total rollup + % porsi (seluruh induk = 100%), subkategori tampil menjorok tepat di bawahnya dengan nominal yang sama basisnya dengan % anggaran. Satu baris menggabungkan *ikon + nama + nominal & % porsi + bar progres anggaran (jika diatur) + selisih vs siklus lalu*.
    - **Mikro (*In-Place Drill-Down Sheet*):** Mengetuk kategori di halaman Analisa wajib membuka *Sheet* rincian transaksi & pengaturan anggaran kategori tersebut **di tempat**, tanpa melempar pengguna keluar ke tab lain dan merusak posisi baca.
 
 ---
