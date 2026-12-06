@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.4] — 2026-12-06 — Perbaikan App Lock Saat Refresh & Tombol Aksi Detail Transaksi Mobile
+
+- **App Lock tidak lagi meminta PIN/biometrik setiap refresh (`web/lib/appLock.ts`, `web/hooks/useAppLock.ts`, `core-utils.test.ts`):** Menambahkan sesi buka-kunci per tab di `sessionStorage` (`samsaku-app-lock-session-v1`) yang distempel saat `visibilitychange`/`pagehide`. Refresh di tab yang sama tetap terbuka selama masih dalam jendela kunci otomatis (atau 15 detik untuk opsi "segera"), sedangkan tab baru, PWA yang ditutup-buka ulang, atau aplikasi yang ditinggal melebihi batas kunci otomatis tetap meminta PIN/biometrik.
+- **Tombol `Ubah transaksi` / `Hapus` di Detail Transaksi selalu terlihat di HP (`TransactionDetailModal.tsx`, `components.css`):** Baris aksi kini menempel (*sticky*) di dasar *bottom sheet* dengan ruang *safe-area*, sehingga tidak lagi terdorong ke bawah layar dan harus digeser manual pada transaksi berisi banyak baris (transfer + biaya admin, split kategori).
+
+---
+
 ## [4.0.3] — 2026-12-06 — Perbaikan Layout Mobile Layar Sempit (`360px`), Toolbar Transaksi, Kalender & Badge Aset
 
 - **Perbaikan Overflow Toolbar `Transaksi` di HP (`web/styles/v4.css`):** Mengunci `grid-template-columns: minmax(0, 1fr)` pada `.stack`, `.tx-slim-card`, dan panel filter agar tab `Harian | Kalender | Mingguan | Tinjauan`, pemilih bulan `< Bulan >`, pencarian, `Filter`, dan ringkasan `Masuk/Keluar/Selisih` tidak lagi meluber keluar kartu; memperbaiki selector `.tx-search-filter-row .search` agar kolom pencarian tampil penuh 1 baris di mobile (tidak terhimpit menjadi `"Ci"`).
