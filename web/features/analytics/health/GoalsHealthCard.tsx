@@ -21,7 +21,7 @@ export function GoalsHealthCard({ goals }: { goals: HealthGoal[] }) {
                 </div>
             </div>
             {goals.length === 0 ? (
-                <p className="muted">Belum ada target. Buat target di menu Dompet → Target.</p>
+                <p className="muted">Belum ada target. Buat target di menu Tabungan.</p>
             ) : (
                 <div className="flat-list">
                     {goals.map(g => (

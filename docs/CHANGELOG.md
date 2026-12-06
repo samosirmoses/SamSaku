@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Analisa Kesehatan Keuangan Fase B: Anggaran per Kategori, Kelompok Kategori & 50/30/20
+
+- **Jaga anggaran per kategori (`services/health_budgets.py`, `BudgetWatchCard.tsx`):** Perkiraan tanggal tiap anggaran habis dengan laju siklus ini (tagihan terjadwal tidak ikut diekstrapolasi), status lewat/berisiko/aman, dan riwayat berapa kali terlewati di 3 siklus terakhir. Insight baru: anggaran terlewati, diperkirakan habis, dan sering terlewati.
+- **Pengeluaran per kelompok kategori (`CategoryGroupsCard.tsx`):** Belanja di-rollup ke kategori induk teratas, dibanding rata-rata 3 siklus, dan bisa dibuka untuk melihat subkategori.
+- **Kebutuhan · Keinginan · Tabungan (`NeedsWantsCard.tsx`):** Pembagian 50/30/20 dari `categories.nature` (diwariskan dari induk); kebutuhan juga dipakai sebagai dasar rasio dana darurat.
+- **Selaras dengan Rencana Bulan Ini:** Cakupan pemasukan kini memakai rencana pemasukan `month_plans` bila ada, `top_level_budgets`, `monthly_equivalent`, dan tagihan di dalam pohon anggaran tidak dihitung dua kali. Belanja per kategori kini dihitung per split (sebelumnya per transaksi).
+
+---
+
 ## [Belum dirilis] — Menu Fokus, Rencana Bulanan, Laju Anggaran per Kategori & Pohon Kategori
 
 - **Menu terpisah per pekerjaan uang (`navigation.ts`, `AppChrome.tsx`, `MobileNav.tsx`, `PageContent.tsx`):** Anggaran, Tagihan, Tabungan, Dompet, Aset & Investasi, dan Kategori kini punya halaman sendiri. Sidebar desktop berkelompok (Rencana · Harta · Wawasan) dengan badge tagihan jatuh tempo; mobile memakai `Beranda · Transaksi · [+] · Anggaran · Menu`. Tombol `[+]` membuka aksi cepat termasuk **Beli aset / investasi**, Bayar tagihan, dan Sisihkan tabungan. Rute lama dialihkan otomatis.

@@ -6,9 +6,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
-from ..models import Account, Category, Merchant, Split, Transaction
+from ..models import Account, BudgetMonth, Category, Merchant, Split, Transaction
 from .accounts import list_accounts_with_stats
-from .bills import list_recurring_bills
+from .bills import list_recurring_bills, monthly_equivalent
+from .budgets import expected_income_for_cycle, list_budgets, top_level_budgets
+from .categories import build_children_map
+from .health_budgets import budget_watch, category_groups, effective_natures, nature_split
 from .common import rows
 from .health_patterns import (
     TxRow,
@@ -24,15 +27,9 @@ from .health_patterns import (
 )
 from .planning import list_goals_with_reserves
 from .settings import cycle_month_for_date, get_settings, period_for_month, shift_month_str
-from .summary import compute_wealth_overview, list_budgets
+from .summary import compute_wealth_overview
 
 HISTORY_CYCLES = 6
-MONTHLY_FACTOR = {"monthly": (1, 1), "weekly": (52, 12), "yearly": (1, 12)}
-
-
-def _monthly_equivalent(amount: int, frequency: str) -> int:
-    num, den = MONTHLY_FACTOR.get(frequency, (1, 1))
-    return (amount * num + den - 1) // den
 
 
 def _grade(value: float | None, good: float, fair: float, *, higher_is_better: bool) -> str:
@@ -45,8 +42,11 @@ def _grade(value: float | None, good: float, fair: float, *, higher_is_better: b
 
 def _load_transactions(
     db: Session, owner_id: str, start: date, end: date, cat_names: dict[str, str]
-) -> list[TxRow]:
-    """Collapse splits into one row per transaction (1 SQL query + 1 for merchant names)."""
+) -> tuple[list[TxRow], list[tuple[date, str | None, int]]]:
+    """Collapse splits into one row per transaction (1 SQL query + 1 for merchant names).
+
+    Also returns every expense split as (date, category_id, amount) for exact per-category spending
+    (fees count as uncategorised)."""
     split_rows = db.execute(
         select(
             Transaction.id,
@@ -68,6 +68,7 @@ def _load_transactions(
     ).all()
     merchant_names = {m.id: m.name for m in rows(db, Merchant, owner_id)}
     acc: dict[str, dict] = {}
+    expense_splits: list[tuple[date, str | None, int]] = []
     for tx_id, tx_date, source, merchant_id, desc, role, cat_id, amount in split_rows:
         item = acc.get(tx_id)
         if item is None:
@@ -82,9 +83,10 @@ def _load_transactions(
             item["income"] += val
         else:
             item["expense"] += val
+            expense_splits.append((tx_date, None if role == "fee" else cat_id, val))
             if role != "fee" and val > item["cat_amt"]:
                 item["cat"], item["cat_amt"] = cat_id, val
-    return [
+    tx_rows = [
         TxRow(
             id=tx_id,
             date=v["date"],
@@ -98,6 +100,7 @@ def _load_transactions(
         )
         for tx_id, v in acc.items()
     ]
+    return tx_rows, expense_splits
 
 
 def _bills_overview(bills: list[dict], today: date) -> dict:
@@ -105,7 +108,7 @@ def _bills_overview(bills: list[dict], today: date) -> dict:
     fixed = installments = yearly_sinking = outstanding = 0
     payoffs = []
     for b in active:
-        monthly = _monthly_equivalent(int(b["amount"]), b.get("frequency", "monthly"))
+        monthly = monthly_equivalent(int(b["amount"]), b.get("frequency", "monthly"))
         if b.get("kind") == "installment":
             installments += monthly
             rem = b.get("remaining_installments")
@@ -141,16 +144,24 @@ def _bills_overview(bills: list[dict], today: date) -> dict:
     }
 
 
-def _effective_budget(budgets: list[dict], bill_monthly_by_cat: dict[str, int]) -> int:
-    """Total flexible budget: skip child budgets covered by a budgeted parent and net out bills in the same category."""
-    budgeted = {b["category_id"] for b in budgets}
-    total = 0
-    for b in budgets:
-        if b.get("parent_id") and b["parent_id"] in budgeted:
-            continue
-        overlap = bill_monthly_by_cat.get(b["category_id"], 0)
-        total += max(0, int(b["amount"]) - overlap)
-    return total
+def _history_budget_amounts(
+    db: Session, owner_id: str, budgets: list[dict], cycle_starts: list[date]
+) -> list[dict[str, int]]:
+    """Budget amount per category for past cycles: that cycle's override, else today's template (1 SQL query)."""
+    if not budgets or not cycle_starts:
+        return [{} for _ in cycle_starts]
+    overrides = {
+        (cid, cs): int(amount)
+        for cid, cs, amount in db.execute(
+            select(BudgetMonth.category_id, BudgetMonth.cycle_start, BudgetMonth.amount).where(
+                BudgetMonth.owner_id == owner_id, BudgetMonth.cycle_start.in_(cycle_starts)
+            )
+        ).all()
+    }
+    return [
+        {b["category_id"]: overrides.get((b["category_id"], cs), int(b["template_amount"])) for b in budgets}
+        for cs in cycle_starts
+    ]
 
 
 def build_financial_health(db: Session, owner_id: str, *, today_date: date | None = None) -> dict:
@@ -167,7 +178,13 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     cat_names = {c.id: c.name for c in categories}
     accounts_map = {a.id: a for a in accounts}
 
-    txs = _load_transactions(db, owner_id, periods[0][1], min(cur_end, today), cat_names)
+    txs, expense_splits = _load_transactions(db, owner_id, periods[0][1], min(cur_end, today), cat_names)
+    spend_by_cycle: list[dict[str | None, int]] = [{} for _ in periods]
+    for split_date, cat_id, amount in expense_splits:
+        for idx, (_m, s, e) in enumerate(periods):
+            if s <= split_date <= e:
+                spend_by_cycle[idx][cat_id] = spend_by_cycle[idx].get(cat_id, 0) + amount
+                break
     cycles = []
     for m, s, e in periods:
         in_cycle = [t for t in txs if s <= t.date <= e]
@@ -179,40 +196,55 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
             }
         )
     complete = cycles[:-1]
-    populated = [c for c in complete if c["income"] > 0 or c["expense"] > 0]
-    recent = populated[-3:]
+    populated_idx = [i for i, c in enumerate(complete) if c["income"] > 0 or c["expense"] > 0]
+    populated = [complete[i] for i in populated_idx]
+    recent_idx = populated_idx[-3:]
+    recent = [complete[i] for i in recent_idx]
     avg_income = sum(c["income"] for c in recent) // len(recent) if recent else 0
     avg_expense = sum(c["expense"] for c in recent) // len(recent) if recent else 0
     current = cycles[-1]
 
     bills = list_recurring_bills(
-        db, owner_id, today_date=today, period_end=cur_end, include_inactive=False,
+        db, owner_id, today_date=today, period_start=cur_start, period_end=cur_end, include_inactive=False,
         accounts_map=accounts_map, categories_map=cats_map,
     )
     bills_info = _bills_overview(bills, today)
-    bill_monthly_by_cat: dict[str, int] = {}
-    for b in bills:
-        if b.get("category_id"):
-            bill_monthly_by_cat[b["category_id"]] = bill_monthly_by_cat.get(b["category_id"], 0) + _monthly_equivalent(
-                int(b["amount"]), b.get("frequency", "monthly")
-            )
 
-    spent_by_cat: dict[str, int] = {}
-    for t in txs:
-        if cur_start <= t.date <= cur_end and t.category_id and t.expense:
-            spent_by_cat[t.category_id] = spent_by_cat.get(t.category_id, 0) + t.expense
-    budgets = list_budgets(db, owner_id, cur_start, cur_end, cats_map=cats_map, spent_by_cat=spent_by_cat)
-    budget_flex = _effective_budget(budgets, bill_monthly_by_cat)
+    spent_by_cat = {cid: amt for cid, amt in spend_by_cycle[-1].items() if cid}
+    budgets = list_budgets(
+        db, owner_id, cur_start, cur_end, cats_map=cats_map, spent_by_cat=spent_by_cat, as_of=today
+    )
+    # Same rule as the month plan: a bill whose category sits inside a budgeted tree is paid from that budget.
+    budget_lines = top_level_budgets(budgets)
+    budget_flex = sum(int(b["amount"]) for b in budget_lines)
+    budgeted_tree: set[str] = set()
+    for b in budget_lines:
+        budgeted_tree.add(b["category_id"])
+        budgeted_tree.update(b.get("child_category_ids") or [])
+    bills_fixed = bills_inst = bills_in_budget = 0
+    for b in bills:
+        if not b.get("active") or b.get("remaining_installments") == 0:
+            continue
+        monthly = monthly_equivalent(int(b["amount"]), b.get("frequency", "monthly"))
+        if b.get("category_id") in budgeted_tree:
+            bills_in_budget += monthly
+        elif b.get("kind") == "installment":
+            bills_inst += monthly
+        else:
+            bills_fixed += monthly
 
     goals = list_goals_with_reserves(db, owner_id, today, accounts_map=accounts_map)
     goals_monthly = sum(int(g.get("monthly_suggestion") or 0) for g in goals)
 
-    # 1. Income coverage
-    if current["income"] >= avg_income:
+    # 1. Income coverage (planned income from the month plan wins, then actual vs 3-cycle average)
+    expected = expected_income_for_cycle(db, owner_id, cur_start)
+    if expected is not None:
+        income_basis, income_planned = "expected", int(expected["amount"])
+    elif current["income"] >= avg_income:
         income_basis, income_planned = ("actual" if current["income"] > 0 else "none"), current["income"]
     else:
         income_basis, income_planned = "average", avg_income
-    commitments = bills_info["monthly_total"] + budget_flex + goals_monthly
+    commitments = bills_fixed + bills_inst + budget_flex + goals_monthly
     leftover = income_planned - commitments
     if income_planned <= 0:
         coverage_status = "no_income"
@@ -228,8 +260,10 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         "income_actual": current["income"],
         "income_average": avg_income,
         "income_planned": income_planned,
-        "bills_fixed": bills_info["monthly_fixed"],
-        "bills_installments": bills_info["monthly_installments"],
+        "income_expected_source": expected["source"] if expected else None,
+        "bills_fixed": bills_fixed,
+        "bills_installments": bills_inst,
+        "bills_in_budget": bills_in_budget,
         "budgets_flexible": budget_flex,
         "goals_monthly": goals_monthly,
         "commitments_total": commitments,
@@ -249,7 +283,16 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     )
     debt_ratio = round(100 * bills_info["monthly_installments"] / income_planned) if income_planned > 0 else None
     fixed_ratio = round(100 * bills_info["monthly_total"] / income_planned) if income_planned > 0 else None
-    monthly_need = max(avg_expense, bills_info["monthly_total"])
+    # Needs / wants / savings over the last complete cycles (categories.nature, inherited from parents).
+    natures = effective_natures(cats_map)
+    split = nature_split(
+        natures=natures,
+        spend_cycles=[spend_by_cycle[i] for i in recent_idx],
+        incomes=[complete[i]["income"] for i in recent_idx],
+    )
+    needs_avg = split["rows"][0]["monthly_average"] if split["classified"] else 0
+    essential = needs_avg if needs_avg > 0 else avg_expense
+    monthly_need = max(essential, bills_info["monthly_total"])
     buffer = max(0, wealth["liquid_balance"] - wealth["reserved_balance"])
     emergency_months = round(buffer / monthly_need, 1) if monthly_need > 0 else None
     ratios = [
@@ -323,6 +366,34 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         "lifestyle_creep": lifestyle_creep(populated),
     }
 
+    # 6. Category budgets & tree groups
+    bills_by_cat: dict[str, tuple[int, int]] = {}
+    for b in bills:
+        if b.get("category_id"):
+            paid, unpaid = bills_by_cat.get(b["category_id"], (0, 0))
+            bills_by_cat[b["category_id"]] = (
+                paid + int(b.get("paid_cycle_amount") or 0),
+                unpaid + int(b.get("cycle_amount") or 0),
+            )
+    children_map = build_children_map(categories)
+    history_starts = [periods[i][1] for i in recent_idx]
+    budgets_info = budget_watch(
+        budgets=budgets,
+        history_spend=[spend_by_cycle[i] for i in recent_idx],
+        history_amounts=_history_budget_amounts(db, owner_id, budgets, history_starts),
+        children_map=children_map,
+        today=today,
+        cycle_start=cur_start,
+        cycle_end=cur_end,
+        bills_by_cat=bills_by_cat,
+    )
+    groups = category_groups(
+        cats_by_id=cats_map,
+        current_spend=spend_by_cycle[-1],
+        history_spend=[spend_by_cycle[i] for i in recent_idx],
+        budgets=budgets,
+    )
+
     return {
         "as_of": today.isoformat(),
         "month": cur_m,
@@ -336,7 +407,12 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         "goals": goal_items,
         "forecast": forecast,
         "patterns": patterns,
-        "insights": build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal_items),
+        "budgets": budgets_info,
+        "category_groups": groups,
+        "needs_wants": split,
+        "insights": build_health_insights(
+            coverage, ratios, bills_info, forecast, patterns, goal_items, budgets_info, split
+        ),
     }
 
 
@@ -344,7 +420,7 @@ def _rp(value: int) -> str:
     return "Rp " + f"{abs(int(value)):,}".replace(",", ".")
 
 
-def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goals) -> list[dict]:
+def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goals, budgets, split) -> list[dict]:
     """Rank short, supportive (guilt-free) messages by severity: action > warning > info > positive."""
     out: list[dict] = []
     if coverage["status"] == "deficit":
@@ -367,6 +443,29 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
         out.append({"id": "bills-overdue", "severity": "action",
                     "title": f"Ada tagihan terlewat {_rp(bills_info['overdue_total'])}",
                     "detail": "Bayar atau tandai lewati agar proyeksi tetap akurat."})
+    over = [b for b in budgets if b["state"] == "over" and not b["covered_by_parent"]]
+    if over:
+        out.append({"id": "budget-over", "severity": "warning",
+                    "title": f"{len(over)} anggaran sudah terlewati",
+                    "detail": ", ".join(f"{b['category_name']} (+{_rp(-b['remaining'])})" for b in over[:3])})
+    soon = [b for b in budgets if b["state"] == "will_overrun" and not b["covered_by_parent"]]
+    if soon:
+        first = soon[0]
+        out.append({"id": "budget-overrun-soon", "severity": "warning",
+                    "title": f"Anggaran {first['category_name']} diperkirakan habis {first['overrun_date']}",
+                    "detail": f"Sisa {_rp(first['remaining'])}. Batasi sekitar {_rp(first['daily_allowance'])}/hari agar cukup sampai akhir siklus."
+                    + (f" {len(soon) - 1} anggaran lain juga berisiko." if len(soon) > 1 else "")})
+    repeat = [b for b in budgets if b["history_cycles"] >= 2 and b["history_over_count"] >= 2]
+    if repeat:
+        b = repeat[0]
+        out.append({"id": "budget-repeat-over", "severity": "info",
+                    "title": f"{b['category_name']} terlewati {b['history_over_count']} dari {b['history_cycles']} siklus terakhir",
+                    "detail": f"Rata-rata terpakai {_rp(b['history_avg_spent'] or 0)} vs anggaran {_rp(b['amount'])}. Mungkin anggarannya perlu disesuaikan."})
+    want = split["rows"][1]
+    if split["classified"] and want["status"] == "poor":
+        out.append({"id": "wants-high", "severity": "info",
+                    "title": f"Belanja keinginan {want['percent']}% dari pemasukan",
+                    "detail": "Patokan 50/30/20 menyarankan maksimal 30%."})
     by_id = {r["id"]: r for r in ratios}
     if by_id["debt_ratio"]["grade"] == "poor":
         out.append({"id": "debt-high", "severity": "warning",

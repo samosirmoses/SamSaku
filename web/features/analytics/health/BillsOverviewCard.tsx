@@ -13,7 +13,7 @@ export function BillsOverviewCard({ bills: b }: { bills: HealthBills }) {
                 </div>
             </div>
             {b.active_count === 0 ? (
-                <p className="muted">Belum ada tagihan rutin. Tambahkan di menu Dompet → Tagihan.</p>
+                <p className="muted">Belum ada tagihan rutin. Tambahkan di menu Tagihan.</p>
             ) : (
                 <>
                     <div className="health-kv-row">

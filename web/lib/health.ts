@@ -4,12 +4,14 @@ export type HealthSeverity = "action" | "warning" | "info" | "positive";
 
 export type HealthCoverage = {
     month: string;
-    income_basis: "actual" | "average" | "none";
+    income_basis: "expected" | "actual" | "average" | "none";
+    income_expected_source: "month" | "template" | null;
     income_actual: number;
     income_average: number;
     income_planned: number;
     bills_fixed: number;
     bills_installments: number;
+    bills_in_budget: number;
     budgets_flexible: number;
     goals_monthly: number;
     commitments_total: number;
@@ -113,6 +115,51 @@ export type HealthPatterns = {
           };
 };
 
+export type HealthBudgetWatch = {
+    category_id: string;
+    category_name: string;
+    parent_id: string | null;
+    covered_by_parent: boolean;
+    amount: number;
+    spent: number;
+    remaining: number;
+    percent: number;
+    projected: number;
+    daily_allowance: number;
+    state: "over" | "will_overrun" | "ok";
+    overrun_date: string | null;
+    history_cycles: number;
+    history_over_count: number;
+    history_avg_spent: number | null;
+};
+
+export type HealthCategoryGroup = {
+    category_id: string;
+    name: string;
+    icon: string | null;
+    spent: number;
+    avg_spent: number;
+    change_percent: number | null;
+    budget: number | null;
+    share_percent: number;
+    children: { category_id: string; name: string; spent: number }[];
+};
+
+export type HealthNeedsWants = {
+    cycles: number;
+    income_monthly_average: number;
+    rows: {
+        nature: "need" | "want" | "saving";
+        monthly_average: number;
+        percent: number | null;
+        target_percent: number;
+        status: HealthGrade;
+    }[];
+    unclassified_monthly_average: number;
+    unclassified_percent: number;
+    classified: boolean;
+};
+
 export type HealthInsight = { id: string; severity: HealthSeverity; title: string; detail: string };
 
 export type HealthData = {
@@ -128,6 +175,9 @@ export type HealthData = {
     goals: HealthGoal[];
     forecast: HealthForecast;
     patterns: HealthPatterns;
+    budgets: HealthBudgetWatch[];
+    category_groups: HealthCategoryGroup[];
+    needs_wants: HealthNeedsWants;
     insights: HealthInsight[];
 };
 

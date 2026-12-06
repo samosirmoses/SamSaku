@@ -6,10 +6,13 @@ import { get } from "../../../lib/api";
 import type { RealtimeTopic } from "../../../lib/realtimeBus";
 import type { HealthData } from "../../../lib/health";
 import { BillsOverviewCard } from "./BillsOverviewCard";
+import { BudgetWatchCard } from "./BudgetWatchCard";
+import { CategoryGroupsCard } from "./CategoryGroupsCard";
 import { CoverageCard } from "./CoverageCard";
 import { ForecastCard } from "./ForecastCard";
 import { GoalsHealthCard } from "./GoalsHealthCard";
 import { HealthScoreCard } from "./HealthScoreCard";
+import { NeedsWantsCard } from "./NeedsWantsCard";
 import { PatternsCard } from "./PatternsCard";
 
 const TOPICS: readonly RealtimeTopic[] = [
@@ -70,6 +73,9 @@ export function HealthPanel({ refreshKey }: { refreshKey?: string }) {
         <div className="stack" style={{ gap: 20 }}>
             <HealthScoreCard health={health} />
             <CoverageCard coverage={health.coverage} />
+            <BudgetWatchCard budgets={health.budgets} />
+            <NeedsWantsCard split={health.needs_wants} />
+            <CategoryGroupsCard groups={health.category_groups} />
             <ForecastCard forecast={health.forecast} />
             <div className="two-cols">
                 <BillsOverviewCard bills={health.bills} />
