@@ -1,8 +1,8 @@
 """Recurring bills & fixed-tenor installments service (O(1) read queries, idempotent pay/skip)."""
 from calendar import monthrange
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import and_, case, delete, false, func, select
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
@@ -92,6 +92,7 @@ def _serialize_bill(
     categories_map: dict[str, Category],
     last_paid_by_bill: dict[str, date],
     last_reminded_by_bill: dict[str, datetime],
+    paid_cycle_by_bill: dict[str, tuple[int, int]] | None = None,
 ) -> dict:
     days_until = (bill.next_due_date - today_date).days
     is_completed = bool(
@@ -146,22 +147,42 @@ def _serialize_bill(
         "cycle_amount": cycle_amount,
         "last_paid_date": last_paid.isoformat() if last_paid else None,
         "last_reminded_at": last_reminded.isoformat() if last_reminded else None,
+        "paid_cycle_count": (paid_cycle_by_bill or {}).get(bill.id, (0, 0))[0],
+        "paid_cycle_amount": (paid_cycle_by_bill or {}).get(bill.id, (0, 0))[1],
+        "monthly_equivalent": monthly_equivalent(bill.amount, bill.frequency),
     }
+
+
+def monthly_equivalent(amount: int, frequency: str) -> int:
+    """Normalize a bill amount to a monthly figure (weekly x52/12, yearly /12), integer IDR."""
+    if frequency == "weekly":
+        return amount * 52 // 12
+    if frequency == "yearly":
+        return amount // 12
+    return amount
 
 
 def _batch_bill_log_summary(
     db: Session,
     owner_id: str,
     bill_ids: list[str],
-) -> tuple[dict[str, date], dict[str, datetime]]:
-    """Aggregate last_paid and last_reminded timestamps per bill in 1 SQL GROUP BY query."""
+    period_start: date | None = None,
+    period_end: date | None = None,
+) -> tuple[dict[str, date], dict[str, datetime], dict[str, tuple[int, int]]]:
+    """Aggregate last_paid, last_reminded and paid-in-cycle (count, amount) per bill in 1 SQL GROUP BY query."""
     if not bill_ids:
-        return {}, {}
+        return {}, {}, {}
+    if period_start is not None and period_end is not None:
+        in_cycle = and_(RecurringBillLog.status == "paid", RecurringBillLog.due_date.between(period_start, period_end))
+    else:
+        in_cycle = false()
     rows_agg = db.execute(
         select(
             RecurringBillLog.bill_id,
             func.max(case((RecurringBillLog.status == "paid", RecurringBillLog.due_date), else_=None)),
             func.max(RecurringBillLog.reminded_at),
+            func.coalesce(func.sum(case((in_cycle, 1), else_=0)), 0),
+            func.coalesce(func.sum(case((in_cycle, func.coalesce(RecurringBillLog.paid_amount, 0)), else_=0)), 0),
         )
         .where(
             RecurringBillLog.owner_id == owner_id,
@@ -171,12 +192,15 @@ def _batch_bill_log_summary(
     ).all()
     last_paid: dict[str, date] = {}
     last_reminded: dict[str, datetime] = {}
-    for bid, paid_dt, rem_at in rows_agg:
+    paid_cycle: dict[str, tuple[int, int]] = {}
+    for bid, paid_dt, rem_at, paid_count, paid_sum in rows_agg:
         if paid_dt is not None:
             last_paid[bid] = paid_dt
         if rem_at is not None:
             last_reminded[bid] = rem_at
-    return last_paid, last_reminded
+        if int(paid_count or 0) > 0:
+            paid_cycle[bid] = (int(paid_count), int(paid_sum or 0))
+    return last_paid, last_reminded, paid_cycle
 
 
 def list_recurring_bills(
@@ -185,6 +209,7 @@ def list_recurring_bills(
     *,
     today_date: date | None = None,
     period_end: date | None = None,
+    period_start: date | None = None,
     include_inactive: bool = True,
     accounts_map: dict[str, Account] | None = None,
     categories_map: dict[str, Category] | None = None,
@@ -200,14 +225,16 @@ def list_recurring_bills(
 
     if period_end is None:
         settings = get_settings(db, owner_id)
-        _, next_start = cycle(settings.get("monthly_start_day", 1), day)
+        period_start, next_start = cycle(settings.get("monthly_start_day", 1), day)
         period_end = next_start - timedelta(days=1)
 
     accs = accounts_map if accounts_map is not None else {a.id: a for a in rows(db, Account, owner_id)}
     cats = categories_map if categories_map is not None else {c.id: c for c in rows(db, Category, owner_id)}
 
     bill_ids = [b.id for b in bills]
-    last_paid, last_reminded = _batch_bill_log_summary(db, owner_id, bill_ids)
+    last_paid, last_reminded, paid_cycle = _batch_bill_log_summary(
+        db, owner_id, bill_ids, period_start, period_end
+    )
 
     items = [
         _serialize_bill(
@@ -218,6 +245,7 @@ def list_recurring_bills(
             categories_map=cats,
             last_paid_by_bill=last_paid,
             last_reminded_by_bill=last_reminded,
+            paid_cycle_by_bill=paid_cycle,
         )
         for b in bills
     ]
@@ -260,6 +288,31 @@ def sum_unpaid_bills_cycle(serialized_bills: list[dict]) -> int:
     return sum(int(b.get("cycle_amount") or 0) for b in serialized_bills if b.get("active"))
 
 
+def bills_overview(serialized_bills: list[dict]) -> dict:
+    """Totals for the Bills page and analytics, computed in memory from serialized bills (0 SQL queries)."""
+    active = [b for b in serialized_bills if b.get("active")]
+    installments = [b for b in active if b.get("kind") == "installment" and b.get("remaining_installments") is not None]
+    overdue = [b for b in active if b.get("status") == "overdue"]
+    due_soon = [b for b in active if b.get("status") == "due_soon"]
+    unpaid_cycle = sum_unpaid_bills_cycle(serialized_bills)
+    paid_cycle = sum(int(b.get("paid_cycle_amount") or 0) for b in serialized_bills)
+    return {
+        "active_count": len(active),
+        "paused_count": sum(1 for b in serialized_bills if b.get("status") == "paused"),
+        "completed_count": sum(1 for b in serialized_bills if b.get("status") == "completed"),
+        "monthly_equivalent_total": sum(int(b.get("monthly_equivalent") or 0) for b in active),
+        "unpaid_cycle": unpaid_cycle,
+        "paid_cycle": paid_cycle,
+        "cycle_total": unpaid_cycle + paid_cycle,
+        "overdue_count": len(overdue),
+        "overdue_amount": sum(int(b.get("amount") or 0) for b in overdue),
+        "due_soon_count": len(due_soon),
+        "due_soon_amount": sum(int(b.get("amount") or 0) for b in due_soon),
+        "installment_remaining": sum(int(b["remaining_installments"]) * int(b.get("amount") or 0) for b in installments),
+        "installment_count": len(installments),
+    }
+
+
 def _validate_refs(db: Session, owner_id: str, account_id: str | None, category_id: str | None) -> None:
     if account_id:
         owned(db, Account, owner_id, account_id)
@@ -274,11 +327,13 @@ def _validate_refs(db: Session, owner_id: str, account_id: str | None, category_
 def _single_serialized(db: Session, owner_id: str, bill: RecurringBill) -> dict:
     day = datetime.now(JAKARTA).date()
     settings = get_settings(db, owner_id)
-    _, next_start = cycle(settings.get("monthly_start_day", 1), day)
+    period_start, next_start = cycle(settings.get("monthly_start_day", 1), day)
     period_end = next_start - timedelta(days=1)
     accs = {a.id: a for a in rows(db, Account, owner_id)}
     cats = {c.id: c for c in rows(db, Category, owner_id)}
-    last_paid, last_reminded = _batch_bill_log_summary(db, owner_id, [bill.id])
+    last_paid, last_reminded, paid_cycle = _batch_bill_log_summary(
+        db, owner_id, [bill.id], period_start, period_end
+    )
     return _serialize_bill(
         bill,
         today_date=day,
@@ -287,6 +342,7 @@ def _single_serialized(db: Session, owner_id: str, bill: RecurringBill) -> dict:
         categories_map=cats,
         last_paid_by_bill=last_paid,
         last_reminded_by_bill=last_reminded,
+        paid_cycle_by_bill=paid_cycle,
     )
 
 

@@ -134,3 +134,19 @@ export function AppStatusBanners({
         </>
     );
 }
+
+export type ToastData = { text: string; actionLabel?: string; onAction?: () => void };
+
+export function ToastBar({ toast }: { toast: ToastData | null }) {
+    if (!toast) return null;
+    return (
+        <div className="toast" role="status">
+            <span>{toast.text}</span>
+            {toast.actionLabel && toast.onAction && (
+                <button type="button" className="toast-action-btn" onClick={toast.onAction}>
+                    {toast.actionLabel}
+                </button>
+            )}
+        </div>
+    );
+}

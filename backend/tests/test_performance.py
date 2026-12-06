@@ -91,7 +91,8 @@ def test_accounts_transactions_and_bootstrap_avoid_n_plus_1(monkeypatch):
             assert len(boot["accounts"]) == 12
             assert len(boot["transactions"]) == 40
             assert len(boot["budgets"]) == 8
-            assert query_count <= 15, f"Expected bounded queries for /v1/bootstrap, got {query_count}"
+            # +2 constant queries since v3.5: budget_months overrides + month_plans expected income.
+            assert query_count <= 17, f"Expected bounded queries for /v1/bootstrap, got {query_count}"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()

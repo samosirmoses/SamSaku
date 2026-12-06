@@ -4,7 +4,10 @@ import { Trash2 } from "lucide-react";
 import { CatIcon, ErrorNote, Field } from "../../components/ui";
 import { del, patch } from "../../lib/api";
 import type { Category } from "../../lib/domain";
+import { eligibleParents } from "../../lib/categoryTree";
+import { CategoryOptions } from "../categories/CategoryOptions";
 import { CATEGORY_ICON_CATALOG } from "../../lib/iconCatalog";
+import { type CategoryNature, NATURE_LABELS } from "../../lib/planTypes";
 
 export function CategoryEdit({
     category,
@@ -24,9 +27,8 @@ export function CategoryEdit({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    const parentCandidates = categories.filter(
-        c => c.kind === category.kind && c.id !== category.id && !c.parent_id && !c.archived
-    );
+    const [nature, setNature] = useState<CategoryNature | "">(category.nature || "");
+    const parentCandidates = eligibleParents(categories, category.kind, category.id);
     const siblingCandidates = categories.filter(c => c.kind === category.kind && c.id !== category.id);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,6 +41,7 @@ export function CategoryEdit({
                 icon: icon || null,
                 parent_id: parentId || null,
                 archived,
+                ...(category.kind === "expense" ? { nature: nature || null } : {}),
             });
             done();
         } catch (err) {
@@ -88,7 +91,20 @@ export function CategoryEdit({
                         <option value="">Tanpa induk (Kategori utama)</option>
                         {parentCandidates.map(c => (
                             <option key={c.id} value={c.id}>
+                                {"\u2003".repeat(c.depth)}
                                 {c.name}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
+            {category.kind === "expense" && (
+                <Field label="Sifat pengeluaran (untuk analisa 50/30/20)">
+                    <select value={nature} onChange={e => setNature(e.target.value as CategoryNature | "")}>
+                        <option value="">Belum ditentukan</option>
+                        {(Object.keys(NATURE_LABELS) as CategoryNature[]).map(k => (
+                            <option key={k} value={k}>
+                                {NATURE_LABELS[k]}
                             </option>
                         ))}
                     </select>
@@ -121,11 +137,7 @@ export function CategoryEdit({
                     <Field label="Alihkan transaksi pada kategori ini ke">
                         <select value={transferTo} onChange={e => setTransferTo(e.target.value)}>
                             <option value="">Jadikan Belum dikategorikan</option>
-                            {siblingCandidates.map(c => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
+                            <CategoryOptions categories={siblingCandidates} includeArchived />
                         </select>
                     </Field>
                     <div className="btns">

@@ -13,8 +13,12 @@ export function AccountsSection({
     onTransfer,
     onFilterAccount,
     onAdd,
+    scope = "all",
+    title = "Dompet & Rekening",
 }: {
     data: Data;
+    scope?: "all" | "liquid" | "asset";
+    title?: string;
     horizontal?: boolean;
     onOpen?: () => void;
     onEdit?: (a: Account) => void;
@@ -27,16 +31,19 @@ export function AccountsSection({
     const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
     const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
     const reservedTotal = data.wealth_overview?.reserved_balance ?? 0;
+    const accounts = data.accounts.filter(a =>
+        scope === "all" ? true : scope === "asset" ? isAssetAccount(a) : !isAssetAccount(a)
+    );
 
     return (
         <section className="card">
             <div className="section-title">
                 <div>
                     <div className="hero-eyebrow-row">
-                        <h2>Dompet &amp; Rekening</h2>
+                        <h2>{title}</h2>
                         <BalancePrivacyToggle variant="card" />
                     </div>
-                    {!horizontal && (
+                    {!horizontal && scope !== "asset" && (
                         <small className="muted" style={{ display: "block" }}>
                             Total kas likuid: {fmtBalance(liquidTotal)}
                             {reservedTotal > 0 ? ` · Bebas: ${fmtBalance(freeTotal)}` : ""}
@@ -63,9 +70,9 @@ export function AccountsSection({
                 </div>
             </div>
 
-            {data.accounts.length ? (
+            {accounts.length ? (
                 <div className={"wallet-cards-grid" + (horizontal ? " horizontal" : "")}>
-                    {data.accounts.map(a => {
+                    {accounts.map(a => {
                         const assetFlag = isAssetAccount(a);
                         const kindKey = assetFlag
                             ? "bank"

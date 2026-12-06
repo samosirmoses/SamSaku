@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { CategoryOptions } from "../categories/CategoryOptions";
 import { ErrorNote, Field, Modal } from "../../components/ui";
 import { patch, post } from "../../lib/api";
 import {
@@ -245,11 +246,7 @@ export function BillFormModal({
                     <Field label="Kategori pengeluaran">
                         <select value={categoryId} onChange={e => setCategoryId(e.target.value)}>
                             <option value="">Tanpa kategori</option>
-                            {expenseCategories.map(c => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
+                            <CategoryOptions categories={expenseCategories} />
                         </select>
                     </Field>
                 </div>

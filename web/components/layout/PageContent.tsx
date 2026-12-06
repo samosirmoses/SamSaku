@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { DashboardView } from "../../features/dashboard/DashboardView";
 import {
+    isAssetAccount,
     type Account,
     type AuthUser,
     type Category,
@@ -12,13 +13,7 @@ import {
 } from "../../lib/domain";
 import type { AppLockControl } from "../../features/settings/SettingsView";
 import type { Dialog, EntryPreset } from "./AppDialogs";
-import type {
-    AnalyticsTab,
-    Page,
-    ProfileTab,
-    TxViewMode,
-    WealthTab,
-} from "./navigation";
+import type { AnalyticsTab, Page, ProfileTab, TxViewMode } from "./navigation";
 
 const LoadingCard = () => (
     <div role="status" className="card loading">
@@ -38,6 +33,17 @@ const WealthView = dynamic(
     () => import("../../features/wealth/WealthView").then(m => m.WealthView),
     { loading: LoadingCard }
 );
+const BudgetsPage = dynamic(() => import("../../features/budgets/BudgetsPage").then(m => m.BudgetsPage), {
+    loading: LoadingCard,
+});
+const BillsPage = dynamic(() => import("../../features/bills/BillsPage").then(m => m.BillsPage), { loading: LoadingCard });
+const SavingsPage = dynamic(() => import("../../features/savings/SavingsPage").then(m => m.SavingsPage), {
+    loading: LoadingCard,
+});
+const AssetsPage = dynamic(() => import("../../features/assets/AssetsPage").then(m => m.AssetsPage), { loading: LoadingCard });
+const CategoriesPage = dynamic(() => import("../../features/categories/CategoriesPage").then(m => m.CategoriesPage), {
+    loading: LoadingCard,
+});
 const ProfileView = dynamic(
     () => import("../../features/profile/ProfileView").then(m => m.ProfileView),
     { loading: LoadingCard }
@@ -54,8 +60,6 @@ export function PageContent({
     setTxView,
     analyticsTab,
     setAnalyticsTab,
-    wealthTab,
-    setWealthTab,
     profileTab,
     setProfileTab,
     appLock,
@@ -92,8 +96,6 @@ export function PageContent({
     setTxView: (next: TxViewMode) => void;
     analyticsTab: AnalyticsTab;
     setAnalyticsTab: (next: AnalyticsTab) => void;
-    wealthTab: WealthTab;
-    setWealthTab: (next: WealthTab) => void;
     profileTab: ProfileTab;
     setProfileTab: (next: ProfileTab) => void;
     appLock?: AppLockControl;
@@ -194,12 +196,55 @@ export function PageContent({
         );
     }
 
-    if (page === "wealth") {
+    const done = (msg?: string) => {
+        onRefresh(true);
+        if (msg) onShowToast(msg);
+    };
+
+    if (page === "budgets") return <BudgetsPage data={data} month={month} onNav={p => onNav(p)} onDone={done} />;
+    if (page === "bills") return <BillsPage data={data} onDone={done} />;
+    if (page === "savings") return <SavingsPage data={data} onDone={done} />;
+    if (page === "categories") {
+        return (
+            <CategoriesPage
+                data={data}
+                onEditCategory={c => {
+                    onSelectCategory(c);
+                    onOpenDialog("edit-category");
+                }}
+                onDone={done}
+            />
+        );
+    }
+
+    if (page === "assets") {
+        const liquid = data.accounts.find(a => !isAssetAccount(a) && a.id === data.settings?.default_account_id) ||
+            data.accounts.find(a => !isAssetAccount(a));
+        return (
+            <AssetsPage
+                data={data}
+                onBuy={asset => {
+                    const target = asset || data.accounts.find(a => isAssetAccount(a));
+                    if (!target) return onOpenAssetDialog();
+                    onOpenEntry({ kind: "transfer", account_id: liquid?.id, to_account_id: target.id, description: `Beli ${target.name}` });
+                }}
+                onSell={asset =>
+                    onOpenEntry({ kind: "transfer", account_id: asset.id, to_account_id: liquid?.id, description: `Jual ${asset.name}` })
+                }
+                onAddAsset={onOpenAssetDialog}
+                onEditAccount={a => {
+                    onSelectAccount(a);
+                    onOpenDialog("edit-account");
+                }}
+                onDone={done}
+            />
+        );
+    }
+
+    if (page === "wallets") {
         return (
             <WealthView
                 data={data}
-                tab={wealthTab}
-                setTab={setWealthTab}
                 onEditAccount={a => {
                     onSelectAccount(a);
                     onOpenDialog("edit-account");
@@ -212,16 +257,12 @@ export function PageContent({
                     onSelectAccount(null);
                     onOpenDialog("account");
                 }}
-                onAddAsset={onOpenAssetDialog}
                 onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
                 onFilterAccount={accId => {
                     onNav("transactions", "daily");
                     setAccountFilter(accId);
                 }}
-                onDone={msg => {
-                    onRefresh(true);
-                    if (msg) onShowToast(msg);
-                }}
+                onOpenAssets={() => onNav("assets")}
             />
         );
     }
@@ -239,11 +280,7 @@ export function PageContent({
             onUserUpdated={onUserUpdated}
             onToggleTheme={onToggleTheme}
             onPickMonth={onPickMonth}
-            onAddCategory={() => onOpenDialog("category")}
-            onEditCategory={c => {
-                onSelectCategory(c);
-                onOpenDialog("edit-category");
-            }}
+            onOpenCategories={() => onNav("categories")}
             onDone={msg => {
                 onRefresh(true);
                 if (msg) onShowToast(msg);

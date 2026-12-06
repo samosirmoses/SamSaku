@@ -40,8 +40,10 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `PATCH` / `DELETE` | `/v1/accounts/{key}` | Ubah dompet / hapus dompet (`?transfer_to=<id>` atau `?cascade=true`) |
 | `POST` | `/v1/accounts/{key}/reconcile` | Opname / sesuaikan saldo aktual dompet dalam 2 mode: `transaction` (catat transaksi penyesuaian `source="reconcile"`) atau `opening_balance` (koreksi saldo awal tanpa masuk laporan pengeluaran) |
 | `GET` / `POST` / `DELETE` | `/v1/accounts/{key}/valuations` & `/{valuation_id}` | Riwayat, catat, atau hapus valuasi nilai pasar (*mark-to-market*) khusus akun aset/investasi (`investment`, `gold`, `deposit`, `asset`) untuk memperbarui `market_value`, `unrealized_gain`, dan `net_worth` |
-| `GET` / `POST` | `/v1/categories` | Daftar kategori / tambah kategori (mendukung `parent_id` dan `icon` opsional dari katalog 42 ikon) |
-| `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori / hapus kategori (`?transfer_to=<id>`) |
+| `GET` / `POST` | `/v1/categories` | Daftar kategori terurut pohon (`sort_order`) / tambah kategori (mendukung `parent_id` hingga 3 tingkat, `icon` dari katalog 42 ikon, `nature` `need`/`want`/`saving`, `sort_order`) |
+| `GET` | `/v1/categories/tree` | Pohon kategori bertingkat (`children`) per jenis, siap dipakai picker & halaman Kategori |
+| `POST` | `/v1/categories/reorder` | Simpan urutan kategori bersaudara (`ids` berurutan) |
+| `PATCH` / `DELETE` | `/v1/categories/{key}` | Ubah kategori (validasi induk: jenis sama, aktif, tanpa siklus, kedalaman ≤ 3) / hapus kategori (`?transfer_to=<id>`; subkategori dipindah ke pengganti bila kedalaman muat, selain itu ke induk kategori yang dihapus) |
 | `GET` / `POST` | `/v1/merchants` | Daftar kamus merchant *auto-learn* beserta alias (O(1) batch query bebas lock) / tambah atau perbarui aturan merchant → kategori default |
 | `PATCH` / `DELETE` | `/v1/merchants/{key}` | Ubah nama, kategori default, atau alias merchant / hapus aturan kamus merchant |
 | `GET` / `POST` | `/v1/transactions` | Daftar & pencarian lintas siklus (`start`, `end`, `q`, `account_id`, `category_id` termasuk subkategori/`splits`, `kind`, `min_amount`, `max_amount`, `limit`, `offset`) bebas lock dengan serialisasi batch / catat transaksi baru (mendukung header `Idempotency-Key`, menolak replay berbeda dengan `409 Conflict`, dan menekan siaran WS ganda saat retry) |
@@ -53,9 +55,13 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `GET` | `/v1/summary` | Ringkasan arus kas lengkap, kategori pengeluaran/pemasukan, anggaran, `budget_alerts`, `unbudgeted_categories` (akurat terhadap `splits`), `pacing` siklus, `wealth_overview` (termasuk `asset_cost_basis` & `unrealized_gain`), `smart_insights`, `category_deltas`, periode pembanding, daftar transaksi, dan saldo per dompet |
 | `GET` | `/v1/analytics/health` | Kesehatan Keuangan siklus aktif (read-only, bebas lock, query tetap): `coverage` (pemasukan vs tagihan, cicilan, anggaran, target), `ratios` + `score`, `bills` (kewajiban bulanan, sisa cicilan, jatuh tempo 30 hari), `goals`, `forecast` (saldo 30 hari), `patterns` (belanja kecil, akhir pekan, gajian, gaya hidup, langganan, anomali), `insights` |
 | `GET` | `/v1/analytics/trends` | Analitik tren multi-siklus (`cycles=3..12`, `month` opsional) berbasis 1 batch query `GROUP BY` bebas lock: seri Pemasukan/Pengeluaran/Rasio Tabungan, 5 tren kategori teratas, riwayat Kekayaan Bersih, rata-rata, dan proyeksi akhir siklus aktif |
-| `GET` / `POST` | `/v1/budgets` | Daftar progres anggaran periode / buat atau ubah anggaran kategori |
-| `POST` | `/v1/budgets/transfer` | Geser batas anggaran secara atomik antar dua kategori pengeluaran (*Roll with the Punches*; `from_category_id`, `to_category_id`, `amount`; pos asal wajib tersisa minimal `Rp1`, pos tujuan otomatis dibuat bila belum beranggaran) |
-| `DELETE` | `/v1/budgets/{key}` | Hapus anggaran |
+| `GET` / `POST` | `/v1/budgets` | Daftar anggaran efektif siklus (`month`): `amount` efektif, `template_amount`, `override_amount`, `carry_in` (rollover), `spent`, `remaining`, `status` (`safe`/`warning`/`over`/`paused`), `pace` (`on_track`/`fast`/`over`/`paused`), `expected_to_date`, `projected`, `daily_allowance`, `covered_by_parent`, `child_category_ids` / buat atau ubah template anggaran (`rollover` opsional) |
+| `PATCH` | `/v1/budgets/{key}` | Ubah template anggaran (`amount`, `rollover`) |
+| `PUT` | `/v1/budgets/month` | Override batas 1 siklus saja (`category_id`, `cycle_start`, `amount`; `0` = jeda, `null` = kembali ke template) |
+| `GET` | `/v1/budgets/suggestions` | Saran batas per kategori dari rata-rata 3 siklus lengkap terakhir |
+| `GET` / `PUT` | `/v1/month-plan` | Rencana Bulan Ini: pemasukan rencana/aktual vs tagihan (yang sudah masuk anggaran tidak dihitung dobel), setoran tabungan, anggaran kategori, dan sisa belum dialokasikan / simpan rencana pemasukan siklus (`cycle_start`, `expected_income`; `null` menghapus) |
+| `POST` | `/v1/budgets/transfer` | Geser batas anggaran secara atomik antar dua kategori pengeluaran (*Roll with the Punches*; `from_category_id`, `to_category_id`, `amount`, `cycle_start` opsional untuk menggeser hanya di siklus itu lewat override; pos asal wajib tersisa minimal `Rp1`, pos tujuan otomatis dibuat bila belum beranggaran) |
+| `DELETE` | `/v1/budgets/{key}` | Hapus anggaran beserta seluruh override bulanannya |
 | `GET` / `PUT` | `/v1/settings` | Baca atau simpan `monthly_start_day`, `weekly_start_day`, `default_account_id` |
 | `POST` | `/v1/data/reset` | Reset data secara fleksibel (`mode="partial"`, konfirmasi `"RESET"`) atau hapus seluruh data pemilik hingga kosong total (`mode="wipe"`, konfirmasi `"WIPE SEMUA"`) |
 
@@ -89,7 +95,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 ### Tagihan Rutin & Cicilan Tetap
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` / `POST` | `/v1/recurring-bills` | Daftar jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan ber-tenor (`include_inactive`, `period_end`, O(1) batch query bebas lock) / tambah jadwal baru (menolak kategori terarsip) |
+| `GET` / `POST` | `/v1/recurring-bills` | Daftar jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan ber-tenor (`include_inactive`, `period_end`, O(1) batch query bebas lock; tiap tagihan membawa `monthly_equivalent`, `paid_cycle_count`, `paid_cycle_amount`; `GET /v1/bootstrap` menambah `bills_overview` berisi total bulanan, sudah/belum dibayar siklus ini, dan jumlah jatuh tempo) / tambah jadwal baru (menolak kategori terarsip) |
 | `PATCH` / `DELETE` | `/v1/recurring-bills/{key}` | Ubah nominal, jatuh tempo, tenor, `auto_post`, status `active` (jeda/aktifkan) / hapus jadwal beserta log pengingat (transaksi lunas tetap aman) |
 | `POST` | `/v1/recurring-bills/{key}/pay` | Tandai lunas 1-klik secara idempoten (mendukung `expected_due_date` anti double-click, mem-posting transaksi pengeluaran `source="recurring"`, memajukan `next_due_date`, dan otomatis menutup cicilan saat tenor penuh; opsional ubah `account_id`/`amount`/`date`) |
 | `POST` | `/v1/recurring-bills/{key}/skip` | Lewati jatuh tempo periode berjalan secara idempoten (mendukung `expected_due_date`) tanpa mencatat transaksi dan tanpa menambah `paid_installments` |

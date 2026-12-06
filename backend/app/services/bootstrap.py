@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 from ..core.config import JAKARTA
 from ..models import Account, Category
 from .accounts import list_accounts_with_stats
-from .bills import list_recurring_bills, sum_unpaid_bills_cycle, sum_unpaid_bills_for_period_end
+from .bills import bills_overview, list_recurring_bills, sum_unpaid_bills_cycle, sum_unpaid_bills_for_period_end
+from .budgets import compute_month_plan, expected_income_for_cycle
+from .categories import sort_categories
 from .common import columns, rows
 from .merchants import list_merchant_rules
 from .planning import list_goals_with_reserves
@@ -53,13 +55,14 @@ def build_bootstrap(
 
     accounts_data = list_accounts_with_stats(db, owner_id, today_date, preloaded_accounts=accounts_orm)
     balances_as_of_today = {acc["id"]: acc["balance"] for acc in accounts_data}
-    categories_data = [columns(c) for c in categories_orm]
+    categories_data = [columns(c) for c in sort_categories(categories_orm)]
     reviews_data = list_reviews(db, owner_id)
     bills_data = list_recurring_bills(
         db,
         owner_id,
         today_date=today_date,
         period_end=period_end,
+        period_start=period_start,
         include_inactive=True,
         accounts_map=accounts_map,
         categories_map=categories_map,
@@ -99,6 +102,17 @@ def build_bootstrap(
     }
 
     merchants_data = list_merchant_rules(db, owner_id, categories_map=categories_map)
+    goals_data = list_goals_with_reserves(db, owner_id, today_date, accounts_map=accounts_map)
+    month_plan = compute_month_plan(
+        start=period_start,
+        end=period_end,
+        expected=expected_income_for_cycle(db, owner_id, period_start),
+        actual_income=summary_data["income"],
+        actual_expense=summary_data["expense"],
+        budgets=summary_data["budgets"],
+        bills=bills_data,
+        goals=goals_data,
+    )
 
     return {
         "month": active_month,
@@ -109,12 +123,14 @@ def build_bootstrap(
         "reviews": reviews_data,
         "budgets": summary_data["budgets"],
         "unbudgeted_categories": summary_data["unbudgeted_categories"],
-        "goals": list_goals_with_reserves(db, owner_id, today_date, accounts_map=accounts_map),
+        "goals": goals_data,
         "recurring_bills": bills_data,
+        "bills_overview": bills_overview(bills_data),
+        "month_plan": month_plan,
         "merchants": merchants_data,
         "wealth_overview": summary_data["wealth_overview"],
         "smart_insights": summary_data["smart_insights"],
-        "category_hints": build_category_hints(categories_data, learned_rules=merchants_data),
+        "category_hints": build_category_hints([columns(c) for c in categories_orm], learned_rules=merchants_data),
         "summary": compact_summary,
         "connections": list_connections(db, owner_id),
     }

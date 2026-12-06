@@ -10,6 +10,7 @@ export function BudgetTransferModal({
     budgets,
     initialToCategoryId,
     initialAmount,
+    cycleStart,
     onClose,
     onDone,
 }: {
@@ -17,6 +18,8 @@ export function BudgetTransferModal({
     budgets: Budget[];
     initialToCategoryId?: string;
     initialAmount?: number;
+    /** When set, the shift only applies to this cycle (month override); the default plan stays. */
+    cycleStart?: string;
     onClose: () => void;
     onDone: (msg?: string) => void;
 }) {
@@ -40,7 +43,7 @@ export function BudgetTransferModal({
     const toBudget = budgets.find(b => b.category_id === toCatId) || null;
     const toCategory = categories.find(c => c.id === toCatId) || null;
     const numAmount = parseDigits(amount);
-    const maxShift = fromBudget ? Math.max(0, fromBudget.amount - 1) : 0;
+    const maxShift = fromBudget ? Math.max(0, cycleStart ? fromBudget.amount : fromBudget.amount - 1) : 0;
 
     const presets = [
         ...(toBudget && toBudget.remaining < 0 && Math.abs(toBudget.remaining) <= maxShift
@@ -75,6 +78,7 @@ export function BudgetTransferModal({
                 from_category_id: fromCatId,
                 to_category_id: toCatId,
                 amount: numAmount,
+                ...(cycleStart ? { cycle_start: cycleStart } : {}),
             });
             onDone(
                 `Berhasil menggeser ${money(numAmount)} dari ${fromBudget?.category_name || "pos asal"} ke ${toCategory?.name || "pos tujuan"}.`
@@ -94,6 +98,7 @@ export function BudgetTransferModal({
                     <p className="muted" style={{ fontSize: 13 }}>
                         Sesuaikan anggaran secara fleksibel tanpa rasa bersalah — pindahkan sebagian batas dari pos
                         surplus ke pos yang lebih dibutuhkan siklus ini.
+                        {cycleStart ? " Hanya berlaku bulan ini; rencana default bulan depan tidak berubah." : ""}
                     </p>
 
                     <div className="form-pair">

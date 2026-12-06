@@ -77,6 +77,8 @@ class CategoryIn(BaseModel):
     kind: Literal["income", "expense"]
     parent_id: str | None = None
     icon: str | None = Field(default=None, max_length=40)
+    nature: Literal["need", "want", "saving"] | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=100_000)
 
 
 class CategoryEdit(BaseModel):
@@ -85,6 +87,12 @@ class CategoryEdit(BaseModel):
     parent_id: str | None = None
     icon: str | None = Field(default=None, max_length=40)
     archived: bool | None = None
+    nature: Literal["need", "want", "saving"] | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=100_000)
+
+
+class CategoryReorderIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=500)
 
 
 class SplitIn(BaseModel):
@@ -111,12 +119,32 @@ class TransactionIn(BaseModel):
 class BudgetIn(BaseModel):
     category_id: str
     amount: Money
+    rollover: bool | None = None
+
+
+class BudgetEdit(BaseModel):
+    amount: Money | None = None
+    rollover: bool | None = None
+
+
+class BudgetMonthIn(BaseModel):
+    """Override a category budget for one cycle. amount=None removes the override, 0 pauses the budget."""
+
+    category_id: str
+    cycle_start: Date
+    amount: Nonnegative | None = None
+
+
+class MonthPlanIn(BaseModel):
+    cycle_start: Date
+    expected_income: Nonnegative | None = None
 
 
 class BudgetTransferIn(BaseModel):
     from_category_id: str
     to_category_id: str
     amount: Money
+    cycle_start: Date | None = None
 
     @model_validator(mode="after")
     def distinct_categories(self):

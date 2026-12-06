@@ -84,15 +84,19 @@ Seluruh warna komponen **wajib** menggunakan CSS custom properties dari `web/sty
 
 ---
 
-## 6. Arsitektur Navigasi 4 Pilar, Tombol *Back*, & Arah Tombol
+## 6. Arsitektur Navigasi Menu Fokus, Tombol *Back*, & Arah Tombol
 
-### A. 4 Pilar Navigasi yang Saling Menyambung
-Jangan memecah fitur ke banyak menu utama atau belasan sub-tab terpisah. Struktur navigasi dikunci menjadi:
-1. **Beranda:** Maksimal **3 fokus tenang** — (a) *Signature Pine & Brass Hero* (Uang Siap Pakai, ringkasan Masuk vs Keluar, Jatah Aman Harian), (b) *1 Pengingat Kontekstual* (hanya muncul bila perlu), dan (c) *5 Aktivitas Terakhir* (tanpa menduplikasi strip daftar dompet di Beranda).
-2. **Transaksi:** Buku mutasi kronologis bersih (*Harian*, *Kalender*, serta antrean *Tinjauan* kontekstual) dengan rekap nominal hasil filter langsung di atas daftar.
-3. **Analisa:** Menyatukan cerita **Arus Kas + Pengeluaran Kategori + Anggaran + Tren 6–12 Bulan + Kesehatan Keuangan** di satu tempat (tab `Siklus Ini · Tren · Kesehatan`).
-4. **Dompet:** Menyatukan **Kekayaan Bersih (*Net Worth*) + Dompet Likuid + Aset Investasi + Target Tabungan + Tagihan Rutin**.
-5. **Tombol Tengah `+ Catat` (Mobile Bottom Nav) / Aksi Utama Tunggal (Desktop)** & **Avatar Profil di Kanan Atas** (berisi *Master Kategori & Kamus, Laporan PDF/CSV, Impor & Backup/Restore, Kunci PIN, Konektor Telegram, & Kelola User*).
+### A. Menu Fokus: Satu Pekerjaan, Satu Halaman
+Setiap pekerjaan uang yang berbeda punya halaman sendiri agar tidak terkubur di sub-tab. Struktur dikunci menjadi:
+1. **Beranda (`home`):** Maksimal **3 fokus tenang** — (a) *Signature Pine & Brass Hero* (Uang Siap Pakai, Masuk vs Keluar, Jatah Aman Harian), (b) *1 Pengingat Kontekstual*, (c) *5 Aktivitas Terakhir*. Pil *jatah aman* membuka **Anggaran**, kekayaan bersih membuka **Aset & Investasi**.
+2. **Transaksi (`transactions`):** Buku mutasi kronologis (*Harian*, *Kalender*, *Tinjauan*) dengan rekap hasil filter.
+3. **Grup Rencana:** **Anggaran** (Rencana Bulan Ini: pemasukan → tagihan → tabungan → anggaran → sisa belum dialokasikan, lalu batas per kategori berkelompok induk dengan penanda laju), **Tagihan** (total per bulan, sudah/belum dibayar, linimasa jatuh tempo, detail CRUD), **Tabungan** (target & bagi gaji).
+4. **Grup Harta:** **Dompet** (kas likuid saja) dan **Aset & Investasi** (nilai pasar, untung/rugi, tombol `Beli` / `Jual` yang jelas).
+5. **Grup Wawasan:** **Analisa** (`Siklus Ini · Tren · Kesehatan`) dan **Kategori** (pohon maks. 3 tingkat, urutkan, sifat Kebutuhan/Keinginan/Tabungan, statistik siklus).
+6. **Desktop:** Sidebar berkelompok (Beranda, Transaksi, lalu Rencana, Harta, Wawasan) dengan badge jumlah tagihan jatuh tempo; 1 aksi utama `+ Catat`.
+7. **Mobile Bottom Nav 5 slot:** `Beranda · Transaksi · [+] · Anggaran · Menu`. **`[+]`** membuka *Quick Action Sheet* (Pengeluaran, Pemasukan, Transfer, Beli Aset/Investasi, Bayar Tagihan, Sisihkan ke Tabungan, Scan Struk). **`Menu`** membuka *Menu Sheet* berisi grid ikon Tagihan, Tabungan, Dompet, Aset & Investasi, Analisa, Kategori (badge tagihan ikut tampil).
+8. **Avatar Profil di kanan atas** tetap berisi Laporan, Impor & Backup, Kunci PIN, Telegram, & Kelola User. Master Kategori **tidak lagi** di Profil (tombol di Profil mengarah ke halaman Kategori).
+9. Rute lama (`wealth`, `budgets` bertab, `stats`, `masters`) wajib dialihkan ke halaman barunya (`resolveLegacyRoute`) agar tautan/bookmark lama tidak rusak.
 
 ### B. Hukum Wajib Tombol *Back* (Anti-Ketutup Mendadak)
 1. Setiap pembukaan *Bottom Sheet*, sub-sheet pemilih kategori, *slide-over* rincian, dan perpindahan halaman dari Beranda **wajib** terintegrasi dengan *Browser History Stack* (`window.history.pushState` & event `popstate`).

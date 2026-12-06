@@ -1,12 +1,12 @@
 "use client";
 import {
-    ArrowLeft, BarChart3, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight,
-    Home, Lock, LogOut, Moon, Plus, ReceiptText, RefreshCw, Sun, User as UserIcon, Wallet,
+    ArrowLeft, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight,
+    Lock, LogOut, Moon, Plus, RefreshCw, Sun, User as UserIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ThemeMode } from "../../hooks/useTheme";
 import { type AuthUser, cycleMonthForDate, formatRelativeSync, monthLabel, periodRangeLabel, shiftMonth, today } from "../../lib/domain";
-import { NAV_LINKS, PAGE_LABELS, type Page } from "./navigation";
+import { CYCLE_PAGES, NAV_GROUPS, PAGE_ICONS, PAGE_LABELS, type Page } from "./navigation";
 
 function userInitials(user?: AuthUser | null, demoMode?: boolean): string {
     if (demoMode) return "DM";
@@ -21,6 +21,7 @@ export function SidebarNav({
     user,
     demoMode,
     reviewCount = 0,
+    dueBillsCount = 0,
     onNav,
     onNewEntry,
     onOpenProfile,
@@ -30,6 +31,7 @@ export function SidebarNav({
     user?: AuthUser | null;
     demoMode: boolean;
     reviewCount?: number;
+    dueBillsCount?: number;
     onNav: (p: Page) => void;
     onNewEntry: () => void;
     onOpenProfile: () => void;
@@ -51,18 +53,27 @@ export function SidebarNav({
             </button>
 
             <nav aria-label="Menu utama" className="side-links">
-                {NAV_LINKS.map(({ page: p, icon: Icon }) => (
-                    <button
-                        key={p}
-                        type="button"
-                        className={page === p ? "active" : ""}
-                        aria-current={page === p ? "page" : undefined}
-                        onClick={() => onNav(p)}
-                    >
-                        <Icon size={18} strokeWidth={1.85} />
-                        <span className="side-link-label">{PAGE_LABELS[p]}</span>
-                        {p === "transactions" && reviewCount > 0 && <span className="nav-badge">{reviewCount}</span>}
-                    </button>
+                {NAV_GROUPS.map(group => (
+                    <div key={group.label || "main"} className="side-link-group">
+                        {group.label && <span className="side-group-label">{group.label}</span>}
+                        {group.pages.map(p => {
+                            const Icon = PAGE_ICONS[p];
+                            return (
+                                <button
+                                    key={p}
+                                    type="button"
+                                    className={page === p ? "active" : ""}
+                                    aria-current={page === p ? "page" : undefined}
+                                    onClick={() => onNav(p)}
+                                >
+                                    <Icon size={18} strokeWidth={1.85} />
+                                    <span className="side-link-label">{PAGE_LABELS[p]}</span>
+                                    {p === "transactions" && reviewCount > 0 && <span className="nav-badge">{reviewCount}</span>}
+                                    {p === "bills" && dueBillsCount > 0 && <span className="nav-badge">{dueBillsCount}</span>}
+                                </button>
+                            );
+                        })}
+                    </div>
                 ))}
             </nav>
 
@@ -272,8 +283,8 @@ export function PageHeader({
     onScanReceipt: () => void;
     onNewEntry: () => void;
 }) {
-    const showCyclePicker = ["home", "analytics"].includes(page) && !!month;
-    if (page === "profile" || page === "wealth") {
+    const showCyclePicker = CYCLE_PAGES.includes(page) && !!month;
+    if (!showCyclePicker && page !== "transactions") {
         return (
             <div className="page-heading compact">
                 <div>
@@ -309,72 +320,5 @@ export function PageHeader({
                 )}
             </div>
         </div>
-    );
-}
-
-export function BottomNav({
-    page,
-    reviewCount = 0,
-    onNav,
-    onNewEntry,
-}: {
-    page: Page;
-    reviewCount?: number;
-    onNav: (p: Page) => void;
-    onNewEntry: () => void;
-}) {
-    return (
-        <nav className="bottom-nav" aria-label="Navigasi utama">
-            <button
-                type="button"
-                aria-current={page === "home" ? "page" : undefined}
-                className={page === "home" ? "active" : ""}
-                onClick={() => onNav("home")}
-            >
-                <Home size={20} strokeWidth={page === "home" ? 2.2 : 1.8} />
-                <span>Beranda</span>
-            </button>
-            <button
-                type="button"
-                aria-current={page === "transactions" ? "page" : undefined}
-                className={page === "transactions" ? "active" : ""}
-                onClick={() => onNav("transactions")}
-            >
-                <span className="bottom-nav-icon-wrap">
-                    <ReceiptText size={20} strokeWidth={page === "transactions" ? 2.2 : 1.8} />
-                    {reviewCount > 0 && <span className="bottom-nav-dot">{reviewCount}</span>}
-                </span>
-                <span>Transaksi</span>
-            </button>
-            <button
-                type="button"
-                className="bottom-nav-add"
-                aria-label="Catat transaksi baru"
-                onClick={onNewEntry}
-            >
-                <span className="bottom-nav-add-circle">
-                    <Plus size={22} strokeWidth={2.5} />
-                </span>
-                <span>Catat</span>
-            </button>
-            <button
-                type="button"
-                aria-current={page === "analytics" ? "page" : undefined}
-                className={page === "analytics" ? "active" : ""}
-                onClick={() => onNav("analytics")}
-            >
-                <BarChart3 size={20} strokeWidth={page === "analytics" ? 2.2 : 1.8} />
-                <span>Analisa</span>
-            </button>
-            <button
-                type="button"
-                aria-current={page === "wealth" ? "page" : undefined}
-                className={page === "wealth" ? "active" : ""}
-                onClick={() => onNav("wealth")}
-            >
-                <Wallet size={20} strokeWidth={page === "wealth" ? 2.2 : 1.8} />
-                <span>Dompet</span>
-            </button>
-        </nav>
     );
 }

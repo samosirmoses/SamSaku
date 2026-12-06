@@ -298,7 +298,8 @@ def test_merchants_query_budget_and_anti_n_plus_1(monkeypatch):
             res_boot = client.get("/v1/bootstrap", headers=HEADERS)
             assert res_boot.status_code == 200
             assert len(res_boot.json()["merchants"]) == 15
-            assert q_count <= 16, f"Expected bounded queries for /v1/bootstrap with 15 merchants, got {q_count}"
+            # +2 constant queries since v3.5: budget_months overrides + month_plans expected income.
+            assert q_count <= 18, f"Expected bounded queries for /v1/bootstrap with 15 merchants, got {q_count}"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()

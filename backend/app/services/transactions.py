@@ -570,12 +570,19 @@ def search_transactions(
     if account_id:
         stmt = stmt.where(or_(Transaction.account_id == account_id, Transaction.to_account_id == account_id))
     if category_id:
-        child_ids = list(
-            db.scalars(
-                select(Category.id).where(Category.owner_id == owner_id, Category.parent_id == category_id)
-            ).all()
-        )
-        target_cats = [category_id, *child_ids]
+        tree_rows = db.execute(
+            select(Category.id, Category.parent_id).where(Category.owner_id == owner_id)
+        ).all()
+        children: dict[str, list[str]] = {}
+        for cid, pid in tree_rows:
+            if pid:
+                children.setdefault(pid, []).append(cid)
+        target_cats = [category_id]
+        frontier = [category_id]
+        while frontier:
+            nxt = [child for parent in frontier for child in children.get(parent, []) if child not in target_cats]
+            target_cats.extend(nxt)
+            frontier = nxt
         split_tx_ids = select(Split.transaction_id).where(
             Split.owner_id == owner_id,
             Split.category_id.in_(target_cats),

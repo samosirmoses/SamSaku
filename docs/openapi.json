@@ -429,6 +429,36 @@
         "title": "Body_verify_encrypted_backup_v1_backups_verify_post",
         "type": "object"
       },
+      "BudgetEdit": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9000000000000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "rollover": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover"
+          }
+        },
+        "title": "BudgetEdit",
+        "type": "object"
+      },
       "BudgetIn": {
         "properties": {
           "amount": {
@@ -440,6 +470,17 @@
           "category_id": {
             "title": "Category Id",
             "type": "string"
+          },
+          "rollover": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover"
           }
         },
         "required": [
@@ -449,6 +490,39 @@
         "title": "BudgetIn",
         "type": "object"
       },
+      "BudgetMonthIn": {
+        "description": "Override a category budget for one cycle. amount=None removes the override, 0 pauses the budget.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "maximum": 9000000000000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "cycle_start": {
+            "format": "date",
+            "title": "Cycle Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "cycle_start"
+        ],
+        "title": "BudgetMonthIn",
+        "type": "object"
+      },
       "BudgetTransferIn": {
         "properties": {
           "amount": {
@@ -456,6 +530,18 @@
             "maximum": 9000000000000000.0,
             "title": "Amount",
             "type": "integer"
+          },
+          "cycle_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle Start"
           },
           "from_category_id": {
             "title": "From Category Id",
@@ -527,6 +613,22 @@
             ],
             "title": "Name"
           },
+          "nature": {
+            "anyOf": [
+              {
+                "enum": [
+                  "need",
+                  "want",
+                  "saving"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nature"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -537,6 +639,19 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
           }
         },
         "title": "CategoryEdit",
@@ -583,6 +698,22 @@
             "title": "Name",
             "type": "string"
           },
+          "nature": {
+            "anyOf": [
+              {
+                "enum": [
+                  "need",
+                  "want",
+                  "saving"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nature"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -593,6 +724,19 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
           }
         },
         "required": [
@@ -600,6 +744,24 @@
           "kind"
         ],
         "title": "CategoryIn",
+        "type": "object"
+      },
+      "CategoryReorderIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "CategoryReorderIn",
         "type": "object"
       },
       "Commit": {
@@ -1010,6 +1172,33 @@
           "default_category_id"
         ],
         "title": "MerchantRuleIn",
+        "type": "object"
+      },
+      "MonthPlanIn": {
+        "properties": {
+          "cycle_start": {
+            "format": "date",
+            "title": "Cycle Start",
+            "type": "string"
+          },
+          "expected_income": {
+            "anyOf": [
+              {
+                "maximum": 9000000000000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Income"
+          }
+        },
+        "required": [
+          "cycle_start"
+        ],
+        "title": "MonthPlanIn",
         "type": "object"
       },
       "Preview": {
@@ -4151,6 +4340,172 @@
         ]
       }
     },
+    "/v1/budgets/month": {
+      "put": {
+        "operationId": "save_budget_month_v1_budgets_month_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetMonthIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Budget Month",
+        "tags": [
+          "budgets-settings"
+        ]
+      }
+    },
+    "/v1/budgets/suggestions": {
+      "get": {
+        "operationId": "read_budget_suggestions_v1_budgets_suggestions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Budget Suggestions",
+        "tags": [
+          "budgets-settings"
+        ]
+      }
+    },
     "/v1/budgets/transfer": {
       "post": {
         "operationId": "move_budget_v1_budgets_transfer_post",
@@ -4285,6 +4640,84 @@
         "tags": [
           "budgets-settings"
         ]
+      },
+      "patch": {
+        "operationId": "update_budget_v1_budgets__key__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Budget",
+        "tags": [
+          "budgets-settings"
+        ]
       }
     },
     "/v1/categories": {
@@ -4412,6 +4845,138 @@
           }
         },
         "summary": "Add Category",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/v1/categories/reorder": {
+      "post": {
+        "operationId": "reorder_categories_route_v1_categories_reorder_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryReorderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reorder Categories Route",
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/v1/categories/tree": {
+      "get": {
+        "operationId": "category_tree_route_v1_categories_tree_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Category Tree Route",
         "tags": [
           "categories"
         ]
@@ -6084,6 +6649,170 @@
         "summary": "Edit Merchant",
         "tags": [
           "merchants"
+        ]
+      }
+    },
+    "/v1/month-plan": {
+      "get": {
+        "operationId": "read_plan_v1_month_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Plan",
+        "tags": [
+          "budgets-settings"
+        ]
+      },
+      "put": {
+        "operationId": "save_plan_v1_month_plan_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Plan",
+        "tags": [
+          "budgets-settings"
         ]
       }
     },

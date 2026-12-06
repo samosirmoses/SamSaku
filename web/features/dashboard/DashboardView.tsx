@@ -74,7 +74,7 @@ export function DashboardView({
                                     </button>
                                 )}
                                 {wealth.asset_balance > 0 && (
-                                    <button type="button" onClick={() => onNavigate("wealth", "wallets")}>
+                                    <button type="button" onClick={() => onNavigate("assets")}>
                                         Kekayaan Bersih {fmtBalance(wealth.net_worth)}
                                     </button>
                                 )}
@@ -85,7 +85,7 @@ export function DashboardView({
                         <button
                             type="button"
                             className="hero-safe-pill"
-                            onClick={() => onNavigate("analytics", "cycle")}
+                            onClick={() => onNavigate("budgets")}
                             title={`Sisa aman harian (${pacing.days_remaining} hari tersisa)`}
                         >
                             <Sparkles size={13} />
