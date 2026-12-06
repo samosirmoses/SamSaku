@@ -586,6 +586,12 @@ describe("v4.0 icon catalog & Indonesian wallet brand resolver", () => {
     it("provides 40+ curated icons and matches Indonesian categories & banks accurately", () => {
         assert.ok(CATEGORY_ICON_CATALOG.length >= 40);
         assert.equal(resolveCategoryIconSpec("Kopi Kenangan").key, "coffee");
+        assert.equal(resolveCategoryIconSpec("Transportasi").key, "transport");
+        assert.equal(resolveCategoryIconSpec("Tas kerja").key, "fashion");
+        assert.equal(resolveCategoryIconSpec("Kosmetik").key, "selfcare");
+        assert.equal(resolveCategoryIconSpec("Investasi").key, "investment");
+        assert.equal(resolveCategoryIconSpec("Dompet cadangan").key, "default");
+        assert.equal(resolveCategoryIconSpec("Perbankan").key, "default");
         assert.equal(resolveCategoryIconSpec("Custom", "health").key, "health");
         assert.equal(resolveWalletBrand("BCA Utama", "bank").code, "BCA");
         assert.equal(resolveWalletBrand("GoPay", "ewallet").code, "GP");

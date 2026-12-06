@@ -60,6 +60,7 @@ export function SettingsView({
     theme,
     tab,
     setTab,
+    hideSubtabs = false,
     appLock,
     onPickMonth,
     onOpenLogin,
@@ -72,6 +73,7 @@ export function SettingsView({
     theme: ThemeMode;
     tab: SettingsTab;
     setTab: (next: SettingsTab) => void;
+    hideSubtabs?: boolean;
     appLock?: AppLockControl;
     onPickMonth: (m: string) => void;
     onOpenLogin: () => void;
@@ -120,35 +122,37 @@ export function SettingsView({
 
     return (
         <div className="stack">
-            <div className="subtab-bar" role="tablist" aria-label="Submenu Pengaturan dan Data">
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "general"}
-                    className={tab === "general" ? "active" : ""}
-                    onClick={() => setTab("general")}
-                >
-                    <SettingsIcon size={15} /> Preferensi &amp; Konektor
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "reports"}
-                    className={tab === "reports" ? "active" : ""}
-                    onClick={() => setTab("reports")}
-                >
-                    <FileChartColumnIncreasing size={15} /> Laporan PDF/CSV
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "data"}
-                    className={tab === "data" ? "active" : ""}
-                    onClick={() => setTab("data")}
-                >
-                    <Database size={15} /> Impor &amp; Data
-                </button>
-            </div>
+            {!hideSubtabs && (
+                <div className="subtab-bar" role="tablist" aria-label="Submenu Pengaturan dan Data">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === "general"}
+                        className={tab === "general" ? "active" : ""}
+                        onClick={() => setTab("general")}
+                    >
+                        <SettingsIcon size={15} /> Preferensi &amp; Konektor
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === "reports"}
+                        className={tab === "reports" ? "active" : ""}
+                        onClick={() => setTab("reports")}
+                    >
+                        <FileChartColumnIncreasing size={15} /> Laporan PDF/CSV
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === "data"}
+                        className={tab === "data" ? "active" : ""}
+                        onClick={() => setTab("data")}
+                    >
+                        <Database size={15} /> Impor &amp; Data
+                    </button>
+                </div>
+            )}
 
             {tab === "general" && (
                 <div className="two-cols">
@@ -190,8 +194,8 @@ export function SettingsView({
                                 >
                                     {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
                                         <option key={day} value={day}>
-                                            Tanggal {day} setiap bulan{" "}
-                                            {day === 1 ? "(Default kalender)" : day === 25 ? "(Siklus gajian)" : ""}
+                                            Tanggal {day}
+                                            {day === 1 ? " (Default kalender)" : day === 25 ? " (Siklus gajian)" : " tiap bulan"}
                                         </option>
                                     ))}
                                 </select>

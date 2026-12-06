@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.2] — 2026-12-06 — Polish Visual UI/UX: Ikon Kategori, Layar Kalkulator, Profil Mobile & Data Demo
+
+- **Perbaikan Pencocokan Ikon Kategori (`web/lib/iconCatalog.ts`, `core-utils.test.ts`):** Menambahkan batas kata (`\b`) pada kata kunci pendek agar `Transportasi` tidak lagi salah terdeteksi sebagai pakaian (`tas` di dalam `transpor[tas]i`), begitu pula `Kosmetik`, `Investasi`, `Dompet`, dan `Perbankan`.
+- **Panggung Nominal Kalkulator & Tombol `Simpan` Menempel (`web/features/transactions/EntryForm.tsx`, `web/styles/v4.css`):** Menyatukan prefiks `Rp` dan input nominal besar (`clamp(30px, 5vw, 40px)`, `tabular-nums`, otomatis menyusut untuk angka panjang) dalam satu wadah tanpa tabrakan *focus ring*, memadatkan jarak saat numpad aktif, dan menempelkan tombol `Simpan` (*sticky*) agar selalu terlihat di mobile & desktop.
+- **Rapikan Tab & Layout `Profil & Pengaturan` Mobile (`ProfileView.tsx`, `SettingsView.tsx`, `v4.css`):** Menghapus duplikasi baris tab bertumpuk via `hideSubtabs`, menyembunyikan *native horizontal scrollbar* pada `.subtab-bar`, menjaga ikon judul seksi tetap sejajar satu baris, dan meringkas label pilihan tanggal siklus agar tidak terpotong di layar `390px`.
+- **Kontras Badge Tab Aktif, Metadata 1 Baris, & Data Demo Realistis (`v4.css`, `demo.ts`, `demo-sandbox.test.ts`):** Memperbaiki kontras lencana angka `.subtab-pill` pada tab aktif (*Dompet → Tagihan Rutin*), menjaga metadata baris transaksi tetap 1 baris elipsis di mobile, serta menyesuaikan saldo awal `Tunai` dan ruang anggaran data demo agar saldo `Tunai` dan pill `Aman Rp.../hr` realistis positif.
+
+---
+
 ## [4.0.1] — 2026-12-06 — Perbaikan Alur Aktivasi Admin & Tombol Keluar Sesi Lama
 
 - **Wajib Tampil Halaman Aktivasi Admin Saat `needsSetup` (`web/app/page.tsx`):** Memastikan perangkat yang masih menyimpan cookie sesi v1 lama (`SAMSAKU_DEV_TOKEN`) tetap diarahkan ke `AuthScreen` untuk aktivasi akun Admin pertama saat belum ada user terdaftar di database, serta menunda pemuatan ledger hingga setup selesai.

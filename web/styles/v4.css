@@ -292,6 +292,46 @@
   color: var(--transfer-fg);
 }
 
+.tx-list .tx-main strong,
+.tx-list .tx-main small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-list .tx-right {
+  flex-shrink: 0;
+}
+
+/* Subtab bar scrollbar hiding & active badge contrast */
+.subtab-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.subtab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.subtab-bar button.active .subtab-pill {
+  background: var(--btn-fg);
+  color: var(--pine);
+}
+
+/* Prevent section heading icons from wrapping awkwardly on narrow screens */
+.section-title > h2,
+.section-title > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.section-title > svg,
+.section-title > .btn,
+.section-title > .text-btn {
+  flex-shrink: 0;
+}
+
 /* 6. Responsive Bottom Sheet (Mobile) & Slide-Over Drawer (Desktop) */
 .sheet-handle-wrap {
   display: none;
@@ -360,6 +400,10 @@
     display: flex;
   }
 
+  .section-title {
+    flex-wrap: nowrap !important;
+  }
+
   .dialog.sheet-dialog,
   .dialog.drawer-dialog {
     margin: auto 0 0 0 !important;
@@ -369,6 +413,14 @@
     border-radius: 24px 24px 0 0 !important;
     padding-bottom: env(safe-area-inset-bottom);
     animation: samsakuSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dialog.sheet-dialog .dialog-header {
+    padding: 10px 18px 12px;
+  }
+
+  .dialog.sheet-dialog .dialog-body {
+    padding: 12px 18px 14px;
   }
 
   .hero-cashflow-bar {
@@ -388,6 +440,14 @@
 }
 
 /* 7. Clean Calculator Sheet & 4-Column Uniform Category Icon Grid */
+.quick-entry-form {
+  gap: 12px;
+}
+
+.quick-entry-form.numpad-open {
+  gap: 9px;
+}
+
 .entry-v4-topbar {
   display: flex;
   align-items: center;
@@ -431,30 +491,103 @@
 }
 
 .entry-v4-amount-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 10px 8px 6px;
+  padding: 4px 4px 2px;
+  gap: 4px;
 }
 
-.entry-v4-note-input {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--line);
+.entry-v4-amount-pill {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
   background: transparent;
-  text-align: center;
-  padding: 8px 6px;
-  font-size: 14px;
-  color: var(--ink);
-  margin-top: 6px;
+  cursor: text;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.entry-v4-note-input:focus {
-  outline: none;
-  border-bottom-color: var(--brass);
+.entry-v4-amount-pill:focus-within {
+  background: var(--paper-subtle);
+  border-color: var(--brass);
+}
+
+.entry-v4-currency {
+  font: 700 20px/1 var(--body);
+  letter-spacing: -0.02em;
+  opacity: 0.72;
+  color: var(--ink);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.entry-v4-amount-pill.expense .entry-v4-currency,
+.entry-v4-amount-pill.expense .entry-v4-amount-input {
+  color: var(--expense-fg);
+}
+
+.entry-v4-amount-pill.income .entry-v4-currency,
+.entry-v4-amount-pill.income .entry-v4-amount-input,
+.entry-v4-amount-pill.refund .entry-v4-currency,
+.entry-v4-amount-pill.refund .entry-v4-amount-input {
+  color: var(--income-fg);
+}
+
+.entry-v4-amount-pill.transfer .entry-v4-currency,
+.entry-v4-amount-pill.transfer .entry-v4-amount-input {
+  color: var(--transfer-fg);
+}
+
+.quick-entry-form .entry-v4-amount-input {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  min-width: 1.4ch;
+  max-width: calc(100% - 36px);
+  text-align: left;
+  font: 700 clamp(30px, 5vw, 40px) / 1.1 var(--body) !important;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-v4-amount-pill.amt-md .entry-v4-amount-input {
+  font-size: clamp(24px, 4.4vw, 32px) !important;
+}
+
+.entry-v4-amount-pill.amt-sm .entry-v4-amount-input {
+  font-size: clamp(20px, 3.8vw, 26px) !important;
+}
+
+.quick-entry-form .entry-v4-note-input {
+  width: 100%;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  text-align: center;
+  padding: 7px 8px !important;
+  font-size: 13.5px !important;
+  color: var(--ink);
+}
+
+.quick-entry-form .entry-v4-note-input:focus {
+  outline: none !important;
+  border-bottom-color: var(--brass) !important;
 }
 
 .entry-v4-pills {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -463,8 +596,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 5px 12px;
   border-radius: 99px;
   border: 0;
   background: var(--paper-subtle);
@@ -492,13 +625,60 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 8px 4px;
+  gap: 5px;
+  padding: 6px 4px;
   border-radius: 16px;
   border: 1.5px solid transparent;
   background: transparent;
-  min-height: 74px;
+  min-height: 68px;
   text-align: center;
+}
+
+.quick-entry-form.numpad-open .cat-grid-cell {
+  min-height: 58px;
+  padding: 4px 2px;
+  gap: 4px;
+}
+
+.quick-entry-form.numpad-open .cat-grid-cell .cat-squircle {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 11px;
+}
+
+.quick-entry-form.numpad-open .entry-numpad {
+  padding: 8px;
+  gap: 6px;
+}
+
+.quick-entry-form.numpad-open .numpad-grid {
+  gap: 6px;
+}
+
+.quick-entry-form.numpad-open .numpad-key {
+  min-height: 44px;
+  font-size: 17px;
+}
+
+.entry-v4-submit-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--paper);
+  padding: 8px 0 2px;
+  margin-top: 2px;
+  box-shadow: 0 -8px 16px -10px rgba(20, 35, 31, 0.14);
+}
+
+.entry-v4-submit-btn {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 15px !important;
+  font-size: 15px !important;
 }
 
 .cat-grid-cell:hover {
