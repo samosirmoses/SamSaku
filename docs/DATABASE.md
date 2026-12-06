@@ -19,6 +19,7 @@ erDiagram
     categories ||--o{ transactions : "category_id"
     categories ||--o{ transaction_allocations : "category_id"
     categories ||--o| budgets : "category_id"
+    categories ||--o{ budget_months : "category_id"
     categories ||--o{ recurring_bills : "category_id"
     categories ||--o{ merchants : "default_category_id"
 
@@ -49,7 +50,7 @@ erDiagram
 | Tabel | Model ORM | Fungsi | Constraint Unik |
 | --- | --- | --- | --- |
 | `accounts` | `Account` | Dompet/rekening, identitas opsional (`account_number` non-unik untuk pencocokan bukti transfer), dan titik saldo awal (`opening_date`, `opening_balance`) | `(owner_id, code)` |
-| `categories` | `Category` | Kategori pemasukan/pengeluaran (maksimal 2 tingkat via `parent_id` + pilihan ikon kustom `icon`) | `(owner_id, code)` |
+| `categories` | `Category` | Kategori pemasukan/pengeluaran berbentuk pohon (maksimal 3 tingkat via `parent_id`), ikon kustom `icon`, urutan `sort_order`, dan sifat opsional `nature` (`need`/`want`/`saving`) — Migrasi `0013` | `(owner_id, code)` |
 | `merchants` | `Merchant` | Master toko/merchant & kategori default hasil *auto-learn* (`default_category_id`) | `(owner_id, code)` |
 | `merchant_aliases` | `Alias` | Nama alias/kata kunci merchant untuk pencocokan otomatis & impor | `(owner_id, name)` |
 | `transactions` | `Transaction` | Header transaksi (`income`, `expense`, `transfer`, `refund`) | `(owner_id, source, source_ref)` |
@@ -57,7 +58,9 @@ erDiagram
 | `transaction_allocations` | `Split` | Rincian nominal pelaporan per kategori atau biaya admin (`role`: `income`/`expense`/`fee`) | — |
 | `source_events` | `Evidence` | Bukti mentah (teredaksi) dari Gmail, GoPay, Telegram, dan struk | `(owner_id, source, external_id, digest)` |
 | `user_settings` | `UserSettings` | Pengaturan `monthly_start_day`, `weekly_start_day`, `default_account_id` | `(owner_id)` |
-| `budgets` | `Budget` | Batas anggaran bulanan per kategori pengeluaran | `(owner_id, category_id)` |
+| `budgets` | `Budget` | Template batas anggaran bulanan per kategori pengeluaran (berlaku tiap bulan) + opsi `rollover` sisa bulan lalu | `(owner_id, category_id)` |
+| `budget_months` | `BudgetMonth` | Override batas anggaran khusus 1 siklus (`cycle_start`, `amount >= 0`; `0` = pos dijeda bulan itu) — Migrasi `0013` | `(owner_id, category_id, cycle_start)` |
+| `month_plans` | `MonthPlan` | Rencana pemasukan per siklus (`expected_income >= 0`); siklus tanpa baris memakai rencana terakhir sebelumnya sebagai template — Migrasi `0013` | `(owner_id, cycle_start)` |
 | `users` | `User` | Akun multi-user mandiri (`email`, `username`, `display_name`, `password_hash` PBKDF2, `role`, `session_version`, `telegram_chat_id`, `active`, RLS aktif — Migrasi `0012`) | `(email)`, `(username)`, `(telegram_chat_id)` |
 | `invite_codes` | `InviteCode` | Kode undangan sekali pakai buatan Admin untuk pendaftaran user baru (`code`, `created_by`, `used_by`, `expires_at`, RLS aktif — Migrasi `0012`) | `(code)` |
 | `recurring_bills` | `RecurringBill` | Jadwal tagihan rutin (`monthly`/`weekly`/`yearly`) & cicilan tetap ber-tenor (`total_installments`, `paid_installments`, `auto_post`) | — |
@@ -88,6 +91,8 @@ erDiagram
 | `0009` | `0009_merchant_default_category.py` | Menambahkan kolom opsional `merchants.default_category_id (VARCHAR(36), FK categories.id)` dan index `ix_merchants_owner_default_cat` untuk kamus kategori *auto-learn*. |
 | `0010` | `0010_asset_valuations.py` | Menambahkan tabel `asset_valuations` dengan `CHECK (market_value >= 0)`, composite index `ix_asset_valuations_owner_account_date`, dan RLS PostgreSQL untuk pelacakan *Net Worth* aset/investasi. |
 | `0011` | `0011_performance_indexes_v33.py` | Menghapus index duplikat `ix_recurring_bill_logs_owner_bill_due` (sudah dicakup oleh `uq_recurring_bill_logs_occurrence`) dan menambahkan composite index `ix_transaction_allocations_owner_cat` pada `transaction_allocations (owner_id, category_id)`. |
+| `0012` | `0012_multi_user_and_category_icons.py` | Tabel `users` & `invite_codes` untuk multi-user mandiri + RLS PostgreSQL. |
+| `0013` | `0013_budget_months_plans_category_tree.py` | Kolom `categories.sort_order` (default `0`) & `categories.nature` (`CHECK` `need`/`want`/`saving`), `budgets.rollover` (default `false`), tabel `budget_months` (override anggaran per siklus, `CHECK amount >= 0`) dan `month_plans` (rencana pemasukan per siklus, `CHECK expected_income >= 0`) lengkap dengan constraint unik & RLS PostgreSQL. |
 
 ### Index Performa (Migrasi `0004` & `0011`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.

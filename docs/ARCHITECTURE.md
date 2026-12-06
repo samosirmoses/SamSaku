@@ -61,10 +61,12 @@ backend/app/
 │   ├── bootstrap.py         # Assembly GET /v1/bootstrap (1 request, bebas advisory lock, bebas duplikasi summary)
 │   ├── accounts.py          # Batch balance/reserves/tx_count/market_value (O(1) SQL GROUP BY) & CRUD/reconcile
 │   ├── users.py             # Autentikasi multi-user PBKDF2, aktivasi Admin 1x, kode undangan, starter onboarding, & pairing Telegram per user
-│   ├── categories.py        # CRUD kategori, validasi hirarki 2 tingkat, proteksi arsip/hapus
+│   ├── categories.py        # CRUD kategori pohon 3 tingkat (descendant/ancestor, validate_category_parent, reorder), proteksi arsip/hapus
+│   ├── budgets.py           # Anggaran template + override per siklus + rollover, laju per kategori (pace/proyeksi/jatah harian), saran 3 siklus, Rencana Bulan Ini
+│   ├── month_plan.py        # Thin reader GET /v1/month-plan
 │   ├── merchants.py         # Kamus merchant auto-learn (normalisasi label, upsert alias & default_category_id, O(1) read)
 │   ├── transactions.py      # Posting double-entry, refund, rekonsiliasi eksak reserve, idempotensi, batch serialize_transactions
-│   ├── summary.py           # Summary, pacing siklus (dedup parent+child), wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets
+│   ├── summary.py           # Summary, pacing siklus (dedup parent+child), wealth_overview, smart_insights, category_deltas (fungsi anggaran di-re-export dari budgets.py)
 │   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth (SQL GROUP BY + bisect) & proyeksi akhir siklus
 │   ├── health.py            # Kesehatan Keuangan: cakupan pemasukan vs tagihan/anggaran/target, 4 rasio + skor, ringkasan tagihan, target, insight
 │   ├── health_patterns.py   # Pola belanja & proyeksi saldo 30 hari (murni in-memory, 0 SQL)
@@ -119,12 +121,16 @@ web/
 │   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
 │   ├── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
 │   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
-│   └── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
+│   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
+│   └── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset, pohon kategori
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
 │   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
 │   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
+│   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
+│   ├── planTypes.ts         # Tipe MonthPlan, BillsOverview, BudgetSuggestion, label sifat kategori
+│   ├── demoPlan.ts          # Emulasi Sandbox untuk anggaran efektif, rencana bulan, ringkasan tagihan & urutan kategori
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
@@ -152,12 +158,16 @@ web/
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
 │   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
-│   └── layout/              # navigation (6 menu + sub-tabs), AppChrome (SidebarNav, Topbar + Lock/Offline dot & sync pill, PageHeader, BottomNav), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
+│   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
 │   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
-│   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BudgetTransferModal (Geser Pos), BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
+│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
+│   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
+│   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
+│   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer)
+│   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
 │   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart, health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)

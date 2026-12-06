@@ -4,6 +4,18 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Menu Fokus, Rencana Bulanan, Laju Anggaran per Kategori & Pohon Kategori
+
+- **Menu terpisah per pekerjaan uang (`navigation.ts`, `AppChrome.tsx`, `MobileNav.tsx`, `PageContent.tsx`):** Anggaran, Tagihan, Tabungan, Dompet, Aset & Investasi, dan Kategori kini punya halaman sendiri. Sidebar desktop berkelompok (Rencana · Harta · Wawasan) dengan badge tagihan jatuh tempo; mobile memakai `Beranda · Transaksi · [+] · Anggaran · Menu`. Tombol `[+]` membuka aksi cepat termasuk **Beli aset / investasi**, Bayar tagihan, dan Sisihkan tabungan. Rute lama dialihkan otomatis.
+- **Template anggaran + "hanya bulan ini" + rollover (Migrasi `0013`, `services/budgets.py`):** Anggaran berlaku otomatis tiap bulan; override per siklus di tabel `budget_months` (`PUT /v1/budgets/month`, `0` = jeda), `PATCH /v1/budgets/{key}`, opsi `rollover` sisa bulan lalu, `Geser Pos` bisa khusus bulan ini, dan saran batas dari rata-rata 3 bulan (`GET /v1/budgets/suggestions`). Hapus anggaran tersedia di form.
+- **Laju per kategori:** Tiap pos punya penanda "seharusnya hari ini" di bar progres, proyeksi akhir bulan, dan jatah harian; form input menampilkan sisa anggaran kategori yang dipilih (`BudgetHint`).
+- **Rencana Bulan Ini (`month_plans`, `GET`/`PUT /v1/month-plan`):** Pemasukan rencana/aktual dibagi ke tagihan, tabungan, dan anggaran kategori, lalu menampilkan sisa yang belum punya tujuan.
+- **Tagihan lebih jelas:** `bills_overview` di bootstrap (total per bulan, sudah/belum dibayar siklus ini), linimasa jatuh tempo, dan sheet detail dengan Bayar/Lewati/Ubah/Jeda/Hapus.
+- **Kategori pohon 3 tingkat:** Kolom `sort_order` & `nature` (Kebutuhan/Keinginan/Tabungan), `GET /v1/categories/tree`, `POST /v1/categories/reorder`; roll-up induk dipakai di anggaran, filter transaksi, statistik, dan Telegram. Halaman Kategori baru menggantikan tab di Profil; picker kategori berindentasi.
+- **Tes:** `backend/tests/test_v36_budget_plan_tree.py` (override/rollover/pace, rencana bulan, pohon & reorder kategori).
+
+---
+
 ## [Belum dirilis] — Analisa Kesehatan Keuangan (Fase A)
 
 - **Endpoint baru `GET /v1/analytics/health` (`services/health.py`, `services/health_patterns.py`):** menghitung apakah pemasukan menutup tagihan, cicilan, anggaran, dan setoran target; 4 rasio kesehatan (tabungan, cicilan, biaya tetap, dana darurat) + skor 0–100; ringkasan tagihan (total bulanan, sisa utang cicilan & tanggal lunas, jatuh tempo 30 hari); status target tabungan; proyeksi saldo 30 hari; pola belanja (belanja kecil, akhir pekan, setelah gajian, kenaikan gaya hidup, langganan yang belum jadi tagihan, transaksi tidak biasa); dan daftar insight terurut. Read-only tanpa lock dengan jumlah query tetap.
