@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BottomNav, PageHeader, SidebarNav, Topbar } from "../components/layout/AppChrome";
+import { PageHeader, SidebarNav, Topbar } from "../components/layout/AppChrome";
+import { BottomNav, NavSheets, countDueBills } from "../components/layout/MobileNav";
 import { AppDialogs, type Dialog, type EntryPreset } from "../components/layout/AppDialogs";
-import { AppStatusBanners } from "../components/layout/AppStatusBanners";
+import { AppStatusBanners, ToastBar, type ToastData } from "../components/layout/AppStatusBanners";
 import { PageContent } from "../components/layout/PageContent";
 import { ErrorNote } from "../components/ui";
 import { AppLockOverlay } from "../features/auth/AppLockOverlay";
@@ -20,7 +21,7 @@ import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
 import { mergePendingTransactions } from "../lib/offlineMerge";
 
-type ToastState = { text: string; actionLabel?: string; onAction?: () => void } | null;
+type ToastState = ToastData | null;
 
 function SamSakuAppInner() {
     const { theme, applyTheme } = useTheme();
@@ -40,6 +41,7 @@ function SamSakuAppInner() {
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
     const [accountDefaultKind, setAccountDefaultKind] = useState<string>("bank");
     const [entryPreset, setEntryPreset] = useState<EntryPreset>({});
+    const [navSheet, setNavSheet] = useState<"menu" | "quick" | null>(null);
 
     const showToast = useCallback((text: string, actionLabel?: string, onAction?: () => void) => {
         setToast(text ? { text, actionLabel, onAction } : null);
@@ -105,14 +107,23 @@ function SamSakuAppInner() {
         onToast: showToast,
     });
 
-    function openDialog(nextDialog: Dialog) {
-        setDialog(nextDialog);
-    }
+    const openDialog = (nextDialog: Dialog) => setDialog(nextDialog);
 
     function openEntry(opts: EntryPreset = {}) {
         setEntryPreset(opts);
         setDialog(opts.autoScan ? "receipt" : "entry");
     }
+
+    function openAssetDialog() {
+        setSelectedAccount(null);
+        setAccountDefaultKind("investment");
+        setDialog("account");
+    }
+
+    const syncNow = () => {
+        void flushOutbox();
+        refresh();
+    };
 
     function finishMutation(message = "Perubahan tersimpan.") {
         setDialog(null);
@@ -178,6 +189,7 @@ function SamSakuAppInner() {
 
     const startDay = data?.settings?.monthly_start_day || 1;
     const reviewCount = data?.reviews?.length || 0;
+    const dueBillsCount = countDueBills(data);
     const isOfflineEffective = !demoMode && (!browserOnline || offlineMode);
 
     return (
@@ -188,8 +200,9 @@ function SamSakuAppInner() {
                     user={user}
                     demoMode={demoMode}
                     reviewCount={reviewCount}
+                    dueBillsCount={dueBillsCount}
                     onNav={p => nav(p)}
-                    onNewEntry={() => openEntry()}
+                    onNewEntry={() => setNavSheet("quick")}
                     onOpenProfile={() => nav("profile")}
                     onAuthAction={handleLogout}
                 />
@@ -211,10 +224,7 @@ function SamSakuAppInner() {
                     onToggleTheme={applyTheme}
                     onOpenProfile={() => nav("profile")}
                     onLockNow={appLock.lockNow}
-                    onRefresh={() => {
-                        void flushOutbox();
-                        refresh();
-                    }}
+                    onRefresh={syncNow}
                 />
 
                 <div className="page-body">
@@ -225,10 +235,7 @@ function SamSakuAppInner() {
                         cachedAt={cachedAt}
                         pendingItems={pendingItems}
                         syncingOutbox={syncingOutbox}
-                        onRetrySync={() => {
-                            void flushOutbox();
-                            refresh();
-                        }}
+                        onRetrySync={syncNow}
                         onFlushOutbox={() => void flushOutbox()}
                     />
 
@@ -273,8 +280,6 @@ function SamSakuAppInner() {
                             setTxView={navState.setTxView}
                             analyticsTab={navState.analyticsTab}
                             setAnalyticsTab={navState.setAnalyticsTab}
-                            wealthTab={navState.wealthTab}
-                            setWealthTab={navState.setWealthTab}
                             profileTab={navState.profileTab}
                             setProfileTab={navState.setProfileTab}
                             appLock={appLock}
@@ -290,11 +295,7 @@ function SamSakuAppInner() {
                                 if (d === "account") setAccountDefaultKind("bank");
                                 openDialog(d);
                             }}
-                            onOpenAssetDialog={() => {
-                                setSelectedAccount(null);
-                                setAccountDefaultKind("investment");
-                                openDialog("account");
-                            }}
+                            onOpenAssetDialog={openAssetDialog}
                             onOpenEntry={openEntry}
                             onPickMonth={pickMonth}
                             onRefresh={refresh}
@@ -315,20 +316,24 @@ function SamSakuAppInner() {
             <BottomNav
                 page={page}
                 reviewCount={reviewCount}
+                menuBadge={dueBillsCount}
                 onNav={p => nav(p)}
-                onNewEntry={() => openEntry()}
+                onNewEntry={() => setNavSheet("quick")}
+                onOpenMenu={() => setNavSheet("menu")}
             />
 
-            {toast && (
-                <div className="toast" role="status">
-                    <span>{toast.text}</span>
-                    {toast.actionLabel && toast.onAction && (
-                        <button type="button" className="toast-action-btn" onClick={toast.onAction}>
-                            {toast.actionLabel}
-                        </button>
-                    )}
-                </div>
-            )}
+            <NavSheets
+                sheet={navSheet}
+                page={page}
+                data={data}
+                dueBillsCount={dueBillsCount}
+                onClose={() => setNavSheet(null)}
+                onNav={nav}
+                onOpenEntry={openEntry}
+                onAddAsset={openAssetDialog}
+            />
+
+            <ToastBar toast={toast} />
 
             <AppDialogs
                 dialog={dialog}

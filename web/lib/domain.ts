@@ -1,3 +1,5 @@
+import { descendantIds } from "./categoryTree";
+import type { BillsOverview, BudgetPace, CategoryNature, MonthPlan } from "./planTypes";
 import {
     compactMoney,
     formatDots,
@@ -126,6 +128,8 @@ export type Category = {
     icon?: string | null;
     archived?: boolean;
     parent_id?: string | null;
+    sort_order?: number;
+    nature?: CategoryNature | null;
 };
 
 export type Transaction = {
@@ -181,7 +185,18 @@ export type Budget = {
     spent: number;
     remaining: number;
     percent: number;
-    status: "safe" | "warning" | "over";
+    status: "safe" | "warning" | "over" | "paused";
+    parent_id?: string | null;
+    template_amount?: number;
+    override_amount?: number | null;
+    carry_in?: number;
+    rollover?: boolean;
+    expected_to_date?: number;
+    projected?: number;
+    daily_allowance?: number;
+    pace?: BudgetPace;
+    covered_by_parent?: boolean;
+    child_category_ids?: string[];
 };
 
 export type GoalAllocation = {
@@ -263,6 +278,9 @@ export type RecurringBill = {
     cycle_amount: number;
     last_paid_date?: string | null;
     last_reminded_at?: string | null;
+    paid_cycle_count?: number;
+    paid_cycle_amount?: number;
+    monthly_equivalent?: number;
 };
 
 export type CyclePacing = {
@@ -387,6 +405,8 @@ export type Data = {
     unbudgeted_categories?: UnbudgetedCategory[];
     goals?: Goal[];
     recurring_bills?: RecurringBill[];
+    bills_overview?: BillsOverview;
+    month_plan?: MonthPlan;
     merchants?: MerchantRule[];
     wealth_overview?: WealthOverview;
     smart_insights?: SmartInsight[];
@@ -485,8 +505,9 @@ export function categoryMatches(t: Transaction, name: string, categories: Catego
     const selectedCat = categories.find(c => c.name === name);
     const acceptedNames = new Set<string>([name]);
     if (selectedCat) {
+        const ids = new Set(descendantIds(categories, selectedCat.id));
         for (const c of categories) {
-            if (c.parent_id === selectedCat.id) acceptedNames.add(c.name);
+            if (ids.has(c.id)) acceptedNames.add(c.name);
         }
     }
     if (t.splits?.length) {

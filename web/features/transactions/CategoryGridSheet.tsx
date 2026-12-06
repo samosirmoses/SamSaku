@@ -1,4 +1,5 @@
 "use client";
+import { buildTree, descendantIds, flattenTree, sortCategories } from "../../lib/categoryTree";
 import { useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { CatIcon, Modal } from "../../components/ui";
@@ -37,13 +38,18 @@ export function CategoryGridSheet({
         if (needle) {
             return activeCats.filter(c => c.name.toLowerCase().includes(needle));
         }
-        return activeCats.filter(c => !c.parent_id);
+        return sortCategories(activeCats.filter(c => !c.parent_id));
     }, [activeCats, search]);
 
-    const subCategories = useMemo(
-        () => (focusedParentId ? activeCats.filter(c => c.parent_id === focusedParentId) : []),
-        [activeCats, focusedParentId]
-    );
+    // All descendants (up to 3 levels) in tree order; deeper levels carry their parent in the label.
+    const subCategories = useMemo(() => {
+        if (!focusedParentId) return [];
+        const ids = new Set(descendantIds(activeCats, focusedParentId));
+        const byId = new Map(activeCats.map(c => [c.id, c]));
+        return flattenTree(buildTree(activeCats))
+            .filter(n => ids.has(n.id))
+            .map(n => ({ ...n, name: n.depth > 1 && n.parent_id ? `${byId.get(n.parent_id)?.name} › ${n.name}` : n.name }));
+    }, [activeCats, focusedParentId]);
 
     const focusedParent = activeCats.find(c => c.id === focusedParentId) || null;
 

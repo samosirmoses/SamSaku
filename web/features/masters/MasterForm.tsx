@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Coins, Gem, Landmark, PiggyBank, Smartphon
 import { CatIcon, ErrorNote, Field } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Account, type Data, formatSignedDots, parseSignedDigits, today } from "../../lib/domain";
+import { eligibleParents } from "../../lib/categoryTree";
 import { CATEGORY_ICON_CATALOG } from "../../lib/iconCatalog";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
@@ -196,8 +197,8 @@ export function MasterForm({
                     <Field label="Kategori induk (opsional)">
                         <select name="parent_id" key={kind}>
                             <option value="">Tanpa induk (Kategori utama)</option>
-                            {data.categories.filter(c => c.kind === kind && !c.archived && !c.parent_id).map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
+                            {eligibleParents(data.categories, kind).map(c => (
+                                <option key={c.id} value={c.id}>{"\u2003".repeat(c.depth)}{c.name}</option>
                             ))}
                         </select>
                     </Field>

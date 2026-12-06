@@ -242,9 +242,10 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
     assert not (REPO_ROOT / "web/features/dashboard/SpendingLine.tsx").exists()
     assert not (REPO_ROOT / "web/features/reviews/PendingDraftsBanner.tsx").exists()
 
-    # 4-pillar connected navigation + profile
+    # Focused menus (v3.6): budgets, bills, savings, wallets, assets and categories have their own pages + profile
     nav_src = (REPO_ROOT / "web/components/layout/navigation.ts").read_text(encoding="utf-8")
-    assert '"home" | "transactions" | "analytics" | "wealth" | "profile"' in nav_src
+    for page in ("home", "transactions", "budgets", "bills", "savings", "wallets", "assets", "analytics", "categories", "profile"):
+        assert f'| "{page}"' in nav_src, f"Halaman {page} hilang dari navigation.ts"
 
     # Manifest colors aligned with Warm Quiet Luxury palette in tokens.css
     manifest = (REPO_ROOT / "web/public/manifest.webmanifest").read_text(encoding="utf-8")

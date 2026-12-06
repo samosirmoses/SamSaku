@@ -33,6 +33,8 @@ export type EntryPreset = {
     date?: string;
     kind?: Transaction["kind"];
     account_id?: string;
+    to_account_id?: string;
+    description?: string;
     autoScan?: boolean;
     sharedFile?: File | null;
     sharedNote?: string;
@@ -118,6 +120,8 @@ export function AppDialogs({
                                 date: entryPreset.date,
                                 kind: entryPreset.kind,
                                 account_id: entryPreset.account_id,
+                                to_account_id: entryPreset.to_account_id,
+                                description: entryPreset.description,
                             }}
                             autoScan={entryPreset.autoScan}
                             onQueueOffline={authed ? onQueueOffline : undefined}

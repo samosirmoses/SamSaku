@@ -1,9 +1,7 @@
 "use client";
-import { Database, FileText, Pencil, Plus, Settings as SettingsIcon, Tags, User as UserIcon } from "lucide-react";
+import { Database, FileText, Tags, User as UserIcon } from "lucide-react";
 import type { ProfileTab } from "../../components/layout/navigation";
-import { CatIcon } from "../../components/ui";
-import { type AuthUser, type Category, type Data, kindLabels } from "../../lib/domain";
-import { MerchantRulesPanel } from "../masters/MerchantRulesPanel";
+import type { AuthUser, Data } from "../../lib/domain";
 import { type AppLockControl, SettingsView } from "../settings/SettingsView";
 import { UserAccessPanel } from "./UserAccessPanel";
 
@@ -19,8 +17,7 @@ export function ProfileView({
     onUserUpdated,
     onToggleTheme,
     onPickMonth,
-    onAddCategory,
-    onEditCategory,
+    onOpenCategories,
     onDone,
     onToast,
     onLogout,
@@ -36,8 +33,7 @@ export function ProfileView({
     onUserUpdated: (u: AuthUser) => void;
     onToggleTheme: (next: "light" | "dark") => void;
     onPickMonth: (m: string, manual?: boolean) => void;
-    onAddCategory: () => void;
-    onEditCategory: (c: Category) => void;
+    onOpenCategories: () => void;
     onDone: (msg?: string) => void;
     onToast: (msg: string) => void;
     onLogout: () => void;
@@ -56,13 +52,7 @@ export function ProfileView({
                 >
                     <UserIcon size={14} /> Akun &amp; Preferensi
                 </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "categories"}
-                    className={tab === "categories" ? "active" : ""}
-                    onClick={() => setTab("categories")}
-                >
+                <button type="button" role="tab" aria-selected={false} onClick={onOpenCategories}>
                     <Tags size={14} /> Kategori &amp; Kamus
                 </button>
                 <button
@@ -108,52 +98,6 @@ export function ProfileView({
                         onOpenLogin={onLogout}
                         onDone={() => onDone("Pengaturan disimpan.")}
                     />
-                </>
-            )}
-
-            {tab === "categories" && (
-                <>
-                    <section className="card">
-                        <div className="section-title">
-                            <div>
-                                <h2>Master Kategori</h2>
-                                <small className="muted">Ketuk kategori untuk mengubah nama, induk, atau memilih dari 42 ikon.</small>
-                            </div>
-                            <button type="button" className="btn primary sm" onClick={onAddCategory}>
-                                <Plus size={14} /> Kategori
-                            </button>
-                        </div>
-                        <div className="two-cols">
-                            {(["expense", "income"] as const).map(k => (
-                                <div key={k} className="master-group">
-                                    <h3 className={k === "income" ? "income" : "expense-amt"}>{kindLabels[k]}</h3>
-                                    <div className="flat-list">
-                                        {data.categories
-                                            .filter(c => c.kind === k)
-                                            .map(c => (
-                                                <button
-                                                    type="button"
-                                                    className="list-action master-cat-row"
-                                                    key={c.id}
-                                                    onClick={() => onEditCategory(c)}
-                                                >
-                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                                                        <CatIcon name={c.name} icon={c.icon} size={16} squircle />
-                                                        <span>
-                                                            {c.parent_id ? "↳ " : ""}
-                                                            {c.name}
-                                                            {c.archived ? " · Diarsipkan" : ""}
-                                                        </span>
-                                                    </span>
-                                                    <Pencil size={14} className="muted" />
-                                                </button>
-                                            ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                    <MerchantRulesPanel data={data} onDone={onDone} />
                 </>
             )}
 

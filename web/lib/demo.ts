@@ -1,3 +1,5 @@
+import { descendantIds } from "./categoryTree";
+import { computeDemoBillsOverview, computeDemoBudgets, computeDemoMonthPlan, handleDemoPlanRoute } from "./demoPlan";
 import {
     Account,
     AssetValuation,
@@ -54,7 +56,9 @@ type DemoStore = {
     accounts: Account[];
     categories: Category[];
     transactions: Transaction[];
-    budgetSpecs: { id: string; category_id: string; amount: number }[];
+    budgetSpecs: { id: string; category_id: string; amount: number; rollover?: boolean }[];
+    budgetOverrides?: Record<string, number>;
+    monthPlans?: { cycle_start: string; expected_income: number }[];
     goals?: Goal[];
     goalAllocations?: { goal_id: string; account_id: string; amount: number }[];
     schemes?: Scheme[];
@@ -881,51 +885,7 @@ function decorateTx(t: Transaction, store: DemoStore): Transaction {
 }
 
 function computeBudgets(store: DemoStore, start: string, end: string): Budget[] {
-    const inRange = store.transactions.filter(t => t.date >= start && t.date <= end);
-    return store.budgetSpecs
-        .map(b => {
-            const cat = store.categories.find(c => c.id === b.category_id);
-            if (!cat) return null;
-            const childIds = store.categories.filter(c => c.parent_id === cat.id).map(c => c.id);
-            const targetIds = new Set([cat.id, ...childIds]);
-            const spent = Math.max(
-                0,
-                inRange
-                    .filter(t => {
-                        if (t.splits?.length) {
-                            return t.splits.some(s => s.category_id && targetIds.has(s.category_id));
-                        }
-                        return t.category_id ? targetIds.has(t.category_id) : false;
-                    })
-                    .reduce((sum, t) => {
-                        if (t.splits?.length) {
-                            return (
-                                sum +
-                                t.splits
-                                    .filter(s => s.category_id && targetIds.has(s.category_id))
-                                    .reduce((acc, s) => acc + s.amount, 0)
-                            );
-                        }
-                        return sum + expense(t);
-                    }, 0)
-            );
-            const remaining = b.amount - spent;
-            const percent = b.amount > 0 ? Math.round((100 * spent) / b.amount) : 0;
-            const status: Budget["status"] =
-                spent > b.amount ? "over" : spent >= b.amount * 0.8 ? "warning" : "safe";
-            return {
-                id: b.id,
-                category_id: b.category_id,
-                category_name: cat.name,
-                amount: b.amount,
-                spent,
-                remaining,
-                percent,
-                status,
-            };
-        })
-        .filter((b): b is Budget => b !== null)
-        .sort((a, b) => b.percent - a.percent);
+    return computeDemoBudgets(store, start, end, expense);
 }
 
 function computeSummary(store: DemoStore, start: string, end: string): Summary {
@@ -1119,6 +1079,8 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         const unpaidBillsCycle = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
         const dueBills = bills.filter(b => b.active && (b.status === "overdue" || b.status === "due_soon"));
         const wealth_overview = computeDemoWealthOverview(accounts, unpaidBillsCycle);
+        const demoGoals = computeDemoGoals(store);
+        const demoBudgets = full.budgets || computeBudgets(store, start, end);
         const {
             transactions: _t,
             budgets: _b,
@@ -1135,10 +1097,20 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             categories: store.categories,
             transactions: full.transactions || [],
             reviews: [],
-            budgets: full.budgets || computeBudgets(store, start, end),
+            budgets: demoBudgets,
             unbudgeted_categories: full.unbudgeted_categories || [],
-            goals: computeDemoGoals(store),
+            goals: demoGoals,
             recurring_bills: bills,
+            bills_overview: computeDemoBillsOverview(bills),
+            month_plan: computeDemoMonthPlan(store, {
+                start,
+                end,
+                budgets: demoBudgets,
+                bills,
+                goals: demoGoals,
+                income: full.income,
+                expense: full.expense,
+            }),
             merchants: computeDemoMerchants(store),
             wealth_overview,
             smart_insights: computeDemoInsights(
@@ -1159,6 +1131,9 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             ],
         };
     }
+
+    const planResult = handleDemoPlanRoute(store, pathname, method, body, () => saveStore(store));
+    if (planResult !== undefined) return planResult;
 
     // Auth simulation routes
     if (pathname === "/auth/session") {
@@ -1414,9 +1389,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             const maxAmt = url.searchParams.get("max_amount") ? Number(url.searchParams.get("max_amount")) : null;
             const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : null;
             const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
-            const childCatIds = catId
-                ? new Set([catId, ...store.categories.filter(c => c.parent_id === catId).map(c => c.id)])
-                : null;
+            const childCatIds = catId ? new Set([catId, ...descendantIds(store.categories, catId)]) : null;
             let rows = store.transactions
                 .filter(t => t.date >= start && t.date <= end)
                 .map(t => decorateTx(t, store))
@@ -1559,7 +1532,13 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
     if (pathname.startsWith("/budgets/")) {
         const id = decodeURIComponent(pathname.slice("/budgets/".length));
         if (method === "DELETE") {
+            const removed = store.budgetSpecs.find(b => b.id === id || b.category_id === id);
             store.budgetSpecs = store.budgetSpecs.filter(b => b.id !== id && b.category_id !== id);
+            if (removed && store.budgetOverrides) {
+                store.budgetOverrides = Object.fromEntries(
+                    Object.entries(store.budgetOverrides).filter(([k]) => !k.startsWith(removed.category_id + "|"))
+                );
+            }
             saveStore(store);
             return null;
         }

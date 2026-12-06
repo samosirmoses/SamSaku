@@ -12,6 +12,7 @@ import type { QuickParseResult } from "../../lib/quickParse";
 import { CategoryGridSheet } from "./CategoryGridSheet";
 import { EntryNumpad } from "./EntryNumpad";
 import { EntryOptionsSheet } from "./EntryOptionsSheet";
+import { BudgetHint } from "../budgets/BudgetHint";
 import { EntryQuickTextBar } from "./EntryQuickTextBar";
 import { EntryTransferFields } from "./EntryTransferFields";
 import {
@@ -302,6 +303,10 @@ export function EntryForm({
                                     <span className="cat-squircle tone-brass" aria-hidden="true"><Grid2x2 size={18} /></span><span>Semua</span>
                                 </button>
                             </div>
+                        )}
+                        {kind === "expense" && !split && (
+                            <BudgetHint categoryId={catId} amount={numAmount} categories={categories} budgets={data.budgets || []}
+                                editingAmount={tx?.kind === "expense" && tx.category_id === catId ? tx.amount : 0} />
                         )}
                     </>
                 )}
