@@ -1,10 +1,10 @@
 "use client";
 import { Modal } from "../../components/ui";
-import type { Category } from "../../lib/domain";
+import type { Category, RecurringBill } from "../../lib/domain";
 import { EntryAdvancedSection } from "./EntryAdvancedSection";
+import { BILL_FREQUENCY_LABELS, type BillFrequency } from "./recurringFromTx";
 
 export function EntryOptionsSheet({
-    isEdit,
     submitPath,
     catId,
     cats,
@@ -16,10 +16,13 @@ export function EntryOptionsSheet({
     onSplitAmount,
     onSplitCatId,
     onSwitchToRefund,
-    onEnableKeepOpen,
+    canRecurring,
+    recurring,
+    matchingBill,
+    onRecurring,
     onClose,
 }: {
-    isEdit: boolean;
+    isEdit?: boolean;
     submitPath?: string;
     catId: string;
     cats: Category[];
@@ -31,7 +34,11 @@ export function EntryOptionsSheet({
     onSplitAmount: (v: string) => void;
     onSplitCatId: (v: string) => void;
     onSwitchToRefund: () => void;
-    onEnableKeepOpen: () => void;
+    canRecurring: boolean;
+    /** null = tidak dijadikan tagihan rutin. */
+    recurring: BillFrequency | null;
+    matchingBill: RecurringBill | null;
+    onRecurring: (next: BillFrequency | null) => void;
     onClose: () => void;
 }) {
     return (
@@ -51,10 +58,38 @@ export function EntryOptionsSheet({
                     canRefund={canRefund}
                     onSwitchToRefund={onSwitchToRefund}
                 />
-                {!isEdit && !submitPath && (
-                    <button type="button" className="btn" onClick={onEnableKeepOpen}>
-                        Aktifkan “Simpan &amp; Catat Lagi” untuk entri ini
-                    </button>
+                {canRecurring && !submitPath && (
+                    <div className="entry-recurring-box">
+                        <label className="toggle-row">
+                            <input
+                                type="checkbox"
+                                checked={recurring !== null}
+                                onChange={e => onRecurring(e.target.checked ? "monthly" : null)}
+                            />
+                            <span>
+                                <strong>Jadikan tagihan rutin</strong>
+                                <small className="muted">
+                                    Setelah disimpan, transaksi ini jadi pembayaran periode sekarang dan jadwal
+                                    berikutnya otomatis dibuat di Tagihan.
+                                </small>
+                            </span>
+                        </label>
+                        {recurring !== null && (
+                            <div className="segmented-pills scope-toggle" role="tablist" aria-label="Frekuensi tagihan">
+                                {(Object.keys(BILL_FREQUENCY_LABELS) as BillFrequency[]).map(f => (
+                                    <button key={f} type="button" role="tab" aria-selected={recurring === f}
+                                        className={recurring === f ? "active" : ""} onClick={() => onRecurring(f)}>
+                                        {BILL_FREQUENCY_LABELS[f]}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {matchingBill && (
+                            <small className="muted">
+                                Catatan: sudah ada tagihan rutin “{matchingBill.name}”. Pastikan ini bukan duplikat.
+                            </small>
+                        )}
+                    </div>
                 )}
                 <button type="button" className="btn primary" onClick={onClose}>
                     Selesai

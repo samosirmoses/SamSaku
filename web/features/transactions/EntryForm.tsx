@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Calculator, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
+import { Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, Plus, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
 import { CatIcon, ErrorNote } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
 import {
     type Category, type Data, type Transaction,
@@ -10,6 +9,7 @@ import {
 } from "../../lib/domain";
 import type { QuickParseResult } from "../../lib/quickParse";
 import { CategoryGridSheet } from "./CategoryGridSheet";
+import { EntryBalanceHint } from "./EntryBalanceHint";
 import { EntryNumpad } from "./EntryNumpad";
 import { EntryOptionsSheet } from "./EntryOptionsSheet";
 import { EntryQuickTextBar } from "./EntryQuickTextBar";
@@ -17,6 +17,7 @@ import { EntryTransferFields } from "./EntryTransferFields";
 import {
     buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults, shiftIsoDays,
 } from "./entryPayload";
+import { BILL_FREQUENCY_LABELS, type BillFrequency, billDraftFromTx, findMatchingBill } from "./recurringFromTx";
 import { useEntryCalculator } from "./useEntryCalculator";
 import { useReceiptAutoFill } from "./useReceiptAutoFill";
 
@@ -37,7 +38,6 @@ type EntryFormProps = {
 export function EntryForm({
     data, onDone, onDeleted, onSavedKeepOpen, onQueueOffline, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
 }: EntryFormProps) {
-    const { fmtBalance } = usePrivacy();
     const { defaultAccId, secondAccId } = resolveEntryDefaults(data, tx, initial);
 
     const [kind, setKind] = useState<Transaction["kind"]>(tx?.kind || initial.kind || "expense");
@@ -64,12 +64,15 @@ export function EntryForm({
     const [catSheetOpen, setCatSheetOpen] = useState(false);
     const [optionsOpen, setOptionsOpen] = useState(false);
     const [quickTextOpen, setQuickTextOpen] = useState(false);
+    // Saldo selalu disamarkan saat form dibuka; user mengintip lewat ikon mata (tidak disimpan).
+    const [showBalances, setShowBalances] = useState(false);
+    const [recurring, setRecurring] = useState<BillFrequency | null>(null);
 
     const amountInputRef = useRef<HTMLInputElement>(null);
     const sourceRef = useRef("");
     const keepOpenAfterSubmit = useRef(false);
 
-    const { numpadOpen, setNumpadOpen, calcState, calcExpr, handleNumpadKey, commitBeforeSubmit } = useEntryCalculator({
+    const { numpadOpen, setNumpadOpen, isTouch, calcState, calcExpr, handleNumpadKey, commitBeforeSubmit } = useEntryCalculator({
         amount, autoOpenMobile: !tx && !autoScan && !submitPath, amountInputRef, onAmountChange: setAmount,
     });
 
@@ -96,7 +99,7 @@ export function EntryForm({
 
     const catKind: "expense" | "income" = kind === "income" ? "income" : "expense";
     const cats = useMemo(() => categories.filter(c => !c.archived && c.kind === catKind), [categories, catKind]);
-    const favCats = useMemo(() => frequentCategories(categories, data.transactions, catKind, catId, 5), [categories, data.transactions, catKind, catId]);
+    const favCats = useMemo(() => frequentCategories(categories, data.transactions, catKind, catId, isTouch ? 3 : 5), [categories, data.transactions, catKind, catId, isTouch]);
 
     function applyQuickParse(parsed: QuickParseResult) {
         setKind(parsed.kind); setAmount(String(parsed.amount)); setTxDate(parsed.date); setDescription(parsed.description);
@@ -147,10 +150,31 @@ export function EntryForm({
                 await post(submitPath || "/transactions", wrap ? wrap(built.payload) : built.payload);
             }
 
+            if (recurring && kind === "expense" && !submitPath && !wrap) {
+                if (queuedOffline) {
+                    setError("Transaksi disimpan offline. Tagihan rutin belum dibuat, buat dari detail transaksi saat online.");
+                    setRecurring(null);
+                    return;
+                }
+                const catName = categories.find(c => c.id === catId)?.name;
+                try {
+                    await post("/recurring-bills", billDraftFromTx({
+                        description, amount: built.numAmount, date: txDate, account_id: accountId,
+                        category_id: split ? null : catId || null, category_name: catName,
+                    }, recurring));
+                } catch (billErr) {
+                    // Transaksi sudah tersimpan (Idempotency-Key sama), jadi simpan ulang aman untuk mencoba lagi.
+                    setError("Transaksi tersimpan, tapi tagihan rutin gagal dibuat: " + toErr(billErr) + " Tekan Simpan lagi untuk mencoba ulang.");
+                    return;
+                }
+                setRecurring(null);
+            }
+
             if (wantKeepOpen && !tx && !submitPath) {
                 sourceRef.current = generateUUID();
                 setAmount(""); setDescription(""); setFee("0"); setSplit(false); setSplitAmount(""); setSplitCatId("");
                 resetScan(); setUserPickedCat(false);
+                if (numpadOpen) amountInputRef.current?.blur(); else if (!isTouch) amountInputRef.current?.focus();
                 setSavedFlash(queuedOffline ? `Disimpan offline (${money(built.numAmount)}). Lanjut catat!` : `Tersimpan (${money(built.numAmount)}). Lanjut catat!`);
                 if (!queuedOffline) onSavedKeepOpen?.();
             } else onDone();
@@ -183,6 +207,13 @@ export function EntryForm({
     const activeAcc = data.accounts.find(a => a.id === accountId);
     const afterBalance = computeAfterBalance(activeAcc, kind, numAmount, numFee, tx);
     const dateLabel = txDate === todayIso ? "Hari ini" : txDate === yesterdayIso ? "Kemarin" : shortDate(txDate);
+
+    const matchingBill = kind === "expense" ? findMatchingBill(data.recurring_bills, { description, amount: numAmount }) : null;
+    const balanceValue = activeAcc && activeAcc.balance != null ? afterBalance ?? activeAcc.balance : null;
+    const balanceLabel = `${afterBalance !== null ? "Sisa" : "Saldo"} ${activeAcc?.name || "dompet"}`;
+    const statusLine = calcExpr
+        ? `${calcExpr} =`
+        : savedFlash || (scanning ? "Membaca foto struk dengan AI…" : scanInfo);
 
     const formattedAmount = formatDots(amount);
     const amountSizeClass =
@@ -225,14 +256,15 @@ export function EntryForm({
                         todayIso={todayIso} onApply={applyQuickParse} onClose={() => setQuickTextOpen(false)} />
                 )}
 
-                {scanning && <p className="muted" style={{ textAlign: "center", fontSize: 13 }}>Membaca foto struk dengan AI…</p>}
-                {scanInfo && <p className="muted" style={{ textAlign: "center", fontSize: 12.5 }}>{scanInfo}</p>}
-                {savedFlash && <div style={{ color: "var(--income-fg)", fontSize: 13, fontWeight: 600, textAlign: "center" }}><Check size={14} style={{ verticalAlign: "-2px" }} /> {savedFlash}</div>}
 
                 <div className="entry-v4-amount-stage">
                     <div
                         className={`entry-v4-amount-pill ${kind}${amountSizeClass}`}
-                        onClick={() => amountInputRef.current?.focus()}
+                        onClick={() => {
+                            // Di HP, ketuk nominal membuka numpad (bukan keyboard sistem) agar sheet tidak melompat.
+                            if (isTouch && !tx && !submitPath) { setNumpadOpen(true); setQuickTextOpen(false); amountInputRef.current?.blur(); }
+                            else amountInputRef.current?.focus();
+                        }}
                     >
                         <span className="entry-v4-currency" aria-hidden="true">Rp</span>
                         <input
@@ -240,6 +272,7 @@ export function EntryForm({
                             type="text"
                             className="entry-v4-amount-input"
                             inputMode={numpadOpen ? "none" : "numeric"}
+                            readOnly={numpadOpen && isTouch}
                             value={formattedAmount}
                             size={Math.max(1, formattedAmount.length || 1)}
                             style={{ width: `${Math.max(1, formattedAmount.length || 1) + 0.6}ch` }}
@@ -248,8 +281,12 @@ export function EntryForm({
                             aria-label="Nominal transaksi"
                         />
                     </div>
-                    {calcExpr && <small className="muted">{calcExpr}</small>}
+                    <small className={"entry-v4-status-line" + (savedFlash && !calcExpr ? " ok" : "")} aria-live="polite">
+                        {savedFlash && !calcExpr && <Check size={13} aria-hidden="true" />}
+                        {statusLine || "\u00a0"}
+                    </small>
                     <input type="text" className="entry-v4-note-input" value={description}
+                        onFocus={() => { if (isTouch && numpadOpen) setNumpadOpen(false); }}
                         onChange={e => {
                             const val = e.target.value;
                             setDescription(val);
@@ -262,14 +299,14 @@ export function EntryForm({
 
                 {kind === "transfer" ? (
                     <EntryTransferFields accounts={data.accounts} accountId={accountId} toAccountId={toAccountId}
-                        fee={fee} numAmount={numAmount} numFee={numFee} editingTx={tx}
+                        fee={fee} numAmount={numAmount} numFee={numFee} editingTx={tx} showBalances={showBalances}
                         onAccountId={setAccountId} onToAccountId={setToAccountId} onFee={setFee} />
                 ) : (
                     <>
                         <div className="entry-v4-pills">
                             <label className="entry-v4-pill" title="Pilih dompet">
                                 <WalletIco size={14} />
-                                <span>{activeAcc?.name || "Dompet"}{afterBalance !== null ? ` · ${fmtBalance(afterBalance)}` : ""}</span>
+                                <span className="entry-v4-pill-text">{activeAcc?.name || "Dompet"}</span>
                                 <select value={accountId} onChange={e => setAccountId(e.target.value)} aria-label="Dompet">
                                     {data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                                 </select>
@@ -280,7 +317,8 @@ export function EntryForm({
                                 <input type="date" value={txDate} onChange={e => e.target.value && setTxDate(e.target.value)} aria-label="Tanggal transaksi" />
                             </label>
                             <button type="button" className="entry-v4-pill" onClick={() => setOptionsOpen(true)} aria-label="Opsi lanjutan">
-                                <MoreHorizontal size={15} /><span>{split ? "Split aktif" : "Opsi"}</span>
+                                {recurring && kind === "expense" ? <CalendarClock size={15} /> : <MoreHorizontal size={15} />}
+                                <span>{recurring && kind === "expense" ? `Rutin ${BILL_FREQUENCY_LABELS[recurring].toLowerCase()}` : split ? "Split aktif" : "Opsi"}</span>
                             </button>
                         </div>
 
@@ -306,6 +344,10 @@ export function EntryForm({
                     </>
                 )}
 
+                <EntryBalanceHint label={balanceLabel} value={balanceValue} revealed={showBalances}
+                    onToggle={() => setShowBalances(v => !v)} />
+                <div className="entry-v4-spacer" aria-hidden="true" />
+
                 <ErrorNote message={error} />
 
                 {numpadOpen && (
@@ -315,9 +357,16 @@ export function EntryForm({
                 <div className="entry-v4-submit-bar">
                     {tx && !confirmDelete && <button type="button" className="btn danger-outline" disabled={busy} onClick={() => setConfirmDelete(true)}>Hapus</button>}
                     {tx && confirmDelete && <button type="button" className="btn danger" disabled={busy} onClick={removeTx}>Konfirmasi Hapus</button>}
-                    <button type="submit" disabled={busy} className="btn primary entry-v4-submit-btn">
+                    <button type="submit" disabled={busy} className="btn primary entry-v4-submit-btn"
+                        onClick={() => { keepOpenAfterSubmit.current = false; }}>
                         {busy ? "Menyimpan…" : tx ? "Simpan Perubahan" : "Simpan"}
                     </button>
+                    {!tx && !submitPath && (
+                        <button type="submit" disabled={busy} className="btn entry-v4-again-btn" title="Simpan lalu langsung catat transaksi berikutnya"
+                            onClick={() => { keepOpenAfterSubmit.current = true; }}>
+                            <Plus size={15} /> Simpan &amp; Lagi
+                        </button>
+                    )}
                 </div>
             </form>
 
@@ -329,12 +378,12 @@ export function EntryForm({
             )}
 
             {optionsOpen && (
-                <EntryOptionsSheet isEdit={!!tx} submitPath={submitPath} catId={catId} cats={cats}
+                <EntryOptionsSheet submitPath={submitPath} catId={catId} cats={cats}
                     canRefund={!tx && kind === "expense"} split={split} splitAmount={splitAmount} splitCatId={splitCatId}
                     onToggleSplit={next => { setSplit(next); if (next && !splitAmount && numAmount > 0) setSplitAmount(String(Math.floor(numAmount / 2))); }}
                     onSplitAmount={setSplitAmount} onSplitCatId={setSplitCatId}
                     onSwitchToRefund={() => { setKind("refund"); setSplit(false); setCatId(""); setOptionsOpen(false); }}
-                    onEnableKeepOpen={() => { keepOpenAfterSubmit.current = true; setOptionsOpen(false); }}
+                    canRecurring={kind === "expense"} recurring={recurring} matchingBill={matchingBill} onRecurring={setRecurring}
                     onClose={() => setOptionsOpen(false)} />
             )}
         </>

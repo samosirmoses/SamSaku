@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.5] — 2026-12-06 — Input Transaksi Lebih Nyaman & Ubah Transaksi Jadi Tagihan Rutin
+
+- **Form input tidak lagi "gerak-gerak" saat pakai kalkulator (`EntryForm.tsx`, `EntryNumpad.tsx`, `useEntryCalculator.ts`, `styles/entry.css`):** Sheet input di HP kini bertinggi tetap (`92dvh`) dengan numpad & tombol `Simpan` menempel di bawah; ekspresi kalkulator dipindah ke 1 baris status bertinggi tetap di bawah nominal (bar ekspresi di dalam numpad dihapus), nominal bertinggi tetap, grid kategori tidak lagi mengecil saat numpad dibuka, dan kapsul dompet tidak lagi berubah lebar per ketikan. Mengetuk nominal di HP membuka numpad (bukan keyboard sistem), fokus ke *Catatan* menutup numpad.
+- **Penjaga saldo dompet (`EntryBalanceHint.tsx`, `EntryTransferFields.tsx`):** Saldo tidak lagi tampil terbuka di form; sisa saldo tampil `Rp ••••••` dengan ikon 👁 untuk mengintip, termasuk kartu dompet & simulasi transfer. Peringatan *Saldo tidak cukup* tetap muncul tanpa membuka angka.
+- **Input beruntun lebih cepat:** Tombol `+ Simpan & Lagi` kini selalu ada di samping `Simpan` (sebelumnya tersembunyi di `⋯ Opsi`); grid kategori cepat di HP menjadi 1 baris (3 tersering + `Semua`) agar numpad muat tanpa scroll.
+- **Ubah transaksi jadi tagihan rutin (`recurringFromTx.ts`, `EntryOptionsSheet.tsx`, `TransactionDetailModal.tsx`, `BillFormModal.tsx`):** Dari form input via `⋯ Opsi → Jadikan tagihan rutin` (Bulanan/Mingguan/Tahunan) atau dari *Detail Transaksi* via tombol `Jadikan tagihan rutin` (form tagihan terisi otomatis). Jatuh tempo berikutnya = tanggal transaksi + 1 periode; ada peringatan anti-duplikat bila tagihan bernama sama sudah ada. Tanpa endpoint/migrasi baru.
+
+---
+
 ## [4.0.4] — 2026-12-06 — Perbaikan App Lock Saat Refresh & Tombol Aksi Detail Transaksi Mobile
 
 - **App Lock tidak lagi meminta PIN/biometrik setiap refresh (`web/lib/appLock.ts`, `web/hooks/useAppLock.ts`, `core-utils.test.ts`):** Menambahkan sesi buka-kunci per tab di `sessionStorage` (`samsaku-app-lock-session-v1`) yang distempel saat `visibilitychange`/`pagehide`. Refresh di tab yang sama tetap terbuka selama masih dalam jendela kunci otomatis (atau 15 detik untuk opsi "segera"), sedangkan tab baru, PWA yang ditutup-buka ulang, atau aplikasi yang ditinggal melebihi batas kunci otomatis tetap meminta PIN/biometrik.
