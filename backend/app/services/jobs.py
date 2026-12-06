@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..core.db import lock_owner
 from ..core.http_client import get_http_client
+from ..core.realtime import notify as realtime_notify
 from ..models import FileJob, ImportEntry, job_now
 
 now = job_now
@@ -123,7 +124,9 @@ def tick_pending_jobs(db: Session, owner_id: str) -> dict:
     )
     if pending:
         db.rollback()
-        return publish_approved(db, owner_id, pending)
+        published = publish_approved(db, owner_id, pending)
+        realtime_notify(owner_id, "import:done", "Impor terjadwal selesai diterbitkan.")
+        return published
     job_id = db.scalar(
         select(FileJob.id)
         .where(
@@ -138,6 +141,7 @@ def tick_pending_jobs(db: Session, owner_id: str) -> dict:
     db.rollback()
     if job_id:
         result = process_receipt(db, owner_id, job_id)
+        realtime_notify(owner_id, "receipt:processed")
         return {"status": result["status"], "id": job_id}
     from .scheduler import process_recurring_bills_tick
 

@@ -16,10 +16,18 @@ export function BillFormModal({
     accounts,
     categories,
     defaultAccountId,
+    initial,
+    title,
     onClose,
     onDone,
 }: {
     bill?: RecurringBill | null;
+    /** Prefill untuk tagihan baru, mis. saat mengubah transaksi menjadi tagihan rutin. */
+    initial?: Partial<{
+        name: string; amount: number; frequency: "monthly" | "weekly" | "yearly";
+        next_due_date: string; account_id: string | null; category_id: string | null; note: string;
+    }>;
+    title?: string;
     accounts: Account[];
     categories: Category[];
     defaultAccountId?: string | null;
@@ -30,15 +38,15 @@ export function BillFormModal({
     const expenseCategories = categories.filter(c => c.kind === "expense" && !c.archived);
 
     const [kind, setKind] = useState<"bill" | "installment">(bill?.kind || "bill");
-    const [name, setName] = useState(bill?.name || "");
-    const [amount, setAmount] = useState(bill ? String(bill.amount) : "");
-    const [frequency, setFrequency] = useState<"monthly" | "weekly" | "yearly">(bill?.frequency || "monthly");
-    const [nextDueDate, setNextDueDate] = useState(bill?.next_due_date || today());
-    const [accountId, setAccountId] = useState(bill ? bill.account_id || "" : defaultAccountId || accounts[0]?.id || "");
+    const [name, setName] = useState(bill?.name || initial?.name || "");
+    const [amount, setAmount] = useState(bill ? String(bill.amount) : initial?.amount ? String(initial.amount) : "");
+    const [frequency, setFrequency] = useState<"monthly" | "weekly" | "yearly">(bill?.frequency || initial?.frequency || "monthly");
+    const [nextDueDate, setNextDueDate] = useState(bill?.next_due_date || initial?.next_due_date || today());
+    const [accountId, setAccountId] = useState(bill ? bill.account_id || "" : initial?.account_id || defaultAccountId || accounts[0]?.id || "");
     const [categoryId, setCategoryId] = useState(
         bill
             ? bill.category_id || ""
-            : expenseCategories.find(c => /tagih|bill|utilit/i.test(c.name))?.id || expenseCategories[0]?.id || ""
+            : initial?.category_id || expenseCategories.find(c => /tagih|bill|utilit/i.test(c.name))?.id || expenseCategories[0]?.id || ""
     );
     const [totalInstallments, setTotalInstallments] = useState(
         bill?.total_installments ? String(bill.total_installments) : "12"
@@ -46,7 +54,7 @@ export function BillFormModal({
     const [paidInstallments, setPaidInstallments] = useState(bill ? String(bill.paid_installments) : "0");
     const [remindDays, setRemindDays] = useState(bill ? String(bill.remind_days_before) : "3");
     const [autoPost, setAutoPost] = useState(bill?.auto_post || false);
-    const [note, setNote] = useState(bill?.note || "");
+    const [note, setNote] = useState(bill?.note || initial?.note || "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -125,7 +133,7 @@ export function BillFormModal({
     }
 
     return (
-        <Modal title={isEdit ? "Ubah Tagihan / Cicilan" : "Tambah Tagihan Rutin / Cicilan"} onClose={onClose}>
+        <Modal title={title || (isEdit ? "Ubah Tagihan / Cicilan" : "Tambah Tagihan Rutin / Cicilan")} onClose={onClose}>
             <form className="form" onSubmit={save}>
                 <div className="segmented-pills scope-toggle" role="tablist" aria-label="Jenis jadwal">
                     <button

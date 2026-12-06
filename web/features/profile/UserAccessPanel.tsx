@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Plus, Send, Shield, Trash2, UserCheck, UserX } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
+import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, patch, post } from "../../lib/api";
 import type { AuthUser } from "../../lib/domain";
 
@@ -39,6 +40,13 @@ export function UserAccessPanel({
     const [error, setError] = useState("");
 
     const isAdmin = user?.role === "admin";
+    const [rtTick, setRtTick] = useState(0);
+    useRealtimeTopics(["users"], () => setRtTick(v => v + 1), { enabled: !demoMode && isAdmin });
+
+    useEffect(() => {
+        // Linked from the Telegram bot on another device → the one-time code is spent.
+        if (user?.has_telegram) setTgCode("");
+    }, [user?.has_telegram]);
 
     useEffect(() => {
         setDisplayName(user?.display_name || "");
@@ -52,7 +60,7 @@ export function UserAccessPanel({
                 setMembers(usrs || []);
             })
             .catch(() => {});
-    }, [demoMode, isAdmin]);
+    }, [demoMode, isAdmin, rtTick]);
 
     async function saveProfile(e: FormEvent) {
         e.preventDefault();

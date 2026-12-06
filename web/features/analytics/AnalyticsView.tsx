@@ -293,20 +293,26 @@ export function AnalyticsView({
                     onClose={() => setDrillCat(null)}
                     variant="drawer"
                 >
-                    <div className="form" style={{ gap: 16 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                            <div>
+                    <div className="form drill-sheet" style={{ gap: 16 }}>
+                        <div className="drill-budget-row">
+                            <div className="drill-budget-status">
                                 <small className="muted">Status Anggaran</small>
-                                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                                    {drillCat.budget
-                                        ? `${money(drillCat.budget.spent)} / ${money(drillCat.budget.amount)} (${drillCat.budget.percent}%)`
-                                        : "Belum diatur anggaran"}
+                                <div className="drill-budget-value">
+                                    {drillCat.budget ? (
+                                        <>
+                                            <span>{money(drillCat.budget.spent)}</span>{" "}
+                                            <span>/ {money(drillCat.budget.amount)}</span>{" "}
+                                            <span>({drillCat.budget.percent}%)</span>
+                                        </>
+                                    ) : (
+                                        "Belum diatur anggaran"
+                                    )}
                                 </div>
                             </div>
                             {drillCat.categoryId && (
                                 <button
                                     type="button"
-                                    className="btn sm"
+                                    className="btn sm drill-budget-btn"
                                     onClick={() => {
                                         const cid = drillCat.categoryId;
                                         const amt = drillCat.budget?.amount;

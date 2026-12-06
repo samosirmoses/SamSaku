@@ -22,14 +22,17 @@ export function useEntryCalculator({
     onAmountChange: (next: string) => void;
 }) {
     const [numpadOpen, setNumpadOpen] = useState(false);
+    const [isTouch, setIsTouch] = useState(false);
     const [calcState, setCalcState] = useState<CalcState>(() => createCalcState(amount));
     const lastEmitted = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!autoOpenMobile || typeof window === "undefined") return;
+        if (typeof window === "undefined") return;
         const isMobileTouch =
-            window.matchMedia?.("(max-width: 630px)").matches ||
-            window.matchMedia?.("(pointer: coarse)").matches;
+            !!window.matchMedia?.("(max-width: 630px)").matches ||
+            !!window.matchMedia?.("(pointer: coarse)").matches;
+        setIsTouch(isMobileTouch);
+        if (!autoOpenMobile) return;
         if (isMobileTouch) {
             setNumpadOpen(true);
             return;
@@ -67,6 +70,7 @@ export function useEntryCalculator({
     return {
         numpadOpen,
         setNumpadOpen,
+        isTouch,
         calcState,
         calcExpr: calcExpressionLabel(calcState),
         handleNumpadKey,

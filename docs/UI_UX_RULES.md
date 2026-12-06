@@ -123,10 +123,13 @@ Form pencatatan transaksi harus bebas dari kesan rumit dan pusing:
    - Segmen jenis (`Keluar · Masuk · Transfer`) + ikon ringkas `📷 Scan` & `⚡ Ketik Cepat` di sudut atas,
    - Tampilan **Nominal Besar** di tengah + input *Catatan singkat* 1 baris tepat di bawahnya,
    - Baris kapsul ringkas: `[Dompet] · [Tanggal] · [⋯ Opsi]`,
-   - **1 baris rapi 5 Ikon Kategori Tersering** + tombol `Semua`,
-   - **Numpad kalkulator bersih** + 1 tombol utama `Simpan`.
+   - **1 baris rapi Ikon Kategori Tersering** + tombol `Semua` (5 ikon di desktop, 3 ikon di HP agar 1 baris 4 kolom),
+   - Baris *Sisa saldo* tersamar (`Rp ••••••` + ikon 👁 untuk mengintip),
+   - **Numpad kalkulator bersih** + tombol utama `Simpan` dan tombol sekunder `+ Simpan & Lagi` untuk input beruntun.
 2. **Pemilih Kategori Wajib *Grid Ikon 4 Kolom Seragam*:** Dilarang menumpuk puluhan *chip* teks panjang-pendek tidak rata di dalam form utama. Saat pengguna menekan `Semua` kategori, tampilkan *Sheet* khusus berisi kolom pencarian dan **Grid 4 Kolom sejajar** (ikon *squircle* di atas + nama pendek rapi di bawah, dengan subkategori yang muncul tenang tanpa membuat tinggi form melompat-lompat).
-3. **Pemisahan Fitur Lanjutan (*Progressive Disclosure*):** Mode *Scan Struk AI*, *Ketik Kalimat Cepat*, *Split Kategori*, *Refund*, dan *Simpan & Catat Lagi* wajib dipisahkan ke *sheet* atau menu sekunder (`⋯ Opsi`) agar 95% pencatatan harian selesai dalam ~3 detik tanpa gangguan visual.
+3. **Pemisahan Fitur Lanjutan (*Progressive Disclosure*):** Mode *Scan Struk AI*, *Ketik Kalimat Cepat*, *Split Kategori*, *Refund*, dan *Jadikan Tagihan Rutin* wajib dipisahkan ke *sheet* atau menu sekunder (`⋯ Opsi`) agar 95% pencatatan harian selesai dalam ~3 detik tanpa gangguan visual.
+4. **Anti Layout Shift (*Stable Sheet*):** Di mobile, sheet input wajib bertinggi tetap (`92dvh`); numpad & tombol `Simpan` menempel di bawah. Elemen yang muncul saat mengetik (ekspresi kalkulator `25.000 + 15.000 =`, pesan *Tersimpan*, status scan) wajib memakai baris status bertinggi tetap di bawah nominal, nominal bertinggi tetap (perubahan ukuran font hanya horizontal), dan ukuran grid kategori tidak boleh berubah saat numpad dibuka/ditutup. Di HP, mengetuk nominal membuka numpad (bukan keyboard sistem) dan fokus ke *Catatan* menutup numpad.
+5. **Penjaga Saldo di Form (*Balance Guard*):** Saldo dompet **tidak boleh** tampil terbuka secara default di form input (kapsul dompet hanya menampilkan nama). Sisa saldo tampil sebagai `Rp ••••••` dengan ikon 👁 untuk mengintip sementara (tidak disimpan); kartu dompet transfer & simulasi saldo transfer mengikuti status yang sama. Peringatan `Saldo tidak cukup` tetap tampil tanpa membuka angka.
 
 ---
 
