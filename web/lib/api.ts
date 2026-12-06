@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuthUser } from "./domain";
+import { CLIENT_ID } from "./realtimeBus";
 import {
     clearOfflineStore,
     getAuthOfflineUserId,
@@ -270,6 +271,7 @@ export async function getAuthCredentials(): Promise<{ token?: string; dev_token?
 export async function request(path: string, init: RequestInit = {}, asBlob = false): Promise<unknown> {
     const headers = new Headers(init.headers);
     if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+    headers.set("X-Client-Id", CLIENT_ID);
     let token: string | undefined;
     if (hasSupabaseConfig()) {
         const client = await supabase();

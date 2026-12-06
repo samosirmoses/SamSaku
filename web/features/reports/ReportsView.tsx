@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, Download, FileText } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
+import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { download, get, saveBlob } from "../../lib/api";
 import { buildCsvRows } from "../../lib/csv";
 import { type Data, type Summary, kindLabels, money, period, shortDate } from "../../lib/domain";
@@ -29,6 +30,8 @@ export function ReportsView({
     const [range, setRange] = useState(() => period(month, startDay));
     const [snapshot, setSnapshot] = useState<Summary | null>(null);
     const [pending, setPending] = useState(false);
+    const [rtTick, setRtTick] = useState(0);
+    useRealtimeTopics(["transactions", "accounts", "categories", "budgets"], () => setRtTick(v => v + 1), { enabled: custom });
 
     useEffect(() => {
         if (!custom) {
@@ -47,7 +50,7 @@ export function ReportsView({
     useEffect(() => {
         if (!custom) return;
         let active = true;
-        setSnapshot(null);
+        if (rtTick === 0) setSnapshot(null);
         setError("");
         if (invalid) {
             setPending(false);
@@ -67,7 +70,7 @@ export function ReportsView({
         return () => {
             active = false;
         };
-    }, [custom, start, end, invalid]);
+    }, [custom, start, end, invalid, rtTick]);
 
     async function run(format: "pdf" | "csv") {
         setBusy(format);

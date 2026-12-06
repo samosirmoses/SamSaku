@@ -47,7 +47,7 @@ backend/app/
 │   ├── auth.py              # Verifikasi Supabase JWKS JWT, SAMSAKU_DEV_TOKEN & HttpOnly HMAC-SHA256 cookie (samsaku_session)
 │   ├── rate_limit.py        # SlidingWindowLimiter per IP (IPv6 /64, trusted XFF, pruner) untuk HTTP & WebSocket
 │   ├── http_client.py       # Shared pooled httpx.Client untuk integrasi eksternal
-│   └── realtime.py          # WebSocket hub (/v1/ws) thread-safe dengan auth_fail_limiter, batas pra-auth, cookie auth & cek Origin ketat
+│   └── realtime.py          # WebSocket hub (/v1/ws) thread-safe: auth_fail_limiter, batas pra-auth, cookie auth, cek Origin ketat, eviksi socket tertua (4409), pemutusan socket half-open (4408), `seq` per pemilik & tag `origin` dari header X-Client-Id (ClientIdMiddleware)
 ├── models/
 │   ├── ledger.py            # 17 model buku kas termasuk RecurringBill, RecurringBillLog & AssetValuation (SQLAlchemy 2.0 Mapped style)
 │   └── jobs.py              # FileJob & ImportEntry (SQLAlchemy 2.0 Mapped style)
@@ -66,6 +66,8 @@ backend/app/
 │   ├── transactions.py      # Posting double-entry, refund, rekonsiliasi eksak reserve, idempotensi, batch serialize_transactions
 │   ├── summary.py           # Summary, pacing siklus (dedup parent+child), wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets
 │   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth (SQL GROUP BY + bisect) & proyeksi akhir siklus
+│   ├── health.py            # Kesehatan Keuangan: cakupan pemasukan vs tagihan/anggaran/target, 4 rasio + skor, ringkasan tagihan, target, insight
+│   ├── health_patterns.py   # Pola belanja & proyeksi saldo 30 hari (murni in-memory, 0 SQL)
 │   ├── backup_export.py     # Ekspor, verifikasi & pemulihan atomik AES-256-GCM (.samsaku.enc v3.3.0) serta arsip Excel 9-sheet streaming write_only
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
 │   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) SQL GROUP BY, pay/skip idempoten via expected_due_date)
@@ -91,7 +93,7 @@ backend/app/
     ├── transactions.py      # Thin routes /v1/transactions
     ├── budgets.py           # Thin routes /v1/budgets, /v1/settings & /v1/data/reset
     ├── bills.py             # Thin routes /v1/recurring-bills*
-    ├── analytics.py         # Thin route GET /v1/analytics/trends
+    ├── analytics.py         # Thin routes GET /v1/analytics/trends & /v1/analytics/health
     ├── summary.py           # Thin route /v1/summary
     ├── reviews.py           # Thin routes /v1/reviews, /v1/connections, /v1/events/{source}
     ├── planning.py          # Thin routes /v1/goals & /v1/schemes
@@ -115,13 +117,16 @@ web/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
 │   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
-│   └── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
+│   ├── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
+│   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
+│   └── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
 │   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
 │   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
+│   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
 │   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
@@ -140,7 +145,10 @@ web/
 │   ├── usePrivacy.tsx       # Context & hook Hide Balance khusus saldo dompet (fmtBalance, fmtScoped, persistensi localStorage + Alt+H)
 │   ├── useLedgerData.ts     # Pemuatan 1x via GET /v1/bootstrap, warm-start & fallback read-cache IndexedDB, silent refresh & lastSyncedAt
 │   ├── useOfflineOutbox.ts  # Antrean tulis transaksi offline IndexedDB & flush foreground ber-Idempotency-Key (aman Safari iOS)
-│   ├── useRealtimeSync.ts   # Jittered backoff WebSocket, anti-reconnect-storm (4401/4403/4429), rekonsiliasi reconnect/online
+│   ├── useRealtimeSync.ts   # WebSocket tangguh: backoff ber-jitter, watchdog socket mati (65 dtk), probe ping saat layar aktif/online/pageshow, close code 4403 berhenti · 4401 coba ulang · 4429 lambat · 4409 tunggu tab aktif, rekonsiliasi berbasis `seq`
+│   ├── useRealtimeDispatcher.ts # Push → 1 silent /bootstrap (coalesce 250 ms) + fan-out realtimeBus + refresh profil; toast hanya untuk perubahan dari perangkat/tab lain
+│   ├── useRealtimeTopics.ts # Hook panel yang fetch sendiri (Tren, Laporan rentang kustom, Riwayat Impor, Akses Pengguna, Valuasi Aset) agar ikut refetch per topik
+│   ├── useLiveSelection.ts  # Detail transaksi yang sedang terbuka ikut data terbaru; tutup otomatis bila dihapus/diproses di perangkat lain
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
 │   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
@@ -148,8 +156,9 @@ web/
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending)
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
 │   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BudgetTransferModal (Geser Pos), BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart, health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
@@ -176,7 +185,7 @@ sequenceDiagram
     PG-->>API: Hasil terindeks (O(1) jumlah query, tanpa advisory lock)
     API-->>UI: Payload lengkap (terkompresi gzip/zstd)
     UI->>API: WS /v1/ws (auth via first message)
-    Note over UI,API: Mutasi dari Telegram/HP/tab lain -> event "sync" -> silent refresh 1 request
+    Note over UI,API: Mutasi dari Telegram/HP/tab lain/scheduler -> event "sync" {event, seq, origin} -> burst digabung 250 ms -> silent refresh 1 request + panel per topik (lib/realtimeBus.ts)
 ```
 
 ### Poin Efisiensi Utama

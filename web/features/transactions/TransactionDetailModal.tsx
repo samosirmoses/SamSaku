@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarClock, Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { del } from "../../lib/api";
 import { type Data, type Transaction, kindLabels, money } from "../../lib/domain";
+import { BillFormModal } from "../budgets/BillFormModal";
+import { BILL_FREQUENCY_LABELS, billDraftFromTx, findMatchingBill } from "./recurringFromTx";
 
 export function TransactionDetailModal({
     doc,
@@ -12,6 +14,7 @@ export function TransactionDetailModal({
     onRetryPending,
     onRemovePending,
     onError,
+    onBillCreated,
 }: {
     doc: Transaction;
     data: Data;
@@ -20,10 +23,14 @@ export function TransactionDetailModal({
     onRetryPending?: () => Promise<void>;
     onRemovePending?: (id: string) => Promise<void>;
     onError: (msg: string) => void;
+    onBillCreated?: (msg?: string) => void;
 }) {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [retrying, setRetrying] = useState(false);
+    const [billOpen, setBillOpen] = useState(false);
+    const canMakeBill = doc.kind === "expense" && !doc.pending && !!onBillCreated;
+    const matchingBill = canMakeBill ? findMatchingBill(data.recurring_bills, doc) : null;
 
     async function deleteCurrentTx() {
         setDeleting(true);
@@ -149,8 +156,8 @@ export function TransactionDetailModal({
                     </div>
                 </div>
             ) : (
-                <>
-                    <div className="btns" style={{ marginTop: 18 }}>
+                <div className="detail-actions">
+                    <div className="btns">
                         <button type="button" className="btn primary" onClick={onEdit}>
                             <Pencil size={15} /> Ubah transaksi
                         </button>
@@ -165,8 +172,23 @@ export function TransactionDetailModal({
                         )}
                     </div>
 
+                    {canMakeBill && (
+                        <div className="tx-recurring-row">
+                            {matchingBill ? (
+                                <small className="muted">
+                                    <CalendarClock size={14} /> Sudah ada tagihan rutin “{matchingBill.name}” (
+                                    {BILL_FREQUENCY_LABELS[matchingBill.frequency]}, {money(matchingBill.amount)}).
+                                </small>
+                            ) : (
+                                <button type="button" className="btn tx-recurring-btn" onClick={() => setBillOpen(true)}>
+                                    <CalendarClock size={15} /> Jadikan tagihan rutin
+                                </button>
+                            )}
+                        </div>
+                    )}
+
                     {confirmDelete && (
-                        <div className="danger-box" style={{ marginTop: 14 }}>
+                        <div className="danger-box" style={{ marginTop: 12 }}>
                             <strong>Hapus transaksi ini?</strong>
                             <p className="muted">Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.</p>
                             <div className="btns">
@@ -184,7 +206,19 @@ export function TransactionDetailModal({
                             </div>
                         </div>
                     )}
-                </>
+                </div>
+            )}
+
+            {billOpen && onBillCreated && (
+                <BillFormModal
+                    title="Jadikan Tagihan Rutin"
+                    accounts={data.accounts}
+                    categories={data.categories}
+                    defaultAccountId={data.settings?.default_account_id}
+                    initial={billDraftFromTx(doc)}
+                    onClose={() => setBillOpen(false)}
+                    onDone={msg => onBillCreated(msg)}
+                />
             )}
         </div>
     );

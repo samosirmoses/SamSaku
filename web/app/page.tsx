@@ -13,9 +13,11 @@ import { useAppNavigation } from "../hooks/useAppNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useBackExitGuard } from "../hooks/useBackStack";
 import { useLedgerData } from "../hooks/useLedgerData";
+import { useLiveSelection } from "../hooks/useLiveSelection";
 import { useOfflineOutbox } from "../hooks/useOfflineOutbox";
 import { PrivacyProvider } from "../hooks/usePrivacy";
-import { type RealtimeSyncEvent, useRealtimeSync } from "../hooks/useRealtimeSync";
+import { useRealtimeDispatcher } from "../hooks/useRealtimeDispatcher";
+import { useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useShareTarget } from "../hooks/useShareTarget";
 import { useTheme } from "../hooks/useTheme";
 import type { Account, Category, Review, Transaction } from "../lib/domain";
@@ -62,24 +64,29 @@ function SamSakuAppInner() {
 
     const data = useMemo(() => mergePendingTransactions(rawData, pendingItems, month), [rawData, pendingItems, month]);
 
-    const handleRealtimeSync = useCallback(
-        (info?: RealtimeSyncEvent) => {
-            refresh(true);
-            const msg = info?.message;
-            const ev = info?.event || "";
-            if (msg) {
-                if (ev === "telegram:new" || ev.startsWith("event:")) {
-                    showToast(msg, "Tinjau →", () => {
-                        nav("transactions", "reviews");
-                        setToast(null);
-                    });
-                } else {
-                    showToast(msg);
-                }
-            }
-        },
-        [refresh, showToast, nav]
-    );
+    const handleRealtimeSync = useRealtimeDispatcher({
+        refresh,
+        onToast: showToast,
+        onReviewToast: msg =>
+            showToast(msg, "Tinjau →", () => {
+                nav("transactions", "reviews");
+                setToast(null);
+            }),
+        onUserUpdated: setUser,
+    });
+
+    const liveTx = useLiveSelection(selectedTx, data?.transactions, () => {
+        if (dialog !== "detail") return;
+        setDialog(null);
+        setSelectedTx(null);
+        showToast("Transaksi ini sudah dihapus dari perangkat lain.");
+    }, month);
+    useLiveSelection(selectedReview, data?.reviews, () => {
+        if (dialog !== "review") return;
+        setDialog(null);
+        setSelectedReview(null);
+        showToast("Draf ini sudah diproses dari perangkat lain.");
+    }, month);
 
     const { live } = useRealtimeSync({
         ready: canLoadLedger,
@@ -163,10 +170,7 @@ function SamSakuAppInner() {
     if (!ready) {
         return (
             <div className="auth-screen-shell">
-                <div className="auth-brand-head">
-                    <img src="/icon.svg" alt="SamSaku" />
-                    <p>Memuat SamSaku…</p>
-                </div>
+                <div className="auth-brand-head"><img src="/icon.svg" alt="SamSaku" /><p>Memuat SamSaku…</p></div>
             </div>
         );
     }
@@ -262,11 +266,7 @@ function SamSakuAppInner() {
                         </div>
                     )}
 
-                    {loading && !data && (
-                        <div role="status" className="card loading">
-                            Memuat data keuangan…
-                        </div>
-                    )}
+                    {loading && !data && <div role="status" className="card loading">Memuat data keuangan…</div>}
 
                     {data && (
                         <PageContent
@@ -341,7 +341,7 @@ function SamSakuAppInner() {
                 accountDefaultKind={accountDefaultKind}
                 authed={authed}
                 data={data}
-                selectedTx={selectedTx}
+                selectedTx={dialog === "detail" ? liveTx : selectedTx}
                 selectedAccount={selectedAccount}
                 selectedCategory={selectedCategory}
                 selectedReview={selectedReview}

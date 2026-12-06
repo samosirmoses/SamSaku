@@ -178,6 +178,7 @@ export function AppDialogs({
                             onRetryPending={onRetryPending}
                             onRemovePending={onRemovePending}
                             onError={onError}
+                            onBillCreated={msg => onFinishMutation(msg)}
                         />
                     )}
 

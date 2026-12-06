@@ -12,6 +12,7 @@ from ..core.auth import (
     verify_owner,
 )
 from ..core.db import get_db
+from ..core.realtime import notify as realtime_notify
 from ..schemas import (
     AdminSetupIn,
     InviteCreateIn,
@@ -153,6 +154,7 @@ def patch_me(
         new_password=body.new_password,
     )
     db.commit()
+    realtime_notify(user_id, "profile:updated")
     if password_changed:
         cookie_val = issue_session_cookie(user.id, role=user.role, session_version=user.session_version, version=2)
         _set_session_cookie(request, response, cookie_val)
@@ -168,6 +170,7 @@ def post_telegram_link_code(user_id: str = Depends(owner)):
 def delete_telegram_link(db: Session = Depends(get_db), user_id: str = Depends(owner)):
     user = unlink_telegram(db, user_id)
     db.commit()
+    realtime_notify(user_id, "profile:updated", "Tautan Telegram dilepas.")
     return {"user": user}
 
 
@@ -180,6 +183,7 @@ def get_invites(db: Session = Depends(get_db), user_id: str = Depends(owner)):
 def post_invite(body: InviteCreateIn, db: Session = Depends(get_db), user_id: str = Depends(owner)):
     created = create_invite_code(db, user_id, note=body.note, expires_days=body.expires_days)
     db.commit()
+    realtime_notify(user_id, "users:updated")
     return created
 
 
@@ -187,6 +191,7 @@ def post_invite(body: InviteCreateIn, db: Session = Depends(get_db), user_id: st
 def delete_invite(invite_id: str, db: Session = Depends(get_db), user_id: str = Depends(owner)):
     revoke_invite_code(db, user_id, invite_id)
     db.commit()
+    realtime_notify(user_id, "users:updated")
     return Response(status_code=204)
 
 
@@ -210,4 +215,5 @@ def patch_user(
         reset_password=body.reset_password,
     )
     db.commit()
+    realtime_notify(user_id, "users:updated")
     return updated

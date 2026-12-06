@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, ChevronRight, Plus, TrendingUp } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeftRight, ChevronRight, HeartPulse, Plus, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
 import { CatIcon, EmptyState, Modal, TxList } from "../../components/ui";
 import { aggregateDailyTransactions } from "../../lib/charts";
@@ -17,6 +18,10 @@ import { BudgetFormModal } from "../budgets/BudgetFormModal";
 import { BudgetTransferModal } from "../budgets/BudgetTransferModal";
 import { TrendsPanel } from "../statistics/TrendsPanel";
 import { SpendingPaceChart } from "./SpendingPaceChart";
+
+const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.HealthPanel), {
+    loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
+});
 
 type UnifiedCatRow = {
     name: string;
@@ -105,6 +110,15 @@ export function AnalyticsView({
         return data.transactions.filter(t => categoryMatches(t, drillCat.name, data.categories));
     }, [drillCat, data.transactions, data.categories]);
 
+    const healthRefreshKey = [
+        s.income,
+        s.expense,
+        data.transactions.length,
+        (data.recurring_bills || []).length,
+        (data.goals || []).map(g => g.reserved).join(","),
+        (data.budgets || []).map(b => b.amount).join(","),
+    ].join("|");
+
     const expenseCategories = useMemo(
         () => data.categories.filter(c => c.kind === "expense" && !c.archived),
         [data.categories]
@@ -130,6 +144,15 @@ export function AnalyticsView({
                     onClick={() => setTab("trends")}
                 >
                     <TrendingUp size={14} /> Tren 6–12 Bulan
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "health"}
+                    className={tab === "health" ? "active" : ""}
+                    onClick={() => setTab("health")}
+                >
+                    <HeartPulse size={14} /> Kesehatan
                 </button>
             </div>
 
@@ -260,6 +283,7 @@ export function AnalyticsView({
             )}
 
             {tab === "trends" && <TrendsPanel month={month} />}
+            {tab === "health" && <HealthPanel refreshKey={healthRefreshKey} />}
 
             {/* MIKRO: In-Place Drilldown Sheet (no forced tab switch!) */}
             {drillCat && (
@@ -269,20 +293,26 @@ export function AnalyticsView({
                     onClose={() => setDrillCat(null)}
                     variant="drawer"
                 >
-                    <div className="form" style={{ gap: 16 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                            <div>
+                    <div className="form drill-sheet" style={{ gap: 16 }}>
+                        <div className="drill-budget-row">
+                            <div className="drill-budget-status">
                                 <small className="muted">Status Anggaran</small>
-                                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                                    {drillCat.budget
-                                        ? `${money(drillCat.budget.spent)} / ${money(drillCat.budget.amount)} (${drillCat.budget.percent}%)`
-                                        : "Belum diatur anggaran"}
+                                <div className="drill-budget-value">
+                                    {drillCat.budget ? (
+                                        <>
+                                            <span>{money(drillCat.budget.spent)}</span>{" "}
+                                            <span>/ {money(drillCat.budget.amount)}</span>{" "}
+                                            <span>({drillCat.budget.percent}%)</span>
+                                        </>
+                                    ) : (
+                                        "Belum diatur anggaran"
+                                    )}
                                 </div>
                             </div>
                             {drillCat.categoryId && (
                                 <button
                                     type="button"
-                                    className="btn sm"
+                                    className="btn sm drill-budget-btn"
                                     onClick={() => {
                                         const cid = drillCat.categoryId;
                                         const amt = drillCat.budget?.amount;

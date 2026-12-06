@@ -53,7 +53,7 @@ export function useAppNavigation() {
             });
             if (nextPage === "transactions" && (tab === "daily" || tab === "calendar" || tab === "monthly" || tab === "reviews")) {
                 setTxView(tab);
-            } else if (nextPage === "analytics" && (tab === "cycle" || tab === "trends")) {
+            } else if (nextPage === "analytics" && (tab === "cycle" || tab === "trends" || tab === "health")) {
                 setAnalyticsTab(tab);
             } else if (nextPage === "profile" && (tab === "account" || tab === "reports" || tab === "data" || tab === "users")) {
                 setProfileTab(tab);

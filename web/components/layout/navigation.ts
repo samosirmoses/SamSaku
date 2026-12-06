@@ -25,7 +25,7 @@ export type Page =
     | "profile";
 
 export type TxViewMode = "daily" | "calendar" | "monthly" | "reviews";
-export type AnalyticsTab = "cycle" | "trends";
+export type AnalyticsTab = "cycle" | "trends" | "health";
 export type ProfileTab = "account" | "reports" | "data" | "users";
 /** Legacy tab type exports preserved for reusable sub-views */
 export type WealthTab = "wallets" | "goals" | "bills";

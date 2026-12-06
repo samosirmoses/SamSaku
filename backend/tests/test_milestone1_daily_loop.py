@@ -260,6 +260,8 @@ def test_idempotency_key_conflict_replays_and_no_duplicate_broadcasts(monkeypatc
                 fake_ai = {"merchant": "Warung", "direction": "expense", "amount": 15_000, "fee": 0, "total_amount": 15_000, "date": "2026-01-12"}
                 with patch.object(ocr, "_scan_with_gemini", return_value=fake_ai):
                     assert client.post(f"/v1/receipts/{r_job_id}/process", headers=HEADERS).status_code == 200
+                assert events == ["receipt:processed"]
+                events.clear()
                 c_payload = {"transaction_id": parent_id}
                 rc1 = client.post(f"/v1/receipts/{r_job_id}/confirm", headers=HEADERS, json=c_payload)
                 rc2 = client.post(f"/v1/receipts/{r_job_id}/confirm", headers=HEADERS, json=c_payload)
