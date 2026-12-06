@@ -208,4 +208,14 @@ describe("demo sandbox store invariants", () => {
             /harus berbeda/
         );
     });
+
+    it("seeds realistic positive Tunai cash balance and positive daily safe allowance", () => {
+        const boot = handleDemoRequest("/bootstrap") as Data;
+        const cash = boot.accounts.find(a => a.id === "cash");
+        assert.ok(cash && (cash.balance ?? 0) > 0, `Expected positive Tunai balance, got ${cash?.balance}`);
+        assert.ok(
+            (boot.summary.pacing?.safe_daily_allowance ?? 0) > 0,
+            `Expected positive safe_daily_allowance, got ${boot.summary.pacing?.safe_daily_allowance}`
+        );
+    });
 });

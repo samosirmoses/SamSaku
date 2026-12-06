@@ -184,9 +184,13 @@ export function EntryForm({
     const afterBalance = computeAfterBalance(activeAcc, kind, numAmount, numFee, tx);
     const dateLabel = txDate === todayIso ? "Hari ini" : txDate === yesterdayIso ? "Kemarin" : shortDate(txDate);
 
+    const formattedAmount = formatDots(amount);
+    const amountSizeClass =
+        formattedAmount.length >= 14 ? " amt-sm" : formattedAmount.length >= 11 ? " amt-md" : "";
+
     return (
         <>
-            <form className="form quick-entry-form" style={{ gap: 14 }} onSubmit={submit}>
+            <form className={"form quick-entry-form" + (numpadOpen ? " numpad-open" : "")} onSubmit={submit}>
                 <input ref={fileInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleReceiptFile} />
 
                 {kind === "refund" ? (
@@ -226,11 +230,23 @@ export function EntryForm({
                 {savedFlash && <div style={{ color: "var(--income-fg)", fontSize: 13, fontWeight: 600, textAlign: "center" }}><Check size={14} style={{ verticalAlign: "-2px" }} /> {savedFlash}</div>}
 
                 <div className="entry-v4-amount-stage">
-                    <div className={"amount-hero-input " + kind} style={{ justifyContent: "center", background: "transparent", border: 0, padding: "4px 0" }}>
-                        <span className="rp-prefix">Rp</span>
-                        <input ref={amountInputRef} type="text" inputMode={numpadOpen ? "none" : "numeric"}
-                            value={formatDots(amount)} onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
-                            placeholder="0" aria-label="Nominal transaksi" style={{ textAlign: "center", maxWidth: 260 }} />
+                    <div
+                        className={`entry-v4-amount-pill ${kind}${amountSizeClass}`}
+                        onClick={() => amountInputRef.current?.focus()}
+                    >
+                        <span className="entry-v4-currency" aria-hidden="true">Rp</span>
+                        <input
+                            ref={amountInputRef}
+                            type="text"
+                            className="entry-v4-amount-input"
+                            inputMode={numpadOpen ? "none" : "numeric"}
+                            value={formattedAmount}
+                            size={Math.max(1, formattedAmount.length || 1)}
+                            style={{ width: `${Math.max(1, formattedAmount.length || 1) + 0.6}ch` }}
+                            onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
+                            placeholder="0"
+                            aria-label="Nominal transaksi"
+                        />
                     </div>
                     {calcExpr && <small className="muted">{calcExpr}</small>}
                     <input type="text" className="entry-v4-note-input" value={description}
@@ -296,10 +312,10 @@ export function EntryForm({
                     <EntryNumpad state={calcState} onKey={handleNumpadKey} onDone={() => setNumpadOpen(false)} />
                 )}
 
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div className="entry-v4-submit-bar">
                     {tx && !confirmDelete && <button type="button" className="btn danger-outline" disabled={busy} onClick={() => setConfirmDelete(true)}>Hapus</button>}
                     {tx && confirmDelete && <button type="button" className="btn danger" disabled={busy} onClick={removeTx}>Konfirmasi Hapus</button>}
-                    <button type="submit" disabled={busy} className="btn primary" style={{ flex: 1, minHeight: 48, borderRadius: 15, fontSize: 15 }}>
+                    <button type="submit" disabled={busy} className="btn primary entry-v4-submit-btn">
                         {busy ? "Menyimpan…" : tx ? "Simpan Perubahan" : "Simpan"}
                     </button>
                 </div>

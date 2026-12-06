@@ -99,6 +99,7 @@ export function ProfileView({
                         month={month}
                         tab="general"
                         setTab={next => setTab(next === "reports" ? "reports" : next === "data" ? "data" : "account")}
+                        hideSubtabs
                         demoMode={demoMode}
                         theme={theme}
                         appLock={appLock}
@@ -162,6 +163,7 @@ export function ProfileView({
                     month={month}
                     tab={activeSettingsSubtab}
                     setTab={next => setTab(next === "reports" ? "reports" : next === "data" ? "data" : "account")}
+                    hideSubtabs
                     demoMode={demoMode}
                     theme={theme}
                     appLock={appLock}

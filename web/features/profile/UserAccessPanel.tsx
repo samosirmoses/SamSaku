@@ -157,6 +157,22 @@ export function UserAccessPanel({
 
     return (
         <div className="stack" style={{ gap: 18 }}>
+            {!user && (
+                <section className="card">
+                    <div className="section-title">
+                        <div>
+                            <h2>Sesi Akses Server</h2>
+                            <small className="muted">
+                                Anda masuk melalui sesi token lama. Keluar untuk masuk atau mengaktifkan akun Email/Username.
+                            </small>
+                        </div>
+                        <button type="button" className="btn danger-outline sm" onClick={onLogout}>
+                            Keluar
+                        </button>
+                    </div>
+                </section>
+            )}
+
             {user && (
                 <section className="card">
                     <div className="section-title">

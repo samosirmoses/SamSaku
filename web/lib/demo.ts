@@ -29,7 +29,7 @@ import {
     today,
 } from "./domain";
 
-const STORAGE_KEY = "samsaku-demo-store-v2";
+const STORAGE_KEY = "samsaku-demo-store-v3";
 
 type DemoBillRecord = {
     id: string;
@@ -193,8 +193,8 @@ function initialStore(): DemoStore {
             name: "Tunai",
             kind: "cash",
             opening_date: "2026-01-01",
-            opening_balance: 500000,
-            balance: 320000,
+            opening_balance: 2500000,
+            balance: 460000,
         },
         {
             id: "rdpu",
@@ -218,11 +218,11 @@ function initialStore(): DemoStore {
     ];
 
     const budgetSpecs = [
-        { id: "b-food", category_id: "food", amount: 2000000 },
-        { id: "b-shopping", category_id: "shopping", amount: 1200000 },
-        { id: "b-transport", category_id: "transport", amount: 850000 },
-        { id: "b-bills", category_id: "bills", amount: 800000 },
-        { id: "b-other", category_id: "other", amount: 500000 },
+        { id: "b-food", category_id: "food", amount: 2400000 },
+        { id: "b-shopping", category_id: "shopping", amount: 1500000 },
+        { id: "b-transport", category_id: "transport", amount: 1000000 },
+        { id: "b-bills", category_id: "bills", amount: 1800000 },
+        { id: "b-other", category_id: "other", amount: 600000 },
     ];
 
     const settings: Settings = {

@@ -84,12 +84,16 @@ export function CalendarLedgerView({
                                     {cell.dayNum === 1 ? ` ${cell.monthShort}` : ""}
                                 </span>
                                 <span className="cal-amounts">
-                                    {cell.inc > 0 && <small className="cal-inc">+{compactMoney(cell.inc)}</small>}
+                                    {cell.inc > 0 && (
+                                        <small className="cal-inc">
+                                            +{compactMoney(cell.inc).replace(/^Rp/, "").replace(/rb$/, "k")}
+                                        </small>
+                                    )}
                                     {cell.exp !== 0 && (
                                         <small className={cell.exp < 0 ? "cal-inc" : "cal-exp"}>
                                             {cell.exp < 0
-                                                ? `+${compactMoney(Math.abs(cell.exp))}`
-                                                : `−${compactMoney(cell.exp)}`}
+                                                ? `+${compactMoney(Math.abs(cell.exp)).replace(/^Rp/, "").replace(/rb$/, "k")}`
+                                                : `−${compactMoney(cell.exp).replace(/^Rp/, "").replace(/rb$/, "k")}`}
                                         </small>
                                     )}
                                 </span>
