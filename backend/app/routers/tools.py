@@ -148,7 +148,10 @@ def upload_receipt(file: UploadFile = File(), user=Depends(owner), db: Session =
 
 @router.post("/receipts/{job_id}/process")
 def recognize(job_id: str, user=Depends(owner), db: Session = Depends(get_db)):
-    return process_receipt(db, user, job_id)
+    result = process_receipt(db, user, job_id)
+    if result.get("status") == "review":
+        realtime_notify(user, "receipt:processed")
+    return result
 
 
 @router.post("/receipts/{job_id}/confirm")

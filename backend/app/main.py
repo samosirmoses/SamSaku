@@ -17,7 +17,7 @@ from .core.rate_limit import (
     webhook_limiter,
     webhook_rate_limit,
 )
-from .core.realtime import hub as realtime_hub, router as realtime_router
+from .core.realtime import ClientIdMiddleware, hub as realtime_hub, router as realtime_router
 from .routers import (
     accounts_router,
     analytics_router,
@@ -59,8 +59,9 @@ app.add_middleware(
     allow_origins=_allowed_origins,
     allow_credentials=_allowed_origins != ["*"],
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "Authorization", "X-Dev-Token", "Idempotency-Key"],
+    allow_headers=["Content-Type", "Authorization", "X-Dev-Token", "Idempotency-Key", "X-Client-Id"],
 )
+app.add_middleware(ClientIdMiddleware)
 
 
 @app.middleware("http")

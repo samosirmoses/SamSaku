@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.0.4] — 2026-12-06 — Realtime Tanpa Refresh Manual: WebSocket Tangguh & Semua Layar Ikut Live
+
+- **Koneksi WebSocket tidak lagi mati diam-diam (`useRealtimeSync.ts`, `realtime.py`):** Watchdog klien mengganti socket yang diam > 65 dtk, probe ping saat layar aktif/online/`pageshow`, server menutup socket half-open (`4408`) setelah 3 heartbeat. Batas koneksi per pemilik kini mengusir socket **tertua** (`4409`) alih-alih menolak koneksi baru, dan klien tidak lagi berhenti permanen pada `4401`/`4429` (hanya `4403`), sehingga tab yang lama terbuka atau HP yang baru bangun tidur tetap live.
+- **Event realtime lengkap & ber-urutan (`realtime.py`, `routers/auth.py`, `routers/tools.py`, `services/jobs.py`, `services/telegram.py`):** Payload `sync` membawa `seq` per pemilik dan `origin` (header `X-Client-Id`); menambah event `profile:updated` (profil, tautan/lepas Telegram), `users:updated` (undangan & pengguna), `receipt:processed`, serta `import:done` dari job terjadwal.
+- **Semua layar ikut ter-update (`useRealtimeDispatcher.ts`, `useRealtimeTopics.ts`, `useLiveSelection.ts`, `lib/realtimeBus.ts`):** Burst event digabung menjadi 1 silent `/v1/bootstrap`, panel yang memuat data sendiri (Tren, Laporan rentang kustom, Riwayat Impor, Akses Pengguna, Valuasi Aset) refetch per topik, detail transaksi yang terbuka ikut data terbaru (tutup otomatis bila dihapus di perangkat lain), profil diperbarui otomatis, dan toast hanya muncul untuk perubahan dari perangkat/tab lain. Rekonsiliasi saat tersambung ulang memakai `seq` agar tidak memanggil `/v1/bootstrap` sia-sia.
+
+---
+
 ## [4.0.3] — 2026-12-06 — Perbaikan Layout Mobile Layar Sempit (`360px`), Toolbar Transaksi, Kalender & Badge Aset
 
 - **Perbaikan Overflow Toolbar `Transaksi` di HP (`web/styles/v4.css`):** Mengunci `grid-template-columns: minmax(0, 1fr)` pada `.stack`, `.tx-slim-card`, dan panel filter agar tab `Harian | Kalender | Mingguan | Tinjauan`, pemilih bulan `< Bulan >`, pencarian, `Filter`, dan ringkasan `Masuk/Keluar/Selisih` tidak lagi meluber keluar kartu; memperbaiki selector `.tx-search-filter-row .search` agar kolom pencarian tampil penuh 1 baris di mobile (tidak terhimpit menjadi `"Ci"`).

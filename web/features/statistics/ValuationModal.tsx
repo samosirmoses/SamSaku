@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../../components/ui";
+import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, post } from "../../lib/api";
 import { type Account, type AssetValuation, formatDots, money, parseDigits, shortDate, today } from "../../lib/domain";
 
@@ -22,6 +23,9 @@ export function ValuationModal({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
+    const [rtTick, setRtTick] = useState(0);
+    useRealtimeTopics(["valuations"], () => setRtTick(v => v + 1));
+
     useEffect(() => {
         let active = true;
         get<AssetValuation[]>(`/accounts/${account.id}/valuations`)
@@ -32,7 +36,7 @@ export function ValuationModal({
         return () => {
             active = false;
         };
-    }, [account.id]);
+    }, [account.id, rtTick]);
 
     async function save(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();

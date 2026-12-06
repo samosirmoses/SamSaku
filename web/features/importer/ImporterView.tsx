@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
+import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { download, get, post, request } from "../../lib/api";
 import type { Data } from "../../lib/domain";
 import { ImportMappingCard } from "./ImportMappingCard";
@@ -51,6 +52,8 @@ export function ImporterView({
         setHistory(recent);
         setSavedMaps(saved);
     };
+
+    useRealtimeTopics(["imports"], () => void refreshHistory().catch(() => {}), { enabled: !demoMode });
 
     useEffect(() => {
         if (!demoMode) {
