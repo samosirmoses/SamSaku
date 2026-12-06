@@ -2631,6 +2631,68 @@
         ]
       }
     },
+    "/v1/analytics/health": {
+      "get": {
+        "description": "Income coverage, health ratios, bills overview, goals, 30-day cash forecast and spending patterns.",
+        "operationId": "financial_health_v1_analytics_health_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Financial Health",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/v1/analytics/trends": {
       "get": {
         "operationId": "trends_v1_analytics_trends_get",

@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Analisa Kesehatan Keuangan (Fase A)
+
+- **Endpoint baru `GET /v1/analytics/health` (`services/health.py`, `services/health_patterns.py`):** menghitung apakah pemasukan menutup tagihan, cicilan, anggaran, dan setoran target; 4 rasio kesehatan (tabungan, cicilan, biaya tetap, dana darurat) + skor 0–100; ringkasan tagihan (total bulanan, sisa utang cicilan & tanggal lunas, jatuh tempo 30 hari); status target tabungan; proyeksi saldo 30 hari; pola belanja (belanja kecil, akhir pekan, setelah gajian, kenaikan gaya hidup, langganan yang belum jadi tagihan, transaksi tidak biasa); dan daftar insight terurut. Read-only tanpa lock dengan jumlah query tetap.
+- **Tab `Analisa → Kesehatan` (`web/features/analytics/health/*`, `web/lib/health.ts`, `web/styles/health.css`):** dimuat lazy, mengikuti token *Warm Quiet Luxury*, saldo proyeksi tunduk pada mode privasi, plus versi sandbox demo (`web/lib/demoHealth.ts`).
+- **Tes:** `backend/tests/test_financial_health.py` (angka cakupan, rasio, cicilan, proyeksi, langganan, anomali, gaya hidup, dan batas jumlah query).
+
+---
+
 ## [4.0.3] — 2026-12-06 — Perbaikan Layout Mobile Layar Sempit (`360px`), Toolbar Transaksi, Kalender & Badge Aset
 
 - **Perbaikan Overflow Toolbar `Transaksi` di HP (`web/styles/v4.css`):** Mengunci `grid-template-columns: minmax(0, 1fr)` pada `.stack`, `.tx-slim-card`, dan panel filter agar tab `Harian | Kalender | Mingguan | Tinjauan`, pemilih bulan `< Bulan >`, pencarian, `Filter`, dan ringkasan `Masuk/Keluar/Selisih` tidak lagi meluber keluar kartu; memperbaiki selector `.tx-search-filter-row .search` agar kolom pencarian tampil penuh 1 baris di mobile (tidak terhimpit menjadi `"Ci"`).

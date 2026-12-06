@@ -90,7 +90,7 @@ Seluruh warna komponen **wajib** menggunakan CSS custom properties dari `web/sty
 Jangan memecah fitur ke banyak menu utama atau belasan sub-tab terpisah. Struktur navigasi dikunci menjadi:
 1. **Beranda:** Maksimal **3 fokus tenang** — (a) *Signature Pine & Brass Hero* (Uang Siap Pakai, ringkasan Masuk vs Keluar, Jatah Aman Harian), (b) *1 Pengingat Kontekstual* (hanya muncul bila perlu), dan (c) *5 Aktivitas Terakhir* (tanpa menduplikasi strip daftar dompet di Beranda).
 2. **Transaksi:** Buku mutasi kronologis bersih (*Harian*, *Kalender*, serta antrean *Tinjauan* kontekstual) dengan rekap nominal hasil filter langsung di atas daftar.
-3. **Analisa:** Menyatukan cerita **Arus Kas + Pengeluaran Kategori + Anggaran + Tren 6–12 Bulan** di satu tempat.
+3. **Analisa:** Menyatukan cerita **Arus Kas + Pengeluaran Kategori + Anggaran + Tren 6–12 Bulan + Kesehatan Keuangan** di satu tempat (tab `Siklus Ini · Tren · Kesehatan`).
 4. **Dompet:** Menyatukan **Kekayaan Bersih (*Net Worth*) + Dompet Likuid + Aset Investasi + Target Tabungan + Tagihan Rutin**.
 5. **Tombol Tengah `+ Catat` (Mobile Bottom Nav) / Aksi Utama Tunggal (Desktop)** & **Avatar Profil di Kanan Atas** (berisi *Master Kategori & Kamus, Laporan PDF/CSV, Impor & Backup/Restore, Kunci PIN, Konektor Telegram, & Kelola User*).
 
