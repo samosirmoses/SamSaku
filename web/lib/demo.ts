@@ -29,6 +29,8 @@ import {
     today,
 } from "./domain";
 
+import { computeDemoHealth } from "./demoHealth";
+
 const STORAGE_KEY = "samsaku-demo-store-v3";
 
 type DemoBillRecord = {
@@ -1930,6 +1932,22 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         const cycles = Number(url.searchParams.get("cycles") || 6);
         const anchorMonth = url.searchParams.get("month");
         return computeDemoTrends(store, cycles, anchorMonth);
+    }
+
+    if (pathname === "/analytics/health" && method === "GET") {
+        const todayIso = today();
+        const trends = computeDemoTrends(store, 6, null);
+        const cur = trends.series[trends.series.length - 1];
+        const accounts = computeAccounts(store, todayIso);
+        return computeDemoHealth({
+            todayIso,
+            trends,
+            bills: computeDemoBills(store, cur.end),
+            goals: computeDemoGoals(store),
+            budgets: computeBudgets(store, cur.start, cur.end),
+            wealth: computeDemoWealthOverview(accounts),
+            transactions: store.transactions,
+        });
     }
 
     // Summary

@@ -66,6 +66,8 @@ backend/app/
 │   ├── transactions.py      # Posting double-entry, refund, rekonsiliasi eksak reserve, idempotensi, batch serialize_transactions
 │   ├── summary.py           # Summary, pacing siklus (dedup parent+child), wealth_overview, unbudgeted_categories, smart_insights, category_deltas & budgets
 │   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth (SQL GROUP BY + bisect) & proyeksi akhir siklus
+│   ├── health.py            # Kesehatan Keuangan: cakupan pemasukan vs tagihan/anggaran/target, 4 rasio + skor, ringkasan tagihan, target, insight
+│   ├── health_patterns.py   # Pola belanja & proyeksi saldo 30 hari (murni in-memory, 0 SQL)
 │   ├── backup_export.py     # Ekspor, verifikasi & pemulihan atomik AES-256-GCM (.samsaku.enc v3.3.0) serta arsip Excel 9-sheet streaming write_only
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
 │   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) SQL GROUP BY, pay/skip idempoten via expected_due_date)
@@ -91,7 +93,7 @@ backend/app/
     ├── transactions.py      # Thin routes /v1/transactions
     ├── budgets.py           # Thin routes /v1/budgets, /v1/settings & /v1/data/reset
     ├── bills.py             # Thin routes /v1/recurring-bills*
-    ├── analytics.py         # Thin route GET /v1/analytics/trends
+    ├── analytics.py         # Thin routes GET /v1/analytics/trends & /v1/analytics/health
     ├── summary.py           # Thin route /v1/summary
     ├── reviews.py           # Thin routes /v1/reviews, /v1/connections, /v1/events/{source}
     ├── planning.py          # Thin routes /v1/goals & /v1/schemes
@@ -156,6 +158,7 @@ web/
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
 │   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
 │   ├── budgets/             # BudgetsView (Perencanaan 3 tab), BudgetFormModal, BudgetTransferModal (Geser Pos), BillsPanel, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal, SchemeManageTab
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart, health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)

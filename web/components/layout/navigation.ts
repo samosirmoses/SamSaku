@@ -9,7 +9,7 @@ import {
 export type Page = "home" | "transactions" | "analytics" | "wealth" | "profile";
 
 export type TxViewMode = "daily" | "calendar" | "monthly" | "reviews";
-export type AnalyticsTab = "cycle" | "trends";
+export type AnalyticsTab = "cycle" | "trends" | "health";
 export type WealthTab = "wallets" | "goals" | "bills";
 export type ProfileTab = "account" | "categories" | "reports" | "data" | "users";
 /** Legacy tab type exports preserved for reusable sub-views */

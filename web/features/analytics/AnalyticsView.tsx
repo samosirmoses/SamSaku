@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, ChevronRight, Plus, TrendingUp } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeftRight, ChevronRight, HeartPulse, Plus, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
 import { CatIcon, EmptyState, Modal, TxList } from "../../components/ui";
 import { aggregateDailyTransactions } from "../../lib/charts";
@@ -17,6 +18,10 @@ import { BudgetFormModal } from "../budgets/BudgetFormModal";
 import { BudgetTransferModal } from "../budgets/BudgetTransferModal";
 import { TrendsPanel } from "../statistics/TrendsPanel";
 import { SpendingPaceChart } from "./SpendingPaceChart";
+
+const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.HealthPanel), {
+    loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
+});
 
 type UnifiedCatRow = {
     name: string;
@@ -105,6 +110,15 @@ export function AnalyticsView({
         return data.transactions.filter(t => categoryMatches(t, drillCat.name, data.categories));
     }, [drillCat, data.transactions, data.categories]);
 
+    const healthRefreshKey = [
+        s.income,
+        s.expense,
+        data.transactions.length,
+        (data.recurring_bills || []).length,
+        (data.goals || []).map(g => g.reserved).join(","),
+        (data.budgets || []).map(b => b.amount).join(","),
+    ].join("|");
+
     const expenseCategories = useMemo(
         () => data.categories.filter(c => c.kind === "expense" && !c.archived),
         [data.categories]
@@ -130,6 +144,15 @@ export function AnalyticsView({
                     onClick={() => setTab("trends")}
                 >
                     <TrendingUp size={14} /> Tren 6–12 Bulan
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "health"}
+                    className={tab === "health" ? "active" : ""}
+                    onClick={() => setTab("health")}
+                >
+                    <HeartPulse size={14} /> Kesehatan
                 </button>
             </div>
 
@@ -260,6 +283,7 @@ export function AnalyticsView({
             )}
 
             {tab === "trends" && <TrendsPanel month={month} />}
+            {tab === "health" && <HealthPanel refreshKey={healthRefreshKey} />}
 
             {/* MIKRO: In-Place Drilldown Sheet (no forced tab switch!) */}
             {drillCat && (

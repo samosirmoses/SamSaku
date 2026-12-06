@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Analisa Kesehatan Keuangan (Fase A)
+
+- **Endpoint baru `GET /v1/analytics/health` (`services/health.py`, `services/health_patterns.py`):** menghitung apakah pemasukan menutup tagihan, cicilan, anggaran, dan setoran target; 4 rasio kesehatan (tabungan, cicilan, biaya tetap, dana darurat) + skor 0–100; ringkasan tagihan (total bulanan, sisa utang cicilan & tanggal lunas, jatuh tempo 30 hari); status target tabungan; proyeksi saldo 30 hari; pola belanja (belanja kecil, akhir pekan, setelah gajian, kenaikan gaya hidup, langganan yang belum jadi tagihan, transaksi tidak biasa); dan daftar insight terurut. Read-only tanpa lock dengan jumlah query tetap.
+- **Tab `Analisa → Kesehatan` (`web/features/analytics/health/*`, `web/lib/health.ts`, `web/styles/health.css`):** dimuat lazy, ikut ter-update live lewat `useRealtimeTopics` (transaksi, dompet, anggaran, tagihan, target, skema, kategori, pengaturan), mengikuti token *Warm Quiet Luxury*, saldo proyeksi tunduk pada mode privasi, plus versi sandbox demo (`web/lib/demoHealth.ts`).
+- **Tes:** `backend/tests/test_financial_health.py` (angka cakupan, rasio, cicilan, proyeksi, langganan, anomali, gaya hidup, dan batas jumlah query).
+
+---
+
 ## [4.0.6] — 2026-12-06 — Realtime Tanpa Refresh Manual: WebSocket Tangguh & Semua Layar Ikut Live
 
 - **Koneksi WebSocket tidak lagi mati diam-diam (`useRealtimeSync.ts`, `realtime.py`):** Watchdog klien mengganti socket yang diam > 65 dtk, probe ping saat layar aktif/online/`pageshow`, server menutup socket half-open (`4408`) setelah 3 heartbeat. Batas koneksi per pemilik kini mengusir socket **tertua** (`4409`) alih-alih menolak koneksi baru, dan klien tidak lagi berhenti permanen pada `4401`/`4429` (hanya `4403`), sehingga tab yang lama terbuka atau HP yang baru bangun tidur tetap live.

@@ -1,0 +1,148 @@
+/** Types for GET /v1/analytics/health (Kesehatan Keuangan). */
+export type HealthGrade = "good" | "fair" | "poor" | "unknown";
+export type HealthSeverity = "action" | "warning" | "info" | "positive";
+
+export type HealthCoverage = {
+    month: string;
+    income_basis: "actual" | "average" | "none";
+    income_actual: number;
+    income_average: number;
+    income_planned: number;
+    bills_fixed: number;
+    bills_installments: number;
+    budgets_flexible: number;
+    goals_monthly: number;
+    commitments_total: number;
+    leftover: number;
+    coverage_percent: number | null;
+    status: "covered" | "tight" | "deficit" | "no_income";
+    spent_so_far: number;
+};
+
+export type HealthRatio = {
+    id: "saving_rate" | "debt_ratio" | "fixed_cost_ratio" | "emergency_fund";
+    value: number | null;
+    unit: "percent" | "months";
+    target: string;
+    grade: HealthGrade;
+};
+
+export type BillOccurrence = {
+    bill_id: string;
+    name: string;
+    kind: "bill" | "installment";
+    amount: number;
+    date: string;
+    overdue: boolean;
+};
+
+export type HealthBills = {
+    active_count: number;
+    monthly_total: number;
+    monthly_fixed: number;
+    monthly_installments: number;
+    yearly_sinking_monthly: number;
+    installment_outstanding: number;
+    installment_payoffs: {
+        bill_id: string;
+        name: string;
+        remaining_installments: number;
+        remaining_amount: number;
+        payoff_date: string;
+    }[];
+    upcoming_30d: BillOccurrence[];
+    upcoming_30d_total: number;
+    overdue_total: number;
+};
+
+export type HealthGoal = {
+    id: string;
+    name: string;
+    target: number;
+    reserved: number;
+    percent: number;
+    remaining: number;
+    target_date: string | null;
+    monthly_suggestion: number | null;
+    status: "achieved" | "on_track" | "behind" | "overdue" | "no_deadline";
+    eta_months: number | null;
+};
+
+export type HealthForecast = {
+    days: number;
+    start_balance: number;
+    avg_daily_spend: number;
+    payday_day: number | null;
+    expected_income: number;
+    end_balance: number;
+    min_balance: number;
+    min_date: string;
+    first_negative_date: string | null;
+    series: { date: string; balance: number; income: number; bills: number }[];
+};
+
+export type HealthPatterns = {
+    small_leaks: { threshold: number; count: number; total: number; monthly_average: number; share_percent: number };
+    weekday: { avg_weekend_daily: number; avg_weekday_daily: number; weekend_ratio: number | null };
+    payday: { payday_day: number | null; post_payday_7d_avg: number; avg_7d: number; spike_ratio: number | null };
+    subscriptions: {
+        name: string;
+        category_id: string | null;
+        category_name: string;
+        amount: number;
+        occurrences: number;
+        last_date: string;
+        last_transaction_id: string;
+    }[];
+    anomalies: {
+        transaction_id: string;
+        date: string;
+        name: string;
+        category_name: string;
+        amount: number;
+        typical_amount: number;
+        multiple: number;
+    }[];
+    lifestyle_creep:
+        | { available: false }
+        | {
+              available: true;
+              expense_growth_percent: number;
+              income_growth_percent: number | null;
+              creeping: boolean;
+          };
+};
+
+export type HealthInsight = { id: string; severity: HealthSeverity; title: string; detail: string };
+
+export type HealthData = {
+    as_of: string;
+    month: string;
+    cycle_start: string;
+    cycle_end: string;
+    history_cycles: number;
+    score: number | null;
+    coverage: HealthCoverage;
+    ratios: HealthRatio[];
+    bills: HealthBills;
+    goals: HealthGoal[];
+    forecast: HealthForecast;
+    patterns: HealthPatterns;
+    insights: HealthInsight[];
+};
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** "2026-07-15" → "15 Jul" (or "15 Jul 27" when the year differs from the current one). */
+export function shortDate(iso: string, withYear = false): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    const base = `${d} ${SHORT_MONTHS[(m || 1) - 1] || ""}`;
+    return withYear ? `${base} ${String(y).slice(-2)}` : base;
+}
+
+export const GRADE_LABEL: Record<HealthGrade, string> = {
+    good: "Sehat",
+    fair: "Perlu perhatian",
+    poor: "Waspada",
+    unknown: "Belum cukup data",
+};
