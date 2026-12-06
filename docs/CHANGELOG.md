@@ -25,6 +25,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 - **App Lock tidak lagi meminta PIN/biometrik setiap refresh (`web/lib/appLock.ts`, `web/hooks/useAppLock.ts`, `core-utils.test.ts`):** Menambahkan sesi buka-kunci per tab di `sessionStorage` (`samsaku-app-lock-session-v1`) yang distempel saat `visibilitychange`/`pagehide`. Refresh di tab yang sama tetap terbuka selama masih dalam jendela kunci otomatis (atau 15 detik untuk opsi "segera"), sedangkan tab baru, PWA yang ditutup-buka ulang, atau aplikasi yang ditinggal melebihi batas kunci otomatis tetap meminta PIN/biometrik.
 - **Tombol `Ubah transaksi` / `Hapus` di Detail Transaksi selalu terlihat di HP (`TransactionDetailModal.tsx`, `components.css`):** Baris aksi kini menempel (*sticky*) di dasar *bottom sheet* dengan ruang *safe-area*, sehingga tidak lagi terdorong ke bawah layar dan harus digeser manual pada transaksi berisi banyak baris (transfer + biaya admin, split kategori).
+- **Tombol `Atur/Ubah Anggaran` di sheet kategori Analisa tidak lagi tersembunyi di HP (`AnalyticsView.tsx`, `components.css`):** Kolom grid sheet dikunci `minmax(0, 1fr)` agar daftar transaksi tidak melebarkan sheet melebihi layar (`360px`/`320px`), dan baris status anggaran kini boleh turun baris sehingga tombol selalu terlihat tanpa geser horizontal.
 
 ---
 
