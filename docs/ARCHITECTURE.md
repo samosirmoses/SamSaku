@@ -129,7 +129,7 @@ web/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
 │   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
-│   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
+│   ├── charts.ts            # Agregasi kalender per tanggal (aggregateCalendarByDate) serta helper harian/mingguan/partisi legacy untuk kompatibilitas tes
 │   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
 │   ├── analyticsCycle.ts    # Agregasi pengeluaran per pohon kategori & opsi kurva laju untuk Analisa → Siklus Ini
 │   ├── health.ts            # Tipe data & label tingkat Kesehatan Keuangan

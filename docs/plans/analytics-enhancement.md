@@ -21,7 +21,11 @@ Riwayat: v1 disusun dari wawancara desain `/grill-me` (Antigravity), lalu direvi
 
 ## Penyimpangan dari Rencana
 
-_Belum ada. Setiap PR yang menyimpang dari blueprint wajib mencatat di sini: tahap, apa yang berubah, dan alasannya._
+- **Tahap 1 (PR #11):**
+  - **Paritas `recurring` di Sandbox (`web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** proyeksi demo ikut mengeluarkan transaksi `source="recurring"` dari laju harian fleksibel (bukan hanya menambah flag `is_current_cycle`) agar selaras 100% dengan `backend/app/services/analytics.py`.
+  - **Grafik Kekayaan Bersih & `refreshKey` (`web/features/analytics/TrendsPanel.tsx`):** titik siklus masa depan (`start > today`) disaring dari plot Kekayaan Bersih (posisi X disejajarkan ke kolom `series` agar lurus dengan grafik Arus Kas), dan `TrendsPanel` menerima `refreshKey` agar ikut segar saat mutasi lokal.
+  - **Perbaikan rollover `carry_in` (`web/features/analytics/AnalyticsView.tsx`):** `Ubah Anggaran` dari *Drilldown Sheet* tidak lagi mengirim `amount` efektif ke `BudgetFormModal` agar `carry_in` rollover tidak terhitung ganda saat menyimpan.
+  - **Pembersihan CSS yatim & test (`web/styles/pages.css`, `web/styles/health.css`, `backend/tests/test_phase7_ux_and_quick_input.py`):** sekalian menghapus ~350 baris CSS yatim milik komponen yang dihapus dan melonggarkan asersi `min-height: 44px` agar ikut membaca `v4.css`.
 
 ---
 

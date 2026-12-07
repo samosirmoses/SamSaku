@@ -91,9 +91,16 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const nwMin = Math.min(0, ...nwValues);
     const nwMax = Math.max(1, ...nwValues);
     const nwSpan = Math.max(1, nwMax - nwMin);
+    const seriesIdxByMonth = new Map(series.map((p, idx) => [p.month, idx]));
+    const nwColW = (chartW - 16) / Math.max(1, series.length);
+    const nwX = (monthKey: string, fallbackIdx: number) => {
+        const idx = seriesIdxByMonth.get(monthKey);
+        if (idx !== undefined) return 8 + idx * nwColW + nwColW / 2;
+        return nwSeries.length <= 1 ? chartW / 2 : 24 + (fallbackIdx * (chartW - 48)) / (nwSeries.length - 1);
+    };
     const nwPoints = nwSeries
         .map((p, i) => {
-            const x = nwSeries.length <= 1 ? chartW / 2 : 24 + (i * (chartW - 48)) / (nwSeries.length - 1);
+            const x = nwX(p.month, i);
             const y = 18 + ((nwMax - p.net_worth) / nwSpan) * 96;
             return `${x.toFixed(1)},${y.toFixed(1)}`;
         })
@@ -288,8 +295,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                         <svg viewBox={`0 0 ${chartW} 140`} className="trend-svg" role="img" aria-label="Grafik kekayaan bersih">
                             <polyline fill="none" points={nwPoints} className="trend-nw-line" />
                             {nwSeries.map((p, i) => {
-                                const x =
-                                    nwSeries.length <= 1 ? chartW / 2 : 24 + (i * (chartW - 48)) / (nwSeries.length - 1);
+                                const x = nwX(p.month, i);
                                 const y = 18 + ((nwMax - p.net_worth) / nwSpan) * 96;
                                 return (
                                     <g key={p.month}>

@@ -1328,7 +1328,6 @@
   .stats-kpi-grid,
   .budget-hero-grid,
   .monthly-kpi-row,
-  .donut-layout,
   .two-cols,
   .form-pair,
   .filter-drawer-row,
@@ -1359,10 +1358,6 @@
   }
   .swap-wallets-btn {
     margin: 0 auto;
-  }
-  .donut-svg-wrap {
-    display: grid;
-    place-items: center;
   }
   .kind-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
