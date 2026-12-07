@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ErrorNote } from "../../../components/ui";
 import { useRealtimeTopics } from "../../../hooks/useRealtimeTopics";
 import { get } from "../../../lib/api";
+import type { Transaction } from "../../../lib/domain";
 import type { HealthData } from "../../../lib/health";
 import type { RealtimeTopic } from "../../../lib/realtimeBus";
 import { ForecastCard } from "./ForecastCard";
@@ -26,11 +27,17 @@ export function HealthPanel({
     refreshKey,
     isCurrentCycle = true,
     selectedMonthLabel,
+    transactions = [],
+    onNav,
+    onOpenTx,
     onGoCurrentCycle,
 }: {
     refreshKey?: string;
     isCurrentCycle?: boolean;
     selectedMonthLabel?: string;
+    transactions?: Transaction[];
+    onNav?: (page: string, tab?: string) => void;
+    onOpenTx?: (t: Transaction) => void;
     onGoCurrentCycle?: () => void;
 }) {
     const [health, setHealth] = useState<HealthData | null>(null);
@@ -57,6 +64,21 @@ export function HealthPanel({
             active = false;
         };
     }, [refreshKey, rtTick]);
+
+    async function openTxById(txId: string) {
+        if (!onOpenTx || !txId) return;
+        const local = transactions.find(t => t.id === txId);
+        if (local) {
+            onOpenTx(local);
+            return;
+        }
+        try {
+            const fetched = await get<Transaction>(`/transactions/${encodeURIComponent(txId)}`);
+            if (fetched) onOpenTx(fetched);
+        } catch {
+            // Transaction may have been deleted; silently ignore
+        }
+    }
 
     if (loading && !health) {
         return (
@@ -89,10 +111,10 @@ export function HealthPanel({
                     )}
                 </section>
             )}
-            <HealthScoreCard health={health} />
-            <NeedsWantsCard split={health.needs_wants} />
+            <HealthScoreCard health={health} onNav={onNav} />
+            <NeedsWantsCard split={health.needs_wants} onOpenCategories={onNav ? () => onNav("categories") : undefined} />
             <ForecastCard forecast={health.forecast} />
-            <PatternsCard patterns={health.patterns} />
+            <PatternsCard patterns={health.patterns} onOpenTxId={openTxById} />
         </div>
     );
 }

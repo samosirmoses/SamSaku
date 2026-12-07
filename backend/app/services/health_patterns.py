@@ -37,18 +37,63 @@ def _pct(part: int, whole: int) -> int:
     return round(100 * part / whole) if whole > 0 else 0
 
 
-def small_leaks(txs: list[TxRow], months: int) -> dict:
-    """Many small purchases (<= Rp50.000) that add up unnoticed."""
+def small_leaks(
+    txs: list[TxRow],
+    months: int,
+    *,
+    window_start: date | None = None,
+    window_end: date | None = None,
+) -> dict:
+    """Many small purchases (<= Rp50.000) that add up unnoticed, with top merchants/categories & recent items."""
     small = [t for t in txs if 0 < t.expense <= SMALL_TX_LIMIT]
     total_expense = sum(t.expense for t in txs if t.expense > 0)
     total = sum(t.expense for t in small)
     per_month = total // max(1, months)
+
+    by_merchant: dict[str, dict] = {}
+    by_cat: dict[str, dict] = {}
+    for t in small:
+        m_key = t.group_key or t.label.casefold()
+        m_entry = by_merchant.get(m_key)
+        if m_entry is None:
+            by_merchant[m_key] = {"name": t.label, "count": 1, "total": t.expense}
+        else:
+            m_entry["count"] += 1
+            m_entry["total"] += t.expense
+
+        c_name = t.category_name or "Belum dikategorikan"
+        c_entry = by_cat.get(c_name)
+        if c_entry is None:
+            by_cat[c_name] = {"category_name": c_name, "count": 1, "total": t.expense}
+        else:
+            c_entry["count"] += 1
+            c_entry["total"] += t.expense
+
+    top_merchants = sorted(by_merchant.values(), key=lambda x: (-x["total"], -x["count"], x["name"]))[:6]
+    top_categories = sorted(by_cat.values(), key=lambda x: (-x["total"], -x["count"], x["category_name"]))[:5]
+    recent_items = [
+        {
+            "transaction_id": t.id,
+            "date": t.date.isoformat(),
+            "name": t.label,
+            "category_name": t.category_name,
+            "amount": t.expense,
+        }
+        for t in sorted(small, key=lambda x: (x.date, x.expense), reverse=True)[:10]
+    ]
+
     return {
         "threshold": SMALL_TX_LIMIT,
         "count": len(small),
         "total": total,
         "monthly_average": per_month,
         "share_percent": _pct(total, total_expense),
+        "cycles": months,
+        "window_start": window_start.isoformat() if window_start else None,
+        "window_end": window_end.isoformat() if window_end else None,
+        "top_merchants": top_merchants,
+        "top_categories": top_categories,
+        "recent_items": recent_items,
     }
 
 

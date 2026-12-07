@@ -1,5 +1,7 @@
 "use client";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Info } from "lucide-react";
+import { usePrivacy } from "../../../hooks/usePrivacy";
+import { compactMoney } from "../../../lib/domain";
 import { GRADE_LABEL, type HealthData, type HealthRatio } from "../../../lib/health";
 
 const RATIO_LABEL: Record<HealthRatio["id"], { name: string; hint: string }> = {
@@ -28,8 +30,24 @@ function scoreTone(score: number | null): string {
     return "poor";
 }
 
-export function HealthScoreCard({ health }: { health: HealthData }) {
+export function HealthScoreCard({
+    health,
+    onNav,
+}: {
+    health: HealthData;
+    onNav?: (page: string, tab?: string) => void;
+}) {
+    const { fmtBalance } = usePrivacy();
     const tone = scoreTone(health.score);
+
+    function formatBreakdown(r: HealthRatio): string {
+        const b = r.breakdown;
+        if (!b) return RATIO_LABEL[r.id].hint;
+        const num = b.numerator_scope === "balance" ? fmtBalance(b.numerator) : compactMoney(b.numerator);
+        const den = compactMoney(b.denominator);
+        return r.unit === "months" ? `${num} ÷ ${den}/bln` : `${num} / ${den}`;
+    }
+
     return (
         <section className="card">
             <div className="health-score-head">
@@ -59,7 +77,7 @@ export function HealthScoreCard({ health }: { health: HealthData }) {
                             <i aria-hidden="true" />
                             {GRADE_LABEL[r.grade]} · target {r.target}
                         </span>
-                        <small className="muted health-ratio-hint">{RATIO_LABEL[r.id].hint}</small>
+                        <small className="muted health-ratio-hint tabular">{formatBreakdown(r)}</small>
                     </div>
                 ))}
             </div>
@@ -68,11 +86,33 @@ export function HealthScoreCard({ health }: { health: HealthData }) {
                 <div className="flat-list health-insights">
                     {health.insights.slice(0, 5).map(item => {
                         const Icon = SEVERITY_ICON[item.severity];
-                        const tone = item.severity === "action" ? "warning" : item.severity;
+                        const sevTone = item.severity === "action" ? "warning" : item.severity;
+                        const clickable = Boolean(item.action_page && onNav);
+                        if (clickable) {
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    className="flat-row health-action-row"
+                                    onClick={() => onNav?.(item.action_page!, item.action_tab)}
+                                >
+                                    <span className="insight-line-copy">
+                                        <Icon size={15} className={`insight-ico-${sevTone}`} />
+                                        <span>
+                                            <strong>{item.title}</strong>
+                                            <small>{item.detail}</small>
+                                        </span>
+                                    </span>
+                                    <span className="health-row-cta">
+                                        {item.action_label || "Buka"} <ChevronRight size={14} />
+                                    </span>
+                                </button>
+                            );
+                        }
                         return (
                             <div key={item.id} className="flat-row">
                                 <span className="insight-line-copy">
-                                    <Icon size={15} className={`insight-ico-${tone}`} />
+                                    <Icon size={15} className={`insight-ico-${sevTone}`} />
                                     <span>
                                         <strong>{item.title}</strong>
                                         <small>{item.detail}</small>

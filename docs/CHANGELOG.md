@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhancement Analisa Tahap 4: Interaktivitas & Transparansi Tab `Kesehatan`
+
+- **Endpoint Tunggal & Live Selection Lintas Siklus (`services/transactions.py`, `routers/transactions.py`, `useLiveSelection.ts`, `demo.ts`):** Menambahkan `GET /v1/transactions/{key}` (read-only, bebas lock, 1 PK lookup) sehingga transaksi dari siklus lampau yang dibuka dari tab Kesehatan (*Langganan*, *Anomali*, *Belanja Kecil*) tetap tersinkronisasi saat ada pembaruan realtime dan menutup rapi pada 404.
+- **Transparansi Rasio, CTA Aksi, Scrub Proyeksi 30 Hari & `SmallLeaksSheet` (`services/health.py`, `services/health_patterns.py`, `HealthScoreCard.tsx`, `NeedsWantsCard.tsx`, `ForecastCard.tsx`, `PatternsCard.tsx`, `SmallLeaksSheet.tsx`, `demoHealth.ts`):** Menambahkan `ratios[].breakdown` (patuh privasi saldo `fmtBalance` untuk Dana Darurat), `insights[].action_page`/`action_label` sebagai baris CTA yang dapat diketuk, tautan `Atur sifat di Kategori →` di kartu 50/30/20, *scrubbing* sentuh `pan-y` pada grafik proyeksi saldo 30 hari, serta *in-place drawer* `SmallLeaksSheet` untuk rincian belanja kecil 4 siklus terakhir (top merchant, top kategori, dan daftar transaksi terbaru).
+
+---
+
 ## [Belum dirilis] — Enhancement Analisa Tahap 3: Pohon Kategori & Kekayaan Bersih di `Tren 6–12 Bulan`
 
 - **Pohon Bersarang `category_trends` (`services/analytics.py`, `demoAnalytics.ts`):** `category_trends` kini mengembalikan seluruh kategori akar ter-rollup (termasuk kategori `archived` yang punya histori belanja `> 0`, bebas hitung ganda) dengan `children` bersarang serta node sintetis `${cat.id}:own` (`"(umum)"`) agar jumlah anak cocok 100% dengan total induk di setiap siklus.

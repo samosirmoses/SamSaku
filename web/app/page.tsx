@@ -80,7 +80,7 @@ function SamSakuAppInner() {
         setDialog(null);
         setSelectedTx(null);
         showToast("Transaksi ini sudah dihapus dari perangkat lain.");
-    }, month);
+    }, month, "/transactions");
     useLiveSelection(selectedReview, data?.reviews, () => {
         if (dialog !== "review") return;
         setDialog(null);

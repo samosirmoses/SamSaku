@@ -8962,6 +8962,75 @@
           "transactions"
         ]
       },
+      "get": {
+        "description": "Read a single owned transaction by id (read-only, zero locks).",
+        "operationId": "get_tx_v1_transactions__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Tx",
+        "tags": [
+          "transactions"
+        ]
+      },
       "patch": {
         "operationId": "edit_tx_v1_transactions__key__patch",
         "parameters": [

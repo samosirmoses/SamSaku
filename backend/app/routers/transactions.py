@@ -11,6 +11,7 @@ from ..core.realtime import notify as realtime_notify
 from ..schemas import TransactionIn
 from ..services.transactions import (
     delete_transaction,
+    get_transaction,
     post_transaction_with_status,
     search_transactions,
     serialize_transactions,
@@ -68,6 +69,12 @@ def add_tx(
     if created:
         realtime_notify(user, "transaction:created")
     return transaction_dict(db, tx)
+
+
+@router.get("/transactions/{key}")
+def get_tx(key: str, db: Session = Depends(get_db), user: str = Depends(owner)):
+    """Read a single owned transaction by id (read-only, zero locks)."""
+    return get_transaction(db, user, key)
 
 
 @router.put("/transactions/{key}")

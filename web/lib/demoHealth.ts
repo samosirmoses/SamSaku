@@ -189,29 +189,17 @@ export function computeDemoHealth(input: {
     const need = Math.max(avgExpense, fixed + inst);
     const emergency =
         need > 0 ? Math.round((10 * Math.max(0, wealth.liquid_balance - wealth.reserved_balance)) / need) / 10 : null;
+    const savNum = savBase.length ? Math.round(savBase.reduce((s, c) => s + c.income - c.expense, 0) / savBase.length) : 0;
+    const savDen = savBase.length ? Math.round(savBase.reduce((s, c) => s + c.income, 0) / savBase.length) : 0;
+    const freeCash = Math.max(0, wealth.liquid_balance - wealth.reserved_balance);
+    const bd = (n: number, d: number, ns: "balance" | "activity" = "activity") => ({
+        numerator: n, denominator: d, numerator_scope: ns, denominator_scope: "activity" as const,
+    });
     const ratios: HealthRatio[] = [
-        {
-            id: "saving_rate",
-            value: savingRate,
-            unit: "percent",
-            target: "≥ 20%",
-            grade: grade(savingRate, 20, 10, true),
-        },
-        { id: "debt_ratio", value: debt, unit: "percent", target: "≤ 30%", grade: grade(debt, 30, 40, false) },
-        {
-            id: "fixed_cost_ratio",
-            value: fixedRatio,
-            unit: "percent",
-            target: "≤ 50%",
-            grade: grade(fixedRatio, 50, 70, false),
-        },
-        {
-            id: "emergency_fund",
-            value: emergency,
-            unit: "months",
-            target: "3–6 bulan",
-            grade: grade(emergency, 6, 3, true),
-        },
+        { id: "saving_rate", value: savingRate, unit: "percent", target: "≥ 20%", grade: grade(savingRate, 20, 10, true), breakdown: savBase.length ? bd(savNum, savDen) : null },
+        { id: "debt_ratio", value: debt, unit: "percent", target: "≤ 30%", grade: grade(debt, 30, 40, false), breakdown: planned > 0 ? bd(inst, planned) : null },
+        { id: "fixed_cost_ratio", value: fixedRatio, unit: "percent", target: "≤ 50%", grade: grade(fixedRatio, 50, 70, false), breakdown: planned > 0 ? bd(fixed + inst, planned) : null },
+        { id: "emergency_fund", value: emergency, unit: "months", target: "3–6 bulan", grade: grade(emergency, 6, 3, true), breakdown: need > 0 ? bd(freeCash, need, "balance") : null },
     ];
     const pts: Record<string, number> = { good: 25, fair: 15, poor: 5 };
     const graded = ratios.filter(r => r.grade in pts);
@@ -243,14 +231,36 @@ export function computeDemoHealth(input: {
                   severity: "action",
                   title: "Rencana bulan ini melebihi pemasukan",
                   detail: "Kecilkan anggaran atau tunda target.",
+                  action_page: "budgets",
+                  action_label: "Atur di Anggaran",
               }
             : {
                   id: "coverage-ok",
                   severity: "positive",
                   title: "Pemasukan menutup semua rencana",
                   detail: "Sisa bisa dialokasikan ke target atau dana darurat.",
+                  action_page: "goals",
+                  action_label: "Lihat Tabungan",
               },
     ];
+    const leakStart = series[Math.max(0, series.length - 4)].start;
+    const leakEnd = current.end;
+    const leakCycles = Math.min(4, series.length);
+    const catById = new Map(input.categories.map(c => [c.id, c.name]));
+    const winExp = input.transactions.filter(t => t.kind === "expense" && t.date >= leakStart && t.date <= leakEnd);
+    const smallTxs = winExp.filter(t => t.amount <= 50000);
+    const leakTotal = smallTxs.reduce((s, t) => s + t.amount, 0);
+    const leakShare = Math.round((100 * leakTotal) / Math.max(1, winExp.reduce((s, t) => s + t.amount, 0)));
+    const byMerch = new Map<string, { name: string; count: number; total: number }>();
+    const byCat = new Map<string, { category_name: string; count: number; total: number }>();
+    for (const t of smallTxs) {
+        const label = (t.description || "").trim() || "Tanpa catatan";
+        const m = byMerch.get(label.toLowerCase()) || { name: label, count: 0, total: 0 };
+        m.count += 1; m.total += t.amount; byMerch.set(label.toLowerCase(), m);
+        const ck = t.category_id || "__none";
+        const c = byCat.get(ck) || { category_name: (t.category_id && catById.get(t.category_id)) || "Tanpa kategori", count: 0, total: 0 };
+        c.count += 1; c.total += t.amount; byCat.set(ck, c);
+    }
     return {
         as_of: todayIso,
         month: current.month,
@@ -324,7 +334,28 @@ export function computeDemoHealth(input: {
             series: fseries,
         },
         patterns: {
-            small_leaks: { threshold: 50000, count: 0, total: 0, monthly_average: 0, share_percent: 0 },
+            small_leaks: {
+                threshold: 50000,
+                count: smallTxs.length,
+                total: leakTotal,
+                monthly_average: Math.round(leakTotal / Math.max(1, leakCycles)),
+                share_percent: leakShare,
+                cycles: leakCycles,
+                window_start: leakStart,
+                window_end: leakEnd,
+                top_merchants: Array.from(byMerch.values()).sort((a, b) => b.total - a.total).slice(0, 6),
+                top_categories: Array.from(byCat.values()).sort((a, b) => b.total - a.total).slice(0, 5),
+                recent_items: [...smallTxs]
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .slice(0, 10)
+                    .map(t => ({
+                        transaction_id: t.id,
+                        date: t.date,
+                        name: t.description || "Tanpa catatan",
+                        amount: t.amount,
+                        category_name: (t.category_id && catById.get(t.category_id)) || "Tanpa kategori",
+                    })),
+            },
             weekday: { avg_weekend_daily: 0, avg_weekday_daily: 0, weekend_ratio: null },
             payday: { payday_day: null, post_payday_7d_avg: 0, avg_7d: 0, spike_ratio: null },
             subscriptions: [],

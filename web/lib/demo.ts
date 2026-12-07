@@ -1433,6 +1433,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         const id = decodeURIComponent(pathname.slice("/transactions/".length));
         const idx = store.transactions.findIndex(t => t.id === id);
         if (idx === -1) throw new Error("Transaksi tidak ditemukan.");
+        if (method === "GET") return decorateTx(store.transactions[idx], store);
         if (method === "PUT" || method === "PATCH") {
             store.transactions[idx] = {
                 ...store.transactions[idx],
