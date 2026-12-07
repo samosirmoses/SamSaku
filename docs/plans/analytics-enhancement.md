@@ -16,7 +16,7 @@ Riwayat: v1 disusun dari wawancara desain `/grill-me` (Antigravity), lalu direvi
 |---|---|---|---|
 | 1 | Cleanup kode mati, hapus 3 kartu duplikat aman, bug fix inti | Selesai | #11 |
 | 2 | Tab `Siklus Ini` + pensiun 2 kartu duplikat sisa | Selesai | #12 |
-| 3 | Tab `Tren 6–12 Bulan` (pohon kategori & kekayaan bersih) | Selesai | Tahap 3 (lokal) |
+| 3 | Tab `Tren 6–12 Bulan` (pohon kategori & kekayaan bersih) | Selesai | #13 |
 | 4 | Tab `Kesehatan` (interaktivitas & transparansi) | Belum mulai | – |
 
 ## Penyimpangan dari Rencana

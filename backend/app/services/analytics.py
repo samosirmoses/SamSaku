@@ -269,7 +269,6 @@ def build_trends_analytics(
     categories_orm = list(rows(db, Category, owner_id))
     accounts_map = {a.id: a for a in accounts_orm}
     categories_map = {c.id: c for c in categories_orm}
-    cat_names = {c.id: c.name for c in categories_orm}
 
     # Single indexed GROUP BY query across all 6-12 cycles (anti N+1!)
     agg_rows = db.execute(
