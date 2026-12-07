@@ -21,12 +21,20 @@ export type HealthCoverage = {
     spent_so_far: number;
 };
 
+export type HealthRatioBreakdown = {
+    numerator: number;
+    denominator: number;
+    numerator_scope: "balance" | "activity";
+    denominator_scope: "activity";
+};
+
 export type HealthRatio = {
     id: "saving_rate" | "debt_ratio" | "fixed_cost_ratio" | "emergency_fund";
     value: number | null;
     unit: "percent" | "months";
     target: string;
     grade: HealthGrade;
+    breakdown?: HealthRatioBreakdown | null;
 };
 
 export type BillOccurrence = {
@@ -83,8 +91,28 @@ export type HealthForecast = {
     series: { date: string; balance: number; income: number; bills: number }[];
 };
 
+export type SmallLeaksData = {
+    threshold: number;
+    count: number;
+    total: number;
+    monthly_average: number;
+    share_percent: number;
+    cycles?: number;
+    window_start?: string | null;
+    window_end?: string | null;
+    top_merchants?: { name: string; count: number; total: number }[];
+    top_categories?: { category_name: string; count: number; total: number }[];
+    recent_items?: {
+        transaction_id: string;
+        date: string;
+        name: string;
+        category_name: string;
+        amount: number;
+    }[];
+};
+
 export type HealthPatterns = {
-    small_leaks: { threshold: number; count: number; total: number; monthly_average: number; share_percent: number };
+    small_leaks: SmallLeaksData;
     weekday: { avg_weekend_daily: number; avg_weekday_daily: number; weekend_ratio: number | null };
     payday: { payday_day: number | null; post_payday_7d_avg: number; avg_7d: number; spike_ratio: number | null };
     subscriptions: {
@@ -160,7 +188,15 @@ export type HealthNeedsWants = {
     classified: boolean;
 };
 
-export type HealthInsight = { id: string; severity: HealthSeverity; title: string; detail: string };
+export type HealthInsight = {
+    id: string;
+    severity: HealthSeverity;
+    title: string;
+    detail: string;
+    action_page?: string;
+    action_tab?: string;
+    action_label?: string;
+};
 
 export type HealthData = {
     as_of: string;

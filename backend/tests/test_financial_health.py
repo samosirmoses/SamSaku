@@ -204,3 +204,52 @@ def test_budget_watch_keeps_bills_out_of_daily_pace():
                        bills_by_cat={"home": (600_000, 0), "net": (0, 200_000)})
     # flexible pace 5.000/day; (350.000 - 200.000) lasts 30 more days -> stays within the cycle
     assert out[0]["state"] == "ok"
+
+
+def test_tahap4_health_breakdown_small_leaks_and_tx_detail(monkeypatch):
+    engine = _engine()
+    with Session(engine) as db:
+        tx = post_transaction(
+            db, OWNER,
+            TransactionIn(
+                date=date(2026, 6, 4), kind="expense", account_id="acc-bank",
+                amount=35_000, category_id="cat-food", description="Kopi Kenangan",
+            ),
+        )
+        tx_id = tx.id
+        db.commit()
+        data = build_financial_health(db, OWNER, today_date=TODAY)
+
+    ratios = {r["id"]: r for r in data["ratios"]}
+    assert ratios["emergency_fund"]["breakdown"]["numerator_scope"] == "balance"
+    assert ratios["emergency_fund"]["breakdown"]["denominator_scope"] == "activity"
+    assert ratios["saving_rate"]["breakdown"]["numerator_scope"] == "activity"
+    assert ratios["debt_ratio"]["breakdown"]["numerator_scope"] == "activity"
+    assert ratios["fixed_cost_ratio"]["breakdown"]["numerator_scope"] == "activity"
+
+    leaks = data["patterns"]["small_leaks"]
+    assert leaks["count"] >= 1 and leaks["window_start"] and leaks["window_end"] and leaks["cycles"] == 4
+    assert any(m["name"] == "Kopi Kenangan" for m in leaks["top_merchants"])
+    assert any(c["category_name"] == "Makan" for c in leaks["top_categories"])
+    assert any(it["transaction_id"] == tx_id for it in leaks["recent_items"])
+
+    subs_insight = next(i for i in data["insights"] if i["id"] == "subscriptions")
+    assert subs_insight.get("action_page") == "bills" and subs_insight.get("action_label")
+
+    monkeypatch.setenv("OWNER_ID", OWNER)
+    monkeypatch.setenv("SAMSAKU_ENV", "test")
+    monkeypatch.setenv("SAMSAKU_DEV_TOKEN", "health-token")
+
+    def sessions():
+        with Session(engine, expire_on_commit=False) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = sessions
+    try:
+        with TestClient(app) as client:
+            r_ok = client.get(f"/v1/transactions/{tx_id}", headers=HEADERS)
+            assert r_ok.status_code == 200 and r_ok.json()["id"] == tx_id
+            r_404 = client.get("/v1/transactions/non-existent-id", headers=HEADERS)
+            assert r_404.status_code == 404
+    finally:
+        app.dependency_overrides.clear()

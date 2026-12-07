@@ -1,17 +1,29 @@
 "use client";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { money } from "../../../lib/domain";
 import { type HealthPatterns, shortDate } from "../../../lib/health";
+import { SmallLeaksSheet } from "./SmallLeaksSheet";
 
-/** Spending behaviour: small leaks, weekend vs weekday, payday spike, lifestyle creep, subscriptions, anomalies. */
-export function PatternsCard({ patterns: p }: { patterns: HealthPatterns }) {
+/** Spending behaviour: small leaks (clickable sheet), weekend/weekday, payday spike, creep, subscriptions & anomalies (open TxDetail). */
+export function PatternsCard({
+    patterns: p,
+    onOpenTxId,
+}: {
+    patterns: HealthPatterns;
+    onOpenTxId?: (txId: string) => void;
+}) {
+    const [leaksOpen, setLeaksOpen] = useState(false);
     const creep = p.lifestyle_creep;
-    const facts: { key: string; label: string; value: string; note: string; flag: boolean }[] = [
+    const leaksCycles = p.small_leaks.cycles || 4;
+    const facts: { key: string; label: string; value: string; note: string; flag: boolean; clickable?: boolean }[] = [
         {
             key: "leaks",
             label: `Belanja kecil ≤ ${money(p.small_leaks.threshold)}`,
             value: `${money(p.small_leaks.monthly_average)}/bln`,
-            note: `${p.small_leaks.count} transaksi · ${p.small_leaks.share_percent}% dari belanja 4 siklus`,
+            note: `${p.small_leaks.count} transaksi · ${p.small_leaks.share_percent}% dari belanja ${leaksCycles} siklus`,
             flag: p.small_leaks.share_percent >= 15,
+            clickable: p.small_leaks.count > 0,
         },
         {
             key: "weekend",
@@ -52,13 +64,28 @@ export function PatternsCard({ patterns: p }: { patterns: HealthPatterns }) {
             </div>
 
             <div className="health-ratio-grid">
-                {facts.map(f => (
-                    <div key={f.key} className="health-ratio">
-                        <small className="muted">{f.label}</small>
-                        <strong className={`tabular ${f.flag ? "warn" : ""}`}>{f.value}</strong>
-                        <small className="muted health-ratio-hint">{f.note}</small>
-                    </div>
-                ))}
+                {facts.map(f =>
+                    f.clickable ? (
+                        <button
+                            key={f.key}
+                            type="button"
+                            className="health-ratio health-ratio-btn"
+                            onClick={() => setLeaksOpen(true)}
+                        >
+                            <small className="muted">
+                                {f.label} <ChevronRight size={12} style={{ verticalAlign: "-1px" }} />
+                            </small>
+                            <strong className={`tabular ${f.flag ? "warn" : ""}`}>{f.value}</strong>
+                            <small className="muted health-ratio-hint">{f.note}</small>
+                        </button>
+                    ) : (
+                        <div key={f.key} className="health-ratio">
+                            <small className="muted">{f.label}</small>
+                            <strong className={`tabular ${f.flag ? "warn" : ""}`}>{f.value}</strong>
+                            <small className="muted health-ratio-hint">{f.note}</small>
+                        </div>
+                    ),
+                )}
             </div>
 
             {p.subscriptions.length > 0 && (
@@ -66,15 +93,22 @@ export function PatternsCard({ patterns: p }: { patterns: HealthPatterns }) {
                     <h3 className="health-subhead">Pengeluaran rutin yang belum jadi tagihan</h3>
                     <div className="flat-list">
                         {p.subscriptions.map(s => (
-                            <div key={s.last_transaction_id} className="flat-row health-wf-row">
+                            <button
+                                key={s.last_transaction_id}
+                                type="button"
+                                className="flat-row health-action-row"
+                                onClick={() => onOpenTxId?.(s.last_transaction_id)}
+                            >
                                 <span>
                                     {s.name}
                                     <small className="muted health-sub">
                                         {s.category_name} · {s.occurrences}x · terakhir {shortDate(s.last_date)}
                                     </small>
                                 </span>
-                                <span className="tabular">{money(s.amount)}/bln</span>
-                            </div>
+                                <span className="health-row-cta tabular">
+                                    {money(s.amount)}/bln <ChevronRight size={14} />
+                                </span>
+                            </button>
                         ))}
                     </div>
                 </>
@@ -85,20 +119,34 @@ export function PatternsCard({ patterns: p }: { patterns: HealthPatterns }) {
                     <h3 className="health-subhead">Transaksi tidak biasa siklus ini</h3>
                     <div className="flat-list">
                         {p.anomalies.map(a => (
-                            <div key={a.transaction_id} className="flat-row health-wf-row">
+                            <button
+                                key={a.transaction_id}
+                                type="button"
+                                className="flat-row health-action-row"
+                                onClick={() => onOpenTxId?.(a.transaction_id)}
+                            >
                                 <span>
                                     {a.name}
                                     <small className="muted health-sub">
                                         {a.category_name} · {shortDate(a.date)} · biasanya {money(a.typical_amount)}
                                     </small>
                                 </span>
-                                <span className="tabular expense-amt">
-                                    {money(a.amount)} <small className="muted">({a.multiple}x)</small>
+                                <span className="health-row-cta tabular expense-amt">
+                                    {money(a.amount)} <small className="muted">({a.multiple}x)</small>{" "}
+                                    <ChevronRight size={14} />
                                 </span>
-                            </div>
+                            </button>
                         ))}
                     </div>
                 </>
+            )}
+
+            {leaksOpen && (
+                <SmallLeaksSheet
+                    leaks={p.small_leaks}
+                    onClose={() => setLeaksOpen(false)}
+                    onOpenTxId={txId => onOpenTxId?.(txId)}
+                />
             )}
         </section>
     );

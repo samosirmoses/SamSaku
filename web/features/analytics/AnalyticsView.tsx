@@ -40,6 +40,7 @@ export function AnalyticsView({
     month,
     tab,
     setTab,
+    onNav,
     onPickMonth,
     onOpenTx,
     onDone,
@@ -48,6 +49,7 @@ export function AnalyticsView({
     month: string;
     tab: AnalyticsTab;
     setTab: (next: AnalyticsTab) => void;
+    onNav?: (nextPage: string, nextTab?: string) => void;
     onPickMonth?: (nextMonth: string) => void;
     onOpenTx: (t: Transaction) => void;
     onDone: (msg?: string) => void;
@@ -291,6 +293,9 @@ export function AnalyticsView({
                     refreshKey={healthRefreshKey}
                     isCurrentCycle={isCurrentCycle}
                     selectedMonthLabel={month ? monthLabel(month) : undefined}
+                    transactions={data.transactions}
+                    onNav={onNav}
+                    onOpenTx={onOpenTx}
                     onGoCurrentCycle={onPickMonth ? () => onPickMonth(currentCycleMonth) : undefined}
                 />
             )}

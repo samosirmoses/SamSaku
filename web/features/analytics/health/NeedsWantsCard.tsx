@@ -6,8 +6,16 @@ import { NATURE_LABELS } from "../../../lib/planTypes";
 const SEG_CLASS = { need: "hseg-bills", want: "hseg-budgets", saving: "hseg-free" } as const;
 
 /** 50/30/20: needs, wants and savings as a share of income over the last complete cycles. */
-export function NeedsWantsCard({ split }: { split: HealthNeedsWants }) {
+export function NeedsWantsCard({
+    split,
+    onOpenCategories,
+}: {
+    split: HealthNeedsWants;
+    onOpenCategories?: () => void;
+}) {
     const income = Math.max(1, split.income_monthly_average);
+    const needsLink = (!split.classified || split.unclassified_percent > 0) && Boolean(onOpenCategories);
+
     return (
         <section className="card">
             <div className="section-title">
@@ -17,6 +25,11 @@ export function NeedsWantsCard({ split }: { split: HealthNeedsWants }) {
                         Patokan 50/30/20, rata-rata {split.cycles || 0} siklus lengkap terakhir
                     </small>
                 </div>
+                {needsLink && (
+                    <button type="button" className="text-btn" onClick={onOpenCategories}>
+                        Atur sifat di Kategori →
+                    </button>
+                )}
             </div>
             {!split.classified ? (
                 <p className="muted">

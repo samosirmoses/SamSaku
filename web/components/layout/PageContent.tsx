@@ -184,6 +184,7 @@ export function PageContent({
                 month={month}
                 tab={analyticsTab}
                 setTab={setAnalyticsTab}
+                onNav={onNav}
                 onPickMonth={m => onPickMonth(m, true)}
                 onOpenTx={t => {
                     onSelectTx(t);

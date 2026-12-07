@@ -257,10 +257,9 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     accounts_data = list_accounts_with_stats(db, owner_id, today, preloaded_accounts=accounts)
     wealth = compute_wealth_overview(accounts_data)
     savings_base = [c for c in recent if c["income"] > 0]
-    saving_rate = (
-        round(100 * sum(c["income"] - c["expense"] for c in savings_base) / sum(c["income"] for c in savings_base))
-        if savings_base else None
-    )
+    savings_num = sum(c["income"] - c["expense"] for c in savings_base) if savings_base else 0
+    savings_den = sum(c["income"] for c in savings_base) if savings_base else 0
+    saving_rate = round(100 * savings_num / savings_den) if savings_den > 0 else None
     debt_ratio = round(100 * bills_info["monthly_installments"] / income_planned) if income_planned > 0 else None
     fixed_ratio = round(100 * bills_info["monthly_total"] / income_planned) if income_planned > 0 else None
     # Needs / wants / savings over the last complete cycles (categories.nature, inherited from parents).
@@ -276,14 +275,74 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     buffer = max(0, wealth["liquid_balance"] - wealth["reserved_balance"])
     emergency_months = round(buffer / monthly_need, 1) if monthly_need > 0 else None
     ratios = [
-        {"id": "saving_rate", "value": saving_rate, "unit": "percent", "target": "≥ 20%",
-         "grade": _grade(saving_rate, 20, 10, higher_is_better=True)},
-        {"id": "debt_ratio", "value": debt_ratio, "unit": "percent", "target": "≤ 30%",
-         "grade": _grade(debt_ratio, 30, 40, higher_is_better=False)},
-        {"id": "fixed_cost_ratio", "value": fixed_ratio, "unit": "percent", "target": "≤ 50%",
-         "grade": _grade(fixed_ratio, 50, 70, higher_is_better=False)},
-        {"id": "emergency_fund", "value": emergency_months, "unit": "months", "target": "3–6 bulan",
-         "grade": _grade(emergency_months, 6, 3, higher_is_better=True)},
+        {
+            "id": "saving_rate",
+            "value": saving_rate,
+            "unit": "percent",
+            "target": "≥ 20%",
+            "grade": _grade(saving_rate, 20, 10, higher_is_better=True),
+            "breakdown": (
+                {
+                    "numerator": savings_num // len(savings_base),
+                    "denominator": savings_den // len(savings_base),
+                    "numerator_scope": "activity",
+                    "denominator_scope": "activity",
+                }
+                if savings_base and savings_den > 0
+                else None
+            ),
+        },
+        {
+            "id": "debt_ratio",
+            "value": debt_ratio,
+            "unit": "percent",
+            "target": "≤ 30%",
+            "grade": _grade(debt_ratio, 30, 40, higher_is_better=False),
+            "breakdown": (
+                {
+                    "numerator": bills_info["monthly_installments"],
+                    "denominator": income_planned,
+                    "numerator_scope": "activity",
+                    "denominator_scope": "activity",
+                }
+                if income_planned > 0
+                else None
+            ),
+        },
+        {
+            "id": "fixed_cost_ratio",
+            "value": fixed_ratio,
+            "unit": "percent",
+            "target": "≤ 50%",
+            "grade": _grade(fixed_ratio, 50, 70, higher_is_better=False),
+            "breakdown": (
+                {
+                    "numerator": bills_info["monthly_total"],
+                    "denominator": income_planned,
+                    "numerator_scope": "activity",
+                    "denominator_scope": "activity",
+                }
+                if income_planned > 0
+                else None
+            ),
+        },
+        {
+            "id": "emergency_fund",
+            "value": emergency_months,
+            "unit": "months",
+            "target": "3–6 bulan",
+            "grade": _grade(emergency_months, 6, 3, higher_is_better=True),
+            "breakdown": (
+                {
+                    "numerator": buffer,
+                    "denominator": monthly_need,
+                    "numerator_scope": "balance",
+                    "denominator_scope": "activity",
+                }
+                if monthly_need > 0
+                else None
+            ),
+        },
     ]
     points = {"good": 25, "fair": 15, "poor": 5}
     graded = [r for r in ratios if r["grade"] in points]
@@ -338,7 +397,7 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     current_txs = [t for t in txs if t.date >= cur_start]
     past_txs = [t for t in txs if t.date < cur_start]
     patterns = {
-        "small_leaks": small_leaks(window, 4),
+        "small_leaks": small_leaks(window, 4, window_start=window_start, window_end=min(cur_end, today)),
         "weekday": weekday_pattern(window, window_start, min(cur_end, today)),
         "payday": payday,
         "subscriptions": detect_subscriptions(txs, bills),
@@ -406,55 +465,66 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
     if coverage["status"] == "deficit":
         out.append({"id": "coverage-deficit", "severity": "action",
                     "title": f"Rencana bulan ini kurang {_rp(-coverage['leftover'])} dari pemasukan",
-                    "detail": "Tagihan, anggaran, dan setoran target melebihi pemasukan. Coba kecilkan anggaran atau tunda target."})
+                    "detail": "Tagihan, anggaran, dan setoran target melebihi pemasukan. Coba kecilkan anggaran atau tunda target.",
+                    "action_page": "budgets", "action_label": "Atur Anggaran"})
     elif coverage["status"] == "tight":
         out.append({"id": "coverage-tight", "severity": "warning",
                     "title": f"Pemasukan pas-pasan: sisa {_rp(coverage['leftover'])}",
-                    "detail": "Hampir semua pemasukan sudah terpakai rencana. Sisakan ruang untuk hal tak terduga."})
+                    "detail": "Hampir semua pemasukan sudah terpakai rencana. Sisakan ruang untuk hal tak terduga.",
+                    "action_page": "budgets", "action_label": "Cek Anggaran"})
     elif coverage["status"] == "covered":
         out.append({"id": "coverage-ok", "severity": "positive",
                     "title": f"Pemasukan menutup semua rencana, sisa {_rp(coverage['leftover'])}",
-                    "detail": "Sisa ini bisa dialokasikan ke target tabungan atau dana darurat."})
+                    "detail": "Sisa ini bisa dialokasikan ke target tabungan atau dana darurat.",
+                    "action_page": "savings", "action_label": "Ke Tabungan"})
     if forecast["first_negative_date"]:
         out.append({"id": "forecast-negative", "severity": "action",
                     "title": f"Saldo kas diperkirakan minus pada {forecast['first_negative_date']}",
-                    "detail": "Berdasarkan laju belanja rata-rata dan tagihan terjadwal 30 hari ke depan."})
+                    "detail": "Berdasarkan laju belanja rata-rata dan tagihan terjadwal 30 hari ke depan.",
+                    "action_page": "bills", "action_label": "Cek Tagihan"})
     if bills_info["overdue_total"] > 0:
         out.append({"id": "bills-overdue", "severity": "action",
                     "title": f"Ada tagihan terlewat {_rp(bills_info['overdue_total'])}",
-                    "detail": "Bayar atau tandai lewati agar proyeksi tetap akurat."})
+                    "detail": "Bayar atau tandai lewati agar proyeksi tetap akurat.",
+                    "action_page": "bills", "action_label": "Bayar / Cek"})
     over = [b for b in budgets if b["state"] == "over" and not b["covered_by_parent"]]
     if over:
         out.append({"id": "budget-over", "severity": "warning",
                     "title": f"{len(over)} anggaran sudah terlewati",
-                    "detail": ", ".join(f"{b['category_name']} (+{_rp(-b['remaining'])})" for b in over[:3])})
+                    "detail": ", ".join(f"{b['category_name']} (+{_rp(-b['remaining'])})" for b in over[:3]),
+                    "action_page": "budgets", "action_label": "Atur / Geser Pos"})
     soon = [b for b in budgets if b["state"] == "will_overrun" and not b["covered_by_parent"]]
     if soon:
         first = soon[0]
         out.append({"id": "budget-overrun-soon", "severity": "warning",
                     "title": f"Anggaran {first['category_name']} diperkirakan habis {first['overrun_date']}",
                     "detail": f"Sisa {_rp(first['remaining'])}. Batasi sekitar {_rp(first['daily_allowance'])}/hari agar cukup sampai akhir siklus."
-                    + (f" {len(soon) - 1} anggaran lain juga berisiko." if len(soon) > 1 else "")})
+                    + (f" {len(soon) - 1} anggaran lain juga berisiko." if len(soon) > 1 else ""),
+                    "action_page": "budgets", "action_label": "Cek Anggaran"})
     repeat = [b for b in budgets if b["history_cycles"] >= 2 and b["history_over_count"] >= 2]
     if repeat:
         b = repeat[0]
         out.append({"id": "budget-repeat-over", "severity": "info",
                     "title": f"{b['category_name']} terlewati {b['history_over_count']} dari {b['history_cycles']} siklus terakhir",
-                    "detail": f"Rata-rata terpakai {_rp(b['history_avg_spent'] or 0)} vs anggaran {_rp(b['amount'])}. Mungkin anggarannya perlu disesuaikan."})
+                    "detail": f"Rata-rata terpakai {_rp(b['history_avg_spent'] or 0)} vs anggaran {_rp(b['amount'])}. Mungkin anggarannya perlu disesuaikan.",
+                    "action_page": "budgets", "action_label": "Sesuaikan"})
     want = split["rows"][1]
     if split["classified"] and want["status"] == "poor":
         out.append({"id": "wants-high", "severity": "info",
                     "title": f"Belanja keinginan {want['percent']}% dari pemasukan",
-                    "detail": "Patokan 50/30/20 menyarankan maksimal 30%."})
+                    "detail": "Patokan 50/30/20 menyarankan maksimal 30%.",
+                    "action_page": "categories", "action_label": "Cek Kategori"})
     by_id = {r["id"]: r for r in ratios}
     if by_id["debt_ratio"]["grade"] == "poor":
         out.append({"id": "debt-high", "severity": "warning",
                     "title": f"Cicilan memakan {by_id['debt_ratio']['value']}% pemasukan",
-                    "detail": "Batas aman yang umum dipakai adalah 30%. Hindari cicilan baru dulu."})
+                    "detail": "Batas aman yang umum dipakai adalah 30%. Hindari cicilan baru dulu.",
+                    "action_page": "bills", "action_label": "Lihat Cicilan"})
     if by_id["emergency_fund"]["grade"] == "poor":
         out.append({"id": "emergency-low", "severity": "warning",
                     "title": f"Dana darurat baru cukup {by_id['emergency_fund']['value']} bulan",
-                    "detail": "Idealnya 3–6 bulan pengeluaran. Pertimbangkan target khusus dana darurat."})
+                    "detail": "Idealnya 3–6 bulan pengeluaran. Pertimbangkan target khusus dana darurat.",
+                    "action_page": "savings", "action_label": "Buat Target"})
     creep = patterns["lifestyle_creep"]
     if creep.get("creeping"):
         out.append({"id": "lifestyle-creep", "severity": "warning",
@@ -464,7 +534,8 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
     if behind:
         out.append({"id": "goals-behind", "severity": "warning",
                     "title": f"{len(behind)} target tabungan tertinggal dari jadwal",
-                    "detail": ", ".join(g["name"] for g in behind[:3])})
+                    "detail": ", ".join(g["name"] for g in behind[:3]),
+                    "action_page": "savings", "action_label": "Ke Tabungan"})
     leaks = patterns["small_leaks"]
     if leaks["share_percent"] >= 15 and leaks["count"] >= 10:
         out.append({"id": "small-leaks", "severity": "info",
@@ -474,7 +545,8 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
         subs = patterns["subscriptions"]
         out.append({"id": "subscriptions", "severity": "info",
                     "title": f"{len(subs)} pengeluaran rutin belum dicatat sebagai tagihan",
-                    "detail": ", ".join(s["name"] for s in subs[:3]) + ". Jadikan tagihan agar masuk perhitungan."})
+                    "detail": ", ".join(s["name"] for s in subs[:3]) + ". Jadikan tagihan agar masuk perhitungan.",
+                    "action_page": "bills", "action_label": "Catat di Tagihan"})
     payday = patterns["payday"]
     if payday["spike_ratio"] and payday["spike_ratio"] >= 1.5:
         out.append({"id": "payday-spike", "severity": "info",

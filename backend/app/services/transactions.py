@@ -14,6 +14,12 @@ from .common import columns, fail, owned, rows
 from .merchants import learn_merchant_category
 
 
+def get_transaction(db: Session, owner_id: str, key: str) -> dict:
+    """Read-only single-transaction lookup by ID (no advisory lock)."""
+    tx = owned(db, Transaction, owner_id, key)
+    return transaction_dict(db, tx)
+
+
 def splits(db: Session, tx: Transaction) -> list[Split]:
     return list(db.scalars(select(Split).where(Split.owner_id == tx.owner_id, Split.transaction_id == tx.id)).all())
 
