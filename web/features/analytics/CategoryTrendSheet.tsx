@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { CatIcon, Modal } from "../../components/ui";
+import { useBackLayer } from "../../hooks/useBackStack";
 import { type CategoryTrendNode, type TrendsCyclePoint, compactMoney, money } from "../../lib/domain";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -23,35 +24,21 @@ export function CategoryTrendSheet({
     onClose: () => void;
 }) {
     const [stack, setStack] = useState<CategoryTrendNode[]>([root]);
-    const stackRef = useRef(stack);
-    stackRef.current = stack;
     const current = stack[stack.length - 1];
     const [activeIdx, setActiveIdx] = useState<number>(Math.max(0, current.series.length - 1));
 
-    useEffect(() => {
-        const onPop = (e: PopStateEvent) => {
-            if (stackRef.current.length <= 1) return;
-            e.stopImmediatePropagation();
-            setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
-        };
-        window.addEventListener("popstate", onPop, true);
-        return () => window.removeEventListener("popstate", onPop, true);
-    }, []);
+    useBackLayer(stack.length > 1, () => {
+        setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
+        return true;
+    });
 
     function openSub(ch: CategoryTrendNode) {
-        if (typeof window !== "undefined") {
-            window.history.pushState({ samsakuTrendDepth: stack.length }, "");
-        }
         setStack(s => [...s, ch]);
         setActiveIdx(Math.max(0, ch.series.length - 1));
     }
 
     function goUp() {
-        if (typeof window !== "undefined" && stack.length > 1) {
-            window.history.back();
-        } else {
-            setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
-        }
+        setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
     }
 
     const vals = current.series;
