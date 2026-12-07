@@ -488,7 +488,8 @@ def budget_category_history(
     periods: list[tuple[str, date, date]] = []
     cursor_end = cycle_start - timedelta(days=1)
     for _ in range(span):
-        c_start, c_end = cycle(start_day, cursor_end)
+        c_start, next_start = cycle(start_day, cursor_end)
+        c_end = next_start - timedelta(days=1)
         m_str = cycle_month_for_date(c_end, start_day)
         periods.append((m_str, c_start, c_end))
         cursor_end = c_start - timedelta(days=1)

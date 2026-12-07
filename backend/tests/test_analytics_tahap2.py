@@ -90,9 +90,10 @@ def test_budget_history_and_summary_previous_extras(monkeypatch):
         post_transaction(db, OWNER, TransactionIn(date=date(2026, 1, 5), kind="expense", account_id="acc-1", category_id="cat-food", amount=1_200_000, description="Makan Jan"))
         post_transaction(db, OWNER, TransactionIn(date=date(2026, 2, 10), kind="expense", account_id="acc-1", category_id="cat-coffee", amount=700_000, description="Kopi Feb"))
         cat_coffee.archived = True
-        post_transaction(db, OWNER, TransactionIn(date=date(2026, 3, 2), kind="expense", account_id="acc-1", category_id="cat-food", amount=500_000, description="Makan Mar"))
+        post_transaction(db, OWNER, TransactionIn(date=date(2026, 3, 1), kind="expense", account_id="acc-1", category_id="cat-food", amount=200_000, description="Makan Mar Tgl 1"))
+        post_transaction(db, OWNER, TransactionIn(date=date(2026, 3, 2), kind="expense", account_id="acc-1", category_id="cat-food", amount=300_000, description="Makan Mar Tgl 2"))
         post_transaction(db, OWNER, TransactionIn(date=date(2026, 3, 1), kind="income", account_id="acc-1", category_id="cat-gaji", amount=8_000_000, description="Gaji Mar"))
-        post_transaction(db, OWNER, TransactionIn(date=date(2026, 4, 3), kind="expense", account_id="acc-1", category_id="cat-food", amount=400_000, description="Makan Apr"))
+        post_transaction(db, OWNER, TransactionIn(date=date(2026, 4, 1), kind="expense", account_id="acc-1", category_id="cat-food", amount=400_000, description="Makan Apr Tgl 1"))
         db.commit()
 
     def sessions():
@@ -110,13 +111,16 @@ def test_budget_history_and_summary_previous_extras(monkeypatch):
             assert hist["budgeted_cycles"] == 3
             assert hist["over_count"] == 2  # Jan (1.2M > 1M) & Feb (700k > 600k override)
             assert hist["avg_spent"] == 800_000
+            assert [i["month"] for i in hist["items"]] == ["2026-01", "2026-02", "2026-03"]
+            assert [i["end"] for i in hist["items"]] == ["2026-01-31", "2026-02-28", "2026-03-31"]
             assert [i["spent"] for i in hist["items"]] == [1_200_000, 700_000, 500_000]
 
             # 2. Bootstrap / summary previous carries daily_expense, by_category_id, income_by_category_id
             boot = client.get("/v1/bootstrap", params={"month": "2026-04"}, headers=HEADERS).json()
             prev = boot["summary"]["previous"]
             assert len(prev["daily_expense"]) == 31  # March has 31 days
-            assert prev["daily_expense"][1] == 500_000  # March 2
+            assert prev["daily_expense"][0] == 200_000  # March 1
+            assert prev["daily_expense"][1] == 300_000  # March 2
             assert prev["by_category_id"]["cat-food"] == 500_000
             assert prev["income_by_category_id"]["cat-gaji"] == 8_000_000
             # Budget carries new overrun fields
