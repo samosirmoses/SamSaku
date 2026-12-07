@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhancement Analisa Tahap 3: Pohon Kategori & Kekayaan Bersih di `Tren 6–12 Bulan`
+
+- **Pohon Bersarang `category_trends` (`services/analytics.py`, `demoAnalytics.ts`):** `category_trends` kini mengembalikan seluruh kategori akar ter-rollup (termasuk kategori `archived` yang punya histori belanja `> 0`, bebas hitung ganda) dengan `children` bersarang serta node sintetis `${cat.id}:own` (`"(umum)"`) agar jumlah anak cocok 100% dengan total induk di setiap siklus.
+- **Grafik Rata-rata, Scrub Kekayaan Bersih & `CategoryTrendSheet` (`TrendsPanel.tsx`, `CategoryTrendSheet.tsx`):** Menambahkan garis putus-putus rata-rata pengeluaran (`--brass`) pada grafik Arus Kas, delta pertumbuhan periode & *scrubbing* sentuh `pan-y` pada grafik Kekayaan Bersih (*Kas Likuid vs Nilai Pasar Aset*, patuh `fmtBalance`), serta daftar pohon tren kategori berikon yang dapat diketuk untuk melihat grafik batang 6–12 siklus kategori maupun subkategorinya.
+
+---
+
 ## [Belum dirilis] — Enhancement Analisa Tahap 2: Kedalaman `Siklus Ini` & Pensiun 2 Kartu Sisa
 
 - **Proyeksi Laju Bebas Distorsi Tagihan & Kurva Aktual Siklus Lalu (`SpendingPaceChart.tsx`, `analyticsCycle.ts`, `summary.py`):** Menambahkan `previous.daily_expense`, `previous.by_category_id`, dan `previous.income_by_category_id` pada `summary.previous` tanpa tambahan SQL query; `SpendingPaceChart` kini memisahkan tagihan rutin dari laju harian fleksibel, menampilkan kurva kumulatif aktual siklus lalu, dan mendukung *scrubbing* sentuh `touch-action: pan-y`.

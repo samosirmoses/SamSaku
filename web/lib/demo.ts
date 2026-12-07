@@ -32,7 +32,12 @@ import {
 } from "./domain";
 
 import { expenseParts } from "./analyticsCycle";
-import { buildDemoBudgetHistory, buildDemoPreviousExtras, buildDemoTrendsProjection } from "./demoAnalytics";
+import {
+    buildDemoBudgetHistory,
+    buildDemoCategoryTrends,
+    buildDemoPreviousExtras,
+    buildDemoTrendsProjection,
+} from "./demoAnalytics";
 import { computeDemoHealth } from "./demoHealth";
 
 const STORAGE_KEY = "samsaku-demo-store-v3";
@@ -651,15 +656,10 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
     const endMonth = anchorMonth || cycleMonthForDate(todayIso, startDay);
     const span = Math.max(3, Math.min(12, cycles));
     const months = Array.from({ length: span }, (_, i) => shiftMonth(endMonth, -(span - 1 - i)));
-    const catTotals = new Map<string, number[]>();
+    const ranges = months.map(m => period(m, startDay));
     const series = months.map((m, idx) => {
-        const range = period(m, startDay);
+        const range = ranges[idx];
         const s = computeSummary(store, range.start, range.end);
-        for (const c of s.categories || []) {
-            const arr = catTotals.get(c.name) || Array(span).fill(0);
-            arr[idx] = c.amount;
-            catTotals.set(c.name, arr);
-        }
         const net = s.income - s.expense;
         return {
             month: m,
@@ -671,11 +671,7 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
             saving_rate: s.income > 0 ? Math.round((100 * net) / s.income) : 0,
         };
     });
-    const category_trends = Array.from(catTotals.entries())
-        .map(([name, arr]) => ({ name, total: arr.reduce((a, b) => a + b, 0), series: arr }))
-        .filter(x => x.total > 0)
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
+    const category_trends = buildDemoCategoryTrends(store.categories, store.transactions, ranges);
     const net_worth_series = series.map(pt => {
         const cutoff = pt.end < todayIso ? pt.end : todayIso;
         const accs = computeAccounts(store, cutoff);

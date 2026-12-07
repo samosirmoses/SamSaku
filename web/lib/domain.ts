@@ -68,12 +68,25 @@ export type TrendsCyclePoint = {
     saving_rate: number;
 };
 
+export type CategoryTrendNode = {
+    category_id?: string;
+    parent_id?: string | null;
+    depth?: number;
+    name: string;
+    icon?: string | null;
+    total: number;
+    average?: number;
+    change_percent?: number | null;
+    series: number[];
+    children?: CategoryTrendNode[];
+};
+
 export type TrendsData = {
     cycles: number;
     anchor_month: string;
     monthly_start_day: number;
     series: TrendsCyclePoint[];
-    category_trends: { name: string; total: number; series: number[] }[];
+    category_trends: CategoryTrendNode[];
     net_worth_series: {
         month: string;
         as_of?: string;

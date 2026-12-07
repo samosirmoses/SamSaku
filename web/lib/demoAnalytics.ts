@@ -1,9 +1,10 @@
 /** Sandbox (demo) analytics helpers kept separate from demo.ts (< 400 lines per file). */
-import { dailySpend, expenseParts, incomeParts } from "./analyticsCycle";
+import { FEE_KEY, NONE_KEY, dailySpend, expenseParts, incomeParts } from "./analyticsCycle";
 import { childrenMap, descendantIds } from "./categoryTree";
 import {
     type BudgetHistoryData,
     type Category,
+    type CategoryTrendNode,
     type RecurringBill,
     type Transaction,
     type TrendsCyclePoint,
@@ -164,4 +165,110 @@ export function buildDemoBudgetHistory({
         over_count: budgetedCycles > 0 ? overCount : null,
         items,
     };
+}
+
+function trendStats(series: number[]): { total: number; average: number; change_percent: number | null } {
+    const total = series.reduce((a, b) => a + b, 0);
+    const average = Math.round(total / Math.max(1, series.length));
+    const half = Math.floor(series.length / 2);
+    if (half <= 0) return { total, average, change_percent: null };
+    const oldSum = series.slice(0, half).reduce((a, b) => a + b, 0);
+    const newSum = series.slice(series.length - half).reduce((a, b) => a + b, 0);
+    return {
+        total,
+        average,
+        change_percent: oldSum > 0 ? Math.round((100 * (newSum - oldSum)) / oldSum) : null,
+    };
+}
+
+export function buildDemoCategoryTrends(
+    categories: Category[],
+    transactions: Transaction[],
+    ranges: { start: string; end: string }[],
+): CategoryTrendNode[] {
+    const span = ranges.length;
+    const byKey = new Map<string, number[]>();
+    for (let idx = 0; idx < span; idx++) {
+        const { start, end } = ranges[idx];
+        for (const t of transactions) {
+            if (t.date < start || t.date > end) continue;
+            for (const [key, amt] of expenseParts(t)) {
+                const arr = byKey.get(key) || Array<number>(span).fill(0);
+                arr[idx] += amt;
+                byKey.set(key, arr);
+            }
+        }
+    }
+
+    const expenseCats = categories.filter(c => c.kind === "expense");
+    const byId = new Map(expenseCats.map(c => [c.id, c]));
+    const kidsMap = childrenMap(expenseCats);
+
+    const buildNode = (cat: Category, depth: number): CategoryTrendNode | null => {
+        const own = [...(byKey.get(cat.id) || Array<number>(span).fill(0))];
+        const children: CategoryTrendNode[] = [];
+        for (const kid of kidsMap.get(cat.id) || []) {
+            const node = buildNode(kid, depth + 1);
+            if (node) children.push(node);
+        }
+        const rolled = [...own];
+        for (const ch of children) {
+            for (let i = 0; i < span; i++) rolled[i] += ch.series[i];
+        }
+        const stats = trendStats(rolled);
+        if (stats.total <= 0) return null;
+        const ownStats = trendStats(own);
+        if (children.length > 0 && ownStats.total > 0) {
+            children.push({
+                category_id: `${cat.id}:own`,
+                parent_id: cat.id,
+                depth: depth + 1,
+                name: `${cat.name} (umum)`,
+                icon: cat.icon ?? null,
+                ...ownStats,
+                series: own,
+                children: [],
+            });
+        }
+        children.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "id"));
+        return {
+            category_id: cat.id,
+            parent_id: cat.parent_id ?? null,
+            depth,
+            name: cat.name,
+            icon: cat.icon ?? null,
+            ...stats,
+            series: rolled,
+            children,
+        };
+    };
+
+    const roots: CategoryTrendNode[] = [];
+    for (const c of expenseCats) {
+        if (!c.parent_id || !byId.has(c.parent_id)) {
+            const node = buildNode(c, 0);
+            if (node) roots.push(node);
+        }
+    }
+    for (const [key, name] of [
+        [NONE_KEY, "Belum dikategorikan"],
+        [FEE_KEY, "Biaya admin"],
+    ] as const) {
+        const ser = byKey.get(key);
+        if (!ser) continue;
+        const stats = trendStats(ser);
+        if (stats.total > 0) {
+            roots.push({
+                category_id: key,
+                parent_id: null,
+                depth: 0,
+                name,
+                icon: null,
+                ...stats,
+                series: [...ser],
+                children: [],
+            });
+        }
+    }
+    return roots.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "id"));
 }

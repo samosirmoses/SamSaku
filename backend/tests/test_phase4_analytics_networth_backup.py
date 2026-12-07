@@ -245,6 +245,34 @@ def test_trends_analytics_12_cycles_projection_and_query_budget(monkeypatch):
             assert proj_fut["unpaid_bills_cycle"] == 0
             assert proj_fut["projected_expense"] == 0
             assert proj_fut["projected_end_liquid"] == proj_fut["current_liquid_balance"]
+
+        # Verify nested category_trends tree: archived subcategory included + synthetic "(umum)" node matches parent total
+        with Session(engine) as db:
+            cat_sub = Category(id="cat-kopi", owner_id=OWNER, code="KOPI", name="Kopi", kind="expense", parent_id="cat-food")
+            db.add(cat_sub)
+            db.commit()
+            post_transaction(
+                db,
+                OWNER,
+                TransactionIn(
+                    date=date(2025, 11, 5),
+                    kind="expense",
+                    account_id="acc-bca",
+                    category_id="cat-kopi",
+                    amount=500_000,
+                    description="Kopi Nov",
+                ),
+            )
+            cat_sub.archived = True
+            db.commit()
+            tree_res = build_trends_analytics(db, OWNER, cycles=6, anchor_month="2025-12", today_date=date(2025, 12, 15))
+            food_node = next(n for n in tree_res["category_trends"] if n["category_id"] == "cat-food")
+            child_ids = [c["category_id"] for c in food_node["children"]]
+            assert "cat-kopi" in child_ids
+            assert "cat-food:own" in child_ids
+            # Sum of children equals parent at every cycle index
+            for i in range(6):
+                assert sum(c["series"][i] for c in food_node["children"]) == food_node["series"][i]
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
