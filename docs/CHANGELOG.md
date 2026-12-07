@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Penyempurnaan `Tren 6–12 Bulan` (4 Catatan Review Tahap 3)
+
+- **Pohon `category_trends` Tahan Refund (`services/analytics.py`, `demoAnalytics.ts`):** Mempertahankan kategori/subkategori yang memiliki aktivitas non-nol di seri meskipun total bersih `≤ 0` (mis. refund lebih besar dari belanja) agar total induk tetap 100% akurat.
+- **History Back Stack di `CategoryTrendSheet` (`CategoryTrendSheet.tsx`):** Menambahkan integrasi `window.history.pushState`/`popstate` saat masuk ke subkategori sehingga tombol Back Android naik satu level terlebih dahulu sebelum menutup sheet.
+- **Petunjuk Klik Kolom & Privasi Persentase Kekayaan Bersih (`TrendsPanel.tsx`, `NetWorthTrendCard.tsx`):** Mengembalikan petunjuk *"Klik kolom untuk buka siklus"* pada grafik Arus Kas dan menyamarkan persentase pertumbuhan Kekayaan Bersih (`••%`) saat mode privasi saldo aktif.
+
+---
+
 ## [Belum dirilis] — Enhancement Analisa Tahap 4: Interaktivitas & Transparansi Tab `Kesehatan`
 
 - **Endpoint Tunggal & Live Selection Lintas Siklus (`services/transactions.py`, `routers/transactions.py`, `useLiveSelection.ts`, `demo.ts`):** Menambahkan `GET /v1/transactions/{key}` (read-only, bebas lock, 1 PK lookup) sehingga transaksi dari siklus lampau yang dibuka dari tab Kesehatan (*Langganan*, *Anomali*, *Belanja Kecil*) tetap tersinkronisasi saat ada pembaruan realtime dan menutup rapi pada 404.

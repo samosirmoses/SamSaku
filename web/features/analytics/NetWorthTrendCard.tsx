@@ -21,7 +21,7 @@ export function NetWorthTrendCard({
     series: TrendsCyclePoint[];
     chartW: number;
 }) {
-    const { fmtBalance } = usePrivacy();
+    const { fmtBalance, hideBalances } = usePrivacy();
     const [nwIdx, setNwIdx] = useState<number>(-1);
     const nwDrag = useRef<{ x: number; y: number; locked: boolean } | null>(null);
 
@@ -92,7 +92,7 @@ export function NetWorthTrendCard({
                     <h2>Pertumbuhan Kekayaan Bersih</h2>
                     <small className="muted">
                         {nwSeries.length > 1 && nwDelta !== 0
-                            ? `${nwDelta > 0 ? "+" : "−"}${fmtBalance(Math.abs(nwDelta))}${nwDeltaPct !== null ? ` (${nwDeltaPct > 0 ? "+" : ""}${nwDeltaPct}%)` : ""} selama periode · ketuk titik untuk rincian`
+                            ? `${nwDelta > 0 ? "+" : "−"}${fmtBalance(Math.abs(nwDelta))}${nwDeltaPct !== null ? (hideBalances ? " (••%)" : ` (${nwDeltaPct > 0 ? "+" : ""}${nwDeltaPct}%)`) : ""} selama periode · ketuk titik untuk rincian`
                             : "Gabungan Kas Likuid + Nilai Pasar Aset pada akhir tiap siklus."}
                     </small>
                 </div>

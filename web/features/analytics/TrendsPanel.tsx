@@ -168,7 +168,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                     <div>
                         <h2>Tren Arus Kas &amp; Rasio Tabungan</h2>
                         <small className="muted">
-                            Garis putus-putus menandai rata-rata pengeluaran ({compactMoney(avg.expense)}/siklus).
+                            Klik kolom untuk buka siklus · garis putus-putus menandai rata-rata pengeluaran ({compactMoney(avg.expense)}/siklus).
                         </small>
                     </div>
                     <div className="segmented-pills scope-toggle" role="tablist" aria-label="Rentang siklus">

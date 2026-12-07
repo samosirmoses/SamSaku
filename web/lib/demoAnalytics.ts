@@ -216,9 +216,9 @@ export function buildDemoCategoryTrends(
             for (let i = 0; i < span; i++) rolled[i] += ch.series[i];
         }
         const stats = trendStats(rolled);
-        if (stats.total <= 0) return null;
+        if (!rolled.some(v => v !== 0)) return null;
         const ownStats = trendStats(own);
-        if (children.length > 0 && ownStats.total > 0) {
+        if (children.length > 0 && own.some(v => v !== 0)) {
             children.push({
                 category_id: `${cat.id}:own`,
                 parent_id: cat.id,
@@ -255,20 +255,18 @@ export function buildDemoCategoryTrends(
         [FEE_KEY, "Biaya admin"],
     ] as const) {
         const ser = byKey.get(key);
-        if (!ser) continue;
+        if (!ser || !ser.some(v => v !== 0)) continue;
         const stats = trendStats(ser);
-        if (stats.total > 0) {
-            roots.push({
-                category_id: key,
-                parent_id: null,
-                depth: 0,
-                name,
-                icon: null,
-                ...stats,
-                series: [...ser],
-                children: [],
-            });
-        }
+        roots.push({
+            category_id: key,
+            parent_id: null,
+            depth: 0,
+            name,
+            icon: null,
+            ...stats,
+            series: [...ser],
+            children: [],
+        });
     }
     return roots.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "id"));
 }
