@@ -4,6 +4,22 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhancement Analisa Tahap 1: Cleanup Kode Mati, Perampingan Kartu Kesehatan & Guard Proyeksi Siklus
+
+- **Relokasi Modul & Pembersihan Dead Code (`web/features/analytics/TrendsPanel.tsx`, `web/features/assets/ValuationModal.tsx`):** Memindahkan `TrendsPanel` ke `features/analytics/` dan `ValuationModal` ke `features/assets/`, menghapus 4 komponen warisan mati di `features/statistics/` (`StatisticsView`, `DonutChart`, `CashflowChartCard`, `NetWorthPanel`), serta menghapus 3 kartu pasif duplikat di `HealthPanel` yang sudah memiliki halaman penuh (`CoverageCard`, `BillsOverviewCard`, `GoalsHealthCard`).
+- **Dukungan Override Bulanan dari Analisa (`AnalyticsView.tsx`):** Meneruskan `cycleStart` dan `cycleEnd` ke `BudgetFormModal` serta `BudgetTransferModal` di halaman Analisa sehingga opsi anggaran *"Hanya bulan ini"* dan geser pos khusus bulan aktif berfungsi penuh.
+- **Guard `is_current_cycle` pada Proyeksi Tren (`services/analytics.py`, `web/lib/demoAnalytics.ts`, `TrendsPanel.tsx`):** Memperbaiki bug di mana siklus lampau dan siklus masa depan tetap menempelkan `unpaid_bills_cycle` hari ini ke `projected_expense`; kini backend melewati query `list_recurring_bills` di luar siklus berjalan (`is_current_cycle = false`, hemat 1 SQL query) dan UI menampilkan realisasi pengeluaran & perbandingan rata-rata yang jujur.
+- **Penanda Kontekstual Posisi Hari Ini di Tab Kesehatan (`HealthPanel.tsx`, `PageContent.tsx`):** Menambahkan strip tenang beserta tombol cepat **`Ke Siklus Ini`** ketika header `< Bulan >` berada di luar siklus aktif.
+
+---
+
+## [Belum dirilis] — Blueprint Multi-Tahap & Rencana Enhancement Analisa
+
+- **Aturan baru `AGENTS.md` §1 — Blueprint Multi-Tahap:** pekerjaan multi-tahap/multi-PR (atau lintas AI agent) wajib punya blueprint di `docs/plans/`, dengan checklist status dan catatan penyimpangan yang diperbarui di setiap PR; blueprint bukan spec kedua (`SPEC.md` tetap acuan perilaku), dan klaim tentang kode wajib terverifikasi.
+- **`docs/plans/analytics-enhancement.md`:** blueprint v3 enhancement Analisa (`Siklus Ini · Tren · Kesehatan`) dalam 4 tahap; belum ada perubahan kode.
+
+---
+
 ## [Belum dirilis] — Analisa Kesehatan Keuangan Fase B: Anggaran per Kategori, Kelompok Kategori & 50/30/20
 
 - **Jaga anggaran per kategori (`services/health_budgets.py`, `BudgetWatchCard.tsx`):** Perkiraan tanggal tiap anggaran habis dengan laju siklus ini (tagihan terjadwal tidak ikut diekstrapolasi), status lewat/berisiko/aman, dan riwayat berapa kali terlewati di 3 siklus terakhir. Insight baru: anggaran terlewati, diperkirakan habis, dan sering terlewati.

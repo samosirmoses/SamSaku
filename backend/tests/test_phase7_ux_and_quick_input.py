@@ -288,7 +288,8 @@ def test_phase7_frontend_modularity_and_ios_contract():
     assert "appleWebApp" in layout_src
 
     pages_css = (REPO_ROOT / "web/styles/pages.css").read_text(encoding="utf-8")
-    assert "min-height: 44px;" in pages_css
+    v4_css = (REPO_ROOT / "web/styles/v4.css").read_text(encoding="utf-8")
+    assert "min-height: 44px;" in (pages_css + v4_css)
     assert "#b45309" in pages_css
 
     phase7_files = [
@@ -307,7 +308,7 @@ def test_phase7_frontend_modularity_and_ios_contract():
         "web/features/transactions/useEntryCalculator.ts",
         "web/features/budgets/BudgetsView.tsx",
         "web/features/budgets/BudgetTransferModal.tsx",
-        "web/features/statistics/DonutChart.tsx",
+        "web/features/analytics/SpendingPaceChart.tsx",
         "web/features/dashboard/DashboardView.tsx",
     ]
     for rel in phase7_files:

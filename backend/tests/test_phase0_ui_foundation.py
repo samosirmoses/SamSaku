@@ -222,9 +222,9 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
         "web/features/budgets/BudgetsView.tsx",
         "web/features/budgets/BudgetFormModal.tsx",
         "web/features/budgets/GoalsPanel.tsx",
-        "web/features/statistics/StatisticsView.tsx",
-        "web/features/statistics/NetWorthPanel.tsx",
-        "web/features/statistics/CashflowChartCard.tsx",
+        "web/features/analytics/AnalyticsView.tsx",
+        "web/features/analytics/TrendsPanel.tsx",
+        "web/features/analytics/SpendingPaceChart.tsx",
         "web/features/masters/MastersView.tsx",
         "web/features/settings/SettingsView.tsx",
         "web/features/importer/ImporterView.tsx",
@@ -241,6 +241,10 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
     # Dead components removed
     assert not (REPO_ROOT / "web/features/dashboard/SpendingLine.tsx").exists()
     assert not (REPO_ROOT / "web/features/reviews/PendingDraftsBanner.tsx").exists()
+    assert not (REPO_ROOT / "web/features/statistics").exists()
+    assert not (REPO_ROOT / "web/features/analytics/health/CoverageCard.tsx").exists()
+    assert not (REPO_ROOT / "web/features/analytics/health/BillsOverviewCard.tsx").exists()
+    assert not (REPO_ROOT / "web/features/analytics/health/GoalsHealthCard.tsx").exists()
 
     # Focused menus (v3.6): budgets, bills, savings, wallets, assets and categories have their own pages + profile
     nav_src = (REPO_ROOT / "web/components/layout/navigation.ts").read_text(encoding="utf-8")

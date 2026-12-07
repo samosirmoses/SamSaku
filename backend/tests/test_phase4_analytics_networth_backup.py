@@ -15,6 +15,7 @@ from app.core.db import Base, get_db
 from app.main import app
 from app.models import Account, Category, Evidence, RecurringBill
 from app.schemas import TransactionIn
+from app.services.analytics import build_trends_analytics
 from app.services.backup_export import BACKUP_MAGIC, decrypt_owner_snapshot
 from app.services.scheduler import run_scheduled_cycle
 from app.services.transactions import post_transaction
@@ -213,7 +214,37 @@ def test_trends_analytics_12_cycles_projection_and_query_budget(monkeypatch):
             assert payload["series"][0]["expense"] == 2_100_000
             assert payload["series"][0]["saving_rate"] == 79
             assert payload["category_trends"][0]["name"] == "Makan & minum"
-            assert payload["projection"]["unpaid_bills_cycle"] == 400_000
+            # Past cycle relative to today must NOT project or attach today's unpaid bills
+            assert payload["projection"]["is_current_cycle"] is False
+            assert payload["projection"]["unpaid_bills_cycle"] == 0
+            assert payload["projection"]["projected_expense"] == payload["series"][-1]["expense"]
+            assert payload["projection"]["projected_end_liquid"] == payload["projection"]["current_liquid_balance"]
+
+        # Verify active vs future cycle projection invariants deterministically
+        with Session(engine) as db:
+            active_res = build_trends_analytics(
+                db, OWNER, cycles=12, anchor_month="2025-12", today_date=date(2025, 12, 15)
+            )
+            proj_act = active_res["projection"]
+            assert proj_act["is_current_cycle"] is True
+            assert proj_act["days_total"] == 31
+            assert proj_act["days_elapsed"] == 15
+            assert proj_act["days_remaining"] == 16
+            assert proj_act["unpaid_bills_cycle"] == 400_000
+            expected_rem = (3_200_000 // 15) * 16 + 400_000
+            assert proj_act["projected_expense"] == 3_200_000 + expected_rem
+            assert proj_act["projected_end_liquid"] == proj_act["current_liquid_balance"] - expected_rem
+
+            future_res = build_trends_analytics(
+                db, OWNER, cycles=6, anchor_month="2026-01", today_date=date(2025, 12, 15)
+            )
+            proj_fut = future_res["projection"]
+            assert proj_fut["is_current_cycle"] is False
+            assert proj_fut["days_elapsed"] == 0
+            assert proj_fut["days_remaining"] == 31
+            assert proj_fut["unpaid_bills_cycle"] == 0
+            assert proj_fut["projected_expense"] == 0
+            assert proj_fut["projected_end_liquid"] == proj_fut["current_liquid_balance"]
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
@@ -327,10 +358,11 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
 
 def test_phase4_frontend_modularity():
     for rel in (
-        "web/features/statistics/TrendsPanel.tsx",
-        "web/features/statistics/ValuationModal.tsx",
-        "web/features/statistics/NetWorthPanel.tsx",
-        "web/features/statistics/StatisticsView.tsx",
+        "web/features/analytics/TrendsPanel.tsx",
+        "web/features/analytics/AnalyticsView.tsx",
+        "web/features/assets/ValuationModal.tsx",
+        "web/features/assets/AssetsPage.tsx",
+        "web/lib/demoAnalytics.ts",
         "web/features/settings/BackupCard.tsx",
         "web/features/settings/SettingsView.tsx",
         "web/features/masters/MasterForm.tsx",

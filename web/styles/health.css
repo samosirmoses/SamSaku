@@ -3,6 +3,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.health-live-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .warn {
   color: var(--warn-fg);
 }
@@ -118,25 +129,6 @@
   padding-top: 6px;
 }
 
-.health-status {
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.health-status.status-covered {
-  color: var(--income-fg);
-}
-
-.health-status.status-tight,
-.health-status.status-no_income {
-  color: var(--warn-fg);
-}
-
-.health-status.status-deficit {
-  color: var(--expense-fg);
-}
-
 .health-stack-bar {
   display: flex;
   height: 12px;
@@ -154,16 +146,8 @@
   background: var(--transfer-fg);
 }
 
-.hseg-installments {
-  background: var(--expense-fg);
-}
-
 .hseg-budgets {
   background: var(--brass);
-}
-
-.hseg-goals {
-  background: var(--pine);
 }
 
 .hseg-free {
@@ -188,10 +172,6 @@
   font-size: 14px;
 }
 
-.health-wf-total {
-  font-weight: 650;
-}
-
 .health-sub {
   display: block;
   font-size: 12px;
@@ -201,14 +181,6 @@
   font-size: 13.5px;
   font-weight: 650;
   margin: 18px 0 4px;
-}
-
-.health-date {
-  display: inline-block;
-  min-width: 58px;
-  font-size: 12.5px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .health-kv-row {

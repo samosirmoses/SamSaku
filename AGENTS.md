@@ -16,6 +16,16 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 6. **`docs/UI_UX_RULES.md`**: Konstitusi wajib sistem desain, palet warna *Warm Quiet Luxury*, navigasi 4 pilar, *Bottom Sheet*, dan aturan anti-AI aesthetic pada frontend; wajib dipatuhi dan dijaga sinkron bila ada perubahan standar UI/UX.
 7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna.
 
+### Blueprint Multi-Tahap (`docs/plans/`)
+
+Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beberapa AI agent/tool) wajib punya blueprint di `docs/plans/<nama-fitur>.md`. Perubahan kecil satu PR tidak perlu blueprint.
+
+1. **Baca dulu:** sebelum mengerjakan tahap mana pun, baca blueprint aktif fitur tersebut beserta bagian *Penyimpangan dari Rencana*.
+2. **Perbarui di PR yang sama:** setiap PR yang mengerjakan sebuah tahap wajib memperbarui *Checklist Status* (status + nomor PR). Bila implementasi menyimpang dari rencana, catat di *Penyimpangan dari Rencana* (tahap, apa yang berubah, alasannya) — jangan diam-diam menulis ulang rencananya.
+3. **Bukan spec kedua:** blueprint berisi rencana; perilaku yang sudah berjalan tetap wajib dipindahkan ke `SPEC.md` dan `docs/*` sesuai daftar di atas. Bila keduanya berbeda, `SPEC.md` yang benar.
+4. **Klaim harus terverifikasi:** setiap klaim blueprint tentang kode yang sudah ada (endpoint, field, fungsi, jumlah query) wajib sudah dicek ke file aslinya. Yang belum dicek ditulis di bagian *Asumsi Belum Terverifikasi*, bukan sebagai fakta.
+5. **Tutup:** setelah semua tahap selesai, ubah header menjadi `Status: Selesai` dan berhenti memperbaruinya.
+
 ---
 
 ## 2. Standar Arsitektur Kode

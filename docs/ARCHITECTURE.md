@@ -120,18 +120,23 @@ web/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
 │   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
-│   ├── pages.css            # Dashboard, kalender, statistik, donut tabel, anggaran, pacing, alert banner, laporan, impor, media print
+│   ├── pages.css            # Dashboard, kalender, tren analitik, anggaran, pacing, alert banner, laporan, impor, media print
 │   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
+│   ├── health.css           # Gaya visual tab Analisa → Kesehatan & baris pohon kategori Analisa
 │   └── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset, pohon kategori
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
 │   ├── calculator.ts        # Mesin kalkulator integer eksak (+/-, 000) untuk Custom Numpad mobile
-│   ├── charts.ts            # Agregasi harian/mingguan/kalender, partisi DonutChart & pengelompokan Top-5 + Lainnya
+│   ├── charts.ts            # Agregasi kalender per tanggal (aggregateCalendarByDate) serta helper harian/mingguan/partisi legacy untuk kompatibilitas tes
 │   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
+│   ├── analyticsCycle.ts    # Agregasi pengeluaran per pohon kategori & opsi kurva laju untuk Analisa → Siklus Ini
+│   ├── health.ts            # Tipe data & label tingkat Kesehatan Keuangan
 │   ├── planTypes.ts         # Tipe MonthPlan, BillsOverview, BudgetSuggestion, label sifat kategori
 │   ├── demoPlan.ts          # Emulasi Sandbox untuk anggaran efektif, rencana bulan, ringkasan tagihan & urutan kategori
+│   ├── demoHealth.ts        # Emulasi Sandbox untuk GET /v1/analytics/health
+│   ├── demoAnalytics.ts     # Helper simulasi analitik modular (< 400 baris, guard proyeksi is_current_cycle)
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
@@ -167,16 +172,16 @@ web/
 │   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
-│   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer)
+│   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
-│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju per pos anggaran + proyeksi), health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, BudgetWatchCard, NeedsWantsCard, CategoryGroupsCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
-│   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju per pos anggaran + proyeksi), TrendsPanel (SVG 6-12 siklus + KPI kontekstual), health/ (HealthPanel lazy + strip Ke Siklus Ini, HealthScoreCard, BudgetWatchCard, NeedsWantsCard, CategoryGroupsCard, ForecastCard, PatternsCard)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
 │   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
 │   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
 └── tests/
+    ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
     └── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
 ```
