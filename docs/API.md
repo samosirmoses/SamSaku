@@ -59,6 +59,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `PATCH` | `/v1/budgets/{key}` | Ubah template anggaran (`amount`, `rollover`) |
 | `PUT` | `/v1/budgets/month` | Override batas 1 siklus saja (`category_id`, `cycle_start`, `amount`; `0` = jeda, `null` = kembali ke template) |
 | `GET` | `/v1/budgets/suggestions` | Saran batas per kategori dari rata-rata 3 siklus lengkap terakhir |
+| `GET` | `/v1/budgets/{category_id}/history` | Riwayat 1–6 siklus lengkap terakhir (default 3) belanja subtree (termasuk kategori arsip) & batas anggaran efektif (termasuk override bulanan) untuk 1 kategori, dipanggil *on-demand* saat `CategoryDrillSheet` dibuka |
 | `GET` / `PUT` | `/v1/month-plan` | Rencana Bulan Ini: pemasukan rencana/aktual vs tagihan (yang sudah masuk anggaran tidak dihitung dobel), setoran tabungan, anggaran kategori, dan sisa belum dialokasikan / simpan rencana pemasukan siklus (`cycle_start`, `expected_income`; `null` menghapus) |
 | `POST` | `/v1/budgets/transfer` | Geser batas anggaran secara atomik antar dua kategori pengeluaran (*Roll with the Punches*; `from_category_id`, `to_category_id`, `amount`, `cycle_start` opsional untuk menggeser hanya di siklus itu lewat override; pos asal wajib tersisa minimal `Rp1`, pos tujuan otomatis dibuat bila belum beranggaran) |
 | `DELETE` | `/v1/budgets/{key}` | Hapus anggaran beserta seluruh override bulanannya |

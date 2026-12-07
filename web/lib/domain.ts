@@ -194,10 +194,29 @@ export type Budget = {
     rollover?: boolean;
     expected_to_date?: number;
     projected?: number;
+    flexible_projected?: number;
     daily_allowance?: number;
     pace?: BudgetPace;
+    overrun_date?: string | null;
+    overrun_state?: "over" | "will_overrun" | "ok";
     covered_by_parent?: boolean;
     child_category_ids?: string[];
+};
+
+export type BudgetHistoryData = {
+    category_id: string;
+    category_name: string;
+    cycles: number;
+    avg_spent: number;
+    budgeted_cycles: number;
+    over_count: number | null;
+    items: {
+        month: string;
+        start: string;
+        end: string;
+        spent: number;
+        budget_amount: number | null;
+    }[];
 };
 
 export type GoalAllocation = {
@@ -391,6 +410,9 @@ export type Summary = {
         income: number;
         expense: number;
         net: number;
+        daily_expense?: number[];
+        by_category_id?: Record<string, number>;
+        income_by_category_id?: Record<string, number>;
     } | null;
     accounts?: Account[];
     reviews: number;

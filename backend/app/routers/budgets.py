@@ -1,7 +1,7 @@
 """Budget and user settings routes."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from ..core.auth import owner
@@ -9,6 +9,7 @@ from ..core.db import get_db
 from ..core.realtime import notify as realtime_notify
 from ..schemas import BudgetEdit, BudgetIn, BudgetMonthIn, BudgetTransferIn, DataResetIn, MonthPlanIn, SettingsIn
 from ..services.budgets import (
+    budget_category_history,
     budget_suggestions,
     delete_budget,
     edit_budget,
@@ -72,6 +73,18 @@ def read_budget_suggestions(
 ):
     cycle_start, _cycle_end = resolve_period(start, end, db, user)
     return budget_suggestions(db, user, cycle_start)
+
+
+@router.get("/budgets/{category_id}/history")
+def read_budget_category_history(
+    category_id: str,
+    start: date | None = None,
+    cycles: int = Query(default=3, ge=1, le=6),
+    db: Session = Depends(get_db),
+    user: str = Depends(owner),
+):
+    cycle_start, _cycle_end = resolve_period(start, None, db, user)
+    return budget_category_history(db, user, category_id, cycle_start, cycles=cycles)
 
 
 @router.put("/budgets/month")

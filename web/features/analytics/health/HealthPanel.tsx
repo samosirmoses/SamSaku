@@ -5,8 +5,6 @@ import { useRealtimeTopics } from "../../../hooks/useRealtimeTopics";
 import { get } from "../../../lib/api";
 import type { HealthData } from "../../../lib/health";
 import type { RealtimeTopic } from "../../../lib/realtimeBus";
-import { BudgetWatchCard } from "./BudgetWatchCard";
-import { CategoryGroupsCard } from "./CategoryGroupsCard";
 import { ForecastCard } from "./ForecastCard";
 import { HealthScoreCard } from "./HealthScoreCard";
 import { NeedsWantsCard } from "./NeedsWantsCard";
@@ -23,7 +21,7 @@ const TOPICS: readonly RealtimeTopic[] = [
     "settings",
 ];
 
-/** Tab "Kesehatan": live financial-health ratios, 50/30/20 split, 30-day cash forecast and behavioural patterns. */
+/** Tab "Kesehatan": 4 focused diagnostic cards (score & ratios, 50/30/20, 30-day cash forecast, spending patterns). */
 export function HealthPanel({
     refreshKey,
     isCurrentCycle = true,
@@ -92,9 +90,7 @@ export function HealthPanel({
                 </section>
             )}
             <HealthScoreCard health={health} />
-            <BudgetWatchCard budgets={health.budgets} />
             <NeedsWantsCard split={health.needs_wants} />
-            <CategoryGroupsCard groups={health.category_groups} />
             <ForecastCard forecast={health.forecast} />
             <PatternsCard patterns={health.patterns} />
         </div>

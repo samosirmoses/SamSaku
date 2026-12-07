@@ -9,7 +9,7 @@ from ..core.config import JAKARTA
 from ..models import Account, BudgetMonth, Category, Merchant, Split, Transaction
 from .accounts import list_accounts_with_stats
 from .bills import list_recurring_bills, monthly_equivalent
-from .budgets import expected_income_for_cycle, list_budgets, top_level_budgets
+from .budgets import expected_income_for_cycle, history_budget_amounts, list_budgets, top_level_budgets
 from .categories import build_children_map
 from .health_budgets import budget_watch, category_groups, effective_natures, nature_split
 from .common import rows
@@ -142,26 +142,6 @@ def _bills_overview(bills: list[dict], today: date) -> dict:
         "upcoming_30d_total": sum(o["amount"] for o in upcoming),
         "overdue_total": sum(o["amount"] for o in upcoming if o["overdue"]),
     }
-
-
-def _history_budget_amounts(
-    db: Session, owner_id: str, budgets: list[dict], cycle_starts: list[date]
-) -> list[dict[str, int]]:
-    """Budget amount per category for past cycles: that cycle's override, else today's template (1 SQL query)."""
-    if not budgets or not cycle_starts:
-        return [{} for _ in cycle_starts]
-    overrides = {
-        (cid, cs): int(amount)
-        for cid, cs, amount in db.execute(
-            select(BudgetMonth.category_id, BudgetMonth.cycle_start, BudgetMonth.amount).where(
-                BudgetMonth.owner_id == owner_id, BudgetMonth.cycle_start.in_(cycle_starts)
-            )
-        ).all()
-    }
-    return [
-        {b["category_id"]: overrides.get((b["category_id"], cs), int(b["template_amount"])) for b in budgets}
-        for cs in cycle_starts
-    ]
 
 
 def build_financial_health(db: Session, owner_id: str, *, today_date: date | None = None) -> dict:
@@ -380,7 +360,7 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     budgets_info = budget_watch(
         budgets=budgets,
         history_spend=[spend_by_cycle[i] for i in recent_idx],
-        history_amounts=_history_budget_amounts(db, owner_id, budgets, history_starts),
+        history_amounts=history_budget_amounts(db, owner_id, budgets, history_starts),
         children_map=children_map,
         today=today,
         cycle_start=cur_start,
