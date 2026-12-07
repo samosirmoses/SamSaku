@@ -226,6 +226,7 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
         "web/features/analytics/TrendsPanel.tsx",
         "web/features/analytics/SpendingPaceChart.tsx",
         "web/features/analytics/CategoryDrillSheet.tsx",
+        "web/features/analytics/CategoryTrendSheet.tsx",
         "web/features/analytics/IncomeBreakdownSheet.tsx",
         "web/features/masters/MastersView.tsx",
         "web/features/settings/SettingsView.tsx",

@@ -12,6 +12,7 @@ from ..core.config import JAKARTA
 from ..models import Account, AssetValuation, Category, Entry, Split, Transaction
 from .accounts import is_asset_account
 from .bills import list_recurring_bills, sum_unpaid_bills_cycle
+from .categories import build_children_map
 from .common import rows
 from .settings import cycle_month_for_date, get_settings, period_for_month, shift_month_str
 
@@ -134,6 +135,110 @@ def _compute_net_worth_history(
     return series
 
 
+def _trend_stats(series: list[int]) -> tuple[int, int, int | None]:
+    total = sum(series)
+    avg = round(total / max(1, len(series)))
+    half = len(series) // 2
+    if half > 0:
+        old_sum = sum(series[:half])
+        new_sum = sum(series[len(series) - half :])
+        change_pct = round(100 * (new_sum - old_sum) / old_sum) if old_sum > 0 else None
+    else:
+        change_pct = None
+    return total, avg, change_pct
+
+
+def _build_category_trends_tree(
+    categories_orm: list[Category],
+    series_by_key: dict[str, list[int]],
+    span: int,
+) -> list[dict]:
+    """Nested category trend tree: root items are rolled-up top-level categories (including archived with spend > 0)."""
+    expense_cats = [c for c in categories_orm if c.kind == "expense"]
+    by_id = {c.id: c for c in expense_cats}
+    children_map = build_children_map(expense_cats)
+
+    def build_node(cat: Category, depth: int) -> dict | None:
+        own = list(series_by_key.get(cat.id, [0] * span))
+        child_nodes: list[dict] = []
+        for cid in children_map.get(cat.id, ()):
+            child_cat = by_id.get(cid)
+            if child_cat is None:
+                continue
+            node = build_node(child_cat, depth + 1)
+            if node is not None:
+                child_nodes.append(node)
+
+        rolled = list(own)
+        for ch in child_nodes:
+            for i in range(span):
+                rolled[i] += ch["series"][i]
+
+        total, avg, change_pct = _trend_stats(rolled)
+        if total <= 0:
+            return None
+
+        own_total, own_avg, own_chg = _trend_stats(own)
+        if child_nodes and own_total > 0:
+            child_nodes.append(
+                {
+                    "category_id": f"{cat.id}:own",
+                    "parent_id": cat.id,
+                    "depth": depth + 1,
+                    "name": f"{cat.name} (umum)",
+                    "icon": cat.icon,
+                    "total": own_total,
+                    "average": own_avg,
+                    "change_percent": own_chg,
+                    "series": own,
+                    "children": [],
+                }
+            )
+        child_nodes.sort(key=lambda item: (-item["total"], item["name"]))
+        return {
+            "category_id": cat.id,
+            "parent_id": cat.parent_id,
+            "depth": depth,
+            "name": cat.name,
+            "icon": cat.icon,
+            "total": total,
+            "average": avg,
+            "change_percent": change_pct,
+            "series": rolled,
+            "children": child_nodes,
+        }
+
+    roots: list[dict] = []
+    for c in expense_cats:
+        if not c.parent_id or c.parent_id not in by_id:
+            node = build_node(c, 0)
+            if node is not None:
+                roots.append(node)
+
+    for key, label in (("__none", "Belum dikategorikan"), ("__fee", "Biaya admin")):
+        ser = series_by_key.get(key)
+        if ser:
+            total, avg, change_pct = _trend_stats(ser)
+            if total > 0:
+                roots.append(
+                    {
+                        "category_id": key,
+                        "parent_id": None,
+                        "depth": 0,
+                        "name": label,
+                        "icon": None,
+                        "total": total,
+                        "average": avg,
+                        "change_percent": change_pct,
+                        "series": list(ser),
+                        "children": [],
+                    }
+                )
+
+    roots.sort(key=lambda item: (-item["total"], item["name"]))
+    return roots
+
+
 def build_trends_analytics(
     db: Session,
     owner_id: str,
@@ -164,7 +269,6 @@ def build_trends_analytics(
     categories_orm = list(rows(db, Category, owner_id))
     accounts_map = {a.id: a for a in accounts_orm}
     categories_map = {c.id: c for c in categories_orm}
-    cat_names = {c.id: c.name for c in categories_orm}
 
     # Single indexed GROUP BY query across all 6-12 cycles (anti N+1!)
     agg_rows = db.execute(
@@ -187,7 +291,7 @@ def build_trends_analytics(
     inc_by_idx = [0] * span
     exp_by_idx = [0] * span
     recurring_exp_by_idx = [0] * span
-    cat_by_name: dict[str, list[int]] = defaultdict(lambda: [0] * span)
+    cat_by_key: dict[str, list[int]] = defaultdict(lambda: [0] * span)
 
     for tx_date, tx_source, role, cat_id, raw_total in agg_rows:
         idx = _locate_cycle(tx_date, periods)
@@ -200,8 +304,8 @@ def build_trends_analytics(
             exp_by_idx[idx] += val
             if tx_source == "recurring":
                 recurring_exp_by_idx[idx] += val
-            c_name = "Biaya admin" if role == "fee" else cat_names.get(cat_id, "Belum dikategorikan")
-            cat_by_name[c_name][idx] += val
+            c_key = "__fee" if role == "fee" else (cat_id or "__none")
+            cat_by_key[c_key][idx] += val
 
     cycle_series: list[dict] = []
     for idx, (m_str, c_start, c_end) in enumerate(periods):
@@ -221,14 +325,7 @@ def build_trends_analytics(
             }
         )
 
-    category_trends = sorted(
-        (
-            {"name": name, "total": sum(series), "series": series}
-            for name, series in cat_by_name.items()
-            if sum(series) > 0
-        ),
-        key=lambda item: (-item["total"], item["name"]),
-    )[:5]
+    category_trends = _build_category_trends_tree(categories_orm, cat_by_key, span)
 
     net_worth_series = _compute_net_worth_history(db, owner_id, accounts_orm, periods, day)
 

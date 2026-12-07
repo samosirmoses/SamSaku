@@ -13,7 +13,7 @@ import {
     spendByCategory,
     topMerchantsForTransactions,
 } from "../lib/analyticsCycle";
-import { buildDemoTrendsProjection } from "../lib/demoAnalytics";
+import { buildDemoCategoryTrends, buildDemoTrendsProjection } from "../lib/demoAnalytics";
 import type { Budget, Category, RecurringBill, Transaction, TrendsCyclePoint } from "../lib/domain";
 
 const cats: Category[] = [
@@ -227,5 +227,16 @@ describe("Analisa Siklus Ini Tahap 2: pace projection, prev curve alignment, rol
         const incRows = buildIncomeRows(incCats, incomeByCategory(incTxs), 8_000_000);
         assert.equal(incRows.length, 1);
         assert.equal(incRows[0].sharePct, 100);
+    });
+
+    it("builds nested category_trends tree with synthetic (umum) node matching parent series", () => {
+        const tree = buildDemoCategoryTrends(cats, txs, [{ start: "2026-06-01", end: "2026-06-30" }]);
+        const makan = tree.find(n => n.category_id === "makan")!;
+        assert.equal(makan.total, 915_000);
+        assert.ok(makan.children?.some(c => c.category_id === "makan:own" && c.total === 200_000));
+        assert.equal(
+            makan.children?.reduce((s, c) => s + c.series[0], 0),
+            makan.series[0],
+        );
     });
 });

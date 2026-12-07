@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Landmark, Percent, TrendingUp } from "lucide-react";
-import { ErrorNote } from "../../components/ui";
+import { ChevronRight, Landmark, Percent, TrendingUp } from "lucide-react";
+import { CatIcon, ErrorNote } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { get } from "../../lib/api";
-import { type TrendsData, compactMoney, money, today } from "../../lib/domain";
+import { type CategoryTrendNode, type TrendsData, compactMoney, money, today } from "../../lib/domain";
+import { CategoryTrendSheet } from "./CategoryTrendSheet";
+import { NetWorthTrendCard } from "./NetWorthTrendCard";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -20,6 +22,8 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const [cycles, setCycles] = useState<6 | 12>(6);
     const [trends, setTrends] = useState<TrendsData | null>(null);
     const [selectedIdx, setSelectedIdx] = useState<number>(-1);
+    const [showAllCats, setShowAllCats] = useState(false);
+    const [pickedCat, setPickedCat] = useState<CategoryTrendNode | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [rtTick, setRtTick] = useState(0);
@@ -82,29 +86,12 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const populatedCount = series.filter(p => p.income > 0 || p.expense > 0).length;
     const expVsAvg = proj.current_expense - avg.expense;
 
-    const maxBar = Math.max(1, ...series.flatMap(p => [p.income, p.expense]));
+    const maxBar = Math.max(1, avg.expense, ...series.flatMap(p => [p.income, p.expense]));
     const chartW = Math.max(340, series.length * 54);
     const chartH = 160;
     const plotH = 122;
-
-    const nwValues = nwSeries.map(p => p.net_worth);
-    const nwMin = Math.min(0, ...nwValues);
-    const nwMax = Math.max(1, ...nwValues);
-    const nwSpan = Math.max(1, nwMax - nwMin);
-    const seriesIdxByMonth = new Map(series.map((p, idx) => [p.month, idx]));
-    const nwColW = (chartW - 16) / Math.max(1, series.length);
-    const nwX = (monthKey: string, fallbackIdx: number) => {
-        const idx = seriesIdxByMonth.get(monthKey);
-        if (idx !== undefined) return 8 + idx * nwColW + nwColW / 2;
-        return nwSeries.length <= 1 ? chartW / 2 : 24 + (fallbackIdx * (chartW - 48)) / (nwSeries.length - 1);
-    };
-    const nwPoints = nwSeries
-        .map((p, i) => {
-            const x = nwX(p.month, i);
-            const y = 18 + ((nwMax - p.net_worth) / nwSpan) * 96;
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(" ");
+    const avgExpY = plotH + 8 - Math.round((avg.expense / maxBar) * plotH);
+    const visibleCats = showAllCats ? trends.category_trends : trends.category_trends.slice(0, 6);
 
     return (
         <div className="stack">
@@ -181,7 +168,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                     <div>
                         <h2>Tren Arus Kas &amp; Rasio Tabungan</h2>
                         <small className="muted">
-                            Klik kolom siklus untuk melihat detail pemasukan, pengeluaran, dan rasio tabungan.
+                            Garis putus-putus menandai rata-rata pengeluaran ({compactMoney(avg.expense)}/siklus).
                         </small>
                     </div>
                     <div className="segmented-pills scope-toggle" role="tablist" aria-label="Rentang siklus">
@@ -223,13 +210,19 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 )}
 
                 <div className="trend-svg-wrap">
-                    <svg
-                        viewBox={`0 0 ${chartW} ${chartH}`}
-                        className="trend-svg"
-                        role="img"
-                        aria-label="Grafik arus kas bulanan"
-                    >
+                    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="trend-svg" role="img" aria-label="Grafik arus kas bulanan">
                         <line x1="8" y1={plotH + 8} x2={chartW - 8} y2={plotH + 8} className="trend-axis" />
+                        {avg.expense > 0 && (
+                            <line
+                                x1="8"
+                                y1={avgExpY}
+                                x2={chartW - 8}
+                                y2={avgExpY}
+                                stroke="var(--brass)"
+                                strokeWidth="1.5"
+                                strokeDasharray="4 4"
+                            />
+                        )}
                         {series.map((p, idx) => {
                             const colW = (chartW - 16) / Math.max(1, series.length);
                             const x0 = 8 + idx * colW;
@@ -245,31 +238,10 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                                     style={{ cursor: "pointer" }}
                                 >
                                     {isSel && (
-                                        <rect
-                                            x={x0 + 2}
-                                            y={4}
-                                            width={colW - 4}
-                                            height={chartH - 8}
-                                            rx={8}
-                                            className="trend-col-highlight"
-                                        />
+                                        <rect x={x0 + 2} y={4} width={colW - 4} height={chartH - 8} rx={8} className="trend-col-highlight" />
                                     )}
-                                    <rect
-                                        x={x0 + colW / 2 - barW - 1.5}
-                                        y={plotH + 8 - incH}
-                                        width={barW}
-                                        height={incH}
-                                        rx={3}
-                                        className="trend-bar-inc"
-                                    />
-                                    <rect
-                                        x={x0 + colW / 2 + 1.5}
-                                        y={plotH + 8 - expH}
-                                        width={barW}
-                                        height={expH}
-                                        rx={3}
-                                        className="trend-bar-exp"
-                                    />
+                                    <rect x={x0 + colW / 2 - barW - 1.5} y={plotH + 8 - incH} width={barW} height={incH} rx={3} className="trend-bar-inc" />
+                                    <rect x={x0 + colW / 2 + 1.5} y={plotH + 8 - expH} width={barW} height={expH} rx={3} className="trend-bar-exp" />
                                     <text x={x0 + colW / 2} y={chartH - 12} textAnchor="middle" className="trend-label">
                                         {shortMonthLabel(p.month)}
                                     </text>
@@ -280,74 +252,72 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 </div>
             </section>
 
-            {nwSeries.length > 0 && nwValues.some(v => v !== 0) && (
-                <section className="card">
-                    <div className="section-title">
-                        <div>
-                            <h2>Pertumbuhan Kekayaan Bersih</h2>
-                            <small className="muted">
-                                Gabungan Kas Likuid + Nilai Pasar Aset pada akhir tiap siklus.
-                            </small>
-                        </div>
-                        <strong>{fmtBalance(nwSeries[nwSeries.length - 1]?.net_worth ?? 0)}</strong>
-                    </div>
-                    <div className="trend-svg-wrap">
-                        <svg viewBox={`0 0 ${chartW} 140`} className="trend-svg" role="img" aria-label="Grafik kekayaan bersih">
-                            <polyline fill="none" points={nwPoints} className="trend-nw-line" />
-                            {nwSeries.map((p, i) => {
-                                const x = nwX(p.month, i);
-                                const y = 18 + ((nwMax - p.net_worth) / nwSpan) * 96;
-                                return (
-                                    <g key={p.month}>
-                                        <circle cx={x} cy={y} r={3.5} className="trend-nw-dot">
-                                            <title>{`${shortMonthLabel(p.month)}: ${fmtBalance(p.net_worth)}`}</title>
-                                        </circle>
-                                        <text x={x} y={132} textAnchor="middle" className="trend-label">
-                                            {shortMonthLabel(p.month)}
-                                        </text>
-                                    </g>
-                                );
-                            })}
-                        </svg>
-                    </div>
-                </section>
-            )}
+            <NetWorthTrendCard nwSeries={nwSeries} series={series} chartW={chartW} />
 
             {trends.category_trends.length > 0 && (
                 <section className="card">
                     <div className="section-title">
                         <div>
-                            <h2>Tren 5 Kategori Pengeluaran Terbesar</h2>
-                            <small className="muted">Akumulasi selama {cycles} siklus terakhir.</small>
+                            <h2>Tren Pengeluaran per Kategori</h2>
+                            <small className="muted">
+                                Subkategori digabung ke induknya ({cycles} siklus) · ketuk kategori untuk lihat grafiknya.
+                            </small>
                         </div>
                     </div>
                     <div className="flat-list">
-                        {trends.category_trends.map(cat => {
+                        {visibleCats.map(cat => {
                             const maxCat = Math.max(1, ...cat.series);
-                            const avgCat = Math.round(cat.total / Math.max(1, series.length));
+                            const avgCat = cat.average ?? Math.round(cat.total / Math.max(1, series.length));
                             return (
-                                <div key={cat.name} className="flat-row trend-cat-row">
-                                    <div>
+                                <button
+                                    key={cat.category_id || cat.name}
+                                    type="button"
+                                    className="flat-row analytics-cat-row trend-cat-row"
+                                    onClick={() => setPickedCat(cat)}
+                                >
+                                    <CatIcon name={cat.name} icon={cat.icon} size={18} squircle />
+                                    <div className="analytics-cat-body">
                                         <strong>{cat.name}</strong>
                                         <small className="muted" style={{ display: "block" }}>
-                                            Total {money(cat.total)} · Rata-rata {compactMoney(avgCat)}/siklus
+                                            Total {money(cat.total)} · {compactMoney(avgCat)}/siklus
+                                            {cat.change_percent != null && cat.change_percent !== 0 ? (
+                                                <span className={cat.change_percent > 0 ? " expense-amt" : " income"}>
+                                                    {" "}
+                                                    · {cat.change_percent > 0 ? "+" : ""}
+                                                    {cat.change_percent}%
+                                                </span>
+                                            ) : null}
                                         </small>
                                     </div>
-                                    <div className="trend-spark-bars" aria-label={`Sparkline ${cat.name}`}>
+                                    <div className="trend-spark-bars" aria-hidden="true">
                                         {cat.series.map((v, i) => (
                                             <span
                                                 key={i}
                                                 className="trend-spark-bar"
                                                 style={{ height: `${Math.max(12, Math.round((100 * v) / maxCat))}%` }}
-                                                title={`${shortMonthLabel(series[i]?.month || "")}: ${money(v)}`}
                                             />
                                         ))}
                                     </div>
-                                </div>
+                                    <ChevronRight size={15} className="muted" />
+                                </button>
                             );
                         })}
                     </div>
+                    {trends.category_trends.length > 6 && (
+                        <button
+                            type="button"
+                            className="btn sm"
+                            style={{ marginTop: 12 }}
+                            onClick={() => setShowAllCats(v => !v)}
+                        >
+                            {showAllCats ? "Tampilkan 6 teratas" : `Tampilkan semua (${trends.category_trends.length} kategori)`}
+                        </button>
+                    )}
                 </section>
+            )}
+
+            {pickedCat && (
+                <CategoryTrendSheet root={pickedCat} series={series} onClose={() => setPickedCat(null)} />
             )}
         </div>
     );
