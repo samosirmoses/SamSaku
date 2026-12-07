@@ -13,7 +13,7 @@ export function BillsOverviewCard({ bills: b }: { bills: HealthBills }) {
                 </div>
             </div>
             {b.active_count === 0 ? (
-                <p className="muted">Belum ada tagihan rutin. Tambahkan di menu Dompet → Tagihan.</p>
+                <p className="muted">Belum ada tagihan rutin. Tambahkan di menu Tagihan.</p>
             ) : (
                 <>
                     <div className="health-kv-row">
@@ -46,9 +46,7 @@ export function BillsOverviewCard({ bills: b }: { bills: HealthBills }) {
                             ))}
                         </div>
                     )}
-                    <h3 className="health-subhead">
-                        30 hari ke depan · {money(b.upcoming_30d_total)}
-                    </h3>
+                    <h3 className="health-subhead">30 hari ke depan · {money(b.upcoming_30d_total)}</h3>
                     <div className="flat-list">
                         {b.upcoming_30d.length === 0 && <small className="muted">Tidak ada jatuh tempo.</small>}
                         {b.upcoming_30d.slice(0, 8).map(o => (

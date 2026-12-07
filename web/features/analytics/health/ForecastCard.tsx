@@ -24,9 +24,7 @@ export function ForecastCard({ forecast: f }: { forecast: HealthForecast }) {
     const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.balance).toFixed(1)}`).join(" ");
     const zeroY = y(0);
     const minIdx = values.indexOf(Math.min(...values));
-    const events = f.series
-        .map((p, i) => ({ ...p, idx: i + 1 }))
-        .filter(p => p.income > 0 || p.bills > 0);
+    const events = f.series.map((p, i) => ({ ...p, idx: i + 1 })).filter(p => p.income > 0 || p.bills > 0);
 
     return (
         <section className="card">

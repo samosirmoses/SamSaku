@@ -150,23 +150,23 @@
   height: 100%;
 }
 
-.seg-bills {
+.hseg-bills {
   background: var(--transfer-fg);
 }
 
-.seg-installments {
+.hseg-installments {
   background: var(--expense-fg);
 }
 
-.seg-budgets {
+.hseg-budgets {
   background: var(--brass);
 }
 
-.seg-goals {
+.hseg-goals {
   background: var(--pine);
 }
 
-.seg-free {
+.hseg-free {
   background: var(--income-fg);
   opacity: 0.55;
 }
@@ -311,4 +311,114 @@
   height: 100%;
   background: var(--pine);
   border-radius: inherit;
+}
+
+.health-progress.state-over span {
+  background: var(--expense-fg);
+}
+
+.health-progress.state-will_overrun span {
+  background: var(--warn-fg);
+}
+
+.health-group-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.health-group-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.health-group-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.health-group-copy strong {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.health-group-copy small {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.health-chevron {
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.health-chevron.open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health-chevron {
+    transition: none;
+  }
+}
+
+.health-group-children {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 2px 46px;
+  font-size: 13.5px;
+}
+
+/* Analisa → Siklus Ini: per-budget pace chips and nested category rows */
+.pace-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.pace-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.pace-chip-row .chip {
+  flex-shrink: 0;
+  min-height: 36px;
+}
+
+.pace-status {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.analytics-cat-row.depth-1 {
+  padding-left: 30px;
+  min-height: 56px;
+}
+
+.analytics-cat-row.depth-2 {
+  padding-left: 56px;
+  min-height: 56px;
+}
+
+.analytics-cat-row.depth-1 strong,
+.analytics-cat-row.depth-2 strong {
+  font-weight: 550;
+  font-size: 13.5px;
 }

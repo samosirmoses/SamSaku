@@ -137,3 +137,70 @@ def test_health_endpoint_bounded_queries(monkeypatch):
     finally:
         event.remove(engine, "before_cursor_execute", count)
         app.dependency_overrides.clear()
+
+
+def test_phase_b_budgets_groups_needs_wants_and_expected_income():
+    from app.models import MonthPlan
+
+    engine = _engine()
+    with Session(engine) as db:
+        db.get(Category, "cat-house").nature = "need"
+        db.get(Category, "cat-food").nature = "want"
+        db.add(Category(id="cat-power", owner_id=OWNER, code="LISTRIK", name="Listrik", kind="expense",
+                        parent_id="cat-house"))
+        db.add(Budget(owner_id=OWNER, category_id="cat-subs", amount=150_000))
+        db.add(MonthPlan(owner_id=OWNER, cycle_start=date(2026, 6, 1), expected_income=12_000_000))
+        db.flush()
+        for m in (3, 4, 5, 6):
+            post_transaction(db, OWNER, TransactionIn(date=date(2026, m, 5), kind="expense", account_id="acc-bank",
+                                                      amount=500_000, category_id="cat-power", description="PLN"))
+        db.commit()
+        data = build_financial_health(db, OWNER, today_date=TODAY)
+
+    cov = data["coverage"]
+    assert cov["income_basis"] == "expected" and cov["income_planned"] == 12_000_000
+    assert cov["income_expected_source"] == "month"
+    assert cov["budgets_flexible"] == 2_150_000
+
+    watch = {b["category_id"]: b for b in data["budgets"]}
+    assert watch["cat-food"]["state"] == "over"  # 800.000 + 2.500.000 > 2.000.000
+    subs = watch["cat-subs"]
+    assert subs["state"] == "over" and subs["history_over_count"] == 3 and subs["history_cycles"] == 3
+
+    groups = {g["category_id"]: g for g in data["category_groups"]}
+    house = groups["cat-house"]
+    assert house["spent"] == 500_000 and house["avg_spent"] == 500_000
+    assert house["children"][0]["name"] == "Listrik"
+    assert "cat-power" not in groups  # children roll up into their root
+
+    split = {r["nature"]: r for r in data["needs_wants"]["rows"]}
+    assert data["needs_wants"]["classified"]
+    assert split["need"]["monthly_average"] == 500_000  # Listrik inherits "need" from Rumah
+    assert split["want"]["monthly_average"] == 1_600_000
+    assert data["needs_wants"]["unclassified_monthly_average"] == 186_000
+    ids = {i["id"] for i in data["insights"]}
+    assert {"budget-over", "budget-repeat-over"} <= ids
+
+
+def test_budget_watch_predicts_overrun_date():
+    from app.services.health_budgets import budget_watch
+
+    budgets = [{"category_id": "c1", "category_name": "Makan di luar", "amount": 1_000_000, "spent": 600_000,
+                "percent": 60, "status": "warning", "template_amount": 1_000_000}]
+    out = budget_watch(budgets=budgets, history_spend=[], history_amounts=[], children_map={},
+                       today=date(2026, 6, 10), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30))
+    # 600.000 in 10 days = 60.000/day; 400.000 left lasts 6 more days -> 16 Jun
+    assert out[0]["state"] == "will_overrun" and out[0]["overrun_date"] == "2026-06-16"
+
+
+def test_budget_watch_keeps_bills_out_of_daily_pace():
+    from app.services.health_budgets import budget_watch
+
+    # Rp1.000.000 budget: Rp600.000 rent paid on day 1, Rp50.000 groceries since; Rp200.000 internet still due.
+    budgets = [{"category_id": "home", "category_name": "Rumah", "amount": 1_000_000, "spent": 650_000,
+                "percent": 65, "status": "warning", "template_amount": 1_000_000}]
+    out = budget_watch(budgets=budgets, history_spend=[], history_amounts=[], children_map={"home": ["net"]},
+                       today=date(2026, 6, 10), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+                       bills_by_cat={"home": (600_000, 0), "net": (0, 200_000)})
+    # flexible pace 5.000/day; (350.000 - 200.000) lasts 30 more days -> stays within the cycle
+    assert out[0]["state"] == "ok"

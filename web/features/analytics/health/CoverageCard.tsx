@@ -12,18 +12,20 @@ const STATUS_COPY: Record<HealthCoverage["status"], string> = {
 /** Income → bills → installments → budgets → goals → leftover (does income cover everything?). */
 export function CoverageCard({ coverage: c }: { coverage: HealthCoverage }) {
     const steps = [
-        { key: "fixed", label: "Tagihan rutin", amount: c.bills_fixed, cls: "seg-bills" },
-        { key: "inst", label: "Cicilan", amount: c.bills_installments, cls: "seg-installments" },
-        { key: "budget", label: "Anggaran kategori", amount: c.budgets_flexible, cls: "seg-budgets" },
-        { key: "goals", label: "Setoran target tabungan", amount: c.goals_monthly, cls: "seg-goals" },
+        { key: "fixed", label: "Tagihan rutin", amount: c.bills_fixed, cls: "hseg-bills" },
+        { key: "inst", label: "Cicilan", amount: c.bills_installments, cls: "hseg-installments" },
+        { key: "budget", label: "Anggaran kategori", amount: c.budgets_flexible, cls: "hseg-budgets" },
+        { key: "goals", label: "Setoran target tabungan", amount: c.goals_monthly, cls: "hseg-goals" },
     ];
     const base = Math.max(1, c.income_planned, c.commitments_total);
     const basisNote =
-        c.income_basis === "average"
-            ? `Pemasukan siklus ini baru ${money(c.income_actual)}, jadi dipakai rata-rata 3 siklus.`
-            : c.income_basis === "actual"
-              ? "Berdasarkan pemasukan yang sudah tercatat siklus ini."
-              : "Catat pemasukan agar perhitungan bisa dibuat.";
+        c.income_basis === "expected"
+            ? `Berdasarkan rencana pemasukan${c.income_expected_source === "template" ? " (template bulan sebelumnya)" : ""}. Tercatat masuk ${money(c.income_actual)}.`
+            : c.income_basis === "average"
+              ? `Pemasukan siklus ini baru ${money(c.income_actual)}, jadi dipakai rata-rata 3 siklus.`
+              : c.income_basis === "actual"
+                ? "Berdasarkan pemasukan yang sudah tercatat siklus ini."
+                : "Catat pemasukan agar perhitungan bisa dibuat.";
 
     return (
         <section className="card">
@@ -39,14 +41,14 @@ export function CoverageCard({ coverage: c }: { coverage: HealthCoverage }) {
                 {steps.map(s =>
                     s.amount > 0 ? (
                         <span key={s.key} className={s.cls} style={{ width: `${(100 * s.amount) / base}%` }} />
-                    ) : null
+                    ) : null,
                 )}
-                {c.leftover > 0 && <span className="seg-free" style={{ width: `${(100 * c.leftover) / base}%` }} />}
+                {c.leftover > 0 && <span className="hseg-free" style={{ width: `${(100 * c.leftover) / base}%` }} />}
             </div>
 
             <div className="flat-list health-waterfall">
                 <div className="flat-row health-wf-row">
-                    <span>Pemasukan</span>
+                    <span>{c.income_basis === "expected" ? "Rencana pemasukan" : "Pemasukan"}</span>
                     <strong className="income tabular">+{money(c.income_planned)}</strong>
                 </div>
                 {steps.map(s => (
@@ -67,8 +69,10 @@ export function CoverageCard({ coverage: c }: { coverage: HealthCoverage }) {
                 </div>
             </div>
             <small className="muted">
-                Sudah keluar siklus ini {money(c.spent_so_far)}. Tagihan tahunan dihitung per bulan (dibagi 12), dan
-                anggaran di kategori yang sudah punya tagihan tidak dihitung dua kali.
+                Sudah keluar siklus ini {money(c.spent_so_far)}. Tagihan tahunan dihitung per bulan (dibagi 12).
+                {c.bills_in_budget > 0
+                    ? ` Tagihan ${money(c.bills_in_budget)} sudah termasuk di anggaran kategorinya, jadi tidak dihitung dua kali.`
+                    : ""}
             </small>
         </section>
     );

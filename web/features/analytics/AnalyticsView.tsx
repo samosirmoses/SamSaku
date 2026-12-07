@@ -4,12 +4,18 @@ import dynamic from "next/dynamic";
 import { ArrowLeftRight, ChevronRight, HeartPulse, Plus, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
 import { CatIcon, EmptyState, Modal, TxList } from "../../components/ui";
-import { aggregateDailyTransactions } from "../../lib/charts";
+import {
+    type CategoryRow,
+    buildCategoryRows,
+    expenseParts,
+    paceOptions,
+    spendByCategory,
+} from "../../lib/analyticsCycle";
+import { childrenMap, descendantIds } from "../../lib/categoryTree";
 import {
     type Budget,
     type Data,
     type Transaction,
-    categoryMatches,
     compactMoney,
     money,
     period,
@@ -23,15 +29,6 @@ const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.Hea
     loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
 });
 
-type UnifiedCatRow = {
-    name: string;
-    categoryId?: string;
-    icon?: string | null;
-    spent: number;
-    sharePct: number;
-    budget?: Budget;
-    delta?: number | null;
-};
 
 export function AnalyticsView({
     data,
@@ -48,7 +45,7 @@ export function AnalyticsView({
     onOpenTx: (t: Transaction) => void;
     onDone: (msg?: string) => void;
 }) {
-    const [drillCat, setDrillCat] = useState<UnifiedCatRow | null>(null);
+    const [drillCat, setDrillCat] = useState<CategoryRow | null>(null);
     const [budgetModal, setBudgetModal] = useState<{ catId?: string; amount?: number } | null>(null);
     const [transferOpen, setTransferOpen] = useState(false);
 
@@ -58,56 +55,28 @@ export function AnalyticsView({
     const fallbackRange = period(month, startDay);
     const range = { start: s.start || fallbackRange.start, end: s.end || fallbackRange.end };
 
-    const dailySeries = useMemo(
-        () => aggregateDailyTransactions(data.transactions, range.start, range.end),
-        [data.transactions, range.start, range.end]
-    );
-
     const savingsRate = s.income > 0 ? Math.round(((s.income - s.expense) / s.income) * 100) : 0;
-    const totalBudget = s.pacing?.total_budget ?? 0;
-    const refTotal = totalBudget > 0 ? totalBudget : prev?.expense || 0;
-    const refLabel = totalBudget > 0 ? "Anggaran" : "Siklus lalu";
 
-    const unifiedRows = useMemo<UnifiedCatRow[]>(() => {
-        const budgetsByName = new Map((data.budgets || []).map(b => [b.category_name, b]));
-        const deltasByName = new Map((s.category_deltas || []).map(d => [d.name, d.delta]));
-        const catsByName = new Map(data.categories.map(c => [c.name, c]));
-        const totalExp = Math.max(1, s.expense);
-        const map = new Map<string, UnifiedCatRow>();
-
-        for (const item of s.categories || []) {
-            if (item.amount <= 0) continue;
-            const cat = catsByName.get(item.name);
-            map.set(item.name, {
-                name: item.name,
-                categoryId: cat?.id,
-                icon: cat?.icon,
-                spent: item.amount,
-                sharePct: Math.round((item.amount / totalExp) * 100),
-                budget: budgetsByName.get(item.name),
-                delta: deltasByName.has(item.name) ? deltasByName.get(item.name) : null,
-            });
-        }
-        for (const b of data.budgets || []) {
-            if (!map.has(b.category_name)) {
-                const cat = catsByName.get(b.category_name);
-                map.set(b.category_name, {
-                    name: b.category_name,
-                    categoryId: b.category_id,
-                    icon: cat?.icon,
-                    spent: b.spent,
-                    sharePct: Math.round((b.spent / totalExp) * 100),
-                    budget: b,
-                    delta: deltasByName.has(b.category_name) ? deltasByName.get(b.category_name) : null,
-                });
-            }
-        }
-        return Array.from(map.values()).sort((a, b) => b.spent - a.spent);
-    }, [data.budgets, data.categories, s.categories, s.category_deltas, s.expense]);
+    const spend = useMemo(() => spendByCategory(data.transactions), [data.transactions]);
+    const categoryRows = useMemo(
+        () => buildCategoryRows(data.categories, spend, data.budgets || [], s.expense),
+        [data.categories, spend, data.budgets, s.expense]
+    );
+    const deltasByName = useMemo(
+        () => new Map((s.category_deltas || []).map(d => [d.name, d.delta])),
+        [s.category_deltas]
+    );
+    const pace = useMemo(
+        () => paceOptions(data.categories, data.budgets || [], prev?.expense || 0),
+        [data.categories, data.budgets, prev?.expense]
+    );
 
     const drillTxs = useMemo(() => {
         if (!drillCat) return [];
-        return data.transactions.filter(t => categoryMatches(t, drillCat.name, data.categories));
+        const keys = drillCat.categoryId
+            ? new Set([drillCat.categoryId, ...descendantIds(data.categories, drillCat.categoryId, childrenMap(data.categories))])
+            : new Set([drillCat.key.replace(/:own$/, "")]);
+        return data.transactions.filter(t => expenseParts(t).some(([k]) => keys.has(k)));
     }, [drillCat, data.transactions, data.categories]);
 
     const healthRefreshKey = [
@@ -189,11 +158,7 @@ export function AnalyticsView({
                     </section>
 
                     {/* MESO 1: Spending Pace Curve (Expense-only scale, never flattened by salary) */}
-                    <SpendingPaceChart
-                        dailySeries={dailySeries}
-                        referenceTotal={refTotal}
-                        referenceLabel={refLabel}
-                    />
+                    <SpendingPaceChart transactions={data.transactions} start={range.start} end={range.end} options={pace} />
 
                     {/* MESO 2: Unified Category Spending + Budget Progress + MoM Delta */}
                     <section className="card">
@@ -218,7 +183,7 @@ export function AnalyticsView({
                             </div>
                         </div>
 
-                        {unifiedRows.length === 0 ? (
+                        {categoryRows.length === 0 ? (
                             <EmptyState
                                 compact
                                 title="Belum ada pengeluaran di siklus ini"
@@ -226,9 +191,11 @@ export function AnalyticsView({
                             />
                         ) : (
                             <div>
-                                {unifiedRows.map(row => {
+                                {categoryRows.map(row => {
                                     const b = row.budget;
-                                    const pct = b ? Math.min(100, Math.max(2, b.percent)) : Math.min(100, Math.max(2, row.sharePct));
+                                    const delta = row.hasChildren ? null : deltasByName.get(row.name);
+                                    const base = row.sharePct ?? Math.round((100 * row.spent) / Math.max(1, s.expense));
+                                    const pct = b ? Math.min(100, Math.max(2, b.percent)) : Math.min(100, Math.max(2, base));
                                     const barCls = b
                                         ? b.status === "over"
                                             ? "bar-over"
@@ -238,9 +205,9 @@ export function AnalyticsView({
                                         : "bar-safe";
                                     return (
                                         <button
-                                            key={row.name}
+                                            key={row.key}
                                             type="button"
-                                            className="analytics-cat-row"
+                                            className={`analytics-cat-row depth-${Math.min(2, row.depth)}`}
                                             onClick={() => setDrillCat(row)}
                                         >
                                             <CatIcon name={row.name} icon={row.icon} size={18} squircle />
@@ -261,13 +228,15 @@ export function AnalyticsView({
                                                 </div>
                                                 <div className="analytics-cat-meta">
                                                     <span>
-                                                        {row.sharePct}% dari belanja
+                                                        {row.sharePct !== null
+                                                            ? `${row.sharePct}% dari belanja`
+                                                            : `bagian dari ${row.parentName}`}
                                                         {b ? ` · ${b.percent}% anggaran` : ""}
                                                     </span>
-                                                    {row.delta !== null && row.delta !== undefined && row.delta !== 0 && (
-                                                        <span className={row.delta > 0 ? "expense-amt" : "income"}>
-                                                            {row.delta > 0 ? "+" : "−"}
-                                                            {compactMoney(Math.abs(row.delta))} vs lalu
+                                                    {delta !== null && delta !== undefined && delta !== 0 && (
+                                                        <span className={delta > 0 ? "expense-amt" : "income"}>
+                                                            {delta > 0 ? "+" : "−"}
+                                                            {compactMoney(Math.abs(delta))} vs lalu
                                                         </span>
                                                     )}
                                                 </div>
@@ -289,7 +258,9 @@ export function AnalyticsView({
             {drillCat && (
                 <Modal
                     title={drillCat.name}
-                    subtitle={`Total ${money(drillCat.spent)} (${drillCat.sharePct}% belanja siklus)`}
+                    subtitle={`Total ${money(drillCat.spent)} (${
+                        drillCat.sharePct ?? Math.round((100 * drillCat.spent) / Math.max(1, s.expense))
+                    }% belanja siklus)`}
                     onClose={() => setDrillCat(null)}
                     variant="drawer"
                 >

@@ -70,6 +70,7 @@ backend/app/
 │   ├── analytics.py         # Analitik tren 3-12 siklus, tren kategori, riwayat Net Worth (SQL GROUP BY + bisect) & proyeksi akhir siklus
 │   ├── health.py            # Kesehatan Keuangan: cakupan pemasukan vs tagihan/anggaran/target, 4 rasio + skor, ringkasan tagihan, target, insight
 │   ├── health_patterns.py   # Pola belanja & proyeksi saldo 30 hari (murni in-memory, 0 SQL)
+│   ├── health_budgets.py    # Jaga anggaran per kategori, kelompok kategori (rollup pohon) & 50/30/20 (murni in-memory, 0 SQL)
 │   ├── backup_export.py     # Ekspor, verifikasi & pemulihan atomik AES-256-GCM (.samsaku.enc v3.3.0) serta arsip Excel 9-sheet streaming write_only
 │   ├── planning.py          # Skema alokasi pos & target tabungan (CRUD + batch query)
 │   ├── bills.py             # Jadwal tagihan rutin & cicilan tetap ber-tenor (O(1) SQL GROUP BY, pay/skip idempoten via expected_due_date)
@@ -168,7 +169,7 @@ web/
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
-│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart, health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju per pos anggaran + proyeksi), health/ (HealthPanel lazy, HealthScoreCard, CoverageCard, BudgetWatchCard, NeedsWantsCard, CategoryGroupsCard, ForecastCard, BillsOverviewCard, GoalsHealthCard, PatternsCard)
 │   ├── statistics/          # StatisticsView (Wawasan 3 tab), CashflowChartCard, TrendsPanel (SVG 6-12 siklus), NetWorthPanel, ValuationModal, DonutChart (Top-5 + Lainnya & Tabel)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)

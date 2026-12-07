@@ -1931,6 +1931,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             budgets: computeBudgets(store, cur.start, cur.end),
             wealth: computeDemoWealthOverview(accounts),
             transactions: store.transactions,
+            categories: store.categories,
         });
     }
 

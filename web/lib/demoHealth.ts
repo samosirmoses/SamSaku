@@ -1,6 +1,14 @@
 /** Sandbox (demo) approximation of GET /v1/analytics/health, built from already-computed demo data. */
-import type { Budget, Goal, RecurringBill, Transaction, TrendsData, WealthOverview } from "./domain";
-import type { BillOccurrence, HealthData, HealthGrade, HealthInsight, HealthRatio } from "./health";
+import type { Budget, Category, Goal, RecurringBill, Transaction, TrendsData, WealthOverview } from "./domain";
+import type {
+    BillOccurrence,
+    HealthBudgetWatch,
+    HealthCategoryGroup,
+    HealthData,
+    HealthGrade,
+    HealthInsight,
+    HealthRatio,
+} from "./health";
 
 const MONTHLY: Record<string, [number, number]> = { monthly: [1, 1], weekly: [52, 12], yearly: [1, 12] };
 
@@ -43,6 +51,92 @@ function occurrences(bills: RecurringBill[], start: string, end: string): BillOc
     return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+function demoBudgetWatch(budgets: Budget[], todayIso: string, start: string, end: string): HealthBudgetWatch[] {
+    const day = (iso: string) => new Date(iso + "T12:00:00").getTime() / 86400000;
+    const elapsed = Math.max(1, Math.round(day(todayIso) - day(start)) + 1);
+    return budgets
+        .filter(b => b.status !== "paused" && b.amount > 0)
+        .map(b => {
+            const remaining = b.amount - b.spent;
+            let state: HealthBudgetWatch["state"] = b.spent > b.amount ? "over" : "ok";
+            let overrun: string | null = null;
+            if (state === "ok" && b.spent > 0) {
+                const date = addDays(todayIso, Math.floor((remaining * elapsed) / b.spent));
+                if (date <= end) [state, overrun] = ["will_overrun", date];
+            }
+            return {
+                category_id: b.category_id,
+                category_name: b.category_name,
+                parent_id: b.parent_id ?? null,
+                covered_by_parent: Boolean(b.covered_by_parent),
+                amount: b.amount,
+                spent: b.spent,
+                remaining,
+                percent: b.percent,
+                projected: b.projected ?? b.spent,
+                daily_allowance: b.daily_allowance ?? 0,
+                state,
+                overrun_date: overrun,
+                history_cycles: 0,
+                history_over_count: 0,
+                history_avg_spent: null,
+            };
+        })
+        .sort(
+            (a, b) => ["over", "will_overrun", "ok"].indexOf(a.state) - ["over", "will_overrun", "ok"].indexOf(b.state),
+        );
+}
+
+function demoGroups(
+    categories: Category[],
+    transactions: Transaction[],
+    start: string,
+    end: string,
+): HealthCategoryGroup[] {
+    const byId = new Map(categories.map(c => [c.id, c]));
+    const rootOf = (id: string) => {
+        let cur = byId.get(id);
+        for (let n = 0; cur?.parent_id && n < 5; n++) cur = byId.get(cur.parent_id) || cur;
+        return cur;
+    };
+    const groups = new Map<string, HealthCategoryGroup>();
+    for (const t of transactions) {
+        if (t.kind !== "expense" || !t.category_id || t.date < start || t.date > end) continue;
+        const root = rootOf(t.category_id);
+        if (!root) continue;
+        const g = groups.get(root.id) || {
+            category_id: root.id,
+            name: root.name,
+            icon: root.icon ?? null,
+            spent: 0,
+            avg_spent: 0,
+            change_percent: null,
+            budget: null,
+            share_percent: 0,
+            children: [],
+        };
+        g.spent += t.amount;
+        if (t.category_id !== root.id) {
+            const child = g.children.find(c => c.category_id === t.category_id);
+            if (child) child.spent += t.amount;
+            else
+                g.children.push({
+                    category_id: t.category_id,
+                    name: byId.get(t.category_id)?.name || "",
+                    spent: t.amount,
+                });
+        }
+        groups.set(root.id, g);
+    }
+    const list = Array.from(groups.values()).sort((a, b) => b.spent - a.spent);
+    const total = Math.max(
+        1,
+        list.reduce((s, g) => s + g.spent, 0),
+    );
+    for (const g of list) g.share_percent = Math.round((100 * g.spent) / total);
+    return list;
+}
+
 export function computeDemoHealth(input: {
     todayIso: string;
     trends: TrendsData;
@@ -51,11 +145,15 @@ export function computeDemoHealth(input: {
     budgets: Budget[];
     wealth: WealthOverview;
     transactions: Transaction[];
+    categories: Category[];
 }): HealthData {
     const { todayIso, trends, bills, goals, budgets, wealth } = input;
     const series = trends.series;
     const current = series[series.length - 1];
-    const recent = series.slice(0, -1).filter(c => c.income > 0 || c.expense > 0).slice(-3);
+    const recent = series
+        .slice(0, -1)
+        .filter(c => c.income > 0 || c.expense > 0)
+        .slice(-3);
     const avgIncome = recent.length ? Math.floor(recent.reduce((s, c) => s + c.income, 0) / recent.length) : 0;
     const avgExpense = recent.length ? Math.floor(recent.reduce((s, c) => s + c.expense, 0) / recent.length) : 0;
     const active = bills.filter(b => b.active);
@@ -77,21 +175,43 @@ export function computeDemoHealth(input: {
     const planned = current.income >= avgIncome ? current.income : avgIncome;
     const commitments = fixed + inst + budgetTotal + goalsMonthly;
     const leftover = planned - commitments;
-    const status = planned <= 0 ? "no_income" : leftover < 0 ? "deficit" : leftover * 20 < planned ? "tight" : "covered";
+    const status =
+        planned <= 0 ? "no_income" : leftover < 0 ? "deficit" : leftover * 20 < planned ? "tight" : "covered";
 
     const savBase = recent.filter(c => c.income > 0);
     const savingRate = savBase.length
-        ? Math.round((100 * savBase.reduce((s, c) => s + c.income - c.expense, 0)) / savBase.reduce((s, c) => s + c.income, 0))
+        ? Math.round(
+              (100 * savBase.reduce((s, c) => s + c.income - c.expense, 0)) / savBase.reduce((s, c) => s + c.income, 0),
+          )
         : null;
     const debt = planned > 0 ? Math.round((100 * inst) / planned) : null;
     const fixedRatio = planned > 0 ? Math.round((100 * (fixed + inst)) / planned) : null;
     const need = Math.max(avgExpense, fixed + inst);
-    const emergency = need > 0 ? Math.round((10 * Math.max(0, wealth.liquid_balance - wealth.reserved_balance)) / need) / 10 : null;
+    const emergency =
+        need > 0 ? Math.round((10 * Math.max(0, wealth.liquid_balance - wealth.reserved_balance)) / need) / 10 : null;
     const ratios: HealthRatio[] = [
-        { id: "saving_rate", value: savingRate, unit: "percent", target: "≥ 20%", grade: grade(savingRate, 20, 10, true) },
+        {
+            id: "saving_rate",
+            value: savingRate,
+            unit: "percent",
+            target: "≥ 20%",
+            grade: grade(savingRate, 20, 10, true),
+        },
         { id: "debt_ratio", value: debt, unit: "percent", target: "≤ 30%", grade: grade(debt, 30, 40, false) },
-        { id: "fixed_cost_ratio", value: fixedRatio, unit: "percent", target: "≤ 50%", grade: grade(fixedRatio, 50, 70, false) },
-        { id: "emergency_fund", value: emergency, unit: "months", target: "3–6 bulan", grade: grade(emergency, 6, 3, true) },
+        {
+            id: "fixed_cost_ratio",
+            value: fixedRatio,
+            unit: "percent",
+            target: "≤ 50%",
+            grade: grade(fixedRatio, 50, 70, false),
+        },
+        {
+            id: "emergency_fund",
+            value: emergency,
+            unit: "months",
+            target: "3–6 bulan",
+            grade: grade(emergency, 6, 3, true),
+        },
     ];
     const pts: Record<string, number> = { good: 25, fair: 15, poor: 5 };
     const graded = ratios.filter(r => r.grade in pts);
@@ -107,7 +227,8 @@ export function computeDemoHealth(input: {
     const fseries = Array.from({ length: 30 }, (_, i) => {
         const date = addDays(todayIso, i + 1);
         const billAmt = ahead.filter(o => o.date === date).reduce((s, o) => s + o.amount, 0);
-        const income = Number(date.slice(8)) === 1 && avgIncome > 0 && date.slice(0, 7) !== todayIso.slice(0, 7) ? avgIncome : 0;
+        const income =
+            Number(date.slice(8)) === 1 && avgIncome > 0 && date.slice(0, 7) !== todayIso.slice(0, 7) ? avgIncome : 0;
         bal += income - billAmt - avgDaily;
         if (bal < minBal) [minBal, minDate] = [bal, date];
         if (bal < 0 && !firstNeg) firstNeg = date;
@@ -117,8 +238,18 @@ export function computeDemoHealth(input: {
     const avgNet = Math.max(0, avgIncome - avgExpense);
     const insights: HealthInsight[] = [
         status === "deficit"
-            ? { id: "coverage-deficit", severity: "action", title: "Rencana bulan ini melebihi pemasukan", detail: "Kecilkan anggaran atau tunda target." }
-            : { id: "coverage-ok", severity: "positive", title: "Pemasukan menutup semua rencana", detail: "Sisa bisa dialokasikan ke target atau dana darurat." },
+            ? {
+                  id: "coverage-deficit",
+                  severity: "action",
+                  title: "Rencana bulan ini melebihi pemasukan",
+                  detail: "Kecilkan anggaran atau tunda target.",
+              }
+            : {
+                  id: "coverage-ok",
+                  severity: "positive",
+                  title: "Pemasukan menutup semua rencana",
+                  detail: "Sisa bisa dialokasikan ke target atau dana darurat.",
+              },
     ];
     return {
         as_of: todayIso,
@@ -133,6 +264,8 @@ export function computeDemoHealth(input: {
             income_actual: current.income,
             income_average: avgIncome,
             income_planned: planned,
+            income_expected_source: null,
+            bills_in_budget: 0,
             bills_fixed: fixed,
             bills_installments: inst,
             budgets_flexible: budgetTotal,
@@ -167,7 +300,14 @@ export function computeDemoHealth(input: {
                 remaining,
                 target_date: g.target_date || null,
                 monthly_suggestion: g.monthly_suggestion ?? null,
-                status: remaining === 0 ? "achieved" : !g.target_date ? "no_deadline" : avgNet >= (g.monthly_suggestion || 0) ? "on_track" : "behind",
+                status:
+                    remaining === 0
+                        ? "achieved"
+                        : !g.target_date
+                          ? "no_deadline"
+                          : avgNet >= (g.monthly_suggestion || 0)
+                            ? "on_track"
+                            : "behind",
                 eta_months: remaining > 0 && avgNet > 0 ? Math.ceil(remaining / avgNet) : null,
             };
         }),
@@ -190,6 +330,22 @@ export function computeDemoHealth(input: {
             subscriptions: [],
             anomalies: [],
             lifestyle_creep: { available: false },
+        },
+        budgets: demoBudgetWatch(budgets, todayIso, current.start, current.end),
+        category_groups: demoGroups(input.categories, input.transactions, current.start, current.end),
+        needs_wants: {
+            cycles: recent.length,
+            income_monthly_average: avgIncome,
+            rows: (["need", "want", "saving"] as const).map(n => ({
+                nature: n,
+                monthly_average: 0,
+                percent: null,
+                target_percent: n === "need" ? 50 : n === "want" ? 30 : 20,
+                status: "unknown" as const,
+            })),
+            unclassified_monthly_average: avgExpense,
+            unclassified_percent: 100,
+            classified: false,
         },
         insights,
     };

@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Analisa Kesehatan Keuangan Fase B: Anggaran per Kategori, Kelompok Kategori & 50/30/20
+
+- **Jaga anggaran per kategori (`services/health_budgets.py`, `BudgetWatchCard.tsx`):** Perkiraan tanggal tiap anggaran habis dengan laju siklus ini (tagihan terjadwal tidak ikut diekstrapolasi), status lewat/berisiko/aman, dan riwayat berapa kali terlewati di 3 siklus terakhir. Insight baru: anggaran terlewati, diperkirakan habis, dan sering terlewati.
+- **Pengeluaran per kelompok kategori (`CategoryGroupsCard.tsx`):** Belanja di-rollup ke kategori induk teratas, dibanding rata-rata 3 siklus, dan bisa dibuka untuk melihat subkategori.
+- **Kebutuhan · Keinginan · Tabungan (`NeedsWantsCard.tsx`):** Pembagian 50/30/20 dari `categories.nature` (diwariskan dari induk); kebutuhan juga dipakai sebagai dasar rasio dana darurat.
+- **Tab `Siklus Ini` (`SpendingPaceChart.tsx`, `AnalyticsView.tsx`, `lib/analyticsCycle.ts`):** Grafik laju kini bisa dipilih per pos anggaran (atau semua pos beranggaran / semua belanja vs siklus lalu), garis berhenti di hari ini dengan proyeksi akhir siklus dan kalimat status. Daftar *Pos Pengeluaran & Anggaran* kini bertingkat sesuai pohon kategori: induk memuat rollup subkategorinya, % porsi tidak lagi dobel (total 100%), dan nominal subkategori sebasis dengan % anggarannya.
+- **Selaras dengan Rencana Bulan Ini:** Cakupan pemasukan kini memakai rencana pemasukan `month_plans` bila ada, `top_level_budgets`, `monthly_equivalent`, dan tagihan di dalam pohon anggaran tidak dihitung dua kali. Belanja per kategori kini dihitung per split (sebelumnya per transaksi).
+
+---
+
 ## [Belum dirilis] — Review Ulang Feedback: Perbaikan Kecil
 
 - **Jatah aman harian tidak lagi dobel memotong tagihan (`services/summary.py`, `services/bills.py`, `web/lib/demo.ts`):** Saat ada anggaran kategori, `pacing.safe_daily_allowance` kini = (sisa anggaran − tagihan belum dibayar **yang kategorinya termasuk pohon beranggaran**) / sisa hari. Sebelumnya semua tagihan (internet, cicilan, dll.) ikut memotong sisa anggaran kategori, padahal tagihan sudah disisihkan terpisah di Rencana Bulan Ini, sehingga angka "Aman Rp…/hari" di Beranda & Anggaran jauh terlalu kecil. Field baru `pacing.unpaid_bills_in_budget`.
