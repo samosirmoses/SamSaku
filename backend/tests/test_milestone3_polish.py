@@ -379,3 +379,44 @@ def test_frontend_modularity_and_service_worker_invalidation():
     assert "caches.delete" in sw
     assert 'url.pathname.startsWith("/v1/")' in sw
     assert "isHtmlNav" in sw and "fetch(req)" in sw
+
+
+def test_safe_daily_allowance_only_reserves_bills_inside_budgets():
+    from app.services.bills import sum_unpaid_bills_in_budget
+
+    budgets = [
+        {"category_id": "cat-food", "child_category_ids": ["cat-dine", "cat-coffee"], "amount": 3_000_000, "spent": 1_000_000, "status": "safe"},
+        {"category_id": "cat-dine", "parent_id": "cat-food", "covered_by_parent": True, "child_category_ids": ["cat-coffee"], "amount": 1_000_000, "spent": 700_000, "status": "safe"},
+        {"category_id": "cat-fun", "child_category_ids": [], "amount": 500_000, "spent": 0, "status": "paused"},
+    ]
+    bills = [
+        {"active": True, "category_id": "cat-coffee", "cycle_amount": 200_000},  # inside the Food tree
+        {"active": True, "category_id": "cat-internet", "cycle_amount": 400_000},  # no budget: planned separately
+        {"active": True, "category_id": "cat-fun", "cycle_amount": 150_000},  # budget paused: not reserved
+        {"active": True, "category_id": None, "cycle_amount": 1_100_000},  # uncategorised installment
+        {"active": False, "category_id": "cat-food", "cycle_amount": 999_000},  # paused bill
+    ]
+    assert sum_unpaid_bills_in_budget(bills, budgets) == 200_000
+
+    start, end = date(2026, 12, 1), date(2026, 12, 31)
+    pacing = compute_cycle_pacing(
+        start,
+        end,
+        budgets=budgets,
+        income=12_000_000,
+        expense=1_000_000,
+        unpaid_bills_cycle=1_850_000,
+        unpaid_bills_in_budget=200_000,
+        as_of=date(2026, 12, 7),  # 25 days remaining incl. today
+    )
+    # Remaining Food budget 2,000,000 minus the 200,000 coffee subscription still to pay, over 25 days.
+    assert pacing["safe_daily_allowance"] == 1_800_000 // 25
+    assert pacing["unpaid_bills_cycle"] == 1_850_000
+    assert pacing["unpaid_bills_in_budget"] == 200_000
+
+    # Without budgets, income basis still reserves every unpaid bill.
+    no_budget = compute_cycle_pacing(
+        start, end, budgets=[], income=12_000_000, expense=1_000_000,
+        unpaid_bills_cycle=1_850_000, unpaid_bills_in_budget=0, as_of=date(2026, 12, 7),
+    )
+    assert no_budget["safe_daily_allowance"] == (12_000_000 - 1_000_000 - 1_850_000) // 25
