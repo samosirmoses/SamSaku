@@ -5,7 +5,7 @@ import { ErrorNote } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { get } from "../../lib/api";
-import { type TrendsData, compactMoney, money } from "../../lib/domain";
+import { type TrendsData, compactMoney, money, today } from "../../lib/domain";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -68,10 +68,19 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     if (!trends) return null;
 
     const series = trends.series || [];
-    const nwSeries = trends.net_worth_series || [];
+    const todayIso = today();
+    const startByMonth = new Map(series.map(p => [p.month, p.start]));
+    const nwSeries = (trends.net_worth_series || []).filter(p => {
+        const s = startByMonth.get(p.month);
+        return !s || s <= todayIso;
+    });
     const proj = trends.projection;
     const avg = trends.averages;
     const activePoint = series[selectedIdx] ?? series[series.length - 1];
+    const isCurrentCycle = proj.is_current_cycle !== false;
+    const isFutureCycle = !isCurrentCycle && proj.days_elapsed === 0;
+    const populatedCount = series.filter(p => p.income > 0 || p.expense > 0).length;
+    const expVsAvg = proj.current_expense - avg.expense;
 
     const maxBar = Math.max(1, ...series.flatMap(p => [p.income, p.expense]));
     const chartW = Math.max(340, series.length * 54);
@@ -93,25 +102,62 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     return (
         <div className="stack">
             <section className="stats-kpi-grid">
-                <div className="card stats-kpi">
-                    <span className="stats-kpi-label">
-                        <TrendingUp size={15} /> Proyeksi Pengeluaran Siklus Ini
-                    </span>
-                    <strong className="expense-amt">−{money(proj.projected_expense)}</strong>
-                    <small className="muted">
-                        Rata-rata {money(proj.avg_daily_expense)}/hr ({proj.days_remaining} hr tersisa
-                        {proj.unpaid_bills_cycle > 0 ? ` + tagihan ${compactMoney(proj.unpaid_bills_cycle)}` : ""})
-                    </small>
-                </div>
-                <div className="card stats-kpi">
-                    <span className="stats-kpi-label">
-                        <Landmark size={15} /> Proyeksi Kas Akhir Siklus
-                    </span>
-                    <strong className={proj.projected_end_liquid >= 0 ? "income" : "expense-amt"}>
-                        {fmtBalance(proj.projected_end_liquid)}
-                    </strong>
-                    <small className="muted">Kas likuid saat ini: {fmtBalance(proj.current_liquid_balance)}</small>
-                </div>
+                {isCurrentCycle ? (
+                    <>
+                        <div className="card stats-kpi">
+                            <span className="stats-kpi-label">
+                                <TrendingUp size={15} /> Proyeksi Pengeluaran Siklus Ini
+                            </span>
+                            <strong className="expense-amt">−{money(proj.projected_expense)}</strong>
+                            <small className="muted">
+                                Rata-rata {money(proj.avg_daily_expense)}/hr ({proj.days_remaining} hr tersisa
+                                {proj.unpaid_bills_cycle > 0 ? ` + tagihan ${compactMoney(proj.unpaid_bills_cycle)}` : ""})
+                            </small>
+                        </div>
+                        <div className="card stats-kpi">
+                            <span className="stats-kpi-label">
+                                <Landmark size={15} /> Proyeksi Kas Akhir Siklus
+                            </span>
+                            <strong className={proj.projected_end_liquid >= 0 ? "income" : "expense-amt"}>
+                                {fmtBalance(proj.projected_end_liquid)}
+                            </strong>
+                            <small className="muted">Kas likuid saat ini: {fmtBalance(proj.current_liquid_balance)}</small>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="card stats-kpi">
+                            <span className="stats-kpi-label">
+                                <TrendingUp size={15} />{" "}
+                                {isFutureCycle ? "Pengeluaran Tercatat" : `Pengeluaran ${shortMonthLabel(proj.month)}`}
+                            </span>
+                            <strong className="expense-amt">−{money(proj.current_expense)}</strong>
+                            <small className="muted">
+                                {isFutureCycle
+                                    ? `Siklus belum berjalan (${proj.days_total} hari)`
+                                    : populatedCount >= 2 && avg.expense > 0
+                                      ? expVsAvg === 0
+                                          ? `Sama dengan rata-rata ${compactMoney(avg.expense)}/siklus`
+                                          : `${expVsAvg > 0 ? "+" : "−"}${compactMoney(Math.abs(expVsAvg))} vs rata-rata ${compactMoney(avg.expense)}`
+                                      : `Rata-rata ${money(Math.round(proj.current_expense / Math.max(1, proj.days_total)))}/hr`}
+                            </small>
+                        </div>
+                        <div className="card stats-kpi">
+                            <span className="stats-kpi-label">
+                                <Landmark size={15} />{" "}
+                                {isFutureCycle ? "Kas Likuid Saat Ini" : `Kas Likuid Akhir ${shortMonthLabel(proj.month)}`}
+                            </span>
+                            <strong className={proj.current_liquid_balance >= 0 ? "income" : "expense-amt"}>
+                                {fmtBalance(proj.current_liquid_balance)}
+                            </strong>
+                            <small className="muted">
+                                {isFutureCycle
+                                    ? "Posisi kas likuid saat ini"
+                                    : `Arus kas bersih siklus: ${proj.projected_net > 0 ? "+" : ""}${money(proj.projected_net)}`}
+                            </small>
+                        </div>
+                    </>
+                )}
                 <div className="card stats-kpi">
                     <span className="stats-kpi-label">
                         <Percent size={15} /> Rata-rata Rasio Tabungan ({cycles} Siklus)

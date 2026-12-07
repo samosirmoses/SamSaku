@@ -3,14 +3,11 @@ import { useEffect, useState } from "react";
 import { ErrorNote } from "../../../components/ui";
 import { useRealtimeTopics } from "../../../hooks/useRealtimeTopics";
 import { get } from "../../../lib/api";
-import type { RealtimeTopic } from "../../../lib/realtimeBus";
 import type { HealthData } from "../../../lib/health";
-import { BillsOverviewCard } from "./BillsOverviewCard";
+import type { RealtimeTopic } from "../../../lib/realtimeBus";
 import { BudgetWatchCard } from "./BudgetWatchCard";
 import { CategoryGroupsCard } from "./CategoryGroupsCard";
-import { CoverageCard } from "./CoverageCard";
 import { ForecastCard } from "./ForecastCard";
-import { GoalsHealthCard } from "./GoalsHealthCard";
 import { HealthScoreCard } from "./HealthScoreCard";
 import { NeedsWantsCard } from "./NeedsWantsCard";
 import { PatternsCard } from "./PatternsCard";
@@ -26,8 +23,18 @@ const TOPICS: readonly RealtimeTopic[] = [
     "settings",
 ];
 
-/** Tab "Kesehatan": does income cover bills, budgets and goals, plus ratios, forecast and spending patterns. */
-export function HealthPanel({ refreshKey }: { refreshKey?: string }) {
+/** Tab "Kesehatan": live financial-health ratios, 50/30/20 split, 30-day cash forecast and behavioural patterns. */
+export function HealthPanel({
+    refreshKey,
+    isCurrentCycle = true,
+    selectedMonthLabel,
+    onGoCurrentCycle,
+}: {
+    refreshKey?: string;
+    isCurrentCycle?: boolean;
+    selectedMonthLabel?: string;
+    onGoCurrentCycle?: () => void;
+}) {
     const [health, setHealth] = useState<HealthData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -71,16 +78,24 @@ export function HealthPanel({ refreshKey }: { refreshKey?: string }) {
 
     return (
         <div className="stack" style={{ gap: 20 }}>
+            {!isCurrentCycle && (
+                <section className="card health-live-notice" role="status">
+                    <span>
+                        Kesehatan &amp; proyeksi 30 hari selalu dihitung dari posisi saldo hari ini
+                        {selectedMonthLabel ? ` (header sedang menampilkan ${selectedMonthLabel})` : ""}.
+                    </span>
+                    {onGoCurrentCycle && (
+                        <button type="button" className="btn sm" onClick={onGoCurrentCycle}>
+                            Ke Siklus Ini
+                        </button>
+                    )}
+                </section>
+            )}
             <HealthScoreCard health={health} />
-            <CoverageCard coverage={health.coverage} />
             <BudgetWatchCard budgets={health.budgets} />
             <NeedsWantsCard split={health.needs_wants} />
             <CategoryGroupsCard groups={health.category_groups} />
             <ForecastCard forecast={health.forecast} />
-            <div className="two-cols">
-                <BillsOverviewCard bills={health.bills} />
-                <GoalsHealthCard goals={health.goals} />
-            </div>
             <PatternsCard patterns={health.patterns} />
         </div>
     );

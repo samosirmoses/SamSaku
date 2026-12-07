@@ -88,6 +88,7 @@ export type TrendsData = {
     };
     projection: {
         month: string;
+        is_current_cycle: boolean;
         days_total: number;
         days_elapsed: number;
         days_remaining: number;

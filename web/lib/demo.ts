@@ -31,6 +31,8 @@ import {
     today,
 } from "./domain";
 
+import { expenseParts } from "./analyticsCycle";
+import { buildDemoTrendsProjection } from "./demoAnalytics";
 import { computeDemoHealth } from "./demoHealth";
 
 const STORAGE_KEY = "samsaku-demo-store-v3";
@@ -688,17 +690,16 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
     });
     const last = series[series.length - 1];
     const lastNw = net_worth_series[net_worth_series.length - 1];
-    const startMs = new Date(last.start + "T12:00:00").getTime();
-    const endMs = new Date(last.end + "T12:00:00").getTime();
-    const todayMs = new Date(todayIso + "T12:00:00").getTime();
-    const daysTotal = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
-    const daysElapsed =
-        todayIso < last.start ? 0 : todayIso > last.end ? daysTotal : Math.max(1, Math.round((todayMs - startMs) / 86400000) + 1);
-    const daysRemaining = todayIso < last.start ? daysTotal : todayIso > last.end ? 0 : Math.max(0, daysTotal - daysElapsed);
-    const bills = computeDemoBills(store, last.end);
-    const unpaid = bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
-    const avgDaily = daysElapsed > 0 ? Math.floor(last.expense / daysElapsed) : 0;
-    const remExp = daysRemaining > 0 ? avgDaily * daysRemaining + unpaid : unpaid;
+    const recurringExp = store.transactions
+        .filter(t => t.source === "recurring" && t.date >= last.start && t.date <= last.end)
+        .reduce((s, t) => s + expenseParts(t).reduce((acc, [, amt]) => acc + amt, 0), 0);
+    const projection = buildDemoTrendsProjection({
+        cycle: last,
+        todayIso,
+        liquidBalance: lastNw?.liquid_balance ?? 0,
+        recurringExpense: recurringExp,
+        getActiveBills: () => computeDemoBills(store, last.end),
+    });
     const populated = series.filter(c => c.income > 0 || c.expense > 0);
     const withInc = series.filter(c => c.income > 0);
     return {
@@ -713,20 +714,7 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
             expense: populated.length ? Math.round(populated.reduce((a, b) => a + b.expense, 0) / populated.length) : 0,
             saving_rate: withInc.length ? Math.round(withInc.reduce((a, b) => a + b.saving_rate, 0) / withInc.length) : 0,
         },
-        projection: {
-            month: last.month,
-            days_total: daysTotal,
-            days_elapsed: daysElapsed,
-            days_remaining: daysRemaining,
-            current_income: last.income,
-            current_expense: last.expense,
-            unpaid_bills_cycle: unpaid,
-            avg_daily_expense: avgDaily,
-            projected_expense: last.expense + remExp,
-            projected_net: last.income - (last.expense + remExp),
-            current_liquid_balance: lastNw?.liquid_balance ?? 0,
-            projected_end_liquid: (lastNw?.liquid_balance ?? 0) - remExp,
-        },
+        projection,
     };
 }
 

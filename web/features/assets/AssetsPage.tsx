@@ -4,7 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from
 import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
-import { ValuationModal } from "../statistics/ValuationModal";
+import { ValuationModal } from "./ValuationModal";
 
 /** Aset & Investasi: dedicated page with explicit Buy / Sell / Update-value actions per asset. */
 export function AssetsPage({

@@ -367,7 +367,7 @@ def test_frontend_modularity_and_service_worker_invalidation():
         "web/features/transactions/useReceiptAutoFill.ts",
         "web/features/budgets/BudgetsView.tsx",
         "web/features/budgets/GoalsPanel.tsx",
-        "web/features/statistics/StatisticsView.tsx",
+        "web/features/analytics/AnalyticsView.tsx",
         "web/features/dashboard/DashboardView.tsx",
     ):
         lines = (REPO_ROOT / rel).read_text(encoding="utf-8").splitlines()

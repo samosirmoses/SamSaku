@@ -232,18 +232,9 @@ def build_trends_analytics(
 
     net_worth_series = _compute_net_worth_history(db, owner_id, accounts_orm, periods, day)
 
-    # Cashflow projection for the latest (active) cycle (excludes paid recurring bills from daily burn rate to avoid double-counting)
+    # Cashflow projection applies strictly to the active cycle; past/future cycles skip recurring-bills lookup and projection.
     active_m, active_start, active_end = periods[-1]
-    bills_active = list_recurring_bills(
-        db,
-        owner_id,
-        today_date=day,
-        period_end=active_end,
-        include_inactive=False,
-        accounts_map=accounts_map,
-        categories_map=categories_map,
-    )
-    unpaid_bills = sum_unpaid_bills_cycle(bills_active)
+    is_current_cycle = active_start <= day <= active_end
 
     days_total = max(1, (active_end - active_start).days + 1)
     if day < active_start:
@@ -256,13 +247,31 @@ def build_trends_analytics(
 
     curr_inc = inc_by_idx[-1]
     curr_exp = exp_by_idx[-1]
-    discretionary_exp = max(0, curr_exp - recurring_exp_by_idx[-1])
-    avg_daily_exp = (discretionary_exp // days_elapsed) if days_elapsed > 0 else 0
-    projected_remaining_exp = (avg_daily_exp * days_remaining) + unpaid_bills if days_remaining > 0 else unpaid_bills
-    projected_expense = curr_exp + projected_remaining_exp
-    projected_net = curr_inc - projected_expense
     curr_liquid = net_worth_series[-1]["liquid_balance"] if net_worth_series else 0
-    projected_end_liquid = curr_liquid - projected_remaining_exp
+    discretionary_exp = max(0, curr_exp - recurring_exp_by_idx[-1])
+
+    if is_current_cycle:
+        bills_active = list_recurring_bills(
+            db,
+            owner_id,
+            today_date=day,
+            period_end=active_end,
+            include_inactive=False,
+            accounts_map=accounts_map,
+            categories_map=categories_map,
+        )
+        unpaid_bills = sum_unpaid_bills_cycle(bills_active)
+        avg_daily_exp = discretionary_exp // days_elapsed if days_elapsed > 0 else 0
+        projected_remaining_exp = (avg_daily_exp * days_remaining) + unpaid_bills
+        projected_expense = curr_exp + projected_remaining_exp
+        projected_net = curr_inc - projected_expense
+        projected_end_liquid = curr_liquid - projected_remaining_exp
+    else:
+        unpaid_bills = 0
+        avg_daily_exp = discretionary_exp // days_total if (day > active_end and days_total > 0) else 0
+        projected_expense = curr_exp
+        projected_net = curr_inc - curr_exp
+        projected_end_liquid = curr_liquid
 
     populated_cycles = [c for c in cycle_series if c["income"] > 0 or c["expense"] > 0]
     income_cycles = [c for c in cycle_series if c["income"] > 0]
@@ -286,6 +295,7 @@ def build_trends_analytics(
         },
         "projection": {
             "month": active_m,
+            "is_current_cycle": is_current_cycle,
             "days_total": days_total,
             "days_elapsed": days_elapsed,
             "days_remaining": days_remaining,

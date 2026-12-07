@@ -17,13 +17,16 @@ import {
     type Data,
     type Transaction,
     compactMoney,
+    cycleMonthForDate,
     money,
+    monthLabel,
     period,
+    today,
 } from "../../lib/domain";
 import { BudgetFormModal } from "../budgets/BudgetFormModal";
 import { BudgetTransferModal } from "../budgets/BudgetTransferModal";
-import { TrendsPanel } from "../statistics/TrendsPanel";
 import { SpendingPaceChart } from "./SpendingPaceChart";
+import { TrendsPanel } from "./TrendsPanel";
 
 const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.HealthPanel), {
     loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
@@ -35,6 +38,7 @@ export function AnalyticsView({
     month,
     tab,
     setTab,
+    onPickMonth,
     onOpenTx,
     onDone,
 }: {
@@ -42,6 +46,7 @@ export function AnalyticsView({
     month: string;
     tab: AnalyticsTab;
     setTab: (next: AnalyticsTab) => void;
+    onPickMonth?: (nextMonth: string) => void;
     onOpenTx: (t: Transaction) => void;
     onDone: (msg?: string) => void;
 }) {
@@ -52,6 +57,8 @@ export function AnalyticsView({
     const s = data.summary;
     const prev = s.previous;
     const startDay = data.settings?.monthly_start_day || 1;
+    const currentCycleMonth = cycleMonthForDate(today(), startDay);
+    const isCurrentCycle = !month || month === currentCycleMonth;
     const fallbackRange = period(month, startDay);
     const range = { start: s.start || fallbackRange.start, end: s.end || fallbackRange.end };
 
@@ -251,8 +258,15 @@ export function AnalyticsView({
                 </>
             )}
 
-            {tab === "trends" && <TrendsPanel month={month} />}
-            {tab === "health" && <HealthPanel refreshKey={healthRefreshKey} />}
+            {tab === "trends" && <TrendsPanel month={month} refreshKey={healthRefreshKey} />}
+            {tab === "health" && (
+                <HealthPanel
+                    refreshKey={healthRefreshKey}
+                    isCurrentCycle={isCurrentCycle}
+                    selectedMonthLabel={month ? monthLabel(month) : undefined}
+                    onGoCurrentCycle={onPickMonth ? () => onPickMonth(currentCycleMonth) : undefined}
+                />
+            )}
 
             {/* MIKRO: In-Place Drilldown Sheet (no forced tab switch!) */}
             {drillCat && (
@@ -286,9 +300,8 @@ export function AnalyticsView({
                                     className="btn sm drill-budget-btn"
                                     onClick={() => {
                                         const cid = drillCat.categoryId;
-                                        const amt = drillCat.budget?.amount;
                                         setDrillCat(null);
-                                        setBudgetModal({ catId: cid, amount: amt });
+                                        setBudgetModal({ catId: cid });
                                     }}
                                 >
                                     {drillCat.budget ? "Ubah Anggaran" : "Atur Anggaran"}
@@ -311,22 +324,25 @@ export function AnalyticsView({
 
             {budgetModal && (
                 <BudgetFormModal
-                    categories={expenseCategories}
+                    categories={data.categories}
                     budgets={data.budgets || []}
                     initialCategoryId={budgetModal.catId}
                     initialAmount={budgetModal.amount}
+                    cycleStart={range.start}
+                    cycleEnd={range.end}
                     onClose={() => setBudgetModal(null)}
-                    onDone={() => {
+                    onDone={msg => {
                         setBudgetModal(null);
-                        onDone("Anggaran disimpan.");
+                        onDone(msg || "Anggaran disimpan.");
                     }}
                 />
             )}
 
             {transferOpen && (
                 <BudgetTransferModal
-                    budgets={data.budgets || []}
+                    budgets={(data.budgets || []).filter(b => b.status !== "paused")}
                     categories={expenseCategories}
+                    cycleStart={range.start}
                     onClose={() => setTransferOpen(false)}
                     onDone={msg => {
                         setTransferOpen(false);
