@@ -56,8 +56,9 @@ export function useLiveSelection<T extends Transaction | Review>(
             .then(fresh => {
                 if (active && fresh) setRemote(fresh);
             })
-            .catch(() => {
-                if (active) goneRef.current();
+            .catch((err: unknown) => {
+                const status = typeof err === "object" && err !== null ? (err as { status?: number }).status : undefined;
+                if (active && status === 404) goneRef.current();
             });
         return () => {
             active = false;

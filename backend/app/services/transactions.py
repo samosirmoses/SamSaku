@@ -17,8 +17,6 @@ from .merchants import learn_merchant_category
 def get_transaction(db: Session, owner_id: str, key: str) -> dict:
     """Read-only single-transaction lookup by ID (no advisory lock)."""
     tx = owned(db, Transaction, owner_id, key)
-    if not tx:
-        fail(404, "Transaksi tidak ditemukan.")
     return transaction_dict(db, tx)
 
 

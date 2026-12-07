@@ -50,8 +50,8 @@ export function SmallLeaksSheet({
                             Penyumbang teratas
                         </h3>
                         <div className="flat-list">
-                            {merchants.map(m => (
-                                <div key={m.name} className="flat-row health-wf-row">
+                            {merchants.map((m, i) => (
+                                <div key={`${m.name}-${i}`} className="flat-row health-wf-row">
                                     <span>
                                         {m.name}
                                         <small className="muted health-sub">{m.count}x transaksi</small>

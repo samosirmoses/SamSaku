@@ -1432,7 +1432,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
     if (pathname.startsWith("/transactions/")) {
         const id = decodeURIComponent(pathname.slice("/transactions/".length));
         const idx = store.transactions.findIndex(t => t.id === id);
-        if (idx === -1) throw new Error("Transaksi tidak ditemukan.");
+        if (idx === -1) throw Object.assign(new Error("Transaksi tidak ditemukan."), { status: 404 });
         if (method === "GET") return decorateTx(store.transactions[idx], store);
         if (method === "PUT" || method === "PATCH") {
             store.transactions[idx] = {

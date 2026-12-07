@@ -23,6 +23,15 @@ export class NetworkOfflineError extends Error {
     }
 }
 
+export class ApiHttpError extends Error {
+    readonly status: number;
+    constructor(status: number, message: string) {
+        super(message);
+        this.name = "ApiHttpError";
+        this.status = status;
+    }
+}
+
 export function isNetworkOfflineError(err: unknown): boolean {
     return err instanceof NetworkOfflineError || (err instanceof Error && err.name === "NetworkOfflineError");
 }
@@ -315,7 +324,7 @@ export async function request(path: string, init: RequestInit = {}, asBlob = fal
                     ? body.detail
                     : JSON.stringify(body.detail || body.error || body);
         } catch {}
-        throw new Error("Permintaan gagal (" + res.status + "). " + msg);
+        throw new ApiHttpError(res.status, "Permintaan gagal (" + res.status + "). " + msg);
     }
     if (asBlob) return res.blob();
     return res.status === 204 ? null : res.json();
