@@ -14,6 +14,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Review Ulang Feedback: Perbaikan Kecil
+
+- **Jatah aman harian tidak lagi dobel memotong tagihan (`services/summary.py`, `services/bills.py`, `web/lib/demo.ts`):** Saat ada anggaran kategori, `pacing.safe_daily_allowance` kini = (sisa anggaran − tagihan belum dibayar **yang kategorinya termasuk pohon beranggaran**) / sisa hari. Sebelumnya semua tagihan (internet, cicilan, dll.) ikut memotong sisa anggaran kategori, padahal tagihan sudah disisihkan terpisah di Rencana Bulan Ini, sehingga angka "Aman Rp…/hari" di Beranda & Anggaran jauh terlalu kecil. Field baru `pacing.unpaid_bills_in_budget`.
+- **Tagihan:** tombol cepat `Lunas` hanya muncul untuk tagihan terlambat/jatuh tempo siklus ini (tagihan bulan depan & seterusnya dibayar lewat sheet detail agar tidak tercatat tidak sengaja); label progres kini "x% dibayar bulan ini" agar tidak tertukar dengan sisa utang cicilan.
+- **Input transaksi:** baris kalkulator tidak lagi menampilkan "=" menggantung sebelum angka kedua diketik; kolom cari di sheet kategori tidak lagi memunculkan keyboard otomatis di HP.
+- **Tes:** `test_safe_daily_allowance_only_reserves_bills_inside_budgets`.
+
+---
+
 ## [Belum dirilis] — Menu Fokus, Rencana Bulanan, Laju Anggaran per Kategori & Pohon Kategori
 
 - **Menu terpisah per pekerjaan uang (`navigation.ts`, `AppChrome.tsx`, `MobileNav.tsx`, `PageContent.tsx`):** Anggaran, Tagihan, Tabungan, Dompet, Aset & Investasi, dan Kategori kini punya halaman sendiri. Sidebar desktop berkelompok (Rencana · Harta · Wawasan) dengan badge tagihan jatuh tempo; mobile memakai `Beranda · Transaksi · [+] · Anggaran · Menu`. Tombol `[+]` membuka aksi cepat termasuk **Beli aset / investasi**, Bayar tagihan, dan Sisihkan tabungan. Rute lama dialihkan otomatis.

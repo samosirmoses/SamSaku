@@ -27,6 +27,10 @@ export function CategoryGridSheet({
     const [focusedParentId, setFocusedParentId] = useState<string>("");
     const [newName, setNewName] = useState("");
     const [creating, setCreating] = useState(false);
+    // On phones the keyboard would pop up and push the grid away: focus search only with a mouse/trackpad.
+    const [focusSearch] = useState(
+        () => typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches
+    );
 
     const activeCats = useMemo(
         () => categories.filter(c => !c.archived && c.kind === kind),
@@ -95,7 +99,7 @@ export function CategoryGridSheet({
                             setFocusedParentId("");
                         }}
                         placeholder="Cari atau buat kategori baru…"
-                        autoFocus
+                        autoFocus={focusSearch}
                     />
                     {search && (
                         <button

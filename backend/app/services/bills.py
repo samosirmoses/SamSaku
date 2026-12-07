@@ -288,6 +288,25 @@ def sum_unpaid_bills_cycle(serialized_bills: list[dict]) -> int:
     return sum(int(b.get("cycle_amount") or 0) for b in serialized_bills if b.get("active"))
 
 
+def sum_unpaid_bills_in_budget(serialized_bills: list[dict], budgets: list[dict]) -> int:
+    """Unpaid cycle amount of active bills whose category sits inside a budgeted category tree.
+
+    Paying such a bill will consume that category budget, so it is reserved from the remaining budget;
+    bills outside every budget are planned separately (month plan) and must not shrink the budget pace.
+    """
+    budgeted: set[str] = set()
+    for b in budgets:
+        if b.get("status") == "paused":
+            continue
+        budgeted.add(b["category_id"])
+        budgeted.update(b.get("child_category_ids") or [])
+    return sum(
+        int(b.get("cycle_amount") or 0)
+        for b in serialized_bills
+        if b.get("active") and b.get("category_id") and b["category_id"] in budgeted
+    )
+
+
 def bills_overview(serialized_bills: list[dict]) -> dict:
     """Totals for the Bills page and analytics, computed in memory from serialized bills (0 SQL queries)."""
     active = [b for b in serialized_bills if b.get("active")]
