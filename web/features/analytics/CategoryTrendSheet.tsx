@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { CatIcon, Modal } from "../../components/ui";
+import { useBackLayer } from "../../hooks/useBackStack";
 import { type CategoryTrendNode, type TrendsCyclePoint, compactMoney, money } from "../../lib/domain";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -25,6 +26,20 @@ export function CategoryTrendSheet({
     const [stack, setStack] = useState<CategoryTrendNode[]>([root]);
     const current = stack[stack.length - 1];
     const [activeIdx, setActiveIdx] = useState<number>(Math.max(0, current.series.length - 1));
+
+    useBackLayer(stack.length > 1, () => {
+        setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
+        return true;
+    });
+
+    function openSub(ch: CategoryTrendNode) {
+        setStack(s => [...s, ch]);
+        setActiveIdx(Math.max(0, ch.series.length - 1));
+    }
+
+    function goUp() {
+        setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
+    }
 
     const vals = current.series;
     const maxVal = Math.max(1, ...vals);
@@ -51,10 +66,7 @@ export function CategoryTrendSheet({
                         type="button"
                         className="btn sm"
                         style={{ alignSelf: "flex-start" }}
-                        onClick={() => {
-                            setStack(s => s.slice(0, -1));
-                            setActiveIdx(Math.max(0, vals.length - 1));
-                        }}
+                        onClick={goUp}
                     >
                         <ChevronLeft size={14} /> Kembali ke {stack[stack.length - 2].name}
                     </button>
@@ -62,7 +74,9 @@ export function CategoryTrendSheet({
 
                 <div className="trend-selected-strip">
                     <strong>{shortMonthLabel(selMonth)}</strong>
-                    <span className="expense-amt">−{money(selAmt)}</span>
+                    <span className={selAmt < 0 ? "income" : "expense-amt"}>
+                        {selAmt < 0 ? `+${money(-selAmt)}` : `−${money(selAmt)}`}
+                    </span>
                     {current.change_percent != null && (
                         <span className={current.change_percent > 0 ? "expense-amt" : "income"}>
                             Tren {current.change_percent > 0 ? "+" : ""}
@@ -95,7 +109,7 @@ export function CategoryTrendSheet({
                             const colW = (chartW - 16) / Math.max(1, vals.length);
                             const x0 = 8 + idx * colW;
                             const barW = Math.min(20, Math.max(10, colW * 0.45));
-                            const h = Math.max(2, Math.round((v / maxVal) * plotH));
+                            const h = Math.max(2, Math.round((Math.max(0, v) / maxVal) * plotH));
                             const isSel = idx === safeIdx;
                             return (
                                 <g
@@ -144,10 +158,7 @@ export function CategoryTrendSheet({
                                         key={ch.category_id || ch.name}
                                         type="button"
                                         className="flat-row analytics-cat-row"
-                                        onClick={() => {
-                                            setStack(s => [...s, ch]);
-                                            setActiveIdx(Math.max(0, ch.series.length - 1));
-                                        }}
+                                        onClick={() => openSub(ch)}
                                     >
                                         <CatIcon name={ch.name} icon={ch.icon} size={16} squircle />
                                         <div className="analytics-cat-body">

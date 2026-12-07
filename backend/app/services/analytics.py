@@ -175,11 +175,11 @@ def _build_category_trends_tree(
                 rolled[i] += ch["series"][i]
 
         total, avg, change_pct = _trend_stats(rolled)
-        if total <= 0:
+        if not any(v != 0 for v in rolled):
             return None
 
         own_total, own_avg, own_chg = _trend_stats(own)
-        if child_nodes and own_total > 0:
+        if child_nodes and any(v != 0 for v in own):
             child_nodes.append(
                 {
                     "category_id": f"{cat.id}:own",
@@ -217,23 +217,22 @@ def _build_category_trends_tree(
 
     for key, label in (("__none", "Belum dikategorikan"), ("__fee", "Biaya admin")):
         ser = series_by_key.get(key)
-        if ser:
+        if ser and any(v != 0 for v in ser):
             total, avg, change_pct = _trend_stats(ser)
-            if total > 0:
-                roots.append(
-                    {
-                        "category_id": key,
-                        "parent_id": None,
-                        "depth": 0,
-                        "name": label,
-                        "icon": None,
-                        "total": total,
-                        "average": avg,
-                        "change_percent": change_pct,
-                        "series": list(ser),
-                        "children": [],
-                    }
-                )
+            roots.append(
+                {
+                    "category_id": key,
+                    "parent_id": None,
+                    "depth": 0,
+                    "name": label,
+                    "icon": None,
+                    "total": total,
+                    "average": avg,
+                    "change_percent": change_pct,
+                    "series": list(ser),
+                    "children": [],
+                }
+            )
 
     roots.sort(key=lambda item: (-item["total"], item["name"]))
     return roots

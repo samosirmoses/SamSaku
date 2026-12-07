@@ -384,6 +384,31 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
         engine.dispose()
 
 
+def test_category_trends_keeps_net_negative_refund_subcategory():
+    from app.services.analytics import _build_category_trends_tree
+
+    parent = Category(id="c-shop", owner_id=OWNER, code="SHOP", name="Belanja", kind="expense")
+    child_ok = Category(id="c-cloth", owner_id=OWNER, code="CLOTH", name="Pakaian", kind="expense", parent_id="c-shop")
+    child_ref = Category(id="c-elec", owner_id=OWNER, code="ELEC", name="Elektronik", kind="expense", parent_id="c-shop")
+
+    # Elektronik has net -50_000 (50k spend in cycle 0, 100k refund in cycle 1 -> total -50k <= 0)
+    series_by_key = {
+        "c-shop": [10_000, 0, 0],
+        "c-cloth": [200_000, 100_000, 0],
+        "c-elec": [50_000, -100_000, 0],
+    }
+    roots = _build_category_trends_tree([parent, child_ok, child_ref], series_by_key, 3)
+    assert len(roots) == 1
+    shop = roots[0]
+    assert shop["total"] == 260_000  # 10k + 300k - 50k
+    child_ids = {c["category_id"] for c in shop["children"]}
+    assert child_ids == {"c-cloth", "c-elec", "c-shop:own"}
+    elec = next(c for c in shop["children"] if c["category_id"] == "c-elec")
+    assert elec["total"] == -50_000
+    for i in range(3):
+        assert sum(c["series"][i] for c in shop["children"]) == shop["series"][i]
+
+
 def test_phase4_frontend_modularity():
     for rel in (
         "web/features/analytics/TrendsPanel.tsx",
