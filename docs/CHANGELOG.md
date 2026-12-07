@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhancement Analisa Tahap 2: Kedalaman `Siklus Ini` & Pensiun 2 Kartu Sisa
+
+- **Proyeksi Laju Bebas Distorsi Tagihan & Kurva Aktual Siklus Lalu (`SpendingPaceChart.tsx`, `analyticsCycle.ts`, `summary.py`):** Menambahkan `previous.daily_expense`, `previous.by_category_id`, dan `previous.income_by_category_id` pada `summary.previous` tanpa tambahan SQL query; `SpendingPaceChart` kini memisahkan tagihan rutin dari laju harian fleksibel, menampilkan kurva kumulatif aktual siklus lalu, dan mendukung *scrubbing* sentuh `touch-action: pan-y`.
+- **Sinyal `habis ±tgl X` & Riwayat 3 Siklus On-Demand (`health_budgets.py`, `budgets.py`, `routers/budgets.py`, `CategoryDrillSheet.tsx`):** Menyatukan logika `compute_budget_overrun` (field baru `overrun_date`, `overrun_state`, `flexible_projected` di `list_budgets` tanpa mengubah arti field lama), menambahkan endpoint `GET /v1/budgets/{category_id}/history`, serta menghadirkan chip filter **Top Merchant & frekuensi** di dalam `CategoryDrillSheet`.
+- **Rincian `Uang Masuk` & Tab `Kesehatan` Resmi 4 Kartu (`IncomeBreakdownSheet.tsx`, `AnalyticsView.tsx`, `HealthPanel.tsx`):** Mengetuk `Uang Masuk` pada *Cashflow Bridge* membuka *In-Place Sheet* pohon kategori pemasukan & `vs lalu`; memensiunkan `BudgetWatchCard` dan `CategoryGroupsCard` sehingga tab Kesehatan resmi menjadi 4 kartu diagnostik murni.
+
+---
+
 ## [Belum dirilis] — Enhancement Analisa Tahap 1: Cleanup Kode Mati, Perampingan Kartu Kesehatan & Guard Proyeksi Siklus
 
 - **Relokasi Modul & Pembersihan Dead Code (`web/features/analytics/TrendsPanel.tsx`, `web/features/assets/ValuationModal.tsx`):** Memindahkan `TrendsPanel` ke `features/analytics/` dan `ValuationModal` ke `features/assets/`, menghapus 4 komponen warisan mati di `features/statistics/` (`StatisticsView`, `DonutChart`, `CashflowChartCard`, `NetWorthPanel`), serta menghapus 3 kartu pasif duplikat di `HealthPanel` yang sudah memiliki halaman penuh (`CoverageCard`, `BillsOverviewCard`, `GoalsHealthCard`).

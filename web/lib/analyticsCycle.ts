@@ -1,6 +1,6 @@
-/** Per-category spending helpers for Analisa → Siklus Ini (tree roll-up, budget pace per category). */
+/** Per-category spending helpers for Analisa → Siklus Ini (tree roll-up, canonical pace projection, top merchants). */
 import { childrenMap, descendantIds } from "./categoryTree";
-import type { Budget, Category, Transaction } from "./domain";
+import type { Budget, Category, RecurringBill, Transaction } from "./domain";
 
 export const FEE_KEY = "__fee";
 export const NONE_KEY = "__none";
@@ -19,11 +19,31 @@ export function expenseParts(t: Transaction): [string, number][] {
     return [];
 }
 
+/** Income split parts of a transaction as [categoryKey, amount]. */
+export function incomeParts(t: Transaction): [string, number][] {
+    if (t.splits?.length) {
+        return t.splits
+            .filter(s => s.role === "income")
+            .map(s => [s.category_id || NONE_KEY, s.amount] as [string, number]);
+    }
+    if (t.kind === "income") return [[t.category_id || NONE_KEY, t.amount]];
+    return [];
+}
+
 /** Own (not rolled-up) spending per category key over the given transactions. */
 export function spendByCategory(transactions: Transaction[]): Map<string, number> {
     const out = new Map<string, number>();
     for (const t of transactions) {
         for (const [key, amt] of expenseParts(t)) out.set(key, (out.get(key) || 0) + amt);
+    }
+    return out;
+}
+
+/** Own (not rolled-up) income per category key over the given transactions. */
+export function incomeByCategory(transactions: Transaction[]): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const t of transactions) {
+        for (const [key, amt] of incomeParts(t)) out.set(key, (out.get(key) || 0) + amt);
     }
     return out;
 }
@@ -43,6 +63,163 @@ export function dailySpend(transactions: Transaction[], start: string, end: stri
     return out;
 }
 
+export type PaceProjection = {
+    daysTotal: number;
+    daysElapsed: number;
+    daysAfterToday: number;
+    daily: number[];
+    cumulative: number[];
+    spent: number;
+    recurringPaid: number;
+    unpaidBills: number;
+    projected: number;
+    isCurrentCycle: boolean;
+};
+
+/**
+ * Canonical Spending Pace projection (matches backend §4.1):
+ * - before cycle: daysElapsed=0, projected = spent + unpaidBills
+ * - active cycle: daysElapsed + daysAfterToday == daysTotal, excludes paid recurring from daily burn, adds unpaidBills
+ * - after cycle:  daysElapsed=daysTotal, daysAfterToday=0, projected = spent, unpaidBills = 0
+ */
+export function computePaceProjection({
+    transactions,
+    bills = [],
+    start,
+    end,
+    todayIso,
+    ids,
+}: {
+    transactions: Transaction[];
+    bills?: RecurringBill[];
+    start: string;
+    end: string;
+    todayIso: string;
+    ids: Set<string> | null;
+}): PaceProjection {
+    const daily = dailySpend(transactions, start, end, ids);
+    const daysTotal = daily.length;
+    const isBefore = todayIso < start;
+    const isAfter = todayIso > end;
+    const isCurrentCycle = !isBefore && !isAfter;
+    const startMs = new Date(start + "T12:00:00").getTime();
+    const daysElapsed = isBefore
+        ? 0
+        : isAfter
+          ? daysTotal
+          : Math.max(1, Math.min(daysTotal, Math.round((new Date(todayIso + "T12:00:00").getTime() - startMs) / 86400000) + 1));
+    const daysAfterToday = isBefore ? daysTotal : isAfter ? 0 : Math.max(0, daysTotal - daysElapsed);
+
+    const cumulative: number[] = [];
+    daily.slice(0, Math.max(1, daysElapsed)).reduce((run, v) => {
+        const next = run + v;
+        cumulative.push(Math.max(0, next));
+        return next;
+    }, 0);
+    const spent = daysElapsed === 0 ? daily.reduce((a, b) => a + b, 0) : cumulative[cumulative.length - 1] || 0;
+
+    let recurringPaid = 0;
+    for (const t of transactions) {
+        if (t.source !== "recurring" || t.date.slice(0, 10) < start || t.date.slice(0, 10) > end) continue;
+        for (const [key, amt] of expenseParts(t)) {
+            if (!ids || ids.has(key)) recurringPaid += amt;
+        }
+    }
+
+    const unpaidBills = isAfter
+        ? 0
+        : bills
+              .filter(b => b.active && b.cycle_amount > 0 && (!ids || (b.category_id != null && ids.has(b.category_id))))
+              .reduce((s, b) => s + b.cycle_amount, 0);
+
+    let projected = spent;
+    if (isBefore) {
+        projected = spent + unpaidBills;
+    } else if (isCurrentCycle && daysElapsed > 0) {
+        const flexibleSpent = Math.max(0, spent - recurringPaid);
+        projected = spent + Math.floor((flexibleSpent * daysAfterToday) / daysElapsed) + unpaidBills;
+    }
+
+    return {
+        daysTotal,
+        daysElapsed,
+        daysAfterToday,
+        daily,
+        cumulative,
+        spent,
+        recurringPaid,
+        unpaidBills,
+        projected,
+        isCurrentCycle,
+    };
+}
+
+/**
+ * Align previous cycle daily expenses onto day indices 0..daysCurrent-1 (§4.5):
+ * - longer previous cycle: cut naturally at daysCurrent-1 (no artificial final-day jump)
+ * - shorter previous cycle: plateau at its final cumulative value
+ */
+export function alignPreviousCumulative(prevDaily: number[] | undefined, daysCurrent: number): number[] {
+    if (!prevDaily?.length || daysCurrent <= 0) return [];
+    const cum: number[] = [];
+    prevDaily.reduce((run, v) => {
+        const next = run + v;
+        cum.push(Math.max(0, next));
+        return next;
+    }, 0);
+    const last = cum[cum.length - 1] ?? 0;
+    return Array.from({ length: daysCurrent }, (_, i) => (i < cum.length ? cum[i] : last));
+}
+
+/** Roll up previous-cycle amounts per category_id (including synthetic `:own`, `__fee`, `__none` keys). */
+export function rollupPreviousByCategory(
+    categories: Category[],
+    prevByCatId: Record<string, number> | undefined,
+    kind: "expense" | "income",
+): Map<string, number> {
+    const out = new Map<string, number>();
+    if (!prevByCatId) return out;
+    const cats = categories.filter(c => c.kind === kind);
+    const map = childrenMap(cats);
+    for (const c of cats) {
+        const own = prevByCatId[c.id] || 0;
+        const total = [c.id, ...descendantIds(cats, c.id, map)].reduce((s, cid) => s + (prevByCatId[cid] || 0), 0);
+        out.set(c.id, total);
+        out.set(`${c.id}:own`, own);
+    }
+    if (prevByCatId[NONE_KEY] !== undefined) out.set(NONE_KEY, prevByCatId[NONE_KEY]);
+    if (prevByCatId[FEE_KEY] !== undefined) out.set(FEE_KEY, prevByCatId[FEE_KEY]);
+    return out;
+}
+
+export type MerchantSummary = {
+    key: string;
+    label: string;
+    count: number;
+    total: number;
+};
+
+/** Top merchants/payees by total spending & frequency for a set of transactions (used inside CategoryDrillSheet). */
+export function topMerchantsForTransactions(transactions: Transaction[], limit = 5): MerchantSummary[] {
+    const groups = new Map<string, MerchantSummary>();
+    for (const t of transactions) {
+        const amt = expenseParts(t).reduce((s, [, v]) => s + v, 0);
+        if (amt <= 0) continue;
+        const raw = (t.description || "").trim() || "Tanpa catatan";
+        const key = raw.toLowerCase().replace(/\s+/g, " ");
+        const cur = groups.get(key);
+        if (cur) {
+            cur.count += 1;
+            cur.total += amt;
+        } else {
+            groups.set(key, { key, label: raw, count: 1, total: amt });
+        }
+    }
+    return Array.from(groups.values())
+        .sort((a, b) => b.total - a.total || b.count - a.count || a.label.localeCompare(b.label, "id"))
+        .slice(0, limit);
+}
+
 export type CategoryRow = {
     key: string;
     name: string;
@@ -50,9 +227,9 @@ export type CategoryRow = {
     icon?: string | null;
     depth: number;
     parentName?: string;
-    /** Spending of the category and all its sub-categories. */
+    /** Spending (or income) of the category and all its sub-categories. */
     spent: number;
-    /** Share of total cycle spending (top-level rows only; they add up to 100%). */
+    /** Share of total cycle spending/income (top-level rows only; they add up to 100%). */
     sharePct: number | null;
     budget?: Budget;
     hasChildren: boolean;
@@ -117,6 +294,62 @@ export function buildCategoryRows(
         const v = spend.get(key) || 0;
         if (v !== 0)
             rows.push({ key, name, depth: 0, spent: v, sharePct: Math.round((100 * v) / total), hasChildren: false });
+    }
+    return rows;
+}
+
+/** Income category rows as a tree for IncomeBreakdownSheet. */
+export function buildIncomeRows(categories: Category[], incomeMap: Map<string, number>, totalIncome: number): CategoryRow[] {
+    const cats = categories.filter(c => c.kind === "income");
+    const map = childrenMap(cats);
+    const byId = new Map(cats.map(c => [c.id, c]));
+    const total = Math.max(1, totalIncome);
+    const rollup = (id: string) =>
+        [id, ...descendantIds(cats, id, map)].reduce((s, cid) => s + (incomeMap.get(cid) || 0), 0);
+
+    const rows: CategoryRow[] = [];
+    const visit = (cat: Category, depth: number, parentName?: string) => {
+        const amt = rollup(cat.id);
+        const kids = (map.get(cat.id) || []).filter(k => rollup(k.id) !== 0);
+        if (amt === 0 && kids.length === 0) return;
+        rows.push({
+            key: cat.id,
+            name: cat.name,
+            categoryId: cat.id,
+            icon: cat.icon,
+            depth,
+            parentName,
+            spent: amt,
+            sharePct: depth === 0 ? Math.round((100 * amt) / total) : null,
+            hasChildren: kids.length > 0,
+        });
+        const own = incomeMap.get(cat.id) || 0;
+        for (const k of [...kids].sort((a, b) => rollup(b.id) - rollup(a.id))) visit(k, depth + 1, cat.name);
+        if (own !== 0 && kids.length > 0) {
+            rows.push({
+                key: `${cat.id}:own`,
+                name: `${cat.name} (umum)`,
+                icon: cat.icon,
+                depth: depth + 1,
+                parentName: cat.name,
+                spent: own,
+                sharePct: null,
+                hasChildren: false,
+            });
+        }
+    };
+    const roots = cats.filter(c => !c.parent_id || !byId.has(c.parent_id)).sort((a, b) => rollup(b.id) - rollup(a.id));
+    for (const r of roots) visit(r, 0);
+    const none = incomeMap.get(NONE_KEY) || 0;
+    if (none !== 0) {
+        rows.push({
+            key: NONE_KEY,
+            name: "Pemasukan lainnya",
+            depth: 0,
+            spent: none,
+            sharePct: Math.round((100 * none) / total),
+            hasChildren: false,
+        });
     }
     return rows;
 }

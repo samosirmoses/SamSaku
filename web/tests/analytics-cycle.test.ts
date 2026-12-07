@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildCategoryRows, dailySpend, paceOptions, spendByCategory } from "../lib/analyticsCycle";
+import {
+    alignPreviousCumulative,
+    buildCategoryRows,
+    buildIncomeRows,
+    computePaceProjection,
+    dailySpend,
+    incomeByCategory,
+    paceOptions,
+    rollupPreviousByCategory,
+    spendByCategory,
+    topMerchantsForTransactions,
+} from "../lib/analyticsCycle";
 import { buildDemoTrendsProjection } from "../lib/demoAnalytics";
 import type { Budget, Category, RecurringBill, Transaction, TrendsCyclePoint } from "../lib/domain";
 
@@ -131,5 +142,90 @@ describe("Analisa Tren: is_current_cycle projection guard", () => {
         assert.equal(active.avg_daily_expense, 250_000);
         assert.equal(active.projected_expense, 3_100_000 + 5_700_000);
         assert.equal(active.projected_end_liquid, 12_000_000 - 5_700_000);
+    });
+});
+
+describe("Analisa Siklus Ini Tahap 2: pace projection, prev curve alignment, rollup vs lalu, & top merchants", () => {
+    it("excludes paid recurring bills from daily burn, adds unpaid bills, and handles before/after cycle safely", () => {
+        const billTx = {
+            id: "r1",
+            date: "2026-06-02",
+            kind: "expense",
+            account_id: "a",
+            amount: 2_000_000,
+            description: "Kos",
+            category_id: "makan",
+            source: "recurring",
+        } as Transaction;
+        const flexTx = tx("f1", "2026-06-05", "kopi", 500_000);
+        const unpaidBill = { active: true, category_id: "kopi", cycle_amount: 300_000 } as RecurringBill;
+
+        const active = computePaceProjection({
+            transactions: [billTx, flexTx],
+            bills: [unpaidBill],
+            start: "2026-06-01",
+            end: "2026-06-30",
+            todayIso: "2026-06-10",
+            ids: null,
+        });
+        assert.equal(active.daysElapsed, 10);
+        assert.equal(active.daysAfterToday, 20);
+        assert.equal(active.daysElapsed + active.daysAfterToday, 30);
+        // spent = 2_500_000, flexible = 500_000 -> 50_000/day * 20 = 1_000_000 + 300_000 unpaid = 3_800_000
+        assert.equal(active.projected, 3_800_000);
+
+        const before = computePaceProjection({
+            transactions: [],
+            bills: [unpaidBill],
+            start: "2026-06-01",
+            end: "2026-06-30",
+            todayIso: "2026-05-20",
+            ids: null,
+        });
+        assert.equal(before.daysElapsed, 0);
+        assert.equal(before.projected, 300_000);
+
+        const after = computePaceProjection({
+            transactions: [billTx, flexTx],
+            bills: [unpaidBill],
+            start: "2026-06-01",
+            end: "2026-06-30",
+            todayIso: "2026-07-05",
+            ids: null,
+        });
+        assert.equal(after.daysAfterToday, 0);
+        assert.equal(after.unpaidBills, 0);
+        assert.equal(after.projected, 2_500_000);
+    });
+
+    it("aligns longer previous cycle by cutting naturally and shorter previous cycle by plateauing", () => {
+        const shorter = alignPreviousCumulative([100, 200], 4);
+        assert.deepEqual(shorter, [100, 300, 300, 300]);
+        const longer = alignPreviousCumulative([100, 200, 300, 400], 3);
+        assert.deepEqual(longer, [100, 300, 600]);
+    });
+
+    it("rolls up previous-cycle spending by category_id, ranks top merchants, and builds income tree", () => {
+        const prevMap = rollupPreviousByCategory(cats, { makan: 100_000, luar: 200_000, kopi: 50_000 }, "expense");
+        assert.equal(prevMap.get("makan"), 350_000);
+        assert.equal(prevMap.get("makan:own"), 100_000);
+        assert.equal(prevMap.get("luar"), 250_000);
+
+        const merchants = topMerchantsForTransactions([
+            { ...tx("a", "2026-06-01", "kopi", 35_000), description: "Kopi Kenangan" },
+            { ...tx("b", "2026-06-02", "kopi", 40_000), description: "kopi kenangan" },
+            { ...tx("c", "2026-06-03", "luar", 120_000), description: "Warung Padang" },
+        ]);
+        assert.equal(merchants[0].label, "Warung Padang");
+        assert.equal(merchants[1].count, 2);
+        assert.equal(merchants[1].total, 75_000);
+
+        const incCats: Category[] = [{ id: "gaji", name: "Gaji", kind: "income", parent_id: null }] as Category[];
+        const incTxs: Transaction[] = [
+            { id: "i1", date: "2026-06-01", kind: "income", account_id: "a", amount: 8_000_000, description: "Gaji", category_id: "gaji" } as Transaction,
+        ];
+        const incRows = buildIncomeRows(incCats, incomeByCategory(incTxs), 8_000_000);
+        assert.equal(incRows.length, 1);
+        assert.equal(incRows[0].sharePct, 100);
     });
 });

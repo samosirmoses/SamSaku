@@ -270,22 +270,41 @@ def _period_totals_and_categories(
     db: Session, owner_id: str, start: date, end: date, category_names: dict[str, str]
 ) -> tuple[dict, dict[str, int]]:
     agg = db.execute(
-        select(Split.role, Split.category_id, func.coalesce(func.sum(Split.amount), 0))
+        select(Transaction.date, Split.role, Split.category_id, func.coalesce(func.sum(Split.amount), 0))
         .join(Transaction, Transaction.id == Split.transaction_id)
         .where(Split.owner_id == owner_id, Transaction.owner_id == owner_id, Transaction.date.between(start, end))
-        .group_by(Split.role, Split.category_id)
+        .group_by(Transaction.date, Split.role, Split.category_id)
     ).all()
     inc = exp = 0
+    span_days = max(1, (end - start).days + 1)
+    daily_expense = [0] * span_days
     cat_totals: dict[str, int] = defaultdict(int)
-    for role, category_id, total in agg:
+    by_category_id: dict[str, int] = defaultdict(int)
+    income_by_category_id: dict[str, int] = defaultdict(int)
+    for tx_date, role, category_id, total in agg:
         val = int(total)
         if role == "income":
             inc += val
+            income_by_category_id[category_id or "__none"] += val
         else:
             exp += val
+            day_idx = (tx_date - start).days
+            if 0 <= day_idx < span_days:
+                daily_expense[day_idx] += val
             name = "Biaya admin" if role == "fee" else category_names.get(category_id, "Belum dikategorikan")
             cat_totals[name] += val
-    return {"start": start, "end": end, "income": inc, "expense": exp, "net": inc - exp}, cat_totals
+            key = "__fee" if role == "fee" else (category_id or "__none")
+            by_category_id[key] += val
+    return {
+        "start": start,
+        "end": end,
+        "income": inc,
+        "expense": exp,
+        "net": inc - exp,
+        "daily_expense": daily_expense,
+        "by_category_id": dict(by_category_id),
+        "income_by_category_id": dict(income_by_category_id),
+    }, cat_totals
 
 
 def compute_cycle_pacing(
@@ -498,8 +517,23 @@ def summary(
     unpaid_bills_cycle = sum_unpaid_bills_cycle(bills_list)
     due_bills = list_due_bills_for_insights(bills_list)
 
+    bills_by_cat: dict[str, tuple[int, int]] = {}
+    for b in bills_list:
+        if b.get("category_id"):
+            paid, unpaid = bills_by_cat.get(b["category_id"], (0, 0))
+            bills_by_cat[b["category_id"]] = (
+                paid + int(b.get("paid_cycle_amount") or 0),
+                unpaid + int(b.get("cycle_amount") or 0),
+            )
     budgets_data = list_budgets(
-        db, owner_id, start, end, cats_map=cats_map, spent_by_cat=spent_by_cat, as_of=balance_as_of
+        db,
+        owner_id,
+        start,
+        end,
+        cats_map=cats_map,
+        spent_by_cat=spent_by_cat,
+        as_of=balance_as_of,
+        bills_by_cat=bills_by_cat,
     )
     budget_alerts = [b for b in budgets_data if b["status"] in ("warning", "over")]
     pacing = compute_cycle_pacing(

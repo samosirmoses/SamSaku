@@ -28,6 +28,46 @@ def _rollup(spend: dict[str | None, int], ids: list[str]) -> int:
     return max(0, sum(spend.get(cid, 0) for cid in ids))
 
 
+def compute_budget_overrun(
+    *,
+    amount: int,
+    spent: int,
+    bills_paid: int,
+    bills_unpaid: int,
+    ref_date: date,
+    cycle_start: date,
+    cycle_end: date,
+) -> tuple[str, str | None, int]:
+    """Single source of truth for per-budget overrun state, overrun date, and bill-adjusted projection.
+
+    Scheduled bills inside a budget's tree are lumpy, so paid bills are excluded from the daily pace and
+    unpaid bills of the active cycle are reserved from the remaining amount first.
+    """
+    if amount <= 0:
+        return "ok", None, spent
+    remaining = amount - spent
+    if ref_date < cycle_start:
+        return ("over" if spent > amount else "ok"), None, spent + bills_unpaid
+    if ref_date > cycle_end:
+        return ("over" if spent > amount else "ok"), None, spent
+
+    days_elapsed = (ref_date - cycle_start).days + 1
+    days_after_today = (cycle_end - ref_date).days
+    flexible_spent = max(0, spent - bills_paid)
+    flexible_projected = spent + (flexible_spent * days_after_today // days_elapsed) + bills_unpaid
+
+    if spent > amount:
+        return "over", None, flexible_projected
+    if bills_unpaid > remaining:
+        return "will_overrun", ref_date.isoformat(), flexible_projected
+    if flexible_spent > 0:
+        days_left = (remaining - bills_unpaid) * days_elapsed // flexible_spent
+        candidate = ref_date + timedelta(days=days_left)
+        if candidate <= cycle_end:
+            return "will_overrun", candidate.isoformat(), flexible_projected
+    return "ok", None, flexible_projected
+
+
 def budget_watch(
     *,
     budgets: list[dict],
@@ -39,11 +79,7 @@ def budget_watch(
     cycle_end: date,
     bills_by_cat: dict[str, tuple[int, int]] | None = None,
 ) -> list[dict]:
-    """Per budget: projected overrun date this cycle and how often it went over in the last complete cycles.
-
-    Scheduled bills inside a budget's tree are lumpy, so they are taken out of the daily pace: paid bills are not
-    extrapolated and unpaid bills of this cycle are reserved from the remaining amount first."""
-    days_elapsed = max(0, min((today - cycle_start).days + 1, (cycle_end - cycle_start).days + 1))
+    """Per budget: projected overrun date this cycle and how often it went over in the last complete cycles."""
     out = []
     for b in budgets:
         if b.get("status") == "paused" or int(b["amount"]) <= 0:
@@ -53,20 +89,15 @@ def budget_watch(
         ids = [b["category_id"], *descendant_ids(children_map, b["category_id"])]
         bills_paid = sum((bills_by_cat or {}).get(cid, (0, 0))[0] for cid in ids)
         bills_unpaid = sum((bills_by_cat or {}).get(cid, (0, 0))[1] for cid in ids)
-        flexible_spent = max(0, spent - bills_paid)
-        overrun_date = None
-        if spent > amount:
-            state = "over"
-        elif bills_unpaid > remaining:
-            state, overrun_date = "will_overrun", today.isoformat()
-        else:
-            state = "ok"
-            if days_elapsed > 0 and flexible_spent > 0:
-                # days until the remaining (minus unpaid bills) runs out at the current flexible pace
-                days_left = (remaining - bills_unpaid) * days_elapsed // flexible_spent
-                candidate = today + timedelta(days=days_left)
-                if candidate <= cycle_end:
-                    overrun_date, state = candidate.isoformat(), "will_overrun"
+        state, overrun_date, _flex_proj = compute_budget_overrun(
+            amount=amount,
+            spent=spent,
+            bills_paid=bills_paid,
+            bills_unpaid=bills_unpaid,
+            ref_date=today,
+            cycle_start=cycle_start,
+            cycle_end=cycle_end,
+        )
         past = []
         for spend, amounts in zip(history_spend, history_amounts):
             hist_amount = amounts.get(b["category_id"])

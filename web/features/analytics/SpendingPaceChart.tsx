@@ -1,7 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
-import { type PaceOption, dailySpend } from "../../lib/analyticsCycle";
-import { type Transaction, compactMoney, money, today } from "../../lib/domain";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+    type PaceOption,
+    alignPreviousCumulative,
+    computePaceProjection,
+} from "../../lib/analyticsCycle";
+import { type RecurringBill, type Transaction, compactMoney, money, shortDate, today } from "../../lib/domain";
 
 const W = 360;
 const H = 170;
@@ -12,70 +16,132 @@ const PAD_B = 26;
 const INNER_W = W - PAD_L - PAD_R;
 const INNER_H = H - PAD_T - PAD_B;
 
+function isoAtOffset(start: string, offset: number): string {
+    const d = new Date(start + "T12:00:00");
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /**
- * Cumulative spending of one budget (or all budgeted categories, or all spending) against its own reference line.
- * The solid line stops at today; a dotted line projects the end of the cycle at the current pace.
+ * Cumulative spending of one budget (or all budgeted categories, or all spending) against its own reference curve.
+ * Excludes paid recurring bills from daily burn extrapolation, adds unpaid scheduled bills, and supports touch scrubbing.
  */
 export function SpendingPaceChart({
     transactions,
+    bills = [],
     start,
     end,
     options,
+    previousDailyExpense,
 }: {
     transactions: Transaction[];
+    bills?: RecurringBill[];
     start: string;
     end: string;
     options: PaceOption[];
+    previousDailyExpense?: number[];
 }) {
     const [selected, setSelected] = useState(options[0]?.key || "all");
+    const [scrubIdx, setScrubIdx] = useState<number | null>(null);
+    const dragStart = useRef<{ x: number; y: number; locked: boolean } | null>(null);
     const option = options.find(o => o.key === selected) || options[0];
 
-    const daily = useMemo(
-        () => dailySpend(transactions, start, end, option?.ids ?? null),
-        [transactions, start, end, option],
-    );
-    const days = daily.length;
     const todayIso = today();
-    const elapsed =
-        todayIso < start
-            ? 0
-            : todayIso > end
-              ? days
-              : Math.round(
-                    (new Date(todayIso + "T12:00:00").getTime() - new Date(start + "T12:00:00").getTime()) / 86400000,
-                ) + 1;
+    const pace = useMemo(
+        () =>
+            computePaceProjection({
+                transactions,
+                bills,
+                start,
+                end,
+                todayIso,
+                ids: option?.ids ?? null,
+            }),
+        [transactions, bills, start, end, todayIso, option],
+    );
 
-    const cumulative: number[] = [];
-    daily.slice(0, Math.max(1, elapsed)).reduce((run, v) => {
-        const next = run + v;
-        cumulative.push(Math.max(0, next));
-        return next;
-    }, 0);
-    const spent = cumulative[cumulative.length - 1] || 0;
-    const projected = elapsed > 0 && elapsed < days ? Math.round((spent * days) / elapsed) : spent;
+    const days = pace.daysTotal;
+    const prevCurve = useMemo(
+        () => (option?.key === "all" ? alignPreviousCumulative(previousDailyExpense, days) : []),
+        [option?.key, previousDailyExpense, days],
+    );
+
     const reference = option?.reference || 0;
-    const maxY = Math.max(1, projected, reference);
+    const maxY = Math.max(1, pace.projected, reference, ...prevCurve);
     const x = (dayIdx: number) => PAD_L + (dayIdx / Math.max(1, days - 1)) * INNER_W;
     const y = (v: number) => PAD_T + INNER_H - (v / maxY) * INNER_H;
 
-    const line = cumulative.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-    const lastX = x(cumulative.length - 1);
-    const area = cumulative.length
+    const line = pace.cumulative.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const lastIdx = Math.max(0, pace.cumulative.length - 1);
+    const lastX = x(lastIdx);
+    const area = pace.cumulative.length
         ? `${line} L${lastX.toFixed(1)},${(PAD_T + INNER_H).toFixed(1)} L${x(0).toFixed(1)},${(PAD_T + INNER_H).toFixed(1)} Z`
         : "";
-    const over = reference > 0 && spent > reference;
-    const willOver = !over && reference > 0 && projected > reference;
+    const prevPath =
+        prevCurve.length > 0
+            ? prevCurve.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")
+            : "";
+
+    const over = reference > 0 && pace.spent > reference;
+    const willOver = !over && reference > 0 && pace.projected > reference;
     const tone = over ? "var(--expense-fg)" : willOver ? "var(--warn-fg)" : "var(--pine)";
-    const expectedNow = reference > 0 ? Math.round((reference * Math.max(1, elapsed)) / days) : 0;
+    const expectedNow =
+        prevCurve.length > 0 && pace.daysElapsed > 0
+            ? prevCurve[Math.min(prevCurve.length - 1, pace.daysElapsed - 1)]
+            : reference > 0
+              ? Math.round((reference * Math.max(1, pace.daysElapsed)) / days)
+              : 0;
 
     let status = "";
     if (reference > 0) {
-        if (over) status = `Sudah lewat ${money(spent - reference)} dari ${option.referenceLabel}.`;
+        const billNote = pace.unpaidBills > 0 ? ` (+ tagihan terjadwal ${compactMoney(pace.unpaidBills)})` : "";
+        if (over) status = `Sudah lewat ${money(pace.spent - reference)} dari ${option.referenceLabel}.`;
         else if (willOver)
-            status = `Dengan laju ini akhir siklus sekitar ${money(projected)}, lewat ${money(projected - reference)}.`;
+            status = `Dengan laju ini${billNote} akhir siklus sekitar ${money(pace.projected)}, lewat ${money(pace.projected - reference)}.`;
         else
-            status = `Masih aman. Sisa ${money(reference - spent)}; idealnya sampai hari ini ${compactMoney(expectedNow)}.`;
+            status = `Masih aman${billNote}. Sisa ${money(reference - pace.spent)}; patokan sampai hari ini ${compactMoney(expectedNow)}.`;
     }
+
+    function idxFromClientX(el: SVGSVGElement, clientX: number): number {
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0) return 0;
+        const relX = ((clientX - rect.left) / rect.width) * W;
+        const ratio = Math.max(0, Math.min(1, (relX - PAD_L) / INNER_W));
+        return Math.round(ratio * Math.max(0, days - 1));
+    }
+
+    function onPointerDown(e: PointerEvent<SVGSVGElement>) {
+        dragStart.current = { x: e.clientX, y: e.clientY, locked: e.pointerType === "mouse" };
+        setScrubIdx(idxFromClientX(e.currentTarget, e.clientX));
+    }
+
+    function onPointerMove(e: PointerEvent<SVGSVGElement>) {
+        if (!dragStart.current && e.pointerType !== "mouse") return;
+        if (dragStart.current && !dragStart.current.locked) {
+            const dx = Math.abs(e.clientX - dragStart.current.x);
+            const dy = Math.abs(e.clientY - dragStart.current.y);
+            if (dx < 6 && dy < 6) return;
+            if (dy > dx) {
+                dragStart.current = null;
+                return;
+            }
+            dragStart.current.locked = true;
+        }
+        setScrubIdx(idxFromClientX(e.currentTarget, e.clientX));
+    }
+
+    const activeScrub = scrubIdx !== null ? Math.max(0, Math.min(days - 1, scrubIdx)) : null;
+    const scrubDate = activeScrub !== null ? shortDate(isoAtOffset(start, activeScrub)) : "";
+    const scrubActual =
+        activeScrub !== null && activeScrub < pace.cumulative.length ? pace.cumulative[activeScrub] : null;
+    const scrubRef =
+        activeScrub !== null
+            ? prevCurve.length > 0
+                ? prevCurve[activeScrub]
+                : reference > 0
+                  ? Math.round((reference * (activeScrub + 1)) / days)
+                  : null
+            : null;
 
     return (
         <section className="card">
@@ -83,8 +149,18 @@ export function SpendingPaceChart({
                 <div>
                     <h2>Laju Pengeluaran</h2>
                     <small className="muted">
-                        {option?.label}: <b>{money(spent)}</b>
-                        {reference > 0 ? ` dari ${option.referenceLabel} ${compactMoney(reference)}` : ""}
+                        {activeScrub !== null ? (
+                            <>
+                                <b>{scrubDate}</b>
+                                {scrubActual !== null ? ` · Terpakai ${money(scrubActual)}` : " · Proyeksi"}
+                                {scrubRef !== null ? ` · Patokan ${compactMoney(scrubRef)}` : ""}
+                            </>
+                        ) : (
+                            <>
+                                {option?.label}: <b>{money(pace.spent)}</b>
+                                {reference > 0 ? ` dari ${option.referenceLabel} ${compactMoney(reference)}` : ""}
+                            </>
+                        )}
                     </small>
                 </div>
             </div>
@@ -98,7 +174,10 @@ export function SpendingPaceChart({
                             role="tab"
                             aria-selected={o.key === option?.key}
                             className={`chip ${o.key === option?.key ? "active" : ""}`}
-                            onClick={() => setSelected(o.key)}
+                            onClick={() => {
+                                setSelected(o.key);
+                                setScrubIdx(null);
+                            }}
                         >
                             {o.label}
                         </button>
@@ -109,8 +188,18 @@ export function SpendingPaceChart({
             <svg
                 viewBox={`0 0 ${W} ${H}`}
                 className="pace-svg"
+                style={{ touchAction: "pan-y" }}
                 role="img"
                 aria-label={`Grafik laju ${option?.label || ""}`}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={() => {
+                    dragStart.current = null;
+                }}
+                onPointerLeave={() => {
+                    dragStart.current = null;
+                    setScrubIdx(null);
+                }}
             >
                 <defs>
                     <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
@@ -129,16 +218,28 @@ export function SpendingPaceChart({
                         strokeWidth="1"
                     />
                 ))}
-                {reference > 0 && (
-                    <line
-                        x1={PAD_L}
-                        y1={y(0)}
-                        x2={W - PAD_R}
-                        y2={y(reference)}
+                {prevPath ? (
+                    <path
+                        d={prevPath}
+                        fill="none"
                         stroke="var(--brass)"
                         strokeWidth="2"
                         strokeDasharray="5 5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                     />
+                ) : (
+                    reference > 0 && (
+                        <line
+                            x1={PAD_L}
+                            y1={y(0)}
+                            x2={W - PAD_R}
+                            y2={y(reference)}
+                            stroke="var(--brass)"
+                            strokeWidth="2"
+                            strokeDasharray="5 5"
+                        />
+                    )
                 )}
                 {area && <path d={area} fill="url(#paceFill)" />}
                 {line && (
@@ -151,12 +252,12 @@ export function SpendingPaceChart({
                         strokeLinejoin="round"
                     />
                 )}
-                {elapsed > 0 && elapsed < days && (
+                {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
                     <line
                         x1={lastX}
-                        y1={y(spent)}
+                        y1={y(pace.spent)}
                         x2={x(days - 1)}
-                        y2={y(projected)}
+                        y2={y(pace.projected)}
                         stroke={tone}
                         strokeWidth="2"
                         strokeDasharray="2 5"
@@ -164,13 +265,25 @@ export function SpendingPaceChart({
                         opacity="0.7"
                     />
                 )}
-                {cumulative.length > 0 && (
-                    <circle cx={lastX} cy={y(spent)} r="4.5" fill={tone} stroke="var(--paper)" strokeWidth="2" />
+                {activeScrub !== null && (
+                    <line
+                        x1={x(activeScrub)}
+                        y1={PAD_T}
+                        x2={x(activeScrub)}
+                        y2={PAD_T + INNER_H}
+                        stroke="var(--ink)"
+                        strokeWidth="1"
+                        strokeDasharray="2 3"
+                        opacity="0.45"
+                    />
+                )}
+                {pace.cumulative.length > 0 && (
+                    <circle cx={lastX} cy={y(pace.spent)} r="4.5" fill={tone} stroke="var(--paper)" strokeWidth="2" />
                 )}
                 <text x={PAD_L} y={H - 6} fontSize="11" fill="var(--muted)">
                     {Number(start.slice(8))}
                 </text>
-                {elapsed > 0 && elapsed < days && (
+                {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
                     <text x={lastX} y={H - 6} fontSize="11" fill="var(--ink)" fontWeight="600" textAnchor="middle">
                         Hari ini
                     </text>

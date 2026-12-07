@@ -3,17 +3,17 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeftRight, ChevronRight, HeartPulse, Plus, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
-import { CatIcon, EmptyState, Modal, TxList } from "../../components/ui";
+import { CatIcon, EmptyState } from "../../components/ui";
 import {
     type CategoryRow,
     buildCategoryRows,
     expenseParts,
     paceOptions,
+    rollupPreviousByCategory,
     spendByCategory,
 } from "../../lib/analyticsCycle";
 import { childrenMap, descendantIds } from "../../lib/categoryTree";
 import {
-    type Budget,
     type Data,
     type Transaction,
     compactMoney,
@@ -21,17 +21,19 @@ import {
     money,
     monthLabel,
     period,
+    shortDate,
     today,
 } from "../../lib/domain";
 import { BudgetFormModal } from "../budgets/BudgetFormModal";
 import { BudgetTransferModal } from "../budgets/BudgetTransferModal";
+import { CategoryDrillSheet } from "./CategoryDrillSheet";
+import { IncomeBreakdownSheet } from "./IncomeBreakdownSheet";
 import { SpendingPaceChart } from "./SpendingPaceChart";
 import { TrendsPanel } from "./TrendsPanel";
 
 const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.HealthPanel), {
     loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
 });
-
 
 export function AnalyticsView({
     data,
@@ -51,6 +53,7 @@ export function AnalyticsView({
     onDone: (msg?: string) => void;
 }) {
     const [drillCat, setDrillCat] = useState<CategoryRow | null>(null);
+    const [incomeOpen, setIncomeOpen] = useState(false);
     const [budgetModal, setBudgetModal] = useState<{ catId?: string; amount?: number } | null>(null);
     const [transferOpen, setTransferOpen] = useState(false);
 
@@ -67,15 +70,19 @@ export function AnalyticsView({
     const spend = useMemo(() => spendByCategory(data.transactions), [data.transactions]);
     const categoryRows = useMemo(
         () => buildCategoryRows(data.categories, spend, data.budgets || [], s.expense),
-        [data.categories, spend, data.budgets, s.expense]
+        [data.categories, spend, data.budgets, s.expense],
+    );
+    const prevByCat = useMemo(
+        () => rollupPreviousByCategory(data.categories, prev?.by_category_id, "expense"),
+        [data.categories, prev?.by_category_id],
     );
     const deltasByName = useMemo(
         () => new Map((s.category_deltas || []).map(d => [d.name, d.delta])),
-        [s.category_deltas]
+        [s.category_deltas],
     );
     const pace = useMemo(
         () => paceOptions(data.categories, data.budgets || [], prev?.expense || 0),
-        [data.categories, data.budgets, prev?.expense]
+        [data.categories, data.budgets, prev?.expense],
     );
 
     const drillTxs = useMemo(() => {
@@ -97,7 +104,7 @@ export function AnalyticsView({
 
     const expenseCategories = useMemo(
         () => data.categories.filter(c => c.kind === "expense" && !c.archived),
-        [data.categories]
+        [data.categories],
     );
 
     return (
@@ -143,11 +150,17 @@ export function AnalyticsView({
                             </div>
                         </div>
                         <div className="cashflow-bridge">
-                            <div className="bridge-stat">
-                                <span>Uang Masuk</span>
+                            <button
+                                type="button"
+                                className="bridge-stat bridge-stat-btn"
+                                onClick={() => setIncomeOpen(true)}
+                            >
+                                <span>
+                                    Uang Masuk <ChevronRight size={13} style={{ verticalAlign: "-2px" }} />
+                                </span>
                                 <strong className="income">+{money(s.income)}</strong>
                                 {prev && <small>Lalu: {compactMoney(prev.income)}</small>}
-                            </div>
+                            </button>
                             <div className="bridge-stat">
                                 <span>Uang Keluar</span>
                                 <strong className="expense-amt">−{money(s.expense)}</strong>
@@ -164,10 +177,17 @@ export function AnalyticsView({
                         </div>
                     </section>
 
-                    {/* MESO 1: Spending Pace Curve (Expense-only scale, never flattened by salary) */}
-                    <SpendingPaceChart transactions={data.transactions} start={range.start} end={range.end} options={pace} />
+                    {/* MESO 1: Spending Pace Curve (Expense-only scale, bill-adjusted, actual prev curve + scrub) */}
+                    <SpendingPaceChart
+                        transactions={data.transactions}
+                        bills={data.recurring_bills}
+                        start={range.start}
+                        end={range.end}
+                        options={pace}
+                        previousDailyExpense={prev?.daily_expense}
+                    />
 
-                    {/* MESO 2: Unified Category Spending + Budget Progress + MoM Delta */}
+                    {/* MESO 2: Unified Category Spending + Budget Progress + Roll-up MoM Delta */}
                     <section className="card">
                         <div className="section-title">
                             <div>
@@ -200,13 +220,17 @@ export function AnalyticsView({
                             <div>
                                 {categoryRows.map(row => {
                                     const b = row.budget;
-                                    const delta = row.hasChildren ? null : deltasByName.get(row.name);
+                                    const delta = prev?.by_category_id
+                                        ? row.spent - (prevByCat.get(row.key) ?? 0)
+                                        : row.hasChildren
+                                          ? null
+                                          : deltasByName.get(row.name);
                                     const base = row.sharePct ?? Math.round((100 * row.spent) / Math.max(1, s.expense));
                                     const pct = b ? Math.min(100, Math.max(2, b.percent)) : Math.min(100, Math.max(2, base));
                                     const barCls = b
                                         ? b.status === "over"
                                             ? "bar-over"
-                                            : b.status === "warning"
+                                            : b.status === "warning" || b.overrun_state === "will_overrun"
                                               ? "bar-warn"
                                               : "bar-safe"
                                         : "bar-safe";
@@ -239,6 +263,9 @@ export function AnalyticsView({
                                                             ? `${row.sharePct}% dari belanja`
                                                             : `bagian dari ${row.parentName}`}
                                                         {b ? ` · ${b.percent}% anggaran` : ""}
+                                                        {b?.overrun_state === "will_overrun" && b.overrun_date ? (
+                                                            <span className="warn"> · habis ±{shortDate(b.overrun_date)}</span>
+                                                        ) : null}
                                                     </span>
                                                     {delta !== null && delta !== undefined && delta !== 0 && (
                                                         <span className={delta > 0 ? "expense-amt" : "income"}>
@@ -268,58 +295,23 @@ export function AnalyticsView({
                 />
             )}
 
-            {/* MIKRO: In-Place Drilldown Sheet (no forced tab switch!) */}
             {drillCat && (
-                <Modal
-                    title={drillCat.name}
-                    subtitle={`Total ${money(drillCat.spent)} (${
-                        drillCat.sharePct ?? Math.round((100 * drillCat.spent) / Math.max(1, s.expense))
-                    }% belanja siklus)`}
+                <CategoryDrillSheet
+                    row={drillCat}
+                    data={data}
+                    transactions={drillTxs}
+                    cycleStart={range.start}
                     onClose={() => setDrillCat(null)}
-                    variant="drawer"
-                >
-                    <div className="form drill-sheet" style={{ gap: 16 }}>
-                        <div className="drill-budget-row">
-                            <div className="drill-budget-status">
-                                <small className="muted">Status Anggaran</small>
-                                <div className="drill-budget-value">
-                                    {drillCat.budget ? (
-                                        <>
-                                            <span>{money(drillCat.budget.spent)}</span>{" "}
-                                            <span>/ {money(drillCat.budget.amount)}</span>{" "}
-                                            <span>({drillCat.budget.percent}%)</span>
-                                        </>
-                                    ) : (
-                                        "Belum diatur anggaran"
-                                    )}
-                                </div>
-                            </div>
-                            {drillCat.categoryId && (
-                                <button
-                                    type="button"
-                                    className="btn sm drill-budget-btn"
-                                    onClick={() => {
-                                        const cid = drillCat.categoryId;
-                                        setDrillCat(null);
-                                        setBudgetModal({ catId: cid });
-                                    }}
-                                >
-                                    {drillCat.budget ? "Ubah Anggaran" : "Atur Anggaran"}
-                                </button>
-                            )}
-                        </div>
+                    onEditBudget={cid => {
+                        setDrillCat(null);
+                        setBudgetModal({ catId: cid });
+                    }}
+                    onOpenTx={onOpenTx}
+                />
+            )}
 
-                        <TxList
-                            rows={drillTxs}
-                            accounts={data.accounts}
-                            categories={data.categories}
-                            open={t => {
-                                setDrillCat(null);
-                                onOpenTx(t);
-                            }}
-                        />
-                    </div>
-                </Modal>
+            {incomeOpen && (
+                <IncomeBreakdownSheet data={data} onClose={() => setIncomeOpen(false)} onOpenTx={onOpenTx} />
             )}
 
             {budgetModal && (

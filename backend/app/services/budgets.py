@@ -14,7 +14,8 @@ from ..schemas import BudgetEdit, BudgetIn, BudgetMonthIn, BudgetTransferIn, Mon
 from .calculations import cycle
 from .categories import ancestor_ids, build_children_map, descendant_ids
 from .common import fail, owned, rows
-from .settings import get_settings
+from .health_budgets import compute_budget_overrun
+from .settings import cycle_month_for_date, get_settings
 
 MAX_AMOUNT = 9_000_000_000_000_000
 
@@ -118,6 +119,19 @@ def effective_budgets_for_cycle(
     return result
 
 
+def history_budget_amounts(
+    db: Session, owner_id: str, budgets: list[dict], cycle_starts: list[date]
+) -> list[dict[str, int]]:
+    """Budget amount per category for past cycles: that cycle's override, else today's template (1 SQL query)."""
+    if not budgets or not cycle_starts:
+        return [{} for _ in cycle_starts]
+    overrides = _overrides_for(db, owner_id, cycle_starts)
+    return [
+        {b["category_id"]: overrides.get((b["category_id"], cs), int(b["template_amount"])) for b in budgets}
+        for cs in cycle_starts
+    ]
+
+
 def list_budgets(
     db: Session,
     owner_id: str,
@@ -127,6 +141,7 @@ def list_budgets(
     cats_map: dict[str, Category] | None = None,
     spent_by_cat: dict[str, int] | None = None,
     as_of: date | None = None,
+    bills_by_cat: dict[str, tuple[int, int]] | None = None,
 ) -> list[dict]:
     """Budgets of a cycle with tree roll-up spending and per-category pacing (O(1) queries)."""
     cats = cats_map if cats_map is not None else {c.id: c for c in rows(db, Category, owner_id)}
@@ -134,7 +149,8 @@ def list_budgets(
     spent_map = spent_by_cat if spent_by_cat is not None else spent_by_category(db, owner_id, start, end)
     budget_rows = list(db.scalars(select(Budget).where(Budget.owner_id == owner_id)).all())
     effective = effective_budgets_for_cycle(db, owner_id, start, budget_rows=budget_rows)
-    days_total, days_elapsed, days_remaining = cycle_days(start, end, as_of)
+    ref_date = as_of or datetime.now(JAKARTA).date()
+    days_total, days_elapsed, days_remaining = cycle_days(start, end, ref_date)
     budgeted_ids = {b.category_id for b in budget_rows}
 
     result = []
@@ -164,6 +180,24 @@ def list_budgets(
             pace = "fast"
         else:
             pace = "on_track"
+        if status == "paused" or amount <= 0:
+            overrun_state, overrun_date, flexible_projected = "ok", None, spent
+        elif bills_by_cat is not None:
+            bills_paid = sum(bills_by_cat.get(cid, (0, 0))[0] for cid in cat_ids)
+            bills_unpaid = sum(bills_by_cat.get(cid, (0, 0))[1] for cid in cat_ids)
+            overrun_state, overrun_date, flexible_projected = compute_budget_overrun(
+                amount=amount,
+                spent=spent,
+                bills_paid=bills_paid,
+                bills_unpaid=bills_unpaid,
+                ref_date=ref_date,
+                cycle_start=start,
+                cycle_end=end,
+            )
+        else:
+            overrun_state = "over" if spent > amount else "ok"
+            overrun_date = None
+            flexible_projected = projected
         ancestors = ancestor_ids(cats, b.category_id)
         result.append(
             {
@@ -182,8 +216,11 @@ def list_budgets(
                 "status": status,
                 "expected_to_date": expected_to_date,
                 "projected": projected,
+                "flexible_projected": flexible_projected,
                 "daily_allowance": daily_allowance,
                 "pace": pace,
+                "overrun_date": overrun_date,
+                "overrun_state": overrun_state,
                 "covered_by_parent": any(a in budgeted_ids for a in ancestors),
                 "child_category_ids": cat_ids[1:],
             }
@@ -434,6 +471,100 @@ def budget_suggestions(db: Session, owner_id: str, start: date, cycles: int = 3)
             }
         )
     return sorted(items, key=lambda x: -x["average"])
+
+
+def budget_category_history(
+    db: Session,
+    owner_id: str,
+    category_id: str,
+    cycle_start: date,
+    cycles: int = 3,
+) -> dict:
+    """Last N complete cycles of roll-up spending & effective budget ceiling for one category (read-only, 2 batch queries)."""
+    cat = owned(db, Category, owner_id, category_id)
+    start_day = get_settings(db, owner_id).get("monthly_start_day", 1)
+    span = max(1, min(6, int(cycles)))
+
+    periods: list[tuple[str, date, date]] = []
+    cursor_end = cycle_start - timedelta(days=1)
+    for _ in range(span):
+        c_start, next_start = cycle(start_day, cursor_end)
+        c_end = next_start - timedelta(days=1)
+        m_str = cycle_month_for_date(c_end, start_day)
+        periods.append((m_str, c_start, c_end))
+        cursor_end = c_start - timedelta(days=1)
+    periods.reverse()
+
+    cats = list(rows(db, Category, owner_id))
+    children_map = build_children_map(cats)
+    subtree_ids = [cat.id, *descendant_ids(children_map, cat.id)]
+
+    first_start = periods[0][1]
+    last_end = periods[-1][2]
+    agg = db.execute(
+        select(Transaction.date, func.coalesce(func.sum(Split.amount), 0))
+        .join(Transaction, Transaction.id == Split.transaction_id)
+        .where(
+            Split.owner_id == owner_id,
+            Transaction.owner_id == owner_id,
+            Transaction.date.between(first_start, last_end),
+            Split.role != "income",
+            Split.category_id.in_(subtree_ids),
+        )
+        .group_by(Transaction.date)
+    ).all()
+
+    spent_by_idx = [0] * len(periods)
+    for tx_date, raw_total in agg:
+        for idx, (_m, c_start, c_end) in enumerate(periods):
+            if c_start <= tx_date <= c_end:
+                spent_by_idx[idx] += int(raw_total or 0)
+                break
+
+    budget_row = db.scalar(
+        select(Budget).where(Budget.owner_id == owner_id, Budget.category_id == cat.id)
+    )
+    cycle_starts = [c_start for _m, c_start, _e in periods]
+    amounts_per_cycle = (
+        history_budget_amounts(
+            db,
+            owner_id,
+            [{"category_id": cat.id, "template_amount": int(budget_row.amount)}],
+            cycle_starts,
+        )
+        if budget_row is not None
+        else [{} for _ in periods]
+    )
+
+    items = []
+    budgeted_count = 0
+    over_count = 0
+    for idx, (m_str, c_start, c_end) in enumerate(periods):
+        spent = max(0, spent_by_idx[idx])
+        b_amt = amounts_per_cycle[idx].get(cat.id)
+        if b_amt is not None and b_amt > 0:
+            budgeted_count += 1
+            if spent > b_amt:
+                over_count += 1
+        items.append(
+            {
+                "month": m_str,
+                "start": c_start.isoformat(),
+                "end": c_end.isoformat(),
+                "spent": spent,
+                "budget_amount": b_amt if (b_amt is not None and b_amt > 0) else None,
+            }
+        )
+
+    return {
+        "category_id": cat.id,
+        "category_name": cat.name,
+        "cycles": len(items),
+        "avg_spent": sum(i["spent"] for i in items) // len(items) if items else 0,
+        "budgeted_cycles": budgeted_count,
+        "over_count": over_count if budgeted_count > 0 else None,
+        "items": items,
+    }
 
 
 # ---------------------------------------------------------------------------

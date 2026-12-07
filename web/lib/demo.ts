@@ -32,7 +32,7 @@ import {
 } from "./domain";
 
 import { expenseParts } from "./analyticsCycle";
-import { buildDemoTrendsProjection } from "./demoAnalytics";
+import { buildDemoBudgetHistory, buildDemoPreviousExtras, buildDemoTrendsProjection } from "./demoAnalytics";
 import { computeDemoHealth } from "./demoHealth";
 
 const STORAGE_KEY = "samsaku-demo-store-v3";
@@ -1041,6 +1041,7 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
             income: prevIncome,
             expense: prevExpense,
             net: prevIncome - prevExpense,
+            ...buildDemoPreviousExtras(prevTxs, prevStart, prevEnd),
         },
         accounts,
         reviews: 0,
@@ -1525,7 +1526,24 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
         };
     }
     if (pathname.startsWith("/budgets/")) {
-        const id = decodeURIComponent(pathname.slice("/budgets/".length));
+        const rest = pathname.slice("/budgets/".length);
+        if (rest.endsWith("/history") && method === "GET") {
+            const categoryId = decodeURIComponent(rest.slice(0, -"/history".length));
+            const startDay = store.settings.monthly_start_day || 1;
+            const cycleStart = url.searchParams.get("start") || period(cycleMonthForDate(today(), startDay), startDay).start;
+            const cycles = Number(url.searchParams.get("cycles") || 3);
+            return buildDemoBudgetHistory({
+                categoryId,
+                categories: store.categories,
+                transactions: store.transactions,
+                budgetSpecs: store.budgetSpecs,
+                budgetOverrides: store.budgetOverrides,
+                startDay,
+                cycleStart,
+                cycles,
+            });
+        }
+        const id = decodeURIComponent(rest);
         if (method === "DELETE") {
             const removed = store.budgetSpecs.find(b => b.id === id || b.category_id === id);
             store.budgetSpecs = store.budgetSpecs.filter(b => b.id !== id && b.category_id !== id);
