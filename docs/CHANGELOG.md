@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 1B: QA Claude & Pelepas Klaim Macet
+
+- **QA otomatis di CI (`.github/workflows/verify.yml`, `docs/agents/qa.md`):** Untuk PR ke `develop` berlabel `review-qa`, job `qa-review` menjalankan Claude (Sonnet; Opus untuk label `sensitif` atau diff migrasi/auth/backup/inti pembukuan) dengan akses GitHub hanya-baca dan hasil berupa structured output. Job `qa-putusan` (tanpa LLM) menegakkan kontrak `[BLOCKER]`/`[NIT]`, menulis komentar `QA-VERDICT`, memasang label, me-merge squash ke `develop` yang terkunci ke commit yang direview, lalu menutup issue tiket; PR zona merah diberi `menunggu-merge-po`. Job `ci-gagal` memasang `qa-revisi` saat CI merah tanpa memanggil Claude. Batas 3 putaran revisi, putaran ke-4 → `butuh-po`.
+- **Pelepas klaim macet (`.github/workflows/stale-claims.yml`):** Workflow tiap jam tanpa LLM yang mengembalikan klaim `dev-dikerjakan` > 3 jam tanpa PR ke `siap-dev` (kedua kalinya → `butuh-po`) dan menandai PR `review-qa` tanpa verdict > 3 jam.
+- **Aturan agen (`AGENTS.md` §5):** Alur label Dev saat membuat PR & revisi, mekanisme QA, klaim macet, dan `docs/agents/**` masuk zona merah.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1A: Fondasi Branch, CI & Aturan Agen
 
 - **CI untuk `develop` + filter Android (`.github/workflows/verify.yml`):** Workflow kini berjalan pada `push`/`pull_request` ke `main` dan `develop`. Job baru `changes` membuat build APK dilewati (status *skipped*, tetap dihitung lulus) pada PR ke `develop` yang tidak menyentuh `android/` atau `verify.yml`; push dan PR ke `main` selalu membangun APK.

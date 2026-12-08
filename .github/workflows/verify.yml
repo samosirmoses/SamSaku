@@ -110,3 +110,245 @@ jobs:
         with:
           name: samsaku-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
+
+  # ---------------------------------------------------------------------------
+  # AI team pipeline (docs/plans/ai-team-pipeline.md §7, AGENTS.md §5).
+  # Only same-repo PRs into develop opened by the owner. The LLM job has
+  # read-only GitHub access; every write (comment, label, merge) is done by
+  # the deterministic qa-putusan / ci-gagal jobs.
+  # ---------------------------------------------------------------------------
+  qa-review:
+    needs: [application, android]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'samosirmoses' &&
+      needs.application.result == 'success' &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      jalan: ${{ steps.siapkan.outputs.jalan }}
+      model: ${{ steps.siapkan.outputs.model }}
+      zona_merah: ${{ steps.siapkan.outputs.zona_merah }}
+      gagal: ${{ steps.siapkan.outputs.gagal }}
+      issue: ${{ steps.siapkan.outputs.issue }}
+      hasil: ${{ steps.claude.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: siapkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OWNER: samosirmoses
+          ZONA_MERAH_RE: '^(\.github/|AGENTS\.md$|\.agents/|\.claude/|docs/agents/|docs/plans/ai-team-pipeline\.md$|backend/alembic/versions/|backend/app/core/auth\.py$|backend/app/routers/auth\.py$|backend/app/schemas/auth\.py$|ops/backup\.py$|ops/restore_snapshot\.py$|backend/app/services/backup_export\.py$|compose\.prod\.yaml$|ops/Caddyfile$)'
+          SENSITIF_RE: '^(backend/alembic/versions/|backend/app/core/auth\.py$|backend/app/routers/auth\.py$|backend/app/schemas/auth\.py$|ops/backup\.py$|ops/restore_snapshot\.py$|backend/app/services/backup_export\.py$|backend/app/models/ledger\.py$|backend/app/schemas/ledger\.py$|backend/app/services/(transactions|accounts|calculations|intake|imports)\.py$)'
+        run: |
+          set -euo pipefail
+          labels="$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')"
+          head_now="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)"
+          jalan=true
+          if ! grep -qx 'review-qa' <<<"$labels"; then jalan=false; echo "::notice::PR tidak berlabel review-qa; QA dilewati."; fi
+          if grep -qx 'hold' <<<"$labels"; then jalan=false; echo "::notice::PR berlabel hold; QA dilewati."; fi
+          if [ "$head_now" != "$HEAD_SHA" ]; then jalan=false; echo "::notice::Ada commit lebih baru; run berikutnya yang mereview."; fi
+          echo "jalan=$jalan" >> "$GITHUB_OUTPUT"
+          [ "$jalan" = true ] || exit 0
+
+          mkdir -p .qa
+          gh pr view "$PR" --repo "$REPO" --json title,body,headRefName \
+            --jq '"# " + .title + "\n\nBranch: " + .headRefName + "\n\n" + .body' > .qa/pr.md
+          gh pr diff "$PR" --repo "$REPO" --name-only > .qa/files.txt
+          gh pr diff "$PR" --repo "$REPO" > .qa/diff.full
+          size="$(wc -c < .qa/diff.full)"
+          head -c 300000 .qa/diff.full > .qa/diff.patch
+          if [ "$size" -gt 300000 ]; then printf '\n[DIFF DIPOTONG: total %s byte; baca file lengkapnya di repo]\n' "$size" >> .qa/diff.patch; fi
+          rm .qa/diff.full
+
+          issue="$(gh pr view "$PR" --repo "$REPO" --json body --jq .body | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)"
+          if [ -n "$issue" ] && [ "$(gh issue view "$issue" --repo "$REPO" --json author --jq .author.login)" = "$OWNER" ]; then
+            gh issue view "$issue" --repo "$REPO" --json number,title,body \
+              --jq '"# #" + (.number|tostring) + " " + .title + "\n\n" + .body' > .qa/tiket.md
+          else
+            [ -n "$issue" ] && echo "::warning::Tiket #$issue bukan buatan pemilik; diabaikan."
+            issue=""
+            echo "PR tidak menautkan tiket buatan pemilik (Closes #n). Nilai hanya terhadap AGENTS.md." > .qa/tiket.md
+          fi
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+          gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body + "\n\n---\n"' > .qa/riwayat.md
+          gagal="$(grep -cE '^(QA-VERDICT: FAIL @|CI-GAGAL @)' .qa/riwayat.md || true)"
+          echo "gagal=${gagal:-0}" >> "$GITHUB_OUTPUT"
+
+          if grep -qE "$ZONA_MERAH_RE" .qa/files.txt; then echo "zona_merah=true" >> "$GITHUB_OUTPUT"; else echo "zona_merah=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qx 'sensitif' <<<"$labels" || grep -qE "$SENSITIF_RE" .qa/files.txt; then model=opus; else model=sonnet; fi
+          echo "model=$model" >> "$GITHUB_OUTPUT"
+          echo "::notice::QA memakai model $model."
+      - id: claude
+        if: steps.siapkan.outputs.jalan == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Baca docs/agents/qa.md lalu ikuti instruksinya untuk mereview PR #${{ github.event.pull_request.number }}
+            (head ${{ github.event.pull_request.head.sha }}). Bahan review ada di folder .qa/.
+            Kembalikan hasil hanya lewat structured output.
+          claude_args: >-
+            --model ${{ steps.siapkan.outputs.model }}
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch"
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","FAIL"]},"ringkasan":{"type":"string"},"temuan":{"type":"array","items":{"type":"object","properties":{"jenis":{"type":"string","enum":["BLOCKER","NIT"]},"rujukan":{"type":"string"},"lokasi":{"type":"string"},"uraian":{"type":"string"}},"required":["jenis","rujukan","lokasi","uraian"]}}},"required":["verdict","ringkasan","temuan"]}'
+
+  qa-putusan:
+    needs: qa-review
+    if: >-
+      !cancelled() &&
+      needs.qa-review.result != 'skipped' &&
+      needs.qa-review.outputs.jalan == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HASIL: ${{ needs.qa-review.outputs.hasil }}
+          MODEL: ${{ needs.qa-review.outputs.model }}
+          ZONA_MERAH: ${{ needs.qa-review.outputs.zona_merah }}
+          GAGAL: ${{ needs.qa-review.outputs.gagal }}
+          ISSUE: ${{ needs.qa-review.outputs.issue }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = Number(process.env.PR);
+            const headSha = process.env.HEAD_SHA;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: pr, body });
+            const setLabels = async (add, remove) => {
+              for (const name of remove) {
+                try { await github.rest.issues.removeLabel({ owner, repo, issue_number: pr, name }); }
+                catch (e) { if (e.status !== 404) throw e; }
+              }
+              if (add.length) await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels: add });
+            };
+
+            let hasil = null;
+            try { hasil = JSON.parse(process.env.HASIL || ''); } catch { hasil = null; }
+            if (!hasil || !Array.isArray(hasil.temuan)) {
+              await comment(`QA tidak menghasilkan review (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Jalankan ulang job QA setelah kuota pulih.\n\nQA-ERROR @ ${headSha}`);
+              await setLabels(['kuota-habis'], []);
+              return;
+            }
+
+            const { data: now } = await github.rest.pulls.get({ owner, repo, pull_number: pr });
+            if (now.state !== 'open' || now.head.sha !== headSha) {
+              core.notice('PR berubah sejak direview; putusan dibatalkan.');
+              return;
+            }
+
+            // Contract (§7.4): a BLOCKER must cite KP-n or a rule; otherwise it becomes a NIT.
+            const sah = /(KP-\d+|AGENTS\.md|UI_UX_RULES\.md)/;
+            const temuan = hasil.temuan.map((t) =>
+              t.jenis === 'BLOCKER' && !sah.test(t.rujukan || '') ? { ...t, jenis: 'NIT', diturunkan: true } : t);
+            const blocker = temuan.filter((t) => t.jenis === 'BLOCKER');
+            const nit = temuan.filter((t) => t.jenis === 'NIT');
+            const lulus = blocker.length === 0;
+            const baris = (t) => `- **[${t.jenis}]** \`${t.lokasi}\` — ${t.uraian} _(${t.rujukan || 'tanpa rujukan'}${t.diturunkan ? '; diturunkan dari BLOCKER karena tanpa rujukan sah' : ''})_`;
+
+            const gagal = Number(process.env.GAGAL || 0);
+            const zonaMerah = process.env.ZONA_MERAH === 'true';
+            let tindakan;
+            if (!lulus) tindakan = gagal >= 3 ? 'Batas 3 putaran revisi terlampaui → `butuh-po`.' : `Dev memperbaiki BLOCKER (putaran revisi ${gagal + 1} dari 3).`;
+            else if (zonaMerah) tindakan = 'Menyentuh zona merah → menunggu merge manual PO (`menunggu-merge-po`).';
+            else tindakan = 'Di-merge otomatis (squash) ke `develop`.';
+
+            const body = [
+              `## Review QA (Claude ${process.env.MODEL})`,
+              hasil.ringkasan || '',
+              blocker.length ? `### BLOCKER\n${blocker.map(baris).join('\n')}` : '',
+              nit.length ? `### NIT (opsional, tidak dikejar Dev)\n${nit.map(baris).join('\n')}` : '',
+              `**Tindakan:** ${tindakan}`,
+              `<sub>Run: ${runUrl}</sub>`,
+              `QA-VERDICT: ${lulus ? 'PASS' : 'FAIL'} @ ${headSha}`,
+            ].filter(Boolean).join('\n\n');
+            await comment(body);
+
+            if (!lulus) {
+              await setLabels([gagal >= 3 ? 'butuh-po' : 'qa-revisi'], ['review-qa', 'kuota-habis']);
+              return;
+            }
+            if (zonaMerah) {
+              await setLabels(['qa-lolos', 'menunggu-merge-po'], ['review-qa', 'kuota-habis']);
+              return;
+            }
+            await setLabels(['qa-lolos'], ['review-qa', 'kuota-habis']);
+            try {
+              await github.rest.pulls.merge({ owner, repo, pull_number: pr, sha: headSha, merge_method: 'squash', commit_title: `${now.title} (#${pr})` });
+            } catch (e) {
+              await comment(`Merge otomatis gagal: ${e.message}\n\nPO perlu memeriksa PR ini.`);
+              await setLabels(['butuh-po'], []);
+              return;
+            }
+            // Issues only auto-close on merges into the default branch (main), so close it here.
+            if (process.env.ISSUE) {
+              const issue = Number(process.env.ISSUE);
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue, body: `Selesai lewat #${pr} (merge ke \`develop\`). Akan ikut rilis berikutnya.` });
+              await github.rest.issues.update({ owner, repo, issue_number: issue, state: 'closed', state_reason: 'completed' });
+            }
+
+  ci-gagal:
+    needs: [changes, application, android]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'samosirmoses' &&
+      (needs.changes.result == 'failure' || needs.application.result == 'failure' || needs.android.result == 'failure')
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          HASIL_JOB: ${{ format('changes={0}, application={1}, android={2}', needs.changes.result, needs.application.result, needs.android.result) }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request.number;
+            const headSha = context.payload.pull_request.head.sha;
+            const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: pr, per_page: 100 });
+            const nama = labels.map((l) => l.name);
+            if (!nama.includes('review-qa') || nama.includes('hold')) {
+              core.notice('Bukan PR pipeline yang menunggu QA; tidak ada tindakan.');
+              return;
+            }
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr, per_page: 100 });
+            const gagal = comments.filter((c) => c.user.login === 'github-actions[bot]' && /^(QA-VERDICT: FAIL @|CI-GAGAL @)/m.test(c.body)).length;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const ke = gagal >= 3 ? 'butuh-po' : 'qa-revisi';
+            await github.rest.issues.createComment({ owner, repo, issue_number: pr, body: [
+              '## CI gagal',
+              `Hasil job: ${process.env.HASIL_JOB}.`,
+              `Log: ${runUrl} (atau \`gh run view ${context.runId} --log-failed\`).`,
+              ke === 'butuh-po' ? 'Batas 3 putaran revisi terlampaui → `butuh-po`.' : `Dev memperbaiki lalu push ulang (putaran revisi ${gagal + 1} dari 3). Claude QA tidak dipanggil.`,
+              `CI-GAGAL @ ${headSha}`,
+            ].join('\n\n') });
+            for (const name of ['review-qa']) {
+              try { await github.rest.issues.removeLabel({ owner, repo, issue_number: pr, name }); } catch (e) { if (e.status !== 404) throw e; }
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels: [ke] });
