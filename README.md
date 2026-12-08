@@ -59,3 +59,23 @@ android/   gradle :app:assembleDebug
 Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dan `develop` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, konektor Gmail, build PWA, dan build APK Android. Pada PR ke `develop`, build APK hanya dijalankan bila PR menyentuh `android/` (atau `verify.yml`); push dan PR ke `main` selalu membangun APK.
 
 Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/`develop` dijelaskan di [AGENTS.md §5](AGENTS.md) dan [docs/plans/ai-team-pipeline.md](docs/plans/ai-team-pipeline.md).
+
+---
+
+## Bekerja dengan Tim AI
+
+Pemilik berperan sebagai **Product Owner (PO)**. Agen Dev dan QA bekerja sendiri lewat issue, label, dan PR; aturan lengkapnya ada di [AGENTS.md §5](AGENTS.md).
+
+**Menulis tiket**
+
+1. Buat issue baru dan pilih template **"Tiket Dev"** ([`.github/ISSUE_TEMPLATE/tiket.md`](.github/ISSUE_TEMPLATE/tiket.md)).
+2. Isi Tujuan, **Kriteria Penerimaan (KP)** yang bisa dicek, dan **Non-Goals**. Jangan menulis data keuangan asli; repo ini publik.
+3. Pasang label `siap-dev` setelah tiket lengkap. Tambahkan `sensitif` bila tiket menyentuh migrasi, pembukuan, auth, atau backup.
+
+**Saat label ini muncul**
+
+| Label | Artinya | Yang dilakukan PO |
+|---|---|---|
+| `qa-revisi` | QA atau CI menemukan masalah; Dev sedang memperbaiki | Tidak perlu apa-apa. Pantau saja bila ingin. |
+| `menunggu-merge-po` | QA lolos, tetapi PR menyentuh zona merah | Review PR di tab *Files changed*, lalu klik **Merge** bila sesuai. Selama belum di-merge, Dev tidak mengambil tiket baru. |
+| `butuh-po` | Agen buntu: lebih dari 3 putaran revisi, klaim macet dua kali, KP ambigu, atau QA tidak memberi verdict | Baca komentar terakhir di issue/PR. Perjelas KP atau Non-Goals, pecah tiket bila terlalu besar, atau tutup PR. Lalu lepas `butuh-po` dan pasang ulang `siap-dev` (issue) atau `review-qa` (PR). |

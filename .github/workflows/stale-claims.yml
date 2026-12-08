@@ -1,0 +1,70 @@
+name: Klaim Macet
+# AI team pipeline (docs/plans/ai-team-pipeline.md §10). No LLM: releases Dev
+# claims that went quiet and flags PRs that never got a QA verdict. Runs in
+# GitHub Actions so it still works while the Dev agent or laptop is offline.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  periksa:
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const OWNER = 'samosirmoses';
+            const BOT = 'github-actions[bot]';
+            const BATAS_MS = 3 * 60 * 60 * 1000;
+            const sekarang = Date.now();
+            const ganti = async (issue_number, add, remove) => {
+              for (const name of remove) {
+                try { await github.rest.issues.removeLabel({ owner, repo, issue_number, name }); }
+                catch (e) { if (e.status !== 404) throw e; }
+              }
+              if (add.length) await github.rest.issues.addLabels({ owner, repo, issue_number, labels: add });
+            };
+            const komentar = (issue_number) => github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+
+            const prTerbuka = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+
+            // 1. Dev claims (issue dev-dikerjakan) quiet for > 3 hours without a PR.
+            const klaim = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'dev-dikerjakan', per_page: 100 }))
+              .filter((i) => !i.pull_request);
+            for (const issue of klaim) {
+              const n = issue.number;
+              const punyaPr = prTerbuka.some((p) => new RegExp(`(closes|fixes|resolves) #${n}\\b`, 'i').test(p.body || ''));
+              if (punyaPr) continue;
+              const cs = await komentar(n);
+              const terakhir = cs.filter((c) => c.user.login === OWNER && c.body.includes('DEV-CLAIM')).pop();
+              const sejak = Date.parse(terakhir ? terakhir.created_at : issue.updated_at);
+              if (sekarang - sejak < BATAS_MS) continue;
+              const pernah = cs.some((c) => c.user.login === BOT && c.body.includes('KLAIM-MACET'));
+              if (!pernah) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev diam > 3 jam tanpa PR; tiket dikembalikan ke `siap-dev`.\n\nKLAIM-MACET' });
+                await ganti(n, ['siap-dev'], ['dev-dikerjakan']);
+              } else {
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev macet untuk kedua kalinya; butuh keputusan PO (`butuh-po`).\n\nKLAIM-MACET' });
+                await ganti(n, ['butuh-po'], ['dev-dikerjakan']);
+              }
+              core.notice(`Issue #${n}: klaim macet ditangani.`);
+            }
+
+            // 2. PRs into develop waiting for QA (review-qa) > 3 hours with no verdict for the head commit.
+            for (const p of prTerbuka) {
+              if (p.base.ref !== 'develop' || !p.labels.some((l) => l.name === 'review-qa')) continue;
+              const sha = p.head.sha;
+              const cs = await komentar(p.number);
+              if (cs.some((c) => c.user.login === BOT && (c.body.includes(`@ ${sha}`)))) continue;
+              const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+              if (sekarang - Date.parse(commit.commit.committer.date) < BATAS_MS) continue;
+              await github.rest.issues.createComment({ owner, repo, issue_number: p.number, body: `QA belum memberi verdict > 3 jam untuk commit terbaru. Periksa run CI/QA, lalu jalankan ulang bila perlu.\n\nQA-MACET @ ${sha}` });
+              await ganti(p.number, ['butuh-po'], []);
+              core.notice(`PR #${p.number}: QA macet ditandai.`);
+            }

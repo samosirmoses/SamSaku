@@ -4,11 +4,33 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
+
+- **Perbaikan dari uji siklus penuh (`AGENTS.md`, `docs/agents/qa.md`, `.github/workflows/verify.yml`):** Dev mengganti label ke `review-qa` sebelum push revisi agar QA tidak terlewat; QA wajib memakai nomor baris file asli; `qa-putusan` menghapus branch tiket setelah merge karena pengaturan hapus-branch-otomatis tidak berlaku untuk merge oleh GitHub Actions.
+- **Blueprint (`docs/plans/ai-team-pipeline.md`):** Tahap 1B ditandai selesai beserta bukti KP-1 sampai KP-4 dari PR #19 dan #21.
+
+---
+
+## [Belum dirilis] — Panduan PO "Bekerja dengan Tim AI" di README (#20)
+
+- **Panduan PO (`README.md`, `backend/tests/test_readme_tim_ai.py`):** Bagian baru *Bekerja dengan Tim AI* berisi langkah menulis tiket dari template dan tindakan PO untuk label `qa-revisi`, `menunggu-merge-po`, dan `butuh-po`, dijaga oleh tes otomatis.
+
+---
+
+## [Belum dirilis] — Pipeline Tim AI Tahap 1B: QA Claude & Pelepas Klaim Macet
+
+- **QA otomatis di CI (`.github/workflows/verify.yml`, `docs/agents/qa.md`):** Untuk PR ke `develop` berlabel `review-qa`, job `qa-review` menjalankan Claude (Sonnet; Opus untuk label `sensitif` atau diff migrasi/auth/backup/inti pembukuan) dengan akses GitHub hanya-baca dan hasil berupa structured output. Job `qa-putusan` (tanpa LLM) menegakkan kontrak `[BLOCKER]`/`[NIT]`, menulis komentar `QA-VERDICT`, memasang label, me-merge squash ke `develop` yang terkunci ke commit yang direview, lalu menutup issue tiket; PR zona merah diberi `menunggu-merge-po`. Job `ci-gagal` memasang `qa-revisi` saat CI merah tanpa memanggil Claude. Batas 3 putaran revisi, putaran ke-4 → `butuh-po`.
+- **Pelepas klaim macet (`.github/workflows/stale-claims.yml`):** Workflow tiap jam tanpa LLM yang mengembalikan klaim `dev-dikerjakan` > 3 jam tanpa PR ke `siap-dev` (kedua kalinya → `butuh-po`) dan menandai PR `review-qa` tanpa verdict > 3 jam.
+- **Aturan agen (`AGENTS.md` §5):** Alur label Dev saat membuat PR & revisi, mekanisme QA, klaim macet, dan `docs/agents/**` masuk zona merah.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1A: Fondasi Branch, CI & Aturan Agen
 
 - **CI untuk `develop` + filter Android (`.github/workflows/verify.yml`):** Workflow kini berjalan pada `push`/`pull_request` ke `main` dan `develop`. Job baru `changes` membuat build APK dilewati (status *skipped*, tetap dihitung lulus) pada PR ke `develop` yang tidak menyentuh `android/` atau `verify.yml`; push dan PR ke `main` selalu membangun APK.
 - **Template tiket (`.github/ISSUE_TEMPLATE/tiket.md`):** Format baku Tujuan, Kriteria Penerimaan (KP), Non-Goals, Konteks, dan Dependensi untuk tiket agen Dev.
 - **Aturan agen (`AGENTS.md` §4 & §5):** Pengecualian `git push` khusus agen Dev ke branch tiketnya sendiri, catatan tes SQLite vs PostgreSQL di CI, serta §5 baru *Peran & Alur Tim AI* (strategi branch, allowlist akun, label, kontrak Dev & QA, zona merah).
+- **Pengaturan repo GitHub:** Branch `develop` dibuat dari `main`; 11 label pipeline dibuat; ruleset `lindungi-main` & `lindungi-develop` aktif (wajib PR, wajib cek `application` + `android`, blokir force-push & hapus branch, tanpa approval wajib); hapus branch otomatis setelah merge dinyalakan.
 
 ---
 
