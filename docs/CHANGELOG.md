@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Panduan PO "Bekerja dengan Tim AI" di README (#20)
+
+- **Panduan PO (`README.md`, `backend/tests/test_readme_tim_ai.py`):** Bagian baru *Bekerja dengan Tim AI* berisi langkah menulis tiket dari template dan tindakan PO untuk label `qa-revisi`, `menunggu-merge-po`, dan `butuh-po`, dijaga oleh tes otomatis.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1B: QA Claude & Pelepas Klaim Macet
 
 - **QA otomatis di CI (`.github/workflows/verify.yml`, `docs/agents/qa.md`):** Untuk PR ke `develop` berlabel `review-qa`, job `qa-review` menjalankan Claude (Sonnet; Opus untuk label `sensitif` atau diff migrasi/auth/backup/inti pembukuan) dengan akses GitHub hanya-baca dan hasil berupa structured output. Job `qa-putusan` (tanpa LLM) menegakkan kontrak `[BLOCKER]`/`[NIT]`, menulis komentar `QA-VERDICT`, memasang label, me-merge squash ke `develop` yang terkunci ke commit yang direview, lalu menutup issue tiket; PR zona merah diberi `menunggu-merge-po`. Job `ci-gagal` memasang `qa-revisi` saat CI merah tanpa memanggil Claude. Batas 3 putaran revisi, putaran ke-4 → `butuh-po`.
