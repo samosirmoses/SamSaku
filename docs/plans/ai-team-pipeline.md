@@ -56,6 +56,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
     - Run terjadwal #3 dengan preset project automation **Turbo** berhasil penuh: switch, pull, branch, edit, commit, push (SSH), `gh pr create` → PR #2 tanpa campur tangan. A1 & A7 terbukti.
     - Agen memasang `gemini-4-neon-medium` padahal diminta Carbon low, tanpa menjelaskan alasannya, dan grant `unsandboxed(...)` yang diminta tidak tersimpan di Terminal commands. Pelajaran: konfigurasi yang dibuat agen untuk dirinya sendiri wajib diverifikasi PO di UI.
     - PO memutuskan model Dev `gemini-4-neon-medium` dan preset Turbo untuk Dev lokal. Sebagai penopang, `docs/agents/dev.md` §0 ditambah larangan GitHub (`gh repo/secret/variable/ruleset/workflow/auth/release`) dan batas mesin lokal, `AGENTS.md` §5 Dev butir 7–8 menautkannya, dan Dev lokal wajib memakai token *fine-grained* tanpa hak Administration (§8).
+    - **Revisi keputusan (setelah #25):** token *fine-grained* ternyata tidak bisa dipasang khusus untuk satu project Antigravity lokal (tidak ada environment variable per project; field `env` di `sidecar.json` tidak terdokumentasi sampai ke terminal agen dan tersimpan plaintext; `gh` menyimpan token per akun sehingga login kedua untuk akun yang sama menimpa login utama). PO memutuskan Dev tetap lokal **tanpa isolasi** memakai kredensial pemilik; kewajiban token dicabut dari `AGENTS.md` §5 butir 8 dan §8 mencatat risiko yang diterima.
 
 ## Asumsi Belum Terverifikasi
 
@@ -216,12 +217,12 @@ Aturan:
 - **Fase 1–2: Dev memakai akun GitHub PO** (keputusan PO). Konsekuensi:
   - Commit/PR/komentar Dev tercatat sebagai `samosirmoses`, sehingga allowlist tidak bisa membedakan PO dan Dev. Perintah PO yang penting tetap berupa **label** dan **klik merge**, bukan teks komentar.
   - Ruleset tidak bisa mencegah Dev memakai hak admin. Mitigasi: larangan §6.8, QA menolak PR dengan base selain `develop`, dan PO memantau.
-- **Dev lokal berjalan tanpa sandbox (preset Turbo, keputusan PO 1C)**, karena sandbox Windows memblokir git (§ Asumsi A1). Turbo menjalankan perintah apa pun tanpa persetujuan, jadi kontrak saja tidak cukup; pagar keras pendukungnya:
-  - Token GitHub *fine-grained* khusus repo `SamSaku` (Contents, Issues, Pull requests: Read & write; Metadata: Read; **tanpa Administration, Secrets, Workflows**) untuk clone HTTPS dan `gh` di folder `SamSaku-bot`, menggantikan SSH dan login `gh` utama pemilik. Dengan begitu agen tidak bisa menyentuh repo lain atau mengubah/mematikan ruleset.
+- **Dev lokal berjalan tanpa sandbox (preset Turbo, keputusan PO 1C)**, karena sandbox Windows memblokir git (§ Asumsi A1). Turbo menjalankan perintah apa pun tanpa persetujuan. Pagar yang berlaku:
+  - **Tanpa isolasi kredensial (keputusan PO 1C):** Dev memakai akun Windows dan kredensial GitHub pemilik (SSH + login `gh` dengan scope `repo`). Isolasi token *fine-grained* ditimbang lalu tidak dipakai: Antigravity lokal tidak punya environment variable per project (hanya Remote Agents yang punya *Network secrets*), sehingga token terbatas hanya bisa dipisah lewat akun Windows terpisah atau Remote Agents. PO memilih tetap lokal tanpa isolasi.
   - Ruleset `main`/`develop`, CI wajib, QA, zona merah, dan gerbang rilis PO tetap berlaku di sisi GitHub.
   - Batas mesin lokal di `docs/agents/dev.md` §0 (hanya folder repo, tanpa membaca kredensial, tanpa instalasi global/skrip internet, tanpa perintah perusak massal).
   - Tidak ada rahasia (`.env`, kunci API) di folder `SamSaku-bot`.
-  - Risiko sisa: agen yang terkena *prompt injection* masih bisa membaca file di luar repo di mesin pemilik. Diterima untuk pilot lokal; ditutup di Fase 3 (cloud).
+  - Risiko sisa (diterima PO untuk pilot lokal, ditutup di Fase 3): agen yang salah langkah atau terkena *prompt injection* bisa membaca file di luar repo di mesin pemilik, dan dengan kredensial pemilik bisa mengubah ruleset/pengaturan repo atau menyentuh repo lain milik pemilik. Penangkalnya hanya larangan di `docs/agents/dev.md` §0, dan pemantauan PO.
 - **Fase 3:** akun bot GitHub terpisah (hak *Write*) untuk Dev + ruleset `main` *restrict updates* (bypass hanya admin).
 - Secret (`CLAUDE_CODE_OAUTH_TOKEN`) disimpan di GitHub Secrets; tidak pernah ditulis di issue/PR/log.
 
@@ -314,7 +315,7 @@ KP:
 - Clone terpisah `E:\Career\Projects\SamSaku-bot` (agar tidak bentrok dengan folder kerja PO).
 - `gh` dipanggil lewat path lengkap `C:\Program Files\GitHub CLI\gh.exe` (atau PATH automation diperbarui) dan login `gh` dicek di luar sandbox (A7).
 - Automation berjalan di **project Antigravity tersendiri** (dibuat otomatis, mis. `samsaku-uji-automation`), bukan di project folder yang dibuka manual; pengaturan izinnya diatur di project itu. Project automation `SamSaku-bot`: folder hanya `SamSaku-bot`, **Permission preset = Turbo** (§8), aturan Terminal commands tetap diisi sebagai dokumentasi niat (tidak membatasi eksekusi di luar sandbox).
-- Kredensial: clone **HTTPS** dengan token *fine-grained* khusus repo (§8), `gh` di folder itu memakai token yang sama (bukan login `gh` utama pemilik).
+- Kredensial: clone **SSH** dan login `gh` milik pemilik (§8, tanpa isolasi).
 - Model `gemini-4-neon-medium` ditulis eksplisit (§12); AI Credit Overages `Never` (diatur PO di Settings > Models).
 - Prompt Dev di `docs/agents/dev.md` (isi = §6) + scheduled automation Antigravity, tiap jam 08:00–23:00 WIB.
 - 2–3 tiket nyata kecil ditulis PO memakai template §5, minimal satu yang sengaja memicu `qa-revisi`.
