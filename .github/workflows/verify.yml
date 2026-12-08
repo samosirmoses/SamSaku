@@ -302,6 +302,9 @@ jobs:
               await setLabels(['butuh-po'], []);
               return;
             }
+            // The repo's "delete head branch" setting does not apply to merges made by GITHUB_TOKEN.
+            try { await github.rest.git.deleteRef({ owner, repo, ref: `heads/${now.head.ref}` }); }
+            catch (e) { core.warning(`Branch ${now.head.ref} tidak terhapus: ${e.message}`); }
             // Issues only auto-close on merges into the default branch (main), so close it here.
             if (process.env.ISSUE) {
               const issue = Number(process.env.ISSUE);
