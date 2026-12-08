@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
+
+- **Perbaikan dari uji siklus penuh (`AGENTS.md`, `docs/agents/qa.md`, `.github/workflows/verify.yml`):** Dev mengganti label ke `review-qa` sebelum push revisi agar QA tidak terlewat; QA wajib memakai nomor baris file asli; `qa-putusan` menghapus branch tiket setelah merge karena pengaturan hapus-branch-otomatis tidak berlaku untuk merge oleh GitHub Actions.
+- **Blueprint (`docs/plans/ai-team-pipeline.md`):** Tahap 1B ditandai selesai beserta bukti KP-1 sampai KP-4 dari PR #19 dan #21.
+
+---
+
 ## [Belum dirilis] — Panduan PO "Bekerja dengan Tim AI" di README (#20)
 
 - **Panduan PO (`README.md`, `backend/tests/test_readme_tim_ai.py`):** Bagian baru *Bekerja dengan Tim AI* berisi langkah menulis tiket dari template dan tindakan PO untuk label `qa-revisi`, `menunggu-merge-po`, dan `butuh-po`, dijaga oleh tes otomatis.

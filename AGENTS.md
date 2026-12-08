@@ -93,7 +93,7 @@ Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](
 3. Klaim: pasang `dev-dikerjakan` + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.
 4. Tiket tanpa KP terukur → pasang `butuh-po`, jangan dikerjakan.
 5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `review-qa` sejak dibuat (`gh pr create --label review-qa`), lalu lepas `dev-dikerjakan` dari issue.
-6. Revisi: perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. Push ke branch yang sama, lalu ganti label PR `qa-revisi` → `review-qa`. QA hanya berjalan bila label `review-qa` terpasang saat CI selesai.
+6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau `Review QA` terakhir, lalu perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. **Ganti label PR `qa-revisi` → `review-qa` dulu, baru push** ke branch yang sama. QA hanya berjalan bila label `review-qa` sudah terpasang saat CI selesai; mengganti label setelah push bisa membuat QA terlewat.
 7. Dilarang: push ke `main`/`develop`, merge PR, memasang `qa-lolos`/`menunggu-merge-po`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit.
 
 ### QA
@@ -102,7 +102,7 @@ Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](
 - Model: Sonnet; Opus bila label `sensitif` atau diff menyentuh migrasi, auth, backup, atau inti pembukuan (`models/ledger.py`, `schemas/ledger.py`, `services/{transactions,accounts,calculations,intake,imports}.py`).
 - `[BLOCKER]` wajib merujuk `KP-n`, `AGENTS.md`, atau `UI_UX_RULES.md`; tanpa rujukan sah otomatis diturunkan menjadi `[NIT]`. Verdict dihitung skrip dari BLOCKER yang tersisa.
 - Komentar diakhiri `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `butuh-po`.
-- PASS di luar zona merah → `qa-lolos`, merge squash ke `develop` (terkunci ke commit yang direview), issue tiket ditutup. PASS di zona merah → `qa-lolos` + `menunggu-merge-po`.
+- PASS di luar zona merah → `qa-lolos`, merge squash ke `develop` (terkunci ke commit yang direview), branch tiket dihapus, issue tiket ditutup. PASS di zona merah → `qa-lolos` + `menunggu-merge-po`.
 
 ### Klaim macet
 Workflow `stale-claims.yml` (tiap jam, tanpa LLM): klaim `dev-dikerjakan` diam > 3 jam tanpa PR → kembali ke `siap-dev`; kedua kalinya → `butuh-po`. PR `review-qa` tanpa verdict untuk commit terbarunya > 3 jam → `butuh-po`.
