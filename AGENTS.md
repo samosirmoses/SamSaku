@@ -88,6 +88,8 @@ Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](
 `siap-dev` (tiket siap diambil) · `dev-dikerjakan` (kunci klaim Dev) · `review-qa` · `qa-revisi` · `qa-lolos` · `menunggu-merge-po` (lolos QA tapi zona merah) · `butuh-po` (agen buntu) · `butuh-cek-visual` · `sensitif` · `kuota-habis` · `hold` (jangan disentuh agen).
 
 ### Dev
+Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`docs/agents/dev.md`](docs/agents/dev.md).
+
 1. Prioritas: PR sendiri berlabel `qa-revisi` → issue `siap-dev` tertua yang dependensinya sudah merge → berhenti.
 2. **WIP limit 1:** jangan klaim tiket baru bila masih ada issue `dev-dikerjakan` atau PR terbuka ke `develop`.
 3. Klaim: pasang `dev-dikerjakan` + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.

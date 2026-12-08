@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: SOP Agen Dev
+
+- **SOP Dev (`docs/agents/dev.md`, `AGENTS.md` §5):** Langkah per run untuk agen Dev (Antigravity): aturan keamanan, pemilihan pekerjaan dengan WIP limit, klaim tiket, implementasi dan verifikasi, format PR, serta mode revisi (ganti label sebelum push, hanya BLOCKER). Blueprint mencatat rilis pertama `develop → main` (#23) dan aktifnya `stale-claims.yml`.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
 
 - **Perbaikan dari uji siklus penuh (`AGENTS.md`, `docs/agents/qa.md`, `.github/workflows/verify.yml`):** Dev mengganti label ke `review-qa` sebelum push revisi agar QA tidak terlewat; QA wajib memakai nomor baris file asli; `qa-putusan` menghapus branch tiket setelah merge karena pengaturan hapus-branch-otomatis tidak berlaku untuk merge oleh GitHub Actions.

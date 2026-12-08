@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 1B selesai; berikutnya rilis pertama `develop → main` (agar `stale-claims.yml` aktif), lalu Tahap 1C.
+> **Status:** Aktif — Tahap 1C sedang dikerjakan.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -16,7 +16,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | 0 | Blueprint ini | Selesai | #16 |
 | 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup (PR ini) |
-| 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Belum | — |
+| 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Sedang dikerjakan (SOP Dev) | — |
 | 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Belum | — |
 | 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
@@ -48,6 +48,9 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
     - QA sempat menulis nomor baris dari posisi diff, bukan file asli; `docs/agents/qa.md` kini mewajibkan nomor baris dari file asli atau path saja.
   - `stale-claims.yml` belum pernah berjalan: workflow terjadwal dan `workflow_dispatch` hanya berjalan dari branch default (`main`), jadi baru aktif setelah rilis `develop → main` pertama.
   - "Klaim macet kedua kalinya" dihitung dari **komentar `KLAIM-MACET` mana pun** pada issue tersebut, termasuk dari klaim sebelumnya (disengaja; temuan NIT QA di PR #19).
+  - Rilis pertama `develop → main` lewat PR #23 (merge commit, tanpa tag versi karena Tahap 2B belum dikerjakan). Setelahnya `stale-claims.yml` terdaftar aktif dan run manual `workflow_dispatch` pertama sukses.
+- **Tahap 1C:**
+  - SOP langkah per run untuk Dev ditulis di `docs/agents/dev.md` (zona merah) dan ditautkan dari `AGENTS.md` §5. Tambahan dibanding §6 blueprint: cek ulang klaim hanya menghitung `DEV-CLAIM` setelah `KLAIM-MACET` terakhir; mode revisi berhenti bila umpan balik bukan untuk commit terakhir; konflik dengan `develop` diselesaikan dengan `git merge origin/develop` (tanpa rebase/force push) atau `butuh-po`; kegagalan `test_capture_to_report` (PDF 503 tanpa Pango) di Windows lokal adalah satu-satunya pengecualian verifikasi.
 
 ## Asumsi Belum Terverifikasi
 
