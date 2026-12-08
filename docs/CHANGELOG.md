@@ -9,6 +9,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **CI untuk `develop` + filter Android (`.github/workflows/verify.yml`):** Workflow kini berjalan pada `push`/`pull_request` ke `main` dan `develop`. Job baru `changes` membuat build APK dilewati (status *skipped*, tetap dihitung lulus) pada PR ke `develop` yang tidak menyentuh `android/` atau `verify.yml`; push dan PR ke `main` selalu membangun APK.
 - **Template tiket (`.github/ISSUE_TEMPLATE/tiket.md`):** Format baku Tujuan, Kriteria Penerimaan (KP), Non-Goals, Konteks, dan Dependensi untuk tiket agen Dev.
 - **Aturan agen (`AGENTS.md` §4 & §5):** Pengecualian `git push` khusus agen Dev ke branch tiketnya sendiri, catatan tes SQLite vs PostgreSQL di CI, serta §5 baru *Peran & Alur Tim AI* (strategi branch, allowlist akun, label, kontrak Dev & QA, zona merah).
+- **Pengaturan repo GitHub:** Branch `develop` dibuat dari `main`; 11 label pipeline dibuat; ruleset `lindungi-main` & `lindungi-develop` aktif (wajib PR, wajib cek `application` + `android`, blokir force-push & hapus branch, tanpa approval wajib); hapus branch otomatis setelah merge dinyalakan.
 
 ---
 

@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 1A sedang dikerjakan.
+> **Status:** Aktif — Tahap 1A selesai; berikutnya Tahap 1B.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -14,7 +14,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | Tahap | Lingkup | Status | PR |
 |---|---|---|---|
 | 0 | Blueprint ini | Selesai | #16 |
-| 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Sedang dikerjakan | — |
+| 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Belum | — |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Belum | — |
 | 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Belum | — |
@@ -23,7 +23,10 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 
 ## Penyimpangan dari Rencana
 
-_(Belum ada.)_
+- **Tahap 1A (PR #17 + pengaturan repo):**
+  - Ruleset dibuat via REST API dengan nama `lindungi-main` dan `lindungi-develop`, tanpa *bypass actor* (pemilik pun wajib lewat PR). Cek wajib: `application` + `android`; job `changes` sengaja tidak diwajibkan.
+  - Pengaturan repo `delete_branch_on_merge` dinyalakan atas permintaan PO, sehingga branch tiket terhapus otomatis juga saat PO merge manual.
+  - Label bawaan GitHub (`bug`, `enhancement`, dst.) dibiarkan; tidak dipakai pipeline.
 
 ## Asumsi Belum Terverifikasi
 
