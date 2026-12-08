@@ -56,4 +56,6 @@ repo/      node --test connectors/gmail/tests/sync.test.cjs
 android/   gradle :app:assembleDebug
 ```
 
-Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, konektor Gmail, build PWA, dan build APK Android.
+Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dan `develop` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, konektor Gmail, build PWA, dan build APK Android. Pada PR ke `develop`, build APK hanya dijalankan bila PR menyentuh `android/` (atau `verify.yml`); push dan PR ke `main` selalu membangun APK.
+
+Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/`develop` dijelaskan di [AGENTS.md §5](AGENTS.md) dan [docs/plans/ai-team-pipeline.md](docs/plans/ai-team-pipeline.md).

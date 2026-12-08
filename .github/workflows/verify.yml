@@ -1,13 +1,40 @@
 name: Verify SamSaku
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  # Decides whether the slow Android build is needed. The skip is done with a
+  # job-level `if:` (a skipped job counts as passing for required checks); a
+  # workflow-level `paths:` filter would leave the required check pending.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      android: ${{ steps.detect.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          # Pushes, manual runs and release PRs into main always build Android.
+          if [ "$EVENT" != "pull_request" ] || [ "$BASE_REF" = "main" ]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '^(android/|\.github/workflows/verify\.yml$)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
   application:
     # Pinned: ubuntu-latest moved to 26.04, which has no postgresql-client-16
     # package. The client must match the postgres:16 service below.
@@ -60,6 +87,8 @@ jobs:
       - run: npm install --no-fund && npm run typecheck && npm test && npm run build
         working-directory: web
   android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
