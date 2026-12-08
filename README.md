@@ -78,3 +78,4 @@ Pemilik berperan sebagai **Product Owner (PO)**. Agen Dev dan QA bekerja sendiri
 |---|---|---|
 | `qa-revisi` | QA atau CI menemukan masalah; Dev sedang memperbaiki | Tidak perlu apa-apa. Pantau saja bila ingin. |
 | `menunggu-merge-po` | QA lolos, tetapi PR menyentuh zona merah | Review PR di tab *Files changed*, lalu klik **Merge** bila sesuai. Selama belum di-merge, Dev tidak mengambil tiket baru. |
+| `butuh-po` | Agen buntu: lebih dari 3 putaran revisi, klaim macet dua kali, KP ambigu, atau QA tidak memberi verdict | Baca komentar terakhir di issue/PR. Perjelas KP atau Non-Goals, pecah tiket bila terlalu besar, atau tutup PR. Lalu lepas `butuh-po` dan pasang ulang `siap-dev` (issue) atau `review-qa` (PR). |
