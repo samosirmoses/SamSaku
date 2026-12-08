@@ -96,7 +96,8 @@ Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`do
 4. Tiket tanpa KP terukur → pasang `butuh-po`, jangan dikerjakan.
 5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `review-qa` sejak dibuat (`gh pr create --label review-qa`), lalu lepas `dev-dikerjakan` dari issue.
 6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau `Review QA` terakhir, lalu perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. **Ganti label PR `qa-revisi` → `review-qa` dulu, baru push** ke branch yang sama. QA hanya berjalan bila label `review-qa` sudah terpasang saat CI selesai; mengganti label setelah push bisa membuat QA terlewat.
-7. Dilarang: push ke `main`/`develop`, merge PR, memasang `qa-lolos`/`menunggu-merge-po`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit.
+7. Dilarang: push ke `main`/`develop`, merge PR, memasang `qa-lolos`/`menunggu-merge-po`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit, serta semua larangan GitHub dan **batas mesin lokal** di [`docs/agents/dev.md` §0](docs/agents/dev.md) (Dev lokal berjalan tanpa sandbox).
+8. Dev lokal memakai token GitHub *fine-grained* khusus repo ini (tanpa hak Administration) dan clone HTTPS, bukan kredensial utama pemilik, agar ruleset tidak bisa diubah dari mesin Dev.
 
 ### QA
 - Berjalan otomatis di `verify.yml` setelah CI hijau, hanya untuk PR ke `develop` dari branch repo ini, dibuat `samosirmoses`, berlabel `review-qa`, tanpa `hold`. Bila CI merah, job `ci-gagal` memasang `qa-revisi` tanpa memanggil Claude.

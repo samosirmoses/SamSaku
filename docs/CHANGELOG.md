@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Hasil Uji Antigravity & Pagar Dev Lokal
+
+- **Hasil uji kering (`docs/plans/ai-team-pipeline.md`):** Automation Antigravity terbukti bisa branch, commit, push, dan membuat PR tanpa campur tangan (A1, A7) bila project automation memakai preset Turbo; dengan sandbox Windows, git diblokir. Effort Dev ikut ID model; model Dev menjadi `gemini-4-neon-medium`.
+- **Pagar Dev lokal tanpa sandbox (`docs/agents/dev.md` §0, `AGENTS.md` §5):** Larangan GitHub diperluas (`gh repo/secret/variable/ruleset/workflow/auth/release`), batas mesin lokal (hanya folder repo, tanpa membaca kredensial, tanpa instalasi global/skrip internet, tanpa perintah perusak massal), dan kewajiban token *fine-grained* khusus repo tanpa hak Administration.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1C: SOP Agen Dev
 
 - **SOP Dev (`docs/agents/dev.md`, `AGENTS.md` §5):** Langkah per run untuk agen Dev (Antigravity): aturan keamanan, pemilihan pekerjaan dengan WIP limit, klaim tiket, implementasi dan verifikasi, format PR, serta mode revisi (ganti label sebelum push, hanya BLOCKER). Blueprint mencatat rilis pertama `develop → main` (#23) dan aktifnya `stale-claims.yml`.

@@ -51,6 +51,11 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
   - Rilis pertama `develop → main` lewat PR #23 (merge commit, tanpa tag versi karena Tahap 2B belum dikerjakan). Setelahnya `stale-claims.yml` terdaftar aktif dan run manual `workflow_dispatch` pertama sukses.
 - **Tahap 1C:**
   - SOP langkah per run untuk Dev ditulis di `docs/agents/dev.md` (zona merah) dan ditautkan dari `AGENTS.md` §5. Tambahan dibanding §6 blueprint: cek ulang klaim hanya menghitung `DEV-CLAIM` setelah `KLAIM-MACET` terakhir; mode revisi berhenti bila umpan balik bukan untuk commit terakhir; konflik dengan `develop` diselesaikan dengan `git merge origin/develop` (tanpa rebase/force push) atau `butuh-po`; kegagalan `test_capture_to_report` (PDF 503 tanpa Pango) di Windows lokal adalah satu-satunya pengecualian verifikasi.
+  - **Uji kering di repo privat `samsaku-uji-agen` (8 Desember 2026):**
+    - Run terjadwal #1 & #2 (preset *Inherit Global*) gagal di langkah pertama `git switch`: sandbox menolak menulis `.git/index.lock`, eksekusi di luar sandbox ditolak otomatis. Menambah grant `unsandboxed(...)` lewat agen tidak tersimpan (Terminal commands tetap 13 aturan *Allow*), dan UI hanya menawarkan Allow/Ask/Deny.
+    - Run terjadwal #3 dengan preset project automation **Turbo** berhasil penuh: switch, pull, branch, edit, commit, push (SSH), `gh pr create` → PR #2 tanpa campur tangan. A1 & A7 terbukti.
+    - Agen memasang `gemini-4-neon-medium` padahal diminta Carbon low, tanpa menjelaskan alasannya, dan grant `unsandboxed(...)` yang diminta tidak tersimpan di Terminal commands. Pelajaran: konfigurasi yang dibuat agen untuk dirinya sendiri wajib diverifikasi PO di UI.
+    - PO memutuskan model Dev `gemini-4-neon-medium` dan preset Turbo untuk Dev lokal. Sebagai penopang, `docs/agents/dev.md` §0 ditambah larangan GitHub (`gh repo/secret/variable/ruleset/workflow/auth/release`) dan batas mesin lokal, `AGENTS.md` §5 Dev butir 7–8 menautkannya, dan Dev lokal wajib memakai token *fine-grained* tanpa hak Administration (§8).
 
 ## Asumsi Belum Terverifikasi
 
@@ -60,14 +65,14 @@ Sumber "jawaban Antigravity" = jawaban agen Antigravity yang mengutip dokumentas
 
 | # | Asumsi | Yang sudah diketahui | Diuji di |
 |---|---|---|---|
-| A1 | *Scheduled automation* Antigravity dapat menjalankan `git push` dan `gh pr create` tanpa klik persetujuan. | Jawaban Antigravity: mekanismenya ada. Mode *unattended* menolak otomatis setiap command yang belum diizinkan; izin diberikan per prefix command di `agent_permissions.access_grants` pada `sidecar.json` (wildcard `command(*)` tidak boleh), plus kebijakan Tool Execution, Internet Access, dan Sandbox di Settings. Perlu 1× run interaktif untuk merekam izin. **Belum dibuktikan berjalan.** | 1C |
-| A2 | Model & effort Dev dapat dipilih per automation. | Jawaban Antigravity: **model** bisa per automation (`--model` di `sidecar.json` / pilihan di UI Automations). **Effort** per automation tidak terdokumentasi; yang ada pengaturan effort di Settings > Models. | 1C |
+| A1 | *Scheduled automation* Antigravity dapat menjalankan `git push` dan `gh pr create` tanpa klik persetujuan. | Jawaban Antigravity: mekanismenya ada. Mode *unattended* menolak otomatis setiap command yang belum diizinkan; izin diberikan per prefix command di `agent_permissions.access_grants` pada `sidecar.json` (wildcard `command(*)` tidak boleh), plus kebijakan Tool Execution, Internet Access, dan Sandbox di Settings. Perlu 1× run interaktif untuk merekam izin. **Terbukti di repo uji privat `samsaku-uji-agen` (PR #2, 2026-12-08), dengan syarat preset project automation = Turbo.** Dengan preset bawaan (*Inherit Global*), run terjadwal gagal: di dalam sandbox (Windows AppContainer) git tidak bisa menulis `.git/index.lock`, SSH dan config `gh` diblokir; di luar sandbox perintah ditolak otomatis karena aturan *Allow* di Terminal commands hanya berlaku untuk eksekusi di dalam sandbox. UI hanya menyediakan Allow/Ask/Deny (tanpa opsi *unsandboxed*), dan grant `unsandboxed(...)` yang disebut dokumentasi tidak tersimpan lewat agen. | 1C ✓ |
+| A2 | Model & effort Dev dapat dipilih per automation. | Jawaban Antigravity: **model** bisa per automation (`--model` di `sidecar.json` / pilihan di UI Automations). **Effort** per automation tidak terdokumentasi; yang ada pengaturan effort di Settings > Models. **Temuan 1C:** effort menjadi bagian ID model (mis. `gemini-4-neon-medium`), jadi model + effort dipilih per automation lewat ID. Model wajib ditulis eksplisit: tanpa itu automation berjalan dengan *Model Selection* bawaan (None). Model yang benar-benar dipakai tidak terlihat dari dalam run; cek di dashboard Automations. | 1C (sebagian) |
 | A3 | Dev bisa berjalan di cloud saat laptop mati, dengan waktu/RAM/disk cukup untuk `apt + pip + npm install`, `pytest`, `next build`. | Jawaban Antigravity: sesi Remote Agents berjalan di cloud saat laptop mati. Tetapi automation terjadwal yang terdokumentasi (`sidecar.json`) bersifat **lokal**; apakah jadwal bisa jalan di cloud belum diketahui. Batas waktu/RAM/disk tidak dipublikasikan. | 3 |
 | A4 | Antigravity dapat dihubungkan ke GitHub memakai akun bot. | Jawaban Antigravity: koneksi cloud lewat GitHub OAuth; dukungan akun kedua tidak disebut. Lokal bergantung pada kredensial `git`/`gh` di OS. | 3 |
 | A5 | Model & effort QA di `anthropics/claude-code-action` dapat diatur. | **Dicek ke README/`action.yml`/`docs/configuration.md`:** model via `claude_args: --model <alias>` (input `model` sudah usang); token via input `claude_code_oauth_token`. **Effort tidak terdokumentasi** (input `settings` hanya mencontohkan `model`, `env`, `permissions`, `hooks`); Tahap 1B memakai effort bawaan. | 1B |
 | A10 | `claude-code-action@v1` berjalan dengan `github_token` hanya-baca (tanpa GitHub App Claude) dan mengembalikan `structured_output` dari `--json-schema` dalam mode otomatis (`prompt` + event `pull_request`). | Dokumentasi: `github_token` menggantikan GitHub App; mode otomatis tidak membuat komentar pelacak; output `structured_output` tersedia bila `--json-schema` dipakai. **Terbukti di PR #19 dan #21:** `qa-review` berjalan dengan token hanya-baca tanpa GitHub App dan mengembalikan `structured_output` yang valid. | 1B ✓ |
 | A6 | Kuota Claude Pro cukup untuk QA 1–3× per tiket + Planner per Epic lewat `claude_code_oauth_token`. | Dokumentasi action tidak membahas kuota langganan. Data awal 1B: 3 run QA Sonnet (PR #19, #21 ×2), masing-masing ±1 menit, tanpa kendala kuota. Belum ada data Opus maupun beban harian. | 1C, 2A |
-| A7 | `gh` CLI tersedia dan sudah login di lingkungan automation. | Jawaban Antigravity (diuji lokal): `gh.exe` terpasang di `C:\Program Files\GitHub CLI\` tetapi **tidak ada di PATH sandbox**, dan sandbox **ditolak** membaca config `gh` (`Access is denied`). Automation lokal butuh path lengkap `gh.exe` + izin keluar sandbox/jaringan. Cloud: tidak diketahui. | 1C, 3 |
+| A7 | `gh` CLI tersedia dan sudah login di lingkungan automation. | Jawaban Antigravity (diuji lokal): `gh.exe` terpasang di `C:\Program Files\GitHub CLI\` tetapi **tidak ada di PATH sandbox**, dan sandbox **ditolak** membaca config `gh` (`Access is denied`). Automation lokal butuh path lengkap `gh.exe` + izin keluar sandbox/jaringan. **Terbukti 1C:** di luar sandbox (Turbo), `& "C:\Program Files\GitHub CLI\gh.exe"` login sebagai `samosirmoses` dan `gh pr create` berhasil. Cloud: tidak diketahui. | 1C ✓, 3 |
 | A8 | Perilaku bila run automation sebelumnya belum selesai saat jadwal berikutnya tiba. | Tidak terdokumentasi. Dimitigasi oleh WIP limit + cek ulang klaim (§6.4). | 1C |
 | A9 | Kuota Google AI Pro cukup untuk Dev. | Jawaban Antigravity: kuota berbasis beban kerja (langkah agen, tool call, konteks, multiplier model), *refill* bergulir tiap 5 jam + batas mingguan, dipantau via `/usage`; tidak ada angka pasti. AI Credit Overages wajib `Never`. Diukur empiris di pilot. | 1C |
 
@@ -211,6 +216,12 @@ Aturan:
 - **Fase 1–2: Dev memakai akun GitHub PO** (keputusan PO). Konsekuensi:
   - Commit/PR/komentar Dev tercatat sebagai `samosirmoses`, sehingga allowlist tidak bisa membedakan PO dan Dev. Perintah PO yang penting tetap berupa **label** dan **klik merge**, bukan teks komentar.
   - Ruleset tidak bisa mencegah Dev memakai hak admin. Mitigasi: larangan §6.8, QA menolak PR dengan base selain `develop`, dan PO memantau.
+- **Dev lokal berjalan tanpa sandbox (preset Turbo, keputusan PO 1C)**, karena sandbox Windows memblokir git (§ Asumsi A1). Turbo menjalankan perintah apa pun tanpa persetujuan, jadi kontrak saja tidak cukup; pagar keras pendukungnya:
+  - Token GitHub *fine-grained* khusus repo `SamSaku` (Contents, Issues, Pull requests: Read & write; Metadata: Read; **tanpa Administration, Secrets, Workflows**) untuk clone HTTPS dan `gh` di folder `SamSaku-bot`, menggantikan SSH dan login `gh` utama pemilik. Dengan begitu agen tidak bisa menyentuh repo lain atau mengubah/mematikan ruleset.
+  - Ruleset `main`/`develop`, CI wajib, QA, zona merah, dan gerbang rilis PO tetap berlaku di sisi GitHub.
+  - Batas mesin lokal di `docs/agents/dev.md` §0 (hanya folder repo, tanpa membaca kredensial, tanpa instalasi global/skrip internet, tanpa perintah perusak massal).
+  - Tidak ada rahasia (`.env`, kunci API) di folder `SamSaku-bot`.
+  - Risiko sisa: agen yang terkena *prompt injection* masih bisa membaca file di luar repo di mesin pemilik. Diterima untuk pilot lokal; ditutup di Fase 3 (cloud).
 - **Fase 3:** akun bot GitHub terpisah (hak *Write*) untuk Dev + ruleset `main` *restrict updates* (bypass hanya admin).
 - Secret (`CLAUDE_CODE_OAUTH_TOKEN`) disimpan di GitHub Secrets; tidak pernah ditulis di issue/PR/log.
 
@@ -248,14 +259,14 @@ Workflow terjadwal tiap jam:
 |---|---|---|---|
 | Planner | Claude Opus | high | `claude_args: --model opus` (alias, bukan ID versi) |
 | BA | Claude Sonnet | high | frontmatter `.claude/agents/ba.md` |
-| Dev (semua tiket) | **Gemini 4 Carbon** | **low** | model: `--model` automation (A2); effort: Settings > Models (berlaku global, A2) |
+| Dev (semua tiket) | **Gemini 4 Neon** | **medium** | ID model `gemini-4-neon-medium` di automation (effort ikut ID, A2) |
 | QA, normal | Claude Sonnet | high | workflow QA memilih otomatis |
 | QA, `sensitif` atau diff menyentuh migrasi/ledger/auth/backup | Claude Opus | high | workflow QA memilih otomatis |
 | Transisi label, klaim macet, rilis | — tanpa LLM | — | skrip Actions |
 
 Bila kuota Claude sering habis: turunkan Planner ke Sonnet lebih dulu; QA tidak diturunkan.
 
-Keputusan PO (Desember 2026): Dev memakai **Gemini 4 Carbon, effort low** untuk semua tiket; pembedaan effort berdasarkan `ukuran:*` ditiadakan. Nama model berasal dari jawaban Antigravity dan wajib dicocokkan dengan daftar di Settings > Models saat 1C. Bila pilot menunjukkan banyak putaran `qa-revisi` atau `butuh-po` akibat pekerjaan yang dangkal, effort Dev dinaikkan lebih dulu sebelum mengganti model; perubahan dicatat di *Penyimpangan dari Rencana*.
+Keputusan PO (8 Desember 2026, menggantikan keputusan sebelumnya *Gemini 4 Carbon, effort low*): Dev memakai **Gemini 4 Neon, effort medium** (`gemini-4-neon-medium`) untuk semua tiket; pembedaan effort berdasarkan `ukuran:*` ditiadakan. Nama model berasal dari jawaban Antigravity dan wajib dicocokkan dengan daftar di Settings > Models saat 1C. Bila pilot menunjukkan banyak putaran `qa-revisi` atau `butuh-po` akibat pekerjaan yang dangkal, effort Dev dinaikkan lebih dulu sebelum mengganti model; perubahan dicatat di *Penyimpangan dari Rencana*.
 
 ## 13. Versioning & Changelog (Fase 2B)
 
@@ -302,8 +313,9 @@ KP:
 - **Uji kering dulu di repo privat** kosong (mis. `samsaku-uji-agen`): automation membuat branch, mengubah README, push, dan membuka PR tanpa diklik. Membuktikan A1 & A7 tanpa membuat PR percobaan di repo publik.
 - Clone terpisah `E:\Career\Projects\SamSaku-bot` (agar tidak bentrok dengan folder kerja PO).
 - `gh` dipanggil lewat path lengkap `C:\Program Files\GitHub CLI\gh.exe` (atau PATH automation diperbarui) dan login `gh` dicek di luar sandbox (A7).
-- `sidecar.json`: `workspace_uris` hanya folder `SamSaku-bot`; `access_grants` per prefix, minimal `git fetch`, `git switch`, `git add`, `git commit`, `git push`, `gh issue list`, `gh issue view`, `gh issue edit`, `gh issue comment`, `gh pr list`, `gh pr view`, `gh pr create`, `gh pr edit`, `gh pr comment`, plus perintah verifikasi AGENTS.md §4 (`pytest`, `npm`, `node`, `alembic`). **Tanpa** `gh pr merge`, `git push --force`, `gh label`, atau `gh api`.
-- Model Gemini 4 Carbon, effort low (§12); AI Credit Overages `Never`.
+- Automation berjalan di **project Antigravity tersendiri** (dibuat otomatis, mis. `samsaku-uji-automation`), bukan di project folder yang dibuka manual; pengaturan izinnya diatur di project itu. Project automation `SamSaku-bot`: folder hanya `SamSaku-bot`, **Permission preset = Turbo** (§8), aturan Terminal commands tetap diisi sebagai dokumentasi niat (tidak membatasi eksekusi di luar sandbox).
+- Kredensial: clone **HTTPS** dengan token *fine-grained* khusus repo (§8), `gh` di folder itu memakai token yang sama (bukan login `gh` utama pemilik).
+- Model `gemini-4-neon-medium` ditulis eksplisit (§12); AI Credit Overages `Never` (diatur PO di Settings > Models).
 - Prompt Dev di `docs/agents/dev.md` (isi = §6) + scheduled automation Antigravity, tiap jam 08:00–23:00 WIB.
 - 2–3 tiket nyata kecil ditulis PO memakai template §5, minimal satu yang sengaja memicu `qa-revisi`.
 
