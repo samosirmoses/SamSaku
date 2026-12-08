@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA)
+
+- **Blueprint `docs/plans/ai-team-pipeline.md`:** Rencana bertahap pipeline pengembangan otomatis berbasis GitHub (issue, label, PR) dengan Claude sebagai Planner/BA/QA dan Antigravity sebagai Dev: strategi branch `main`/`develop`, mesin status label, kontrak tiket (KP + Non-Goals), kontrak QA `[BLOCKER]`/`[NIT]` dengan batas 3 revisi, WIP limit 1, zona merah tanpa merge otomatis (pipeline, migrasi, auth, backup/deploy), model & effort per peran, serta versioning. Belum ada perubahan perilaku aplikasi maupun pengaturan repo.
+
+---
+
 ## [Belum dirilis] — Penyempurnaan `Tren 6–12 Bulan` (4 Catatan Review Tahap 3)
 
 - **Pohon `category_trends` Tahan Refund (`services/analytics.py`, `demoAnalytics.ts`):** Mempertahankan kategori/subkategori yang memiliki aktivitas non-nol di seri meskipun total bersih `≤ 0` (mis. refund lebih besar dari belanja) agar total induk tetap 100% akurat.
