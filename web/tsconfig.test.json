@@ -26,6 +26,7 @@
     "lib/categoryTree.ts",
     "lib/demo.ts",
     "lib/api.ts",
+    "lib/serverHealth.ts",
     "features/transactions/entryPayload.ts",
     "features/transactions/recurringFromTx.ts",
     "hooks/useRealtimeSync.ts"

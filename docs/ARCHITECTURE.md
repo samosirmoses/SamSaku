@@ -146,6 +146,7 @@ web/
 │   ├── privacy.ts           # Kontrak semantik MoneyScope ("balance" | "activity") & helper formatScopedMoney untuk Hide Balance khusus saldo dompet
 │   ├── pwaDetect.ts         # Deteksi Safari iOS/iPadOS non-standalone & persistensi dismiss 14 hari
 │   ├── quickParse.ts        # Pengurai teks transaksi Indonesia deterministik lokal (0 ms, expense/income/transfer + admin)
+│   ├── serverHealth.ts      # Pembentukan URL /health dari endpoint /v1, pembacaan versi server (tanpa auth) & format baris versi web/server
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
 │   ├── webauthnLock.ts      # Verifikasi biometrik perangkat lokal opsional (WebAuthn platform authenticator, tanpa enkripsi DB)
 │   └── demo.ts              # Sandbox interaktif di localStorage (paritas penuh termasuk POST /budgets/transfer)
@@ -183,7 +184,8 @@ web/
 └── tests/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
-    └── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
+    ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
+    └── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
 ```
 
 ---
