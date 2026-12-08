@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 1A selesai; berikutnya Tahap 1B.
+> **Status:** Aktif — Tahap 1B sedang dikerjakan.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -15,7 +15,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 |---|---|---|---|
 | 0 | Blueprint ini | Selesai | #16 |
 | 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
-| 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Belum | — |
+| 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Sedang dikerjakan | — |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Belum | — |
 | 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Belum | — |
 | 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
@@ -27,6 +27,15 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
   - Ruleset dibuat via REST API dengan nama `lindungi-main` dan `lindungi-develop`, tanpa *bypass actor* (pemilik pun wajib lewat PR). Cek wajib: `application` + `android`; job `changes` sengaja tidak diwajibkan.
   - Pengaturan repo `delete_branch_on_merge` dinyalakan atas permintaan PO, sehingga branch tiket terhapus otomatis juga saat PO merge manual.
   - Label bawaan GitHub (`bug`, `enhancement`, dst.) dibiarkan; tidak dipakai pipeline.
+  - KP-2 (push langsung ditolak) tidak diuji dengan push sungguhan karena sesi agen memblokir aksi itu; sebagai gantinya aturan aktif diverifikasi via `GET /repos/{repo}/rules/branches/{main,develop}` (deletion, non_fast_forward, pull_request, required_status_checks). KP-1 terbukti di PR #18 (`android` *skipped*, merge berhasil).
+- **Tahap 1B:**
+  - QA dipecah menjadi **dua job**: `qa-review` (Claude, token GitHub **hanya baca**, alat Claude dibatasi `Read,Glob,Grep`, hasil lewat `--json-schema` structured output) dan `qa-putusan` (skrip `github-script` tanpa LLM yang memasang komentar, label, merge, dan menutup issue). Alasan: dokumentasi `claude-code-action` menyebut action dapat commit/push ke branch PR dan alat komentar GitHub selalu aktif; dengan pemisahan ini prompt injection di diff tidak bisa menghasilkan merge atau push.
+  - Verdict tidak diambil mentah dari model: skrip menurunkan BLOCKER tanpa rujukan sah menjadi NIT, lalu PASS bila tidak ada BLOCKER tersisa.
+  - QA hanya berjalan bila PR berlabel `review-qa` saat CI selesai (label dibaca ulang lewat API, bukan dari payload event), dan hanya bila head PR masih sama dengan commit yang dites.
+  - Kegagalan CI (`CI-GAGAL @ sha`) ikut dihitung dalam batas 3 putaran revisi agar loop CI merah tidak berputar tanpa akhir.
+  - Merge ke `develop` tidak menutup issue otomatis (GitHub hanya melakukannya untuk branch default), sehingga `qa-putusan` menutup issue tiket setelah merge.
+  - `docs/agents/**` (instruksi agen) ditambahkan ke zona merah.
+  - Merge memakai REST `pulls.merge` dengan parameter `sha` (setara `--match-head-commit`), bukan `gh pr merge --auto`.
 
 ## Asumsi Belum Terverifikasi
 
@@ -40,7 +49,8 @@ Sumber "jawaban Antigravity" = jawaban agen Antigravity yang mengutip dokumentas
 | A2 | Model & effort Dev dapat dipilih per automation. | Jawaban Antigravity: **model** bisa per automation (`--model` di `sidecar.json` / pilihan di UI Automations). **Effort** per automation tidak terdokumentasi; yang ada pengaturan effort di Settings > Models. | 1C |
 | A3 | Dev bisa berjalan di cloud saat laptop mati, dengan waktu/RAM/disk cukup untuk `apt + pip + npm install`, `pytest`, `next build`. | Jawaban Antigravity: sesi Remote Agents berjalan di cloud saat laptop mati. Tetapi automation terjadwal yang terdokumentasi (`sidecar.json`) bersifat **lokal**; apakah jadwal bisa jalan di cloud belum diketahui. Batas waktu/RAM/disk tidak dipublikasikan. | 3 |
 | A4 | Antigravity dapat dihubungkan ke GitHub memakai akun bot. | Jawaban Antigravity: koneksi cloud lewat GitHub OAuth; dukungan akun kedua tidak disebut. Lokal bergantung pada kredensial `git`/`gh` di OS. | 3 |
-| A5 | Model & effort QA di `anthropics/claude-code-action` dapat diatur. | **Dicek ke README/`action.yml`:** model via `claude_args: --model <alias>` (input `model` sudah usang); token via input `claude_code_oauth_token`. **Effort tidak punya input khusus**; kemungkinan lewat input `settings` atau `claude_args`, belum terbukti. | 1B |
+| A5 | Model & effort QA di `anthropics/claude-code-action` dapat diatur. | **Dicek ke README/`action.yml`/`docs/configuration.md`:** model via `claude_args: --model <alias>` (input `model` sudah usang); token via input `claude_code_oauth_token`. **Effort tidak terdokumentasi** (input `settings` hanya mencontohkan `model`, `env`, `permissions`, `hooks`); Tahap 1B memakai effort bawaan. | 1B |
+| A10 | `claude-code-action@v1` berjalan dengan `github_token` hanya-baca (tanpa GitHub App Claude) dan mengembalikan `structured_output` dari `--json-schema` dalam mode otomatis (`prompt` + event `pull_request`). | Dokumentasi: `github_token` menggantikan GitHub App; mode otomatis tidak membuat komentar pelacak; output `structured_output` tersedia bila `--json-schema` dipakai. Kombinasi dengan token hanya-baca belum terbukti. | 1B |
 | A6 | Kuota Claude Pro cukup untuk QA 1–3× per tiket + Planner per Epic lewat `claude_code_oauth_token`. | Dokumentasi action tidak membahas kuota langganan. | 1B, 2A |
 | A7 | `gh` CLI tersedia dan sudah login di lingkungan automation. | Jawaban Antigravity (diuji lokal): `gh.exe` terpasang di `C:\Program Files\GitHub CLI\` tetapi **tidak ada di PATH sandbox**, dan sandbox **ditolak** membaca config `gh` (`Access is denied`). Automation lokal butuh path lengkap `gh.exe` + izin keluar sandbox/jaringan. Cloud: tidak diketahui. | 1C, 3 |
 | A8 | Perilaku bila run automation sebelumnya belum selesai saat jadwal berikutnya tiba. | Tidak terdokumentasi. Dimitigasi oleh WIP limit + cek ulang klaim (§6.4). | 1C |

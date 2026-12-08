@@ -92,13 +92,20 @@ Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](
 2. **WIP limit 1:** jangan klaim tiket baru bila masih ada issue `dev-dikerjakan` atau PR terbuka ke `develop`.
 3. Klaim: pasang `dev-dikerjakan` + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.
 4. Tiket tanpa KP terukur → pasang `butuh-po`, jangan dikerjakan.
-5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, pasang `review-qa`, lepas `dev-dikerjakan`.
-6. Revisi: perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar.
+5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `review-qa` sejak dibuat (`gh pr create --label review-qa`), lalu lepas `dev-dikerjakan` dari issue.
+6. Revisi: perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. Push ke branch yang sama, lalu ganti label PR `qa-revisi` → `review-qa`. QA hanya berjalan bila label `review-qa` terpasang saat CI selesai.
 7. Dilarang: push ke `main`/`develop`, merge PR, memasang `qa-lolos`/`menunggu-merge-po`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit.
 
 ### QA
-- Review terhadap KP, Non-Goals, AGENTS.md, dan `docs/UI_UX_RULES.md`. `[BLOCKER]` wajib menyebut KP-n atau aturan yang dilanggar; selain itu `[NIT]`.
-- Baris terakhir: `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi, putaran ke-4 → `butuh-po`.
+- Berjalan otomatis di `verify.yml` setelah CI hijau, hanya untuk PR ke `develop` dari branch repo ini, dibuat `samosirmoses`, berlabel `review-qa`, tanpa `hold`. Bila CI merah, job `ci-gagal` memasang `qa-revisi` tanpa memanggil Claude.
+- Claude (`qa-review`) hanya punya akses **baca**; instruksinya di [`docs/agents/qa.md`](docs/agents/qa.md) dan hasilnya berupa structured output. Semua tindakan tulis (komentar, label, merge, menutup issue) dilakukan skrip `qa-putusan` tanpa LLM.
+- Model: Sonnet; Opus bila label `sensitif` atau diff menyentuh migrasi, auth, backup, atau inti pembukuan (`models/ledger.py`, `schemas/ledger.py`, `services/{transactions,accounts,calculations,intake,imports}.py`).
+- `[BLOCKER]` wajib merujuk `KP-n`, `AGENTS.md`, atau `UI_UX_RULES.md`; tanpa rujukan sah otomatis diturunkan menjadi `[NIT]`. Verdict dihitung skrip dari BLOCKER yang tersisa.
+- Komentar diakhiri `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `butuh-po`.
+- PASS di luar zona merah → `qa-lolos`, merge squash ke `develop` (terkunci ke commit yang direview), issue tiket ditutup. PASS di zona merah → `qa-lolos` + `menunggu-merge-po`.
+
+### Klaim macet
+Workflow `stale-claims.yml` (tiap jam, tanpa LLM): klaim `dev-dikerjakan` diam > 3 jam tanpa PR → kembali ke `siap-dev`; kedua kalinya → `butuh-po`. PR `review-qa` tanpa verdict untuk commit terbarunya > 3 jam → `butuh-po`.
 
 ### Zona merah (tidak di-merge otomatis)
-`.github/**`, `AGENTS.md`, `.agents/**`, `.claude/**`, `docs/plans/ai-team-pipeline.md`, `backend/alembic/versions/**`, `backend/app/core/auth.py`, `backend/app/routers/auth.py`, `backend/app/schemas/auth.py`, `ops/backup.py`, `ops/restore_snapshot.py`, `backend/app/services/backup_export.py`, `compose.prod.yaml`, `ops/Caddyfile`. PR yang menyentuhnya di-merge manual oleh PO.
+`.github/**`, `AGENTS.md`, `.agents/**`, `.claude/**`, `docs/agents/**`, `docs/plans/ai-team-pipeline.md`, `backend/alembic/versions/**`, `backend/app/core/auth.py`, `backend/app/routers/auth.py`, `backend/app/schemas/auth.py`, `ops/backup.py`, `ops/restore_snapshot.py`, `backend/app/services/backup_export.py`, `compose.prod.yaml`, `ops/Caddyfile`. PR yang menyentuhnya di-merge manual oleh PO.
