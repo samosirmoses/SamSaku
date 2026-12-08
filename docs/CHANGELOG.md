@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 1A: Fondasi Branch, CI & Aturan Agen
+
+- **CI untuk `develop` + filter Android (`.github/workflows/verify.yml`):** Workflow kini berjalan pada `push`/`pull_request` ke `main` dan `develop`. Job baru `changes` membuat build APK dilewati (status *skipped*, tetap dihitung lulus) pada PR ke `develop` yang tidak menyentuh `android/` atau `verify.yml`; push dan PR ke `main` selalu membangun APK.
+- **Template tiket (`.github/ISSUE_TEMPLATE/tiket.md`):** Format baku Tujuan, Kriteria Penerimaan (KP), Non-Goals, Konteks, dan Dependensi untuk tiket agen Dev.
+- **Aturan agen (`AGENTS.md` §4 & §5):** Pengecualian `git push` khusus agen Dev ke branch tiketnya sendiri, catatan tes SQLite vs PostgreSQL di CI, serta §5 baru *Peran & Alur Tim AI* (strategi branch, allowlist akun, label, kontrak Dev & QA, zona merah).
+
+---
+
 ## [Belum dirilis] — Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA)
 
 - **Blueprint `docs/plans/ai-team-pipeline.md`:** Rencana bertahap pipeline pengembangan otomatis berbasis GitHub (issue, label, PR) dengan Claude sebagai Planner/BA/QA dan Antigravity sebagai Dev: strategi branch `main`/`develop`, mesin status label, kontrak tiket (KP + Non-Goals), kontrak QA `[BLOCKER]`/`[NIT]` dengan batas 3 revisi, WIP limit 1, zona merah tanpa merge otomatis (pipeline, migrasi, auth, backup/deploy), model & effort per peran, serta versioning. Belum ada perubahan perilaku aplikasi maupun pengaturan repo.
