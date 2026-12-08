@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
+
+- **Keputusan PO (`AGENTS.md` §5 butir 8, `docs/plans/ai-team-pipeline.md` §8):** Kewajiban token *fine-grained* untuk Dev lokal dicabut karena Antigravity lokal tidak menyediakan environment variable per project. Dev lokal memakai akun Windows dan kredensial GitHub pemilik di clone `SamSaku-bot`; risiko sisa dicatat sebagai risiko yang diterima sampai Fase 3.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Hasil Uji Antigravity & Pagar Dev Lokal
 
 - **Hasil uji kering (`docs/plans/ai-team-pipeline.md`):** Automation Antigravity terbukti bisa branch, commit, push, dan membuat PR tanpa campur tangan (A1, A7) bila project automation memakai preset Turbo; dengan sandbox Windows, git diblokir. Effort Dev ikut ID model; model Dev menjadi `gemini-4-neon-medium`.
