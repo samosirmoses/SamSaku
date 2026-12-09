@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Penutup Tahap 2B: alur rilis disederhanakan setelah uji v4.1.0
+
+- **`.github/workflows/release.yml`:** pemicu CI manual (`workflow_dispatch` `verify.yml`) dan izin `actions: write` dihapus. Uji v4.1.0 menunjukkan PR buatan bot tetap memicu CI `pull_request` dalam status *menunggu persetujuan*, dan run itu menutupi run pemicu manual sehingga PR terblokir meski cek sudah hijau. Kini PO cukup menekan **Approve and run workflows**.
+- **Teks PR rilis & PR balik (`.github/scripts/rilis.cjs`)**, **README** (*Merilis `develop → main`*), dan **AGENTS.md §5** menyebut langkah *Approve and run workflows* serta syarat pengaturan repo *Allow GitHub Actions to create and approve pull requests*.
+- **Blueprint `docs/plans/ai-team-pipeline.md`:** Tahap 2B ditandai selesai; hasil uji A10–A12 dicatat.
+
+---
+
 ## [4.1.0] — 2026-12-09
 
 ### Perbaikan workflow Release: dasar "sejak rilis terakhir"
