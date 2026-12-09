@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 1C sedang dikerjakan.
+> **Status:** Aktif — Tahap 2A sedang dikerjakan.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -16,8 +16,8 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | 0 | Blueprint ini | Selesai | #16 |
 | 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup (PR ini) |
-| 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Sedang dikerjakan (SOP Dev) | — |
-| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Belum | — |
+| 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Selesai sebagian: KP-1 ✓, KP-5 sebagian; KP-2–KP-4 ditunda PO | #24, #25, #26; tiket #27 → #28, #29 → #30 |
+| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Sedang dikerjakan: workflow & instruksi (belum diuji) | (PR ini) |
 | 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
 
@@ -57,6 +57,18 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
     - Agen memasang `gemini-4-neon-medium` padahal diminta Carbon low, tanpa menjelaskan alasannya, dan grant `unsandboxed(...)` yang diminta tidak tersimpan di Terminal commands. Pelajaran: konfigurasi yang dibuat agen untuk dirinya sendiri wajib diverifikasi PO di UI.
     - PO memutuskan model Dev `gemini-4-neon-medium` dan preset Turbo untuk Dev lokal. Sebagai penopang, `docs/agents/dev.md` §0 ditambah larangan GitHub (`gh repo/secret/variable/ruleset/workflow/auth/release`) dan batas mesin lokal, `AGENTS.md` §5 Dev butir 7–8 menautkannya, dan Dev lokal wajib memakai token *fine-grained* tanpa hak Administration (§8).
     - **Revisi keputusan (setelah #25):** token *fine-grained* ternyata tidak bisa dipasang khusus untuk satu project Antigravity lokal (tidak ada environment variable per project; field `env` di `sidecar.json` tidak terdokumentasi sampai ke terminal agen dan tersimpan plaintext; `gh` menyimpan token per akun sehingga login kedua untuk akun yang sama menimpa login utama). PO memutuskan Dev tetap lokal **tanpa isolasi** memakai kredensial pemilik; kewajiban token dicabut dari `AGENTS.md` §5 butir 8 dan §8 mencatat risiko yang diterima.
+  - **Hasil pilot di repo ini (9 Desember 2026):** automation `SamSaku Dev` (project `samsaku-dev`, folder `SamSaku-bot`, preset Turbo, `gemini-4-neon-medium`, *New conversation each run*) menyelesaikan dua tiket tanpa campur tangan: #27 → PR #28 (`/health` mengembalikan versi) dan #29 → PR #30 (versi app/server di tab akun Profil, bergantung pada #27). Keduanya PASS QA pada putaran pertama dan di-merge otomatis. Pemeriksaan dependensi berjalan (#29 baru diambil setelah #27 tertutup).
+  - Jadwal automation **sekali sehari 11:00 WIB** (bukan tiap jam 08:00–23:00 seperti rencana) selama pilot; dinaikkan setelah data kuota cukup.
+  - **KP-2, KP-3, KP-4 ditunda PO** ("peran Dev dan QA sudah oke"): jalur revisi oleh Dev, WIP limit, dan pelepasan klaim macet belum dibuktikan dengan tiket nyata. Jalur `qa-revisi` dari sisi CI/QA sudah terbukti di 1B; yang belum adalah Dev memperbaikinya. Diuji saat kesempatan alami muncul.
+- **Tahap 2A:**
+  - Planner dipecah seperti QA menjadi tiga job di `.github/workflows/planner.yml`: `rencana` (Claude Opus + subagen BA, token hanya baca, alat `Read,Glob,Grep,Task,Agent`, hasil lewat `--json-schema`), `rencana-putusan` (skrip: validasi + komentar + label), dan `buat-tiket` (skrip, **tanpa LLM**). Logika skrip ada di `.github/scripts/planner.cjs` dan dites `planner.test.cjs` (ikut job `application` di CI).
+  - Saat `disetujui`, tiket dibuat dari **rencana yang tersimpan** di komentar Planner terakhir (JSON base64 di komentar HTML tersembunyi), bukan dengan menjalankan Planner lagi, sehingga yang dibuat persis yang dilihat PO. `id` sementara `T1`, `T2`, ... diganti nomor issue asli saat dibuat; dependensi hanya boleh ke tiket sebelumnya.
+  - Epic = issue `kebutuhan` itu sendiri (tiket ditautkan sebagai sub-issue + checklist), bukan issue Epic terpisah. Blueprint `docs/plans/<fitur>.md` untuk Epic besar dibuat sebagai tiket `docs` pertama (`T1`), karena Planner tidak menulis file.
+  - Pertanyaan Planner untuk PO ditulis di komentar rencana; PO menjawab lewat `/revisi`, atau memasang `disetujui` untuk menerima asumsi Planner.
+  - Tiket buatan skrip tercatat atas nama `github-actions[bot]`, sehingga allowlist §6.1 diperluas: issue buatan `samosirmoses` **atau** `github-actions[bot]` (`AGENTS.md` §5, `docs/agents/dev.md` §0/§2, QA di `verify.yml`). Akun bot hanya bisa dipakai workflow repo ini.
+  - Label `rilis:*` (rencana 2B) sudah dipasang Planner mulai 2A agar data kenaikan versi terkumpul sejak tiket pertama.
+  - Effort Planner/BA memakai bawaan (A5: effort belum bisa diatur lewat action).
+  - Workflow event `issues`/`issue_comment` berjalan dari branch default, jadi `planner.yml` baru aktif setelah rilis `develop → main`.
 
 ## Asumsi Belum Terverifikasi
 
@@ -72,10 +84,10 @@ Sumber "jawaban Antigravity" = jawaban agen Antigravity yang mengutip dokumentas
 | A4 | Antigravity dapat dihubungkan ke GitHub memakai akun bot. | Jawaban Antigravity: koneksi cloud lewat GitHub OAuth; dukungan akun kedua tidak disebut. Lokal bergantung pada kredensial `git`/`gh` di OS. | 3 |
 | A5 | Model & effort QA di `anthropics/claude-code-action` dapat diatur. | **Dicek ke README/`action.yml`/`docs/configuration.md`:** model via `claude_args: --model <alias>` (input `model` sudah usang); token via input `claude_code_oauth_token`. **Effort tidak terdokumentasi** (input `settings` hanya mencontohkan `model`, `env`, `permissions`, `hooks`); Tahap 1B memakai effort bawaan. | 1B |
 | A10 | `claude-code-action@v1` berjalan dengan `github_token` hanya-baca (tanpa GitHub App Claude) dan mengembalikan `structured_output` dari `--json-schema` dalam mode otomatis (`prompt` + event `pull_request`). | Dokumentasi: `github_token` menggantikan GitHub App; mode otomatis tidak membuat komentar pelacak; output `structured_output` tersedia bila `--json-schema` dipakai. **Terbukti di PR #19 dan #21:** `qa-review` berjalan dengan token hanya-baca tanpa GitHub App dan mengembalikan `structured_output` yang valid. | 1B ✓ |
-| A6 | Kuota Claude Pro cukup untuk QA 1–3× per tiket + Planner per Epic lewat `claude_code_oauth_token`. | Dokumentasi action tidak membahas kuota langganan. Data awal 1B: 3 run QA Sonnet (PR #19, #21 ×2), masing-masing ±1 menit, tanpa kendala kuota. Belum ada data Opus maupun beban harian. | 1C, 2A |
+| A6 | Kuota Claude Pro cukup untuk QA 1–3× per tiket + Planner per Epic lewat `claude_code_oauth_token`. | Dokumentasi action tidak membahas kuota langganan. Data awal 1B: 3 run QA Sonnet (PR #19, #21 ×2), masing-masing ±1 menit, tanpa kendala kuota. Belum ada data Opus maupun beban harian. 1C: QA Sonnet untuk PR #28 dan #30 masing-masing satu putaran tanpa kendala. Planner Opus: diukur di uji 2A. | 1C, 2A |
 | A7 | `gh` CLI tersedia dan sudah login di lingkungan automation. | Jawaban Antigravity (diuji lokal): `gh.exe` terpasang di `C:\Program Files\GitHub CLI\` tetapi **tidak ada di PATH sandbox**, dan sandbox **ditolak** membaca config `gh` (`Access is denied`). Automation lokal butuh path lengkap `gh.exe` + izin keluar sandbox/jaringan. **Terbukti 1C:** di luar sandbox (Turbo), `& "C:\Program Files\GitHub CLI\gh.exe"` login sebagai `samosirmoses` dan `gh pr create` berhasil. Cloud: tidak diketahui. | 1C ✓, 3 |
 | A8 | Perilaku bila run automation sebelumnya belum selesai saat jadwal berikutnya tiba. | Tidak terdokumentasi. Dimitigasi oleh WIP limit + cek ulang klaim (§6.4). | 1C |
-| A9 | Kuota Google AI Pro cukup untuk Dev. | Jawaban Antigravity: kuota berbasis beban kerja (langkah agen, tool call, konteks, multiplier model), *refill* bergulir tiap 5 jam + batas mingguan, dipantau via `/usage`; tidak ada angka pasti. AI Credit Overages wajib `Never`. Diukur empiris di pilot. | 1C |
+| A9 | Kuota Google AI Pro cukup untuk Dev. | Jawaban Antigravity: kuota berbasis beban kerja (langkah agen, tool call, konteks, multiplier model), *refill* bergulir tiap 5 jam + batas mingguan, dipantau via `/usage`; tidak ada angka pasti. AI Credit Overages wajib `Never`. Diukur empiris di pilot. **Data 1C:** satu tiket ukuran sedang (#29 → #30, satu putaran) memakai ±4% meter `/usage` (100% → 96%); periode meter belum diketahui. | 1C (sebagian) |
 
 ---
 
@@ -332,6 +344,15 @@ KP:
 
 - Issue `kebutuhan` dari PO → workflow Planner (Opus) berkonsultasi dengan subagent BA → komentar rencana Epic + `menunggu-persetujuan`.
 - PO memasang `disetujui` → Planner membuat tiket `siap-dev` dengan KP, Non-Goals, dependensi, `ukuran:*`, `rilis:*`, `sensitif` bila relevan; Epic besar juga mendapat blueprint `docs/plans/<fitur>.md`.
+- Implementasi: `.github/workflows/planner.yml`, `.github/scripts/planner.cjs` (+ tes), `docs/agents/planner.md`, `.claude/agents/ba.md`, template `.github/ISSUE_TEMPLATE/kebutuhan.md`, label 2A (lihat *Penyimpangan*).
+
+KP:
+- KP-1: Issue `kebutuhan` uji dari PO mendapat komentar `PLANNER-RENCANA v1` + label `menunggu-persetujuan`; tiket di dalamnya memenuhi kontrak §5 dan `catatan_ba` menunjukkan BA dipanggil.
+- KP-2: Balasan `/revisi` menghasilkan `PLANNER-RENCANA v2` yang memenuhi masukan PO.
+- KP-3: Label `disetujui` membuat tiket `siap-dev` persis sesuai rencana terakhir, dependensi memakai nomor issue asli, tiket tertaut ke Epic, dan komentar `TIKET-DIBUAT v<n>`; memasang `disetujui` ulang tidak menggandakan tiket.
+- KP-4: Dev mengambil tiket buatan Planner dan QA menilai PR-nya terhadap KP tiket itu (allowlist `github-actions[bot]`).
+- KP-5: `/revisi` dari akun lain dan issue `kebutuhan` yang tidak dibuat PO tidak memicu Planner.
+- KP-6: Pemakaian kuota Claude per rencana Opus dicatat (A6).
 
 ### Tahap 2B — Rilis & Versioning
 

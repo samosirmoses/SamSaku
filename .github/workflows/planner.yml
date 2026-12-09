@@ -1,0 +1,203 @@
+name: Planner
+# AI team pipeline Tahap 2A (docs/plans/ai-team-pipeline.md, AGENTS.md §5).
+# Same split as QA: Claude only reads and returns structured output; scripts
+# without an LLM write comments, set labels and create tickets. Tickets are
+# created from the plan the PO approved, never from a fresh LLM run.
+# Issue events run the workflow file from the default branch (main), so
+# changes here take effect only after a release develop → main.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+concurrency:
+  group: planner-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  rencana:
+    # A new plan: the PO labels an issue `kebutuhan`, or replies `/revisi ...`.
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == 'samosirmoses' &&
+      (
+        (github.event_name == 'issues' && github.event.label.name == 'kebutuhan' && github.event.sender.login == 'samosirmoses') ||
+        (github.event_name == 'issue_comment' && github.event.comment.user.login == 'samosirmoses' &&
+          startsWith(github.event.comment.body, '/revisi') && contains(github.event.issue.labels.*.name, 'kebutuhan'))
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      jalan: ${{ steps.siapkan.outputs.jalan }}
+      hasil: ${{ steps.claude.outputs.structured_output }}
+    steps:
+      # Plan against the integration branch, where Dev branches from.
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+      - id: siapkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          labels="$(gh issue view "$N" --repo "$REPO" --json labels --jq '.labels[].name')"
+          jalan=true
+          if grep -qx 'hold' <<<"$labels"; then jalan=false; echo "::notice::Issue berlabel hold; Planner dilewati."; fi
+          if grep -qx 'disetujui' <<<"$labels"; then jalan=false; echo "::notice::Rencana sudah disetujui; Planner tidak menyusun ulang."; fi
+          echo "jalan=$jalan" >> "$GITHUB_OUTPUT"
+          [ "$jalan" = true ] || exit 0
+
+          mkdir -p .planner
+          gh issue view "$N" --repo "$REPO" --json number,title,body \
+            --jq '"# #" + (.number|tostring) + " " + .title + "\n\n" + .body' > .planner/kebutuhan.md
+          # Only the owner and the pipeline bot are trusted (AGENTS.md §5 allowlist).
+          # The stored plan data is stripped; the rendered plan above it is enough context.
+          gh api "repos/$REPO/issues/$N/comments" --paginate \
+            --jq '.[] | select(.user.login == "samosirmoses" or .user.login == "github-actions[bot]")
+                  | "### " + .user.login + " — " + .created_at + "\n\n" + (.body | gsub("<!-- RENCANA-JSON[^>]*-->"; "")) + "\n\n---\n"' \
+            > .planner/riwayat.md
+          gh issue list --repo "$REPO" --state open --limit 200 --json number,title,labels,author \
+            --jq '.[] | select(.author.login == "samosirmoses" or .author.login == "github-actions")
+                  | "- #\(.number) \(.title) [\([.labels[].name] | join(", "))]"' > .planner/issue-terbuka.md
+      - id: claude
+        if: steps.siapkan.outputs.jalan == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Baca docs/agents/planner.md lalu ikuti instruksinya untuk menyusun rencana Epic dari issue
+            kebutuhan #${{ github.event.issue.number }}. Bahan ada di folder .planner/.
+            Kembalikan hasil hanya lewat structured output.
+          claude_args: >-
+            --model opus
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Task,Agent"
+            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch"
+            --json-schema '{"type":"object","properties":{"ringkasan":{"type":"string"},"pertanyaan":{"type":"array","items":{"type":"string"}},"catatan_ba":{"type":"array","items":{"type":"string"}},"tiket":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"judul":{"type":"string"},"tujuan":{"type":"string"},"kp":{"type":"array","items":{"type":"string"}},"non_goals":{"type":"array","items":{"type":"string"}},"konteks":{"type":"string"},"dependensi":{"type":"array","items":{"type":"string"}},"ukuran":{"type":"string","enum":["S","M","L"]},"rilis":{"type":"string","enum":["major","minor","patch"]},"sensitif":{"type":"boolean"}},"required":["id","judul","tujuan","kp","non_goals","konteks","dependensi","ukuran","rilis","sensitif"]}}},"required":["ringkasan","pertanyaan","catatan_ba","tiket"]}'
+
+  rencana-putusan:
+    needs: rencana
+    if: >-
+      !cancelled() &&
+      needs.rencana.result != 'skipped' &&
+      needs.rencana.outputs.jalan == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        env:
+          HASIL: ${{ needs.rencana.outputs.hasil }}
+        with:
+          script: |
+            const p = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/planner.cjs`);
+            const { owner, repo } = context.repo;
+            const epic = context.payload.issue.number;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: epic, body });
+            const setLabels = async (add, remove) => {
+              for (const name of remove) {
+                try { await github.rest.issues.removeLabel({ owner, repo, issue_number: epic, name }); }
+                catch (e) { if (e.status !== 404) throw e; }
+              }
+              if (add.length) await github.rest.issues.addLabels({ owner, repo, issue_number: epic, labels: add });
+            };
+
+            let rencana = null;
+            try { rencana = JSON.parse(process.env.HASIL || ''); } catch { rencana = null; }
+            if (!rencana) {
+              await comment(`Planner tidak menghasilkan rencana (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Balas \`/revisi\` untuk mencoba lagi setelah kuota pulih.\n\nPLANNER-ERROR`);
+              await setLabels(['kuota-habis'], ['menunggu-persetujuan']);
+              return;
+            }
+            const salah = p.validasi(rencana);
+            if (salah.length) {
+              await comment(`Rencana Planner tidak memenuhi kontrak tiket (run: ${runUrl}):\n\n${salah.map((s) => `- ${s}`).join('\n')}\n\nBalas \`/revisi\` untuk meminta rencana baru.\n\nPLANNER-ERROR`);
+              await setLabels(['butuh-po'], ['menunggu-persetujuan', 'kuota-habis']);
+              return;
+            }
+            const komentar = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: epic, per_page: 100 });
+            const versi = p.versiBerikut(komentar);
+            await comment(p.komentarRencana(rencana, { epic, versi, waktu: new Date().toISOString(), runUrl }));
+            await setLabels(['menunggu-persetujuan'], ['kuota-habis', 'butuh-po']);
+
+  buat-tiket:
+    # The PO approves by adding `disetujui`. No LLM: tickets come from the stored plan.
+    if: >-
+      github.event_name == 'issues' &&
+      github.event.label.name == 'disetujui' &&
+      github.event.sender.login == 'samosirmoses' &&
+      github.event.issue.user.login == 'samosirmoses' &&
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'kebutuhan')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const p = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/planner.cjs`);
+            const { owner, repo } = context.repo;
+            const epic = context.payload.issue.number;
+            const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: epic, body });
+            const lepas = async (name) => {
+              try { await github.rest.issues.removeLabel({ owner, repo, issue_number: epic, name }); }
+              catch (e) { if (e.status !== 404) throw e; }
+            };
+            const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: epic, per_page: 100 });
+            if (labels.some((l) => l.name === 'hold')) { core.notice('Epic berlabel hold; tiket tidak dibuat.'); return; }
+
+            const komentar = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: epic, per_page: 100 });
+            const gerbang = p.rencanaDisetujui(komentar);
+            if (!gerbang.ok) {
+              if (gerbang.sudahDibuat) { core.notice(gerbang.alasan); return; }
+              await comment(`Label \`disetujui\` dilepas: ${gerbang.alasan}`);
+              await lepas('disetujui');
+              return;
+            }
+            const { rencana, versi } = gerbang;
+
+            // Tickets are created in plan order; dependencies only point backwards (validasi).
+            const peta = {};
+            const dibuat = [];
+            try {
+              for (const t of rencana.tiket) {
+                const { data: issue } = await github.rest.issues.create({
+                  owner, repo, title: t.judul.trim(),
+                  body: p.badanTiket(t, { epic, versi, peta }),
+                  labels: p.labelTiket(t),
+                });
+                peta[t.id] = issue.number;
+                dibuat.push({ t, issue });
+                // Sub-issues show Epic progress in the GitHub UI; optional.
+                try {
+                  await github.request('POST /repos/{owner}/{repo}/issues/{issue_number}/sub_issues', { owner, repo, issue_number: epic, sub_issue_id: issue.id });
+                } catch (e) { core.warning(`Sub-issue #${issue.number} tidak tertaut: ${e.message}`); }
+              }
+            } catch (e) {
+              const sudah = dibuat.map(({ t, issue }) => `- ${t.id} → #${issue.number}`).join('\n') || '- (belum ada)';
+              await comment(`Pembuatan tiket gagal di tengah jalan: ${e.message}\n\nSudah dibuat:\n${sudah}\n\nPO perlu memeriksa sebelum mencoba lagi (memasang ulang \`disetujui\` akan membuat tiket yang sama lagi).`);
+              await github.rest.issues.addLabels({ owner, repo, issue_number: epic, labels: ['butuh-po'] });
+              return;
+            }
+            await comment([
+              `## Tiket dibuat dari rencana v${versi}`,
+              dibuat.map(({ t, issue }) => `- [ ] #${issue.number} ${t.judul.trim()} (\`${t.id}\`, ukuran ${t.ukuran})`).join('\n'),
+              'Dev mengambil tiket berurutan sesuai dependensinya. Tutup Epic ini setelah semua tiket selesai.',
+              `${p.PENANDA_DIBUAT} v${versi}`,
+            ].join('\n\n'));
+            await lepas('menunggu-persetujuan');

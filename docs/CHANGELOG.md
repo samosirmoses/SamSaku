@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
+
+- **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.
+- **Gerbang PO:** `/revisi <masukan>` meminta rencana baru; label `disetujui` membuat tiket `siap-dev` (+ `ukuran:*`, `rilis:*`, `sensitif`) persis dari rencana tersimpan dan menautkannya sebagai sub-issue Epic.
+- **Allowlist:** Dev dan QA kini juga menerima tiket buatan `github-actions[bot]` (skrip Planner).
+- **Blueprint:** Tahap 1C ditutup sebagian (KP-1 terbukti lewat #28 dan #30; KP-2–KP-4 ditunda PO) beserta data kuota Dev pertama.
+
+---
+
 ## [Belum dirilis] — Profil menampilkan versi web & server (#29)
 
 - **Versi Web & Server di Profil (`web/lib/serverHealth.ts`, `web/features/profile/ProfileView.tsx`, `web/styles/pages.css`):** Tab **Akun & Preferensi** pada halaman Profil kini menampilkan satu baris teks sekunder `SamSaku Web v<versi web> · Server v<versi server>` di bagian paling bawah. Versi web diambil langsung dari `web/package.json` saat build dan versi server diambil sekali dari `GET /health` tanpa header autentikasi (menampilkan status khusus `mode contoh`, `…`, atau `tidak terhubung` tanpa toast/error), dilengkapi unit test `web/tests/server-health.test.ts`.
