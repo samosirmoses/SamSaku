@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Baris pohon kategori: bar progres anggaran/porsi dan selisih vs siklus lalu (#56)
+
+- **Bar progres & selisih siklus (`web/features/categories/CategoryTreeRow.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** baris kategori dengan nominal > 0 kini menampilkan bar progres tipis di bawah nama (memakai persen & status anggaran bila beranggaran, atau porsi terhadap total jenis dengan warna netral bila tidak beranggaran) serta teks selisih dibanding siklus lalu (`▲`/`▼` + nominal ringkas atau `baru`, otomatis tersembunyi bila data siklus lalu belum tersedia, dengan warna semantik terbalik untuk pengeluaran vs pemasukan).
+- **Modularisasi & performa (`web/features/categories/CategoriesPage.tsx`):** render baris pohon dipindah ke `CategoryTreeRow.tsx` dan rollup siklus lalu (`rollupPreviousByCategory`) dihitung sekali per render lewat `useMemo` tanpa request HTTP baru.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian untuk porsi persen, batas persen anggaran, deteksi siklus lalu kosong/undefined, rollup induk + subkategori, dan arah warna `expense` vs `income`.
+
 ## [Belum dirilis] — Penutup Tahap 2B: alur rilis disederhanakan setelah uji v4.1.0
 
 - **`.github/workflows/release.yml`:** pemicu CI manual (`workflow_dispatch` `verify.yml`) dan izin `actions: write` dihapus. Uji v4.1.0 menunjukkan PR buatan bot tetap memicu CI `pull_request` dalam status *menunggu persetujuan*, dan run itu menutupi run pemicu manual sehingga PR terblokir meski cek sudah hijau. Kini PO cukup menekan **Approve and run workflows**.

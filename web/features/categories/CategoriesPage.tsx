@@ -1,14 +1,15 @@
 "use client";
-import { Archive, ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
+import { Archive, ChevronRight, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CatIcon, ErrorNote } from "../../components/ui";
+import { ErrorNote } from "../../components/ui";
+import { rollupPreviousByCategory } from "../../lib/analyticsCycle";
 import { post } from "../../lib/api";
 import { type CategoryNode, MAX_CATEGORY_DEPTH, buildTree, childrenMap, descendantIds } from "../../lib/categoryTree";
 import { type Category, type Data, compactMoney } from "../../lib/domain";
-import { NATURE_LABELS } from "../../lib/planTypes";
 import { MerchantRulesPanel } from "../masters/MerchantRulesPanel";
 import { AddCategoryModal } from "./AddCategoryModal";
-import { categoryRowMeta, categoryStats, rollupStat } from "./categoryStats";
+import { CategoryTreeRow } from "./CategoryTreeRow";
+import { categoryStats, hasPreviousCycleData, rollupStat } from "./categoryStats";
 
 /** Kategori: collapsible tree (max 3 levels) with this-cycle totals, budgets, ordering and quick sub-add. */
 export function CategoriesPage({
@@ -36,6 +37,20 @@ export function CategoriesPage({
         const pool = cats.filter(c => c.kind === kind && (showArchived || !c.archived));
         return buildTree(pool);
     }, [cats, kind, showArchived]);
+
+    const prevSource =
+        kind === "income"
+            ? data.summary?.previous?.income_by_category_id
+            : data.summary?.previous?.by_category_id;
+    const prevByCat = useMemo(
+        () => (hasPreviousCycleData(prevSource) ? rollupPreviousByCategory(cats, prevSource, kind) : null),
+        [cats, prevSource, kind],
+    );
+
+    const kindTotal = useMemo(
+        () => tree.reduce((s, n) => s + rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap)).amount, 0),
+        [tree, stats, cats, kidsMap],
+    );
 
     const needle = query.trim().toLowerCase();
     const matches = (n: CategoryNode): boolean =>
@@ -68,61 +83,6 @@ export function CategoriesPage({
         });
     }
 
-    function renderNode(n: CategoryNode, index: number, siblingCount: number) {
-        if (!matches(n)) return null;
-        const stat = rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap));
-        const open = needle ? true : !collapsed.has(n.id);
-        const budget = budgetByCat.get(n.id);
-        const meta = categoryRowMeta({
-            count: stat.count,
-            budgetAmount: budget?.amount,
-            natureLabel: n.nature ? NATURE_LABELS[n.nature] : undefined,
-            archived: n.archived,
-        });
-        return (
-            <li key={n.id} className={"cat-tree-item depth-" + n.depth}>
-                <div className="cat-tree-row" style={{ paddingLeft: 6 + n.depth * 16 }}>
-                    {n.children.length ? (
-                        <button type="button" className="icon-btn sm-icon" aria-label={open ? "Lipat" : "Buka"} onClick={() => toggle(n.id)}>
-                            {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                        </button>
-                    ) : (
-                        <span className="cat-tree-spacer" />
-                    )}
-                    <button type="button" className="cat-tree-main" onClick={() => onEditCategory(n)}>
-                        <CatIcon name={n.name} icon={n.icon} size={16} squircle />
-                        <span className="cat-tree-copy">
-                            <strong>{n.name}</strong>
-                            {meta.length > 0 && <small className="muted">{meta.join(" · ")}</small>}
-                        </span>
-                        <span className={"cat-tree-amount " + (kind === "income" ? "income" : "")}>
-                            {stat.amount ? compactMoney(stat.amount) : ""}
-                        </span>
-                    </button>
-                    {managing && (
-                        <span className="cat-tree-actions">
-                            {n.depth + 1 < MAX_CATEGORY_DEPTH && !n.archived && (
-                                <button type="button" className="icon-btn sm-icon" aria-label={`Tambah subkategori di ${n.name}`} onClick={() => setAdding({ parentId: n.id })}>
-                                    <Plus size={14} />
-                                </button>
-                            )}
-                            <button type="button" className="icon-btn sm-icon" aria-label="Naikkan" disabled={index === 0} onClick={() => move(n, -1)}>
-                                <ArrowUp size={14} />
-                            </button>
-                            <button type="button" className="icon-btn sm-icon" aria-label="Turunkan" disabled={index === siblingCount - 1} onClick={() => move(n, 1)}>
-                                <ArrowDown size={14} />
-                            </button>
-                        </span>
-                    )}
-                </div>
-                {open && n.children.length > 0 && (
-                    <ul className="cat-tree">{n.children.map((c, i) => renderNode(c, i, n.children.length))}</ul>
-                )}
-            </li>
-        );
-    }
-
-    const kindTotal = tree.reduce((s, n) => s + rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap)).amount, 0);
     const hasMatches = !needle || tree.some(matches);
     const merchantCount = (data.merchants || []).length;
 
@@ -171,7 +131,31 @@ export function CategoriesPage({
                 {needle && !hasMatches ? (
                     <p className="cat-tree-empty muted">Tidak ada kategori yang cocok</p>
                 ) : (
-                    <ul className="cat-tree root">{tree.map((n, i) => renderNode(n, i, tree.length))}</ul>
+                    <ul className="cat-tree root">
+                        {tree.map((n, i) => (
+                            <CategoryTreeRow
+                                key={n.id}
+                                node={n}
+                                index={i}
+                                siblingCount={tree.length}
+                                kind={kind}
+                                kindTotal={kindTotal}
+                                categories={cats}
+                                kidsMap={kidsMap}
+                                stats={stats}
+                                budgetByCat={budgetByCat}
+                                prevByCat={prevByCat}
+                                needle={needle}
+                                collapsed={collapsed}
+                                managing={managing}
+                                matches={matches}
+                                onToggle={toggle}
+                                onSelect={onEditCategory}
+                                onAddChild={parentId => setAdding({ parentId })}
+                                onMove={move}
+                            />
+                        ))}
+                    </ul>
                 )}
                 <small className="cat-tree-footnote muted">
                     Maks. {MAX_CATEGORY_DEPTH} tingkat · total induk termasuk turunannya

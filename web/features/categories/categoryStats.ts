@@ -1,4 +1,4 @@
-import { type Transaction, compactMoney } from "../../lib/domain";
+import { type Budget, type Category, type Transaction, compactMoney } from "../../lib/domain";
 
 export type CategoryStat = { amount: number; count: number };
 
@@ -54,4 +54,68 @@ export function categoryRowMeta({ count, budgetAmount, natureLabel, archived }: 
     if (natureLabel) parts.push(natureLabel);
     if (archived) parts.push("diarsipkan");
     return parts;
+}
+
+/** Share percentage (0–100) of an amount against a kind total; returns 0 when total <= 0 or amount <= 0. */
+export function categorySharePercent(amount: number, total: number): number {
+    if (!Number.isFinite(amount) || !Number.isFinite(total) || total <= 0 || amount <= 0) return 0;
+    return Math.min(100, Math.max(0, Math.round((amount / total) * 100)));
+}
+
+export type BudgetBarState = {
+    percent: number;
+    status: Budget["status"];
+};
+
+/** Clamp a budget's bar percentage to 0–100 while preserving Budget.status; returns 0 when budget amount <= 0. */
+export function categoryBudgetBar(budget: Pick<Budget, "amount" | "percent" | "status">): BudgetBarState {
+    const raw = budget.amount > 0 && Number.isFinite(budget.percent) ? budget.percent : 0;
+    const percent = Math.min(100, Math.max(0, raw));
+    return { percent, status: budget.status };
+}
+
+/** Check whether a previous-cycle category map contains any non-zero data. */
+export function hasPreviousCycleData(prevByCatId: Record<string, number> | null | undefined): boolean {
+    return Boolean(prevByCatId && Object.values(prevByCatId).some(v => Number.isFinite(v) && v !== 0));
+}
+
+export type CategoryDeltaTone = "positive" | "negative" | "neutral";
+
+export type CategoryCycleDelta =
+    | { kind: "new"; delta: number; label: "baru"; tone: CategoryDeltaTone }
+    | { kind: "change"; delta: number; label: string; tone: CategoryDeltaTone };
+
+/**
+ * Compute delta vs previous cycle for a category or kind total:
+ * - null when previous cycle data is unavailable (null/undefined) or unchanged (delta === 0)
+ * - { kind: "new", label: "baru" } when previous === 0 and current > 0
+ * - { kind: "change", label: "▲/▼ <compactMoney>" } otherwise, with tone flipped for expense vs income.
+ */
+export function categoryCycleDelta(
+    current: number,
+    previous: number | null | undefined,
+    kind: Category["kind"],
+): CategoryCycleDelta | null {
+    if (previous === null || previous === undefined || !Number.isFinite(previous) || !Number.isFinite(current)) {
+        return null;
+    }
+    if (previous === 0) {
+        if (current > 0) {
+            return { kind: "new", delta: current, label: "baru", tone: "neutral" };
+        }
+        if (current === 0) return null;
+        const tone: CategoryDeltaTone = kind === "expense" ? "positive" : "negative";
+        return { kind: "change", delta: current, label: `▼ ${compactMoney(Math.abs(current))}`, tone };
+    }
+    const delta = current - previous;
+    if (delta === 0) return null;
+    const isUp = delta > 0;
+    const tone: CategoryDeltaTone =
+        kind === "expense" ? (isUp ? "negative" : "positive") : isUp ? "positive" : "negative";
+    return {
+        kind: "change",
+        delta,
+        label: `${isUp ? "▲" : "▼"} ${compactMoney(Math.abs(delta))}`,
+        tone,
+    };
 }
