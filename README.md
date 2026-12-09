@@ -51,8 +51,8 @@ docker compose up --build
 ```text
 backend/   python -m pytest
 repo/      python ops/export_openapi.py --check
-web/       npm run typecheck && npm run build
-repo/      node --test connectors/gmail/tests/sync.test.cjs
+web/       npm run typecheck && npm test && npm run build
+repo/      node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
 android/   gradle :app:assembleDebug
 ```
 
@@ -64,18 +64,29 @@ Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/
 
 ## Bekerja dengan Tim AI
 
-Pemilik berperan sebagai **Product Owner (PO)**. Agen Dev dan QA bekerja sendiri lewat issue, label, dan PR; aturan lengkapnya ada di [AGENTS.md §5](AGENTS.md).
+Pemilik berperan sebagai **Product Owner (PO)**. Agen Planner, BA, Dev, dan QA berkoordinasi lewat issue, label ber-namespace, dan PR; aturan lengkapnya ada di [AGENTS.md §5](AGENTS.md).
 
-**Menulis tiket**
+**1. Menyerahkan kebutuhan produk (Epic lewat Planner & BA — disarankan)**
 
-1. Buat issue baru dan pilih template **"Tiket Dev"** ([`.github/ISSUE_TEMPLATE/tiket.md`](.github/ISSUE_TEMPLATE/tiket.md)).
-2. Isi Tujuan, **Kriteria Penerimaan (KP)** yang bisa dicek, dan **Non-Goals**. Jangan menulis data keuangan asli; repo ini publik.
-3. Pasang label `siap-dev` setelah tiket lengkap. Tambahkan `sensitif` bila tiket menyentuh migrasi, pembukuan, auth, atau backup.
+1. Buat issue baru dengan template **"Kebutuhan (untuk Planner)"** ([`.github/ISSUE_TEMPLATE/kebutuhan.md`](.github/ISSUE_TEMPLATE/kebutuhan.md)); label `type:epic` terpasang otomatis.
+2. Planner (Claude Opus) + BA (Sonnet) menyusun rencana tiket dan memasang label `plan:review`.
+3. Balas komentar diawali `/revisi <masukan>` bila ingin penyesuaian, atau pasang label `plan:approved` untuk membuat seluruh tiket `status:ready` secara otomatis.
+4. Pemicu lokal bebas-kuota (`ops/dev-trigger.cjs` pada automation `SamSaku Dev`) mendeteksi tiket `status:ready` dan menjalankan agen Dev secara berurutan tanpa perlu klik manual.
+
+**2. Menulis tiket tunggal secara langsung (opsional)**
+
+1. Buat issue baru dengan template **"Tiket Dev"** ([`.github/ISSUE_TEMPLATE/tiket.md`](.github/ISSUE_TEMPLATE/tiket.md)).
+2. Isi Tujuan, **Kriteria Penerimaan (KP)** yang bisa dicek, dan **Non-Goals** (tanpa data keuangan asli).
+3. Pasang label `status:ready` (tambahkan `risk:high` bila menyentuh migrasi, pembukuan, auth, atau backup).
 
 **Saat label ini muncul**
 
 | Label | Artinya | Yang dilakukan PO |
 |---|---|---|
-| `qa-revisi` | QA atau CI menemukan masalah; Dev sedang memperbaiki | Tidak perlu apa-apa. Pantau saja bila ingin. |
-| `menunggu-merge-po` | QA lolos, tetapi PR menyentuh zona merah | Review PR di tab *Files changed*, lalu klik **Merge** bila sesuai. Selama belum di-merge, Dev tidak mengambil tiket baru. |
-| `butuh-po` | Agen buntu: lebih dari 3 putaran revisi, klaim macet dua kali, KP ambigu, atau QA tidak memberi verdict | Baca komentar terakhir di issue/PR. Perjelas KP atau Non-Goals, pecah tiket bila terlalu besar, atau tutup PR. Lalu lepas `butuh-po` dan pasang ulang `siap-dev` (issue) atau `review-qa` (PR). |
+| `plan:review` | Rencana Epic dari Planner siap ditinjau | Balas `/revisi <masukan>` atau pasang `plan:approved`. |
+| `status:changes-requested` | QA atau CI menemukan BLOCKER; Dev memperbaiki otomatis | Tidak perlu apa-apa. Pantau saja bila ingin. |
+| `status:awaiting-merge` | QA lolos (`status:approved`), tetapi PR menyentuh zona merah | Review tab *Files changed*, lalu klik **Merge**. Workflow `pr-lifecycle.yml` otomatis menutup tiketnya agar tiket berikutnya lanjut berjalan. |
+| `review:visual` | Perubahan antarmuka `web/` berarti | Cek tampilan aplikasi secara visual sebelum merilis `develop → main`. |
+| `ops:quota-limit` | Run Planner atau QA gagal karena kuota LLM habis | Setelah kuota pulih, klik *Re-run failed jobs* atau pasang ulang `status:in-review` (PR) / kirim `/revisi` (Epic). |
+| `status:blocked` | Agen buntu (> 3 putaran revisi, klaim macet 2×, atau KP ambigu) | Baca komentar terakhir, perjelas tiket atau perbaiki hambatan, lepas `status:blocked`, lalu pasang ulang `status:ready` (issue) atau `status:in-review` (PR). |
+| `status:on-hold` | Tiket/PR ditahan sementara oleh PO | Selama terpasang, agen maupun pelepas klaim macet tidak akan menyentuh item tersebut. |

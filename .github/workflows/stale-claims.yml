@@ -34,12 +34,13 @@ jobs:
 
             const prTerbuka = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
 
-            // 1. Dev claims (issue dev-dikerjakan) quiet for > 3 hours without a PR.
-            const klaim = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'dev-dikerjakan', per_page: 100 }))
+            // 1. Dev claims (issue status:in-progress) quiet for > 3 hours without a PR.
+            const klaim = (await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'status:in-progress', per_page: 100 }))
               .filter((i) => !i.pull_request);
             for (const issue of klaim) {
+              if (issue.labels.some((l) => l.name === 'status:on-hold')) continue;
               const n = issue.number;
-              const punyaPr = prTerbuka.some((p) => new RegExp(`(closes|fixes|resolves) #${n}\\b`, 'i').test(p.body || ''));
+              const punyaPr = prTerbuka.some((p) => new RegExp(`(closes|fixes|resolves):?\\s+#${n}\\b`, 'i').test(p.body || ''));
               if (punyaPr) continue;
               const cs = await komentar(n);
               const terakhir = cs.filter((c) => c.user.login === OWNER && c.body.includes('DEV-CLAIM')).pop();
@@ -47,24 +48,26 @@ jobs:
               if (sekarang - sejak < BATAS_MS) continue;
               const pernah = cs.some((c) => c.user.login === BOT && c.body.includes('KLAIM-MACET'));
               if (!pernah) {
-                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev diam > 3 jam tanpa PR; tiket dikembalikan ke `siap-dev`.\n\nKLAIM-MACET' });
-                await ganti(n, ['siap-dev'], ['dev-dikerjakan']);
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev diam > 3 jam tanpa PR; tiket dikembalikan ke `status:ready`.\n\nKLAIM-MACET' });
+                await ganti(n, ['status:ready'], ['status:in-progress']);
               } else {
-                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev macet untuk kedua kalinya; butuh keputusan PO (`butuh-po`).\n\nKLAIM-MACET' });
-                await ganti(n, ['butuh-po'], ['dev-dikerjakan']);
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev macet untuk kedua kalinya; butuh keputusan PO (`status:blocked`).\n\nKLAIM-MACET' });
+                await ganti(n, ['status:blocked'], ['status:in-progress']);
               }
               core.notice(`Issue #${n}: klaim macet ditangani.`);
             }
 
-            // 2. PRs into develop waiting for QA (review-qa) > 3 hours with no verdict for the head commit.
+            // 2. PRs into develop waiting for QA (status:in-review) > 3 hours with no verdict for the head commit.
             for (const p of prTerbuka) {
-              if (p.base.ref !== 'develop' || !p.labels.some((l) => l.name === 'review-qa')) continue;
+              const namaLabel = p.labels.map((l) => l.name);
+              if (p.base.ref !== 'develop' || !namaLabel.includes('status:in-review')) continue;
+              if (namaLabel.includes('status:on-hold') || namaLabel.includes('ops:quota-limit')) continue;
               const sha = p.head.sha;
               const cs = await komentar(p.number);
               if (cs.some((c) => c.user.login === BOT && (c.body.includes(`@ ${sha}`)))) continue;
               const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
               if (sekarang - Date.parse(commit.commit.committer.date) < BATAS_MS) continue;
-              await github.rest.issues.createComment({ owner, repo, issue_number: p.number, body: `QA belum memberi verdict > 3 jam untuk commit terbaru. Periksa run CI/QA, lalu jalankan ulang bila perlu.\n\nQA-MACET @ ${sha}` });
-              await ganti(p.number, ['butuh-po'], []);
+              await github.rest.issues.createComment({ owner, repo, issue_number: p.number, body: `QA belum memberi verdict > 3 jam untuk commit terbaru. Periksa run CI/QA, lalu jalankan ulang atau pasang ulang \`status:in-review\` bila perlu.\n\nQA-MACET @ ${sha}` });
+              await ganti(p.number, ['status:blocked'], []);
               core.notice(`PR #${p.number}: QA macet ditandai.`);
             }

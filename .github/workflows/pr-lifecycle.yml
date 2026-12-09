@@ -1,0 +1,77 @@
+name: PR Lifecycle
+# Closes linked ticket issues when a PR into `develop` is merged manually by the
+# PO (for example `status:awaiting-merge` red-zone PRs). GitHub only auto-closes
+# `Closes #n` on merges into the default branch (`main`).
+on:
+  pull_request:
+    branches: [develop]
+    types: [closed]
+permissions:
+  contents: read
+jobs:
+  tutup-tiket:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'samosirmoses'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const ALLOWED_AUTHORS = new Set(['samosirmoses', 'github-actions[bot]']);
+            const removeIfPresent = async (issue_number, name) => {
+              try { await github.rest.issues.removeLabel({ owner, repo, issue_number, name }); }
+              catch (e) { if (e.status !== 404) throw e; }
+            };
+
+            await removeIfPresent(pr.number, 'status:awaiting-merge');
+            await removeIfPresent(pr.number, 'status:in-review');
+
+            const body = pr.body || '';
+            const matches = [...body.matchAll(/(?:closes|fixes|resolves):?\s+#(\d+)\b/gi)];
+            const numbers = [...new Set(matches.map((m) => Number(m[1])))];
+            if (!numbers.length) {
+              core.notice('PR tidak menautkan tiket (Closes #n).');
+              return;
+            }
+
+            for (const issueNumber of numbers) {
+              let issue;
+              try {
+                ({ data: issue } = await github.rest.issues.get({ owner, repo, issue_number: issueNumber }));
+              } catch (e) {
+                core.warning(`Issue #${issueNumber} tidak ditemukan: ${e.message}`);
+                continue;
+              }
+              if (issue.pull_request) continue;
+              if (!ALLOWED_AUTHORS.has(issue.user && issue.user.login)) {
+                core.warning(`Issue #${issueNumber} bukan buatan pemilik atau Planner; dilewati.`);
+                continue;
+              }
+              await removeIfPresent(issueNumber, 'status:in-progress');
+              await removeIfPresent(issueNumber, 'status:ready');
+              if (issue.state !== 'open') {
+                core.notice(`Issue #${issueNumber} sudah tertutup.`);
+                continue;
+              }
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                body: `Selesai lewat #${pr.number} (merge ke \`develop\`). Akan ikut rilis berikutnya.`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+              core.notice(`Issue #${issueNumber} ditutup setelah merge PR #${pr.number}.`);
+            }
