@@ -66,7 +66,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
   1. `python -m pytest` di `backend/` (termasuk `test_performance.py` dan `test_docs_sync.py`)
   2. `alembic upgrade head` (jika ada migrasi baru)
   3. `npm run typecheck && npm test && npm run build` di `web/`
-  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
 - Tes backend lokal memakai SQLite secara default; tes PostgreSQL 16 sungguhan (`test_postgres.py`, `test_http_journey.py`) dan uji backup/restore hanya berjalan di CI. Untuk perubahan migrasi atau SQL khusus PostgreSQL, hasil CI adalah penentu.
 
 ---
@@ -101,7 +101,7 @@ Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`do
 3. Klaim: pasang `status:in-progress` (lepas `status:ready`) + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.
 4. Tiket tanpa KP terukur → pasang `status:blocked`, jangan dikerjakan.
 5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi `Closes #<n>` + bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `status:in-review` sejak dibuat (`gh pr create --label status:in-review`), lalu lepas `status:in-progress` dari issue.
-6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau `Review QA` terakhir, lalu perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. Ganti label PR `status:changes-requested` → `status:in-review` dulu, baru push ke branch yang sama (`verify.yml` juga memantau event `labeled` sebagai pengaman pemulihan manual PO).
+6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau komentar QA terakhir, lalu perbaiki hanya bagian *Blocker*; saran opsional (NIT) tidak dikejar. Ganti label PR `status:changes-requested` → `status:in-review` dulu, baru push ke branch yang sama (`verify.yml` juga memantau event `labeled` sebagai pengaman pemulihan manual PO).
 7. Dilarang: push ke `main`/`develop`, merge PR, memasang `status:approved`/`status:awaiting-merge`/`plan:approved`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit, serta semua larangan GitHub dan **batas mesin lokal** di [`docs/agents/dev.md` §0](docs/agents/dev.md) (Dev lokal berjalan tanpa sandbox).
 8. Dev lokal berjalan di akun Windows pemilik dan memakai kredensial GitHub pemilik (SSH + login `gh`), di clone terpisah `SamSaku-bot`. Kredensial ini punya hak admin repo, jadi larangan §0 `docs/agents/dev.md` (terutama `gh api`/`gh ruleset`/`gh repo`) adalah satu-satunya pagar terhadap perubahan ruleset dan pengaturan repo dari mesin Dev (risiko diterima PO, lihat blueprint §8).
 
@@ -110,7 +110,7 @@ Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`do
 - Claude (`qa-review`) hanya punya akses **baca**; instruksinya di [`docs/agents/qa.md`](docs/agents/qa.md) dan hasilnya berupa structured output (termasuk flag `review_visual`). Semua tindakan tulis (komentar, label, merge, menutup issue) dilakukan skrip `qa-putusan` tanpa LLM.
 - Model: Sonnet; Opus bila label `risk:high` atau diff menyentuh migrasi, auth (`{core,routers,schemas}/auth.py`, `core/rate_limit.py`, `services/users.py`), backup, atau inti pembukuan (`models/ledger.py`, `schemas/ledger.py`, `services/{transactions,accounts,calculations,intake,imports}.py`).
 - `[BLOCKER]` wajib merujuk `KP-n`, `Non-Goals`, `AGENTS.md`, `UI_UX_RULES.md`, atau `SPEC.md`; tanpa rujukan sah otomatis diturunkan menjadi `[NIT]`. Verdict dihitung skrip dari BLOCKER yang tersisa.
-- Komentar diakhiri `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `status:blocked`.
+- Komentar QA/CI disusun skrip `.github/scripts/pesan.cjs` (format: judul status → *Langkah Anda* → tabel pemeriksaan → temuan bernomor *Masalah/Perbaikan*, NIT dilipat). Penanda mesin `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>` / `CI-GAGAL @ <sha>` ada di komentar HTML tersembunyi di akhir badan komentar. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `status:blocked`.
 - PASS di luar zona merah → `status:approved` (+ `review:visual` bila relevan), merge squash ke `develop` (terkunci ke commit yang direview), branch tiket dihapus, issue tiket ditutup. PASS di zona merah → `status:approved` + `status:awaiting-merge`; saat PO me-merge manual ke `develop`, workflow `pr-lifecycle.yml` otomatis menutup issue `Closes #<n>` agar tiket dependen berikutnya tidak tertahan.
 
 ### Klaim macet

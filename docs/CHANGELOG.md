@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pesan agen tim AI lebih rapi & mudah dibaca
+
+- **Format seragam untuk PO:** komentar QA, CI gagal, rencana Planner, tiket dibuat, klaim/QA macet, dan penutupan tiket kini dimulai dengan judul status (✅/❌/🛑/⚠️) dan kutipan **Langkah Anda**, lalu tabel pemeriksaan dan temuan bernomor (*Masalah* / *Perbaikan* terpisah); saran opsional (NIT), rincian tiket, dan catatan BA dilipat.
+- **`.github/scripts/pesan.cjs` (+ `pesan.test.cjs`):** penyusun komentar QA/CI dipindah dari `verify.yml` ke modul yang dites. Skema output QA dipecah (`kp`, `non_goals`, `dokumen`, `cek_po`, `tidak_dicek`, temuan `masalah` + `perbaikan`); `docs/agents/qa.md` diperbarui.
+- **Penanda mesin tersembunyi:** `QA-VERDICT`, `CI-GAGAL`, `KLAIM-MACET`, `PLANNER-RENCANA`, dan lainnya dipindah ke komentar HTML; pemicu Dev, penghitung putaran revisi, dan gerbang Planner tetap membacanya.
+- **Dev (`docs/agents/dev.md`):** template deskripsi PR (ringkasan, tabel bukti KP, checklist verifikasi) dan komentar revisi berbentuk tabel.
+
+---
+
 ## [Belum dirilis] — Blueprint memakai nama label baru & nama CI profesional
 
 - **`docs/plans/ai-team-pipeline.md`:** diagram alur, tabel label, serta kontrak Dev/QA, zona merah, dan pelepas klaim macet (§2–§11 dan seterusnya) kini memakai taksonomi label `ops/sync-labels.cjs` (`status:*`, `plan:*`, `type:epic`, `size:*`, `release:*`, `risk:high`, `review:visual`, `ops:quota-limit`). Catatan sejarah di *Penyimpangan dari Rencana* dan *Asumsi* tetap memakai nama lama sesuai kondisi saat itu.

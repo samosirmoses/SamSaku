@@ -54,7 +54,25 @@ test('rencana dalam komentar bisa dibaca kembali utuh', () => {
   const r = rencana({ ringkasan: 'Teks dengan ``` dan --> di dalamnya.' });
   const body = p.komentarRencana(r, opsi);
   assert.deepEqual(p.ambilRencana(body), r);
-  assert.ok(body.trimEnd().endsWith('PLANNER-RENCANA v1 @ 2026-12-09T00:00:00Z'));
+  assert.ok(body.trimEnd().endsWith('<!--\nPLANNER-RENCANA v1 @ 2026-12-09T00:00:00Z\n-->'));
+});
+
+test('komentar rencana: keputusan & pertanyaan PO di atas, rincian dilipat', () => {
+  const body = p.komentarRencana(rencana({ pertanyaan: ['Filter per bulan?'], catatan_ba: ['T2 terlalu besar'] }), opsi);
+  const urutan = ['## 📋 Rencana Planner v1', '> **Langkah Anda:**', '### ❓ Pertanyaan untuk Anda', '### Ringkasan', '### Tiket (2)', '<details><summary><b>T1</b>', '<details><summary>Catatan BA (1)'];
+  const posisi = urutan.map((s) => body.indexOf(s));
+  assert.ok(posisi.every((x) => x >= 0), posisi.join(','));
+  assert.deepEqual([...posisi].sort((a, b) => a - b), posisi);
+  assert.ok(body.includes('| **T2** | Judul T2 | S | patch | — | T1, #12 |'));
+});
+
+test('komentar tiket dibuat: tabel dengan dependensi bernomor issue dan penanda tersembunyi', () => {
+  const dibuat = [{ t: tiket('T1'), issue: { number: 51 } }, { t: tiket('T2', { dependensi: ['T1', '#12'] }), issue: { number: 52 } }];
+  const body = p.komentarTiketDibuat(dibuat, { versi: 2, peta: { T1: 51, T2: 52 } });
+  assert.match(body, /^## ✅ 2 tiket dibuat dari rencana v2/);
+  assert.ok(body.includes('| #52 | Judul T2 | S | #51, #12 |'));
+  const v1 = p.komentarRencana(rencana(), { ...opsi, versi: 2 });
+  assert.equal(p.rencanaDisetujui([bot(v1), bot(body)]).sudahDibuat, true);
 });
 
 test('versi berikut hanya menghitung komentar bot', () => {
