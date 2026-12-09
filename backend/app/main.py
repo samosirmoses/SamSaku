@@ -50,7 +50,7 @@ async def lifespan(_app: FastAPI):
         close_http_client()
 
 
-app = FastAPI(title="SamSaku", version="4.0.6", lifespan=lifespan)
+app = FastAPI(title="SamSaku", version="4.1.0", lifespan=lifespan)
 
 _allowed_origins = cors_origins()
 app.add_middleware(GZipMiddleware, minimum_size=1024)
