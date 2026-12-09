@@ -79,6 +79,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
     - Zona merah & deteksi `risk:high` diperluas mencakup `backend/app/services/users.py`, `backend/app/core/rate_limit.py`, `backend/Dockerfile`, `web/Dockerfile`, `ops/sync-labels*.cjs`, dan `ops/dev-trigger*.cjs`.
     - `planner.yml` memasang `status:ready` setelah seluruh tiket dalam satu Epic selesai dibuat agar pemicu cepat Dev tidak mengambil Epic yang baru separuh terbuat.
     - `stale-claims.yml` kini menghormati `status:on-hold` (serta `ops:quota-limit` pada PR).
+    - Review pasca-merge (#39): `ekstrakDependensi` memakai `\z` yang di JavaScript berarti huruf "z", dan pengecekan sesi aktif bersifat *fail-open* bila variabel Antigravity kosong (sesi revisi bisa ganda lalu `git stash` menyimpan pekerjaan sesi yang masih berjalan). Log sidecar membuktikan `ANTIGRAVITY_LS_ADDRESS`/`ANTIGRAVITY_CSRF_TOKEN`/`ANTIGRAVITY_PROJECT_ID` disuntikkan runtime dan `[skip] Percakapan Dev masih berjalan` bekerja; meski begitu pemicu dibuat *fail-closed* dan pembaca dependensi diperbaiki (PR perbaikan setelah #41).
     - `docs/agents/dev.md` memulihkan working tree kotor di awal run dengan `git stash push -u` (tanpa kehilangan data) agar clone `SamSaku-bot` tidak terkunci diam-diam bila run sebelumnya terputus, serta menyertakan `npm test` dan seluruh tes Node dalam verifikasi wajib (`AGENTS.md` §4).
 
 ## Asumsi Belum Terverifikasi

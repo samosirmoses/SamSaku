@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  adaPercakapanAktif,
   ekstrakDependensi,
   umpanBalikSiap,
   pilihPekerjaan,
@@ -130,4 +131,20 @@ test('pilihPekerjaan melewati tiket dari akun asing, tiket on-hold, dan tiket ya
   assert.deepEqual(hasil, { aksi: 'jalankan', jenis: 'tiket', nomor: 53, judul: 'Dependensi #48 sudah selesai' });
   assert.equal(judulPercakapan(hasil), 'SAM-53: Dependensi #48 sudah selesai');
   assert.match(susunPromptDev('E:\\Career\\Projects\\SamSaku-bot'), /git stash push -u/);
+});
+
+test('ekstrakDependensi tidak berhenti di huruf "z" (JavaScript tidak punya jangkar \z)', () => {
+  assert.deepEqual(ekstrakDependensi('## Konteks\nx\n\n## Dependensi\n\n- Menunggu zona baru, tergantung #51\n'), [51]);
+  assert.deepEqual(ekstrakDependensi('## Dependensi\n- Tergantung #7 (zip)\n\n## Catatan\n- #99 bukan dependensi\n'), [7]);
+});
+
+test('adaPercakapanAktif bersifat fail-closed bila status sesi tidak bisa diverifikasi', async () => {
+  const env = { ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:1', ANTIGRAVITY_CSRF_TOKEN: 'uji' };
+  const balas = (ok, data) => async () => ({ ok, status: ok ? 200 : 503, json: async () => data });
+  await assert.rejects(adaPercakapanAktif({ env: {}, fetchFn: balas(true, {}) }), /tidak tersedia/);
+  await assert.rejects(adaPercakapanAktif({ env, fetchFn: balas(false, {}) }), /HTTP 503/);
+  await assert.rejects(adaPercakapanAktif({ env, fetchFn: async () => { throw new Error('ECONNREFUSED'); } }), /ECONNREFUSED/);
+  const berjalan = { conversations: [{ id: 'a', state: { runState: 'RUN_STATE_DONE' } }, { id: 'b', state: { runState: 'RUN_STATE_RUNNING' } }] };
+  assert.equal(await adaPercakapanAktif({ env, fetchFn: balas(true, berjalan) }), 'b');
+  assert.equal(await adaPercakapanAktif({ env, fetchFn: balas(true, { conversations: [] }) }), null);
 });

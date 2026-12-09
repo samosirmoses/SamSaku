@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pemicu Dev: perbaikan pembaca dependensi & fail-closed
+
+- **Dependensi tiket (`ops/dev-trigger.cjs`):** bagian `## Dependensi` kini dipotong per judul, bukan dengan regex `\z` (di JavaScript `\z` berarti huruf "z"), sehingga dependensi di baris yang memuat huruf "z" tidak lagi terlewat.
+- **Fail-closed:** bila status sesi Dev di `ConversationService` tidak bisa diverifikasi (variabel Antigravity kosong atau layanan gagal), pemicu melewatkan poll itu alih-alih membuka sesi baru; dites dengan `fetch` tiruan.
+
+---
+
 ## [Belum dirilis] — Kepala & toolbar halaman Kategori ringkas, Kamus Merchant dilipat (#36)
 
 - **Kepala, Toolbar, & Kamus Merchant Terlipat (`web/features/categories/CategoriesPage.tsx`, `web/styles/categories.css`):** Memindahkan ringkasan `Bulan ini <total>` ke baris `section-title` dan memindahkan catatan kedalaman ke 1 baris kaki ringkas di bawah daftar; mengunci `.cat-tree-toolbar` tetap 1 baris (`flex-wrap: nowrap`) dengan pencarian fleksibel (`flex: 1; min-width: 0`) dan mengganti checkbox arsip menjadi tombol ikon `aria-label="Tampilkan arsip"` (`aria-pressed`); menampilkan pesan `'Tidak ada kategori yang cocok'` saat pencarian kosong hasil; serta melipat `<MerchantRulesPanel>` di dalam `<details>` bertajuk `'Kamus Merchant · N aturan'` dengan gaya terpadu tanpa kartu di dalam kartu.
