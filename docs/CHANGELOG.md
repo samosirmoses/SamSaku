@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Token kontrol: radius, target sentuh 44px, warna tanpa hardcode (#66)
+
+- **Token kontrol & tema (`web/styles/tokens.css`, `components.css`, `base.css`, `pages.css`):** menambahkan token `--danger-bg`, `--danger-bg-hover`, `--danger-fg`, dan `--shadow-control` pada tema terang dan gelap; menyelaraskan radius `.btn`/`.month-btn` ke `var(--radius-control)`, `.btn.sm` ke `12px`, judul `.page-heading h1` ke `clamp(20px, 2.2vw, 24px)`, target sentuh mobile (`<= 768px`) minimal `44px` untuk `.btn`/`.btn.sm`/`.month-btn`/`.icon-btn`, serta mengganti warna/bayangan hardcode Tailwind Slate (`#dc2626`, `#b91c1c`, `rgba(15, 23, 42, ...)`).
+- **Tes pemindai token CSS (`web/tests/design-tokens.test.ts`):** menambahkan tes unit yang memindai seluruh `web/styles/*.css` terhadap warna hardcode terlarang serta memverifikasi ketersediaan token di tema terang/gelap dan aturan kontrol utama.
+- **Blueprint (`docs/plans/ui-konsistensi.md`):** memperbarui status Tahap T2 (#66) pada Checklist Status.
+
 ## [Belum dirilis] — Konvensi Pola Tombol, Anti Layout Shift, blueprint & audit semua halaman (#65)
 
 - **Konstitusi UI/UX (`docs/UI_UX_RULES.md`):** menambahkan §10 *Pola Tombol & Anti Layout Shift* (urutan footer aksi destruktif di kiri, `Batal` lalu aksi utama paling kanan, tombol sama lebar di `<= 768px`, label stabil saat `busy` dengan *spinner* + `aria-busy`, konfirmasi hapus dua langkah dengan teks peringatan di baris sendiri, elemen kondisional wajib memesan ruang), menegaskan token radius `var(--radius-control)` / `.btn.sm` `12px`, target sentuh `44px` di `<= 768px` untuk `.btn`/`.icon-btn`/`.month-btn`, judul halaman `h1` `clamp(20px, 2.2vw, 24px)`, serta menyelaraskan §8 Catat Transaksi (urutan submit bar `Hapus` · `+ Simpan & Lagi` · `Simpan`, label `Simpan` tetap saat `busy`, segmen/kapsul `>= 44px`, dan pengecualian numpad `40px` di tinggi `<= 780px`).

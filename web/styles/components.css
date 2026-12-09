@@ -8,12 +8,12 @@
   min-height: 40px;
   padding: 8px 15px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--paper);
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: var(--shadow-control);
 }
 
 .btn:hover,
@@ -26,7 +26,7 @@
   background: var(--pine);
   border-color: var(--pine);
   color: var(--btn-fg);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--shadow-control);
 }
 
 .btn.primary:hover {
@@ -38,18 +38,18 @@
   min-height: 32px;
   padding: 5px 11px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .btn.danger {
-  background: #dc2626;
-  border-color: #dc2626;
-  color: #fff;
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-fg);
 }
 
 .btn.danger:hover {
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--danger-bg-hover);
+  border-color: var(--danger-bg-hover);
 }
 
 .danger-text {
@@ -2109,6 +2109,17 @@ input[type="radio"] {
 }
 
 @media (max-width: 768px) {
+  .btn,
+  .btn.sm,
+  .month-btn {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .dialog.sheet-dialog:has(.detail-actions) {
     padding-bottom: 0;
   }
