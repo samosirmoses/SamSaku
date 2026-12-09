@@ -1,4 +1,4 @@
-name: Verify SamSaku
+name: CI
 on:
   push:
     branches: [main, develop]
@@ -16,6 +16,7 @@ jobs:
   # job-level `if:` (a skipped job counts as passing for required checks); a
   # workflow-level `paths:` filter would leave the required check pending.
   changes:
+    name: Detect Changes
     runs-on: ubuntu-24.04
     outputs:
       android: ${{ steps.detect.outputs.android }}
@@ -40,6 +41,7 @@ jobs:
             echo "android=false" >> "$GITHUB_OUTPUT"
           fi
   application:
+    name: "Backend & Web"
     # Pinned: ubuntu-latest moved to 26.04, which has no postgresql-client-16
     # package. The client must match the postgres:16 service below.
     runs-on: ubuntu-24.04
@@ -93,6 +95,7 @@ jobs:
       - run: npm install --no-fund && npm run typecheck && npm test && npm run build
         working-directory: web
   android:
+    name: Android Build
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04
@@ -124,6 +127,7 @@ jobs:
   # the deterministic qa-putusan / ci-gagal jobs.
   # ---------------------------------------------------------------------------
   qa-review:
+    name: QA Review
     needs: [application, android]
     if: >-
       !cancelled() &&
@@ -230,6 +234,7 @@ jobs:
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","FAIL"]},"ringkasan":{"type":"string"},"review_visual":{"type":"boolean"},"temuan":{"type":"array","items":{"type":"object","properties":{"jenis":{"type":"string","enum":["BLOCKER","NIT"]},"rujukan":{"type":"string"},"lokasi":{"type":"string"},"uraian":{"type":"string"}},"required":["jenis","rujukan","lokasi","uraian"]}}},"required":["verdict","ringkasan","review_visual","temuan"]}'
 
   qa-putusan:
+    name: QA Verdict
     needs: qa-review
     if: >-
       !cancelled() &&
@@ -354,6 +359,7 @@ jobs:
             }
 
   ci-gagal:
+    name: Report CI Failure
     needs: [changes, application, android]
     if: >-
       !cancelled() &&
