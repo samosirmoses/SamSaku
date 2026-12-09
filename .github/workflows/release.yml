@@ -1,0 +1,188 @@
+name: Release
+# Tahap 2B (docs/plans/ai-team-pipeline.md §13). Two jobs, no LLM:
+# 1. `siapkan` (manual "Run workflow" on develop): bump VERSION from the release:*
+#    labels of tickets merged since the last release, compile CHANGELOG, push
+#    release/vX.Y.Z, open the PR into main and dispatch CI for it.
+# 2. `terbitkan` (PO merged that PR into main): tag + GitHub Release, then open the
+#    main → develop back-merge PR so develop carries the new version.
+# Pushes and PRs made with GITHUB_TOKEN do not start other workflows, so CI for the
+# release branch is started explicitly with workflow_dispatch (allowed exception).
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "Kenaikan versi (auto = dari label release:* tiket sejak rilis terakhir)"
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+  pull_request:
+    branches: [main]
+    types: [closed]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  siapkan:
+    name: Prepare Release PR
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+      actions: write
+    steps:
+      - name: Hanya dari develop
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/develop" ]; then
+            echo "::error::Jalankan workflow Release dari branch develop (sekarang: $REF)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - id: level
+        name: Tentukan level kenaikan
+        uses: actions/github-script@v7
+        env:
+          PILIHAN: ${{ inputs.level }}
+        with:
+          script: |
+            const r = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/rilis.cjs`);
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: 'main...develop', per_page: 250 });
+            if (data.ahead_by === 0) return core.setFailed('develop tidak punya commit baru dibanding main; tidak ada yang dirilis.');
+            const prs = new Map();
+            for (const c of data.commits) {
+              const { data: terkait } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: c.sha });
+              for (const pr of terkait) if (pr.base.ref === 'develop' && pr.head.ref !== 'main' && pr.merged_at) prs.set(pr.number, pr);
+            }
+            const tiket = [];
+            for (const nomor of new Set([...prs.values()].flatMap((pr) => r.tiketDariBody(pr.body)))) {
+              try {
+                const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: nomor });
+                tiket.push({ nomor, labels: issue.labels });
+              } catch (e) {
+                core.warning(`Tiket #${nomor} tidak bisa dibaca: ${e.message}`);
+              }
+            }
+            const hasil = r.tentukanLevel(process.env.PILIHAN, tiket);
+            core.info(`Level ${hasil.level}: ${hasil.alasan}`);
+            core.setOutput('level', hasil.level);
+            core.setOutput('alasan', hasil.alasan);
+            core.setOutput('prs', JSON.stringify([...prs.keys()].sort((a, b) => a - b)));
+      - id: rilis
+        name: Naikkan versi, kompilasi CHANGELOG, push branch rilis
+        env:
+          LEVEL: ${{ steps.level.outputs.level }}
+        run: |
+          set -eu
+          python3 ops/version.py check
+          lama="$(python3 ops/version.py show)"
+          if [ "$(python3 ops/changelog.py pending)" -eq 0 ]; then
+            echo "::error::Tidak ada entri [Belum dirilis] di docs/CHANGELOG.md."
+            exit 1
+          fi
+          versi="$(python3 ops/version.py next "$LEVEL")"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$versi" >/dev/null; then
+            echo "::error::Tag v$versi sudah ada. PR balik main → develop rilis sebelumnya kemungkinan belum di-merge."
+            exit 1
+          fi
+          if git ls-remote --exit-code --heads origin "release/v$versi" >/dev/null; then
+            echo "::error::Branch release/v$versi sudah ada. Selesaikan atau tutup PR rilis yang terbuka dulu."
+            exit 1
+          fi
+          python3 ops/version.py set "$versi"
+          python3 ops/changelog.py release "$versi" --date "$(TZ=Asia/Jakarta date +%F)"
+          python3 ops/changelog.py notes "$versi" > "$RUNNER_TEMP/catatan.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/v$versi"
+          git add -A
+          git commit -m "chore(rilis): v$versi"
+          git push origin "release/v$versi"
+          echo "versi=$versi" >> "$GITHUB_OUTPUT"
+          echo "lama=$lama" >> "$GITHUB_OUTPUT"
+      - name: Buka PR rilis & picu CI
+        uses: actions/github-script@v7
+        env:
+          VERSI: ${{ steps.rilis.outputs.versi }}
+          LAMA: ${{ steps.rilis.outputs.lama }}
+          LEVEL: ${{ steps.level.outputs.level }}
+          ALASAN: ${{ steps.level.outputs.alasan }}
+          PRS: ${{ steps.level.outputs.prs }}
+        with:
+          script: |
+            const fs = require('fs');
+            const r = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/rilis.cjs`);
+            const { owner, repo } = context.repo;
+            const { VERSI: versi, LAMA: versiLama, LEVEL: level, ALASAN: alasan } = process.env;
+            const head = `release/v${versi}`;
+            const catatan = fs.readFileSync(`${process.env.RUNNER_TEMP}/catatan.md`, 'utf8');
+            const body = r.bodyPrRilis({ versi, versiLama, level, alasan, prs: JSON.parse(process.env.PRS), catatan });
+            const { data: pr } = await github.rest.pulls.create({ owner, repo, head, base: 'main', title: `Rilis v${versi}`, body });
+            await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id: 'verify.yml', ref: head });
+            await core.summary.addHeading(`Rilis v${versi}`).addRaw(`PR: ${pr.html_url}\n\nLevel ${level}: ${alasan}`).write();
+            core.notice(`PR rilis: ${pr.html_url}`);
+
+  terbitkan:
+    name: Publish Release
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/v') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - id: versi
+        name: Cocokkan branch dengan VERSION
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -eu
+          versi="$(python3 ops/version.py show)"
+          if [ "$HEAD_REF" != "release/v$versi" ]; then
+            echo "::error::Branch $HEAD_REF tidak cocok dengan VERSION $versi; tag tidak dibuat."
+            exit 1
+          fi
+          python3 ops/changelog.py notes "$versi" > "$RUNNER_TEMP/catatan.md"
+          echo "versi=$versi" >> "$GITHUB_OUTPUT"
+      - name: Tag & GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSI: ${{ steps.versi.outputs.versi }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -eu
+          gh release create "v$VERSI" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "SamSaku v$VERSI" --notes-file "$RUNNER_TEMP/catatan.md"
+      - name: PR balik main → develop
+        uses: actions/github-script@v7
+        env:
+          VERSI: ${{ steps.versi.outputs.versi }}
+        with:
+          script: |
+            const r = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/rilis.cjs`);
+            const { owner, repo } = context.repo;
+            const versi = process.env.VERSI;
+            try {
+              const { data: pr } = await github.rest.pulls.create({
+                owner, repo, head: 'main', base: 'develop', title: `Sinkron rilis v${versi}: main → develop`, body: r.bodyPrBalik(versi),
+              });
+              core.notice(`PR balik: ${pr.html_url}`);
+            } catch (e) {
+              // 422 = a main → develop PR is already open (or nothing to merge); the release itself is done.
+              if (e.status !== 422) throw e;
+              core.warning(`PR balik tidak dibuat: ${e.message}`);
+            }

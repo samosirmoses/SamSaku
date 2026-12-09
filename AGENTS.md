@@ -67,7 +67,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
   1. `python -m pytest` di `backend/` (termasuk `test_performance.py` dan `test_docs_sync.py`)
   2. `alembic upgrade head` (jika ada migrasi baru)
   3. `npm run typecheck && npm test && npm run build` di `web/`
-  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
 - Tes backend lokal memakai SQLite secara default; tes PostgreSQL 16 sungguhan (`test_postgres.py`, `test_http_journey.py`) dan uji backup/restore hanya berjalan di CI. Untuk perubahan migrasi atau SQL khusus PostgreSQL, hasil CI adalah penentu.
 
 ---
@@ -77,7 +77,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
 Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](docs/plans/ai-team-pipeline.md). Bagian ini memuat aturan yang **sudah berlaku**.
 
 ### Branch
-- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO).
+- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO). Rilis memakai workflow `release.yml` (tombol *Run workflow* dari `develop`): menaikkan `VERSION` menurut label `release:*` (atau pilihan PO), mengompilasi CHANGELOG, membuka PR `release/vX.Y.Z → main`; setelah PO merge (merge commit) workflow membuat tag + GitHub Release dan PR balik `main → develop`. Agen tidak menjalankan rilis, tidak membuat tag, dan tidak menyentuh branch `release/*`.
 - `develop` = integrasi; target semua PR tiket.
 - Branch tiket: `<jenis>/SAM-<nomor-issue>-<slug>` dari `develop` terbaru (`<jenis>` ∈ `feat`, `fix`, `docs`, `refactor`, `chore`). Satu tiket = satu PR ke `develop`, judul `SAM-<n>: <judul>`, isi `Closes #<n>`.
 

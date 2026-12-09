@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Workflow rilis `develop → main` dengan tag & GitHub Release (Tahap 2B-2)
+
+- **`.github/workflows/release.yml`:** tombol *Run workflow* (dari `develop`, level `auto`/`patch`/`minor`/`major`) menaikkan `VERSION`, mengompilasi CHANGELOG, mendorong branch `release/vX.Y.Z`, membuka PR ke `main`, dan memicu CI-nya lewat `workflow_dispatch` (PR buatan `GITHUB_TOKEN` tidak memicu CI sendiri). Setelah PO merge: tag `vX.Y.Z` + GitHub Release dari catatan CHANGELOG, lalu PR balik `main → develop`.
+- **Level `auto`:** dihitung dari label `release:*` tiket yang ditautkan (`Closes #n`) PR yang masuk `develop` sejak rilis terakhir (major > minor > patch; tanpa label = patch).
+- **Pengaman:** ditolak bila tidak dijalankan dari `develop`, tidak ada commit/entri `[Belum dirilis]` baru, tag atau branch rilis sudah ada (PR balik sebelumnya belum di-merge), atau nama branch rilis tidak cocok dengan `VERSION` saat penerbitan.
+- **`.github/scripts/rilis.cjs` (+ `rilis.test.cjs`):** aturan level dan teks PR dites tanpa memanggil GitHub; ditambahkan ke daftar tes Node (CI, AGENTS.md §4, README, `docs/agents/dev.md`).
+- **Dokumen:** panduan PO *Merilis `develop → main`* di README, aturan branch rilis di AGENTS.md §5, dan cek `VERSION`/`/health` di `docs/VPS_DEPLOYMENT.md`.
+
+---
+
 ## [Belum dirilis] — Versi tunggal `VERSION` & penyusun CHANGELOG rilis (Tahap 2B-1)
 
 - **`VERSION` = 4.0.6:** versi kini bersumber dari satu file di root dan disamakan dengan rilis terakhir di CHANGELOG. Sebelumnya backend/web/OpenAPI masih `4.0.0` dan Android `0.1`; kini semuanya `4.0.6` (Android `versionCode` 1 → 40006, tetap bisa upgrade dari APK lama).

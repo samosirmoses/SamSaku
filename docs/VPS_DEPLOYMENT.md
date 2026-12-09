@@ -80,11 +80,14 @@ curl -i http://localhost/health
 ```
 
 ### Update ke Versi Baru
+Setiap rilis menghasilkan tag `vX.Y.Z` + GitHub Release di `main` (workflow `Release`, lihat README *Bekerja dengan Tim AI*). Deploy tetap manual:
 ```bash
 git pull origin main
+cat VERSION   # pastikan sama dengan rilis yang ingin dipasang
 docker compose -f compose.prod.yaml up -d --build
 docker image prune -f
 ```
+Setelah container berjalan, `curl -s https://<domain-anda>/health` harus mengembalikan `"version"` yang sama dengan isi `VERSION`.
 
 ---
 
