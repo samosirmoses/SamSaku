@@ -77,7 +77,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
 Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](docs/plans/ai-team-pipeline.md). Bagian ini memuat aturan yang **sudah berlaku**.
 
 ### Branch
-- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO). Rilis memakai workflow `release.yml` (tombol *Run workflow* dari `develop`): menaikkan `VERSION` menurut label `release:*` (atau pilihan PO), mengompilasi CHANGELOG, membuka PR `release/vX.Y.Z → main`; setelah PO merge (merge commit) workflow membuat tag + GitHub Release dan PR balik `main → develop`. Agen tidak menjalankan rilis, tidak membuat tag, dan tidak menyentuh branch `release/*`.
+- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO). Rilis memakai workflow `release.yml` (tombol *Run workflow* dari `develop`): menaikkan `VERSION` menurut label `release:*` (atau pilihan PO), mengompilasi CHANGELOG, membuka PR `release/vX.Y.Z → main`; PO menyetujui run CI-nya (*Approve and run workflows*, karena PR dibuat bot) lalu merge (merge commit); workflow membuat tag + GitHub Release dan PR balik `main → develop` yang diperlakukan sama. Agen tidak menjalankan rilis, tidak membuat tag, dan tidak menyentuh branch `release/*`.
 - `develop` = integrasi; target semua PR tiket.
 - Branch tiket: `<jenis>/SAM-<nomor-issue>-<slug>` dari `develop` terbaru (`<jenis>` ∈ `feat`, `fix`, `docs`, `refactor`, `chore`). Satu tiket = satu PR ke `develop`, judul `SAM-<n>: <judul>`, isi `Closes #<n>`.
 
