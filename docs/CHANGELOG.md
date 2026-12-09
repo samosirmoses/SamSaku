@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Sheet rincian kategori di halaman Kategori (#58)
+
+- **Sheet rincian di tempat (`web/features/categories/CategoryDetailSheet.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`):** mengetuk baris kategori kini membuka sheet rincian berbasis `Modal` (`variant="sheet"`, dimuat dengan `next/dynamic`) yang menampilkan ikon *squircle* + nama kategori, total siklus ini termasuk seluruh subkategori (`rollupStat`), selisih vs siklus lalu (`categoryCycleDelta`), ringkasan anggaran/terpakai/sisa bila ada, sifat (`NATURE_LABELS`), tombol `Ubah kategori` dan `Tambah subkategori`, serta daftar transaksi siklus ini memakai `TxList` tanpa request HTTP baru.
+- **Penerusan detail transaksi (`web/components/layout/PageContent.tsx`):** meneruskan prop `onOpenTx` ke `CategoriesPage` agar mengetuk transaksi di sheet rincian langsung membuka detail transaksi yang sudah ada.
+- **Helper filter & tes unit (`web/features/categories/categoryStats.ts`, `web/tests/categories-stats.test.ts`):** menambahkan helper murni `categoryTransactions` (mencakup turunan & split non-fee, mengabaikan `transfer` dan `pending`) beserta pengujian konsistensi nominal terhadap `rollupStat`.
+
 ## [Belum dirilis] — Header ringkasan siklus dan empty state halaman Kategori (#57)
 
 - **Header ringkasan siklus (`web/features/categories/CategoriesPage.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** mengganti teks kecil `Bulan ini <total>` menjadi blok ringkasan tanpa box-in-a-box berisi total siklus ini (`tabular-nums`), selisih vs siklus lalu memakai `categoryCycleDelta` (disembunyikan bila data siklus lalu belum ada), serta hitungan `N kategori aktif` dari helper murni `activeCategoryCount`.

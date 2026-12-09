@@ -7,6 +7,7 @@ import {
     categoryCycleDelta,
     categorySharePercent,
     categoryStats,
+    categoryTransactions,
     hasPreviousCycleData,
     rollupStat,
 } from "../features/categories/categoryStats";
@@ -186,5 +187,148 @@ describe("activeCategoryCount", () => {
             ),
             0,
         );
+    });
+});
+
+describe("categoryTransactions", () => {
+    const categories: Category[] = [
+        { id: "makan", code: "makan", name: "Makan", kind: "expense" },
+        { id: "kopi", code: "kopi", name: "Kopi", kind: "expense", parent_id: "makan" },
+        { id: "espresso", code: "espresso", name: "Espresso", kind: "expense", parent_id: "kopi" },
+        { id: "transport", code: "transport", name: "Transport", kind: "expense" },
+        { id: "admin", code: "admin", name: "Biaya Admin", kind: "expense" },
+    ];
+
+    const txs: Transaction[] = [
+        // Pengeluaran langsung di induk
+        { id: "t-makan", date: "2026-12-01", kind: "expense", account_id: "a1", amount: 120_000, description: "Warteg", category_id: "makan" },
+        // Pengeluaran di anak (depth 1) dan cucu (depth 2)
+        { id: "t-kopi", date: "2026-12-02", kind: "expense", account_id: "a1", amount: 45_000, description: "Kopi susu", category_id: "kopi" },
+        { id: "t-esp", date: "2026-12-03", kind: "expense", account_id: "a1", amount: 30_000, description: "Double shot", category_id: "espresso" },
+        // Refund di subkategori (mengurangi nominal)
+        { id: "t-refund", date: "2026-12-04", kind: "refund", account_id: "a1", amount: 15_000, description: "Refund kopi", category_id: "kopi" },
+        // Transaksi split: sebagian ke makan, sebagian ke transport, plus fee yang harus diabaikan
+        {
+            id: "t-split",
+            date: "2026-12-05",
+            kind: "expense",
+            account_id: "a1",
+            amount: 105_000,
+            description: "Supermarket",
+            category_id: null,
+            splits: [
+                { category_id: "makan", amount: 60_000, role: "item" },
+                { category_id: "transport", amount: 40_000, role: "item" },
+                { category_id: "admin", amount: 5_000, role: "fee" },
+            ],
+        },
+        // Transaksi split dengan hanya rincian fee ber-category_id makan -> wajib tidak ikut
+        {
+            id: "t-fee-only",
+            date: "2026-12-06",
+            kind: "expense",
+            account_id: "a1",
+            amount: 55_000,
+            description: "Ojek + fee",
+            category_id: null,
+            splits: [
+                { category_id: "transport", amount: 50_000, role: "item" },
+                { category_id: "makan", amount: 5_000, role: "fee" },
+            ],
+        },
+        // Transfer dengan category_id terisi -> wajib diabaikan
+        {
+            id: "t-transfer",
+            date: "2026-12-07",
+            kind: "transfer",
+            account_id: "a1",
+            to_account_id: "a2",
+            amount: 500_000,
+            description: "Topup",
+            category_id: "makan",
+        },
+        // Pending -> wajib diabaikan
+        {
+            id: "t-pending",
+            date: "2026-12-08",
+            kind: "expense",
+            account_id: "a1",
+            amount: 99_000,
+            description: "Pending makan",
+            category_id: "makan",
+            pending: true,
+        },
+    ];
+
+    /** Hitung nominal bersih yang disumbangkan hasil filter ke pohon kategori target. */
+    function sumFilteredForTree(filtered: Transaction[], ids: Set<string>): number {
+        let total = 0;
+        for (const t of filtered) {
+            const sign = t.kind === "refund" ? -1 : 1;
+            if (t.splits?.length) {
+                for (const s of t.splits) {
+                    if (s.role !== "fee" && s.category_id && ids.has(s.category_id)) {
+                        total += sign * s.amount;
+                    }
+                }
+            } else {
+                total += sign * t.amount;
+            }
+        }
+        return total;
+    }
+
+    it("menyertakan transaksi induk, subkategori, split non-fee, dan refund, serta mengabaikan fee-only, transfer, dan pending", () => {
+        const kids = childrenMap(categories);
+        const desc = descendantIds(categories, "makan", kids);
+        const filtered = categoryTransactions(txs, "makan", desc);
+
+        assert.deepEqual(
+            filtered.map(t => t.id),
+            ["t-makan", "t-kopi", "t-esp", "t-refund", "t-split"],
+        );
+
+        const allStats = categoryStats(txs);
+        const expected = rollupStat("makan", allStats, desc);
+        const fromFilteredStats = rollupStat("makan", categoryStats(filtered), desc);
+        const directSum = sumFilteredForTree(filtered, new Set(["makan", ...desc]));
+
+        // 120rb + 45rb + 30rb - 15rb + 60rb = 240rb
+        assert.equal(expected.amount, 240_000);
+        assert.equal(fromFilteredStats.amount, expected.amount);
+        assert.equal(directSum, expected.amount);
+    });
+
+    it("konsisten dengan rollupStat untuk subkategori (tanpa anak) maupun kategori dengan split", () => {
+        const kids = childrenMap(categories);
+        const allStats = categoryStats(txs);
+
+        // Subkategori kopi (punya cucu espresso + refund)
+        const kopiDesc = descendantIds(categories, "kopi", kids);
+        const kopiFiltered = categoryTransactions(txs, "kopi", kopiDesc);
+        assert.deepEqual(
+            kopiFiltered.map(t => t.id),
+            ["t-kopi", "t-esp", "t-refund"],
+        );
+        assert.equal(
+            sumFilteredForTree(kopiFiltered, new Set(["kopi", ...kopiDesc])),
+            rollupStat("kopi", allStats, kopiDesc).amount,
+        );
+
+        // Kategori daun transport (dari 2 split berbeda)
+        const transportFiltered = categoryTransactions(txs, "transport");
+        assert.deepEqual(
+            transportFiltered.map(t => t.id),
+            ["t-split", "t-fee-only"],
+        );
+        assert.equal(
+            sumFilteredForTree(transportFiltered, new Set(["transport"])),
+            rollupStat("transport", allStats, []).amount,
+        );
+
+        // Kategori admin yang hanya muncul sebagai role: "fee" -> kosong & nominal 0
+        const adminFiltered = categoryTransactions(txs, "admin");
+        assert.deepEqual(adminFiltered, []);
+        assert.equal(rollupStat("admin", allStats, []).amount, 0);
     });
 });

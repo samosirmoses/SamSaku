@@ -128,3 +128,22 @@ export function activeCategoryCount(categories: Category[], kind: Category["kind
     }
     return count;
 }
+
+/**
+ * Filter cycle transactions belonging to a category or any of its descendants.
+ * Excludes pending and transfer transactions; includes split transactions when at least one non-fee split matches.
+ */
+export function categoryTransactions(
+    transactions: Transaction[],
+    categoryId: string,
+    descendants: string[] = [],
+): Transaction[] {
+    const ids = new Set([categoryId, ...descendants]);
+    return transactions.filter(t => {
+        if (t.pending || t.kind === "transfer") return false;
+        if (t.splits?.length) {
+            return t.splits.some(s => s.role !== "fee" && Boolean(s.category_id && ids.has(s.category_id)));
+        }
+        return Boolean(t.category_id && ids.has(t.category_id));
+    });
+}
