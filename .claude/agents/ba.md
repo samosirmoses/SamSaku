@@ -16,6 +16,6 @@ Periksa, berurutan:
 3. **Skema & kompatibilitas:** perlu migrasi? Ada risiko merusak `/v1/*`, APK Android, Google Apps Script, atau webhook Telegram (`AGENTS.md` §2)? Performa VPS kecil (`AGENTS.md` §3: N+1, `/v1/bootstrap`)?
 4. **KP terukur:** setiap KP bisa dicek dari kode atau tes? Tandai KP yang kabur ("lebih baik", "rapi", "cepat") dan usulkan rumusan yang bisa dicek.
 5. **Ukuran & urutan:** tiket > ~400 baris perubahan sebaiknya dipecah; dependensi masuk akal; setiap tiket bisa di-merge sendiri tanpa merusak aplikasi.
-6. **Label:** `sensitif` dan `rilis` sudah tepat (lihat `docs/agents/planner.md`).
+6. **Label:** `sensitif` (`risk:high`) dan `rilis` (`release:*`) sudah tepat (lihat `docs/agents/planner.md`), termasuk bila tiket menyentuh `services/users.py`, `core/rate_limit.py`, migrasi, atau inti pembukuan.
 
 Jawab dalam Bahasa Indonesia, berupa daftar kritik bernomor, paling penting di atas. Setiap butir: tiket mana (`T<n>` atau "Epic"), masalahnya, dan usulan perbaikan yang konkret. Bila tidak ada masalah berarti, katakan begitu. Jangan menambah tuntutan di luar kebutuhan PO dan `AGENTS.md` hanya karena selera.

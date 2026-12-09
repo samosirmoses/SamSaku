@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 2A sedang dikerjakan.
+> **Status:** Aktif — Tahap 2A berjalan & penguatan pipeline/migrasi label dikerjakan; berikutnya Tahap 2B.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -15,9 +15,9 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 |---|---|---|---|
 | 0 | Blueprint ini | Selesai | #16 |
 | 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
-| 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup (PR ini) |
+| 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup #22, rilis #23 |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Selesai sebagian: KP-1 ✓, KP-5 sebagian; KP-2–KP-4 ditunda PO | #24, #25, #26; tiket #27 → #28, #29 → #30 |
-| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO | Sedang dikerjakan: workflow & instruksi (belum diuji) | (PR ini) |
+| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO + penguatan pipeline & taksonomi label | Berjalan (Planner aktif setelah rilis #32; tiket #34 → PR #37 lolos & merge otomatis) | #31, rilis #32, penguatan (PR ini) |
 | 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
 
@@ -69,7 +69,17 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
   - **Temuan uji pertama (Epic #33):** `gh --json` menulis akun bot sebagai `app/github-actions` untuk penulis issue, tetapi `github-actions` untuk penulis komentar (REST: `github-actions[bot]`). Pengecekan di `verify.yml` dan `planner.yml` membandingkan penulis issue dengan `github-actions`, sehingga tiket #34 dianggap bukan dari allowlist: QA mereview PR #37 tanpa membaca KP, `qa-putusan` tidak menutup #34, dan Dev menganggap #35 terblokir. #34 ditutup manual setelah KP dicek ulang terhadap diff #37. Perbaikan: `verify.yml` membaca penulis lewat REST (`github-actions[bot]`), `planner.yml` dan `docs/agents/dev.md` memakai `app/github-actions`.
   - Label `rilis:*` (rencana 2B) sudah dipasang Planner mulai 2A agar data kenaikan versi terkumpul sejak tiket pertama.
   - Effort Planner/BA memakai bawaan (A5: effort belum bisa diatur lewat action).
-  - Workflow event `issues`/`issue_comment` berjalan dari branch default, jadi `planner.yml` baru aktif setelah rilis `develop → main`.
+  - Workflow event `issues`/`issue_comment` berjalan dari branch default, jadi `planner.yml` baru aktif setelah rilis `develop → main` (#32). Setelah aktif, tiket pertama dari Epic Planner (#34 → PR #37) berhasil dikerjakan Dev dan di-merge otomatis oleh QA.
+- **Penguatan Pipeline, Taksonomi Label Profesional, & Pemicu Otomatis Dev (pasca-2A, atas permintaan PO):**
+  - **Taksonomi label baru ber-namespace Bahasa Inggris (`ops/sync-labels.cjs` + tes):** seluruh 20 label lama diganti in-place via REST `PATCH` agar issue/PR yang sudah ada tetap membawa labelnya (`kebutuhan` → `type:epic`, `menunggu-persetujuan` → `plan:review`, `disetujui` → `plan:approved`, `siap-dev` → `status:ready`, `dev-dikerjakan` → `status:in-progress`, `review-qa` → `status:in-review`, `qa-revisi` → `status:changes-requested`, `qa-lolos` → `status:approved`, `menunggu-merge-po` → `status:awaiting-merge`, `butuh-po` → `status:blocked`, `hold` → `status:on-hold`, `kuota-habis` → `ops:quota-limit`, `sensitif` → `risk:high`, `butuh-cek-visual` → `review:visual`, `ukuran:S|M|L` → `size:S|M|L`, `rilis:major|minor|patch` → `release:major|minor|patch`). Aturan aktif mengacu ke `AGENTS.md` §5.
+  - **Pemicu otomatis bebas-kuota untuk Dev lokal (`ops/dev-trigger.cjs` + tes):** menggantikan jadwal 1× sehari `0 11 * * *` yang memaksa PO menekan *Run* manual. Sidecar `SamSaku Dev` menjalankan `ops/dev-trigger.cjs` tiap beberapa menit tanpa LLM: memeriksa `ConversationService/ListConversations` lokal (mencegah dua sesi Dev berjalan tumpang-tindih, menutup A8 secara deterministik) serta antrean GitHub via `gh`, lalu hanya membuka percakapan `gemini-4-neon-medium` baru bila ada revisi PR `status:changes-requested` atau tiket `status:ready` yang dependensinya sudah tertutup (dengan komentar HTML template di `## Dependensi` dibersihkan dulu). Saat antrean kosong atau WIP penuh, pemakaian kuota LLM = 0.
+  - **Penutup tiket Zona Merah (`pr-lifecycle.yml`):** ketika PO me-merge manual PR ke `develop` (mis. `status:awaiting-merge`), GitHub tidak menutup issue `Closes #<n>` karena bukan default branch, yang sebelumnya membuat tiket berikutnya (`Tergantung #<n>`) tertahan selamanya. Workflow `pr-lifecycle.yml` (`pull_request: closed` pada `develop`) kini menutup issue tiket yang sah secara otomatis setelah merge.
+  - **Penguatan `verify.yml`, `planner.yml`, `stale-claims.yml`, & SOP Dev:**
+    - `verify.yml` merespons event `labeled` (sehingga pemasangan ulang `status:in-review` oleh PO langsung memicu verifikasi), memiliki `concurrency` pembatal run PR usang, memakai `cache: "pip"`, menandai job gagal (`core.setFailed`) pada `QA-ERROR` (`ops:quota-limit`) agar tombol *Re-run failed jobs* tersedia, menolak PR branch `SAM-<n>` yang lupa menyertakan `Closes #<n>` tanpa memanggil Claude, menerima `Non-Goals` dan `SPEC.md` sebagai rujukan sah `BLOCKER`, serta memasang `review:visual` otomatis dari field `review_visual` pada structured output QA.
+    - Zona merah & deteksi `risk:high` diperluas mencakup `backend/app/services/users.py`, `backend/app/core/rate_limit.py`, `backend/Dockerfile`, `web/Dockerfile`, `ops/sync-labels*.cjs`, dan `ops/dev-trigger*.cjs`.
+    - `planner.yml` memasang `status:ready` setelah seluruh tiket dalam satu Epic selesai dibuat agar pemicu cepat Dev tidak mengambil Epic yang baru separuh terbuat.
+    - `stale-claims.yml` kini menghormati `status:on-hold` (serta `ops:quota-limit` pada PR).
+    - `docs/agents/dev.md` memulihkan working tree kotor di awal run dengan `git stash push -u` (tanpa kehilangan data) agar clone `SamSaku-bot` tidak terkunci diam-diam bila run sebelumnya terputus, serta menyertakan `npm test` dan seluruh tes Node dalam verifikasi wajib (`AGENTS.md` §4).
 
 ## Asumsi Belum Terverifikasi
 

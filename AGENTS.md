@@ -61,12 +61,12 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
 ## 4. Aturan Git & Verifikasi
 
 - **WAJIB konfirmasi eksplisit kepada pemilik sebelum menjalankan `git push`** (dan sebelum melakukan operasi git destruktif).
-  - **Pengecualian tunggal:** agen yang berjalan sebagai **Dev** dalam pipeline tim AI (§5) boleh `git push` **tanpa konfirmasi** hanya ke branch tiketnya sendiri (`<jenis>/SAM-<n>-<slug>`), dan hanya untuk tiket berlabel `dev-dikerjakan`/`qa-revisi` yang sedang ia kerjakan. Push ke `main`/`develop`, `--force`, menghapus branch, dan merge PR tetap dilarang. Sesi interaktif bersama pemilik tetap wajib konfirmasi.
+  - **Pengecualian tunggal:** agen yang berjalan sebagai **Dev** dalam pipeline tim AI (§5) boleh `git push` **tanpa konfirmasi** hanya ke branch tiketnya sendiri (`<jenis>/SAM-<n>-<slug>`), dan hanya untuk tiket/PR berlabel `status:in-progress` atau `status:changes-requested` yang sedang ia kerjakan. Push ke `main`/`develop`, `--force`, menghapus branch, dan merge PR tetap dilarang. Sesi interaktif bersama pemilik tetap wajib konfirmasi.
 - Sebelum melaporkan selesai, wajib menjalankan verifikasi berikut tanpa error:
   1. `python -m pytest` di `backend/` (termasuk `test_performance.py` dan `test_docs_sync.py`)
   2. `alembic upgrade head` (jika ada migrasi baru)
-  3. `npm run typecheck && npm run build` di `web/`
-  4. `node --test connectors/gmail/tests/sync.test.cjs`
+  3. `npm run typecheck && npm test && npm run build` di `web/`
+  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
 - Tes backend lokal memakai SQLite secara default; tes PostgreSQL 16 sungguhan (`test_postgres.py`, `test_http_journey.py`) dan uji backup/restore hanya berjalan di CI. Untuk perubahan migrasi atau SQL khusus PostgreSQL, hasil CI adalah penentu.
 
 ---
@@ -85,36 +85,36 @@ Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](
 - Dilarang menulis data keuangan/ledger asli di issue, PR, komentar, fixture, atau screenshot.
 
 ### Label
-`siap-dev` (tiket siap diambil) · `dev-dikerjakan` (kunci klaim Dev) · `review-qa` · `qa-revisi` · `qa-lolos` · `menunggu-merge-po` (lolos QA tapi zona merah) · `butuh-po` (agen buntu) · `butuh-cek-visual` · `sensitif` · `kuota-habis` · `hold` (jangan disentuh agen) · `kebutuhan` / `menunggu-persetujuan` / `disetujui` (gerbang Planner) · `ukuran:S|M|L` · `rilis:major|minor|patch`.
+`status:ready` (tiket siap diambil) · `status:in-progress` (kunci klaim Dev) · `status:in-review` · `status:changes-requested` · `status:approved` · `status:awaiting-merge` (lolos QA tapi zona merah) · `status:blocked` (agen buntu, butuh keputusan PO) · `status:on-hold` (ditahan PO, jangan disentuh agen maupun klaim macet) · `ops:quota-limit` · `review:visual` · `risk:high` · `type:epic` / `plan:review` / `plan:approved` (gerbang Planner) · `size:S|M|L` · `release:major|minor|patch`. Definisi deklaratif dan migrasi label dikelola lewat `ops/sync-labels.cjs`.
 
 ### Planner & BA
-- PO membuat issue dengan template *Kebutuhan* (label `kebutuhan`) → workflow `planner.yml` menjalankan Claude **Opus** (Planner) yang berkonsultasi dengan subagen **BA** (Sonnet, `.claude/agents/ba.md`). Keduanya hanya punya akses **baca**; instruksi Planner di [`docs/agents/planner.md`](docs/agents/planner.md).
-- Skrip tanpa LLM memvalidasi rencana (KP, Non-Goals, ukuran, dependensi hanya ke tiket sebelumnya, maksimal 10 tiket), lalu menulis komentar `PLANNER-RENCANA v<n>` + label `menunggu-persetujuan`. Rencana tidak valid → `butuh-po`.
-- PO membalas `/revisi <masukan>` untuk rencana baru, atau memasang `disetujui`. Skrip lalu membuat tiket `siap-dev` (+ `ukuran:*`, `rilis:*`, `sensitif`) **persis dari rencana terakhir yang tersimpan**, tanpa memanggil LLM lagi, menautkannya sebagai sub-issue Epic, dan menulis `TIKET-DIBUAT v<n>`. `disetujui` ditolak bila ada `/revisi` setelah rencana terakhir.
+- PO membuat issue dengan template *Kebutuhan* (label `type:epic`) → workflow `planner.yml` menjalankan Claude **Opus** (Planner) yang berkonsultasi dengan subagen **BA** (Sonnet, `.claude/agents/ba.md`). Keduanya hanya punya akses **baca**; instruksi Planner di [`docs/agents/planner.md`](docs/agents/planner.md).
+- Skrip tanpa LLM memvalidasi rencana (KP, Non-Goals, ukuran, dependensi hanya ke tiket sebelumnya, maksimal 10 tiket), lalu menulis komentar `PLANNER-RENCANA v<n>` + label `plan:review`. Rencana tidak valid → `status:blocked`.
+- PO membalas `/revisi <masukan>` untuk rencana baru, atau memasang `plan:approved`. Skrip lalu membuat seluruh tiket (`size:*`, `release:*`, `risk:high`) **persis dari rencana terakhir yang tersimpan** tanpa memanggil LLM lagi, menautkannya sebagai sub-issue Epic, memasang `status:ready` setelah seluruh tiket Epic selesai dibuat, dan menulis `TIKET-DIBUAT v<n>`. `plan:approved` ditolak bila ada `/revisi` setelah rencana terakhir.
 - Issue kebutuhan menjadi **Epic**; PO menutupnya setelah semua tiket selesai.
 
 ### Dev
-Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`docs/agents/dev.md`](docs/agents/dev.md).
+Langkah konkret per run (perintah `gh`/`git`, verifikasi, format PR) ada di [`docs/agents/dev.md`](docs/agents/dev.md). Pemicu lokal bebas-kuota `ops/dev-trigger.cjs` dijalankan sidecar `SamSaku Dev` tiap beberapa menit: memeriksa `ConversationService` lokal (agar sesi tidak tumpang-tindih) dan antrean GitHub via `gh`, lalu hanya membuka sesi LLM baru bila ada revisi PR atau tiket `status:ready` yang siap dikerjakan.
 
-1. Prioritas: PR sendiri berlabel `qa-revisi` → issue `siap-dev` tertua yang dependensinya sudah merge → berhenti.
-2. **WIP limit 1:** jangan klaim tiket baru bila masih ada issue `dev-dikerjakan` atau PR terbuka ke `develop`.
-3. Klaim: pasang `dev-dikerjakan` + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.
-4. Tiket tanpa KP terukur → pasang `butuh-po`, jangan dikerjakan.
-5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `review-qa` sejak dibuat (`gh pr create --label review-qa`), lalu lepas `dev-dikerjakan` dari issue.
-6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau `Review QA` terakhir, lalu perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. **Ganti label PR `qa-revisi` → `review-qa` dulu, baru push** ke branch yang sama. QA hanya berjalan bila label `review-qa` sudah terpasang saat CI selesai; mengganti label setelah push bisa membuat QA terlewat.
-7. Dilarang: push ke `main`/`develop`, merge PR, memasang `qa-lolos`/`menunggu-merge-po`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit, serta semua larangan GitHub dan **batas mesin lokal** di [`docs/agents/dev.md` §0](docs/agents/dev.md) (Dev lokal berjalan tanpa sandbox).
+1. Prioritas: PR sendiri berlabel `status:changes-requested` → issue `status:ready` tertua yang dependensinya sudah tertutup → berhenti.
+2. **WIP limit 1:** jangan klaim tiket baru bila masih ada issue `status:in-progress` atau PR terbuka ke `develop`.
+3. Klaim: pasang `status:in-progress` (lepas `status:ready`) + komentar `DEV-CLAIM <timestamp UTC>`, lalu baca ulang; bila ada `DEV-CLAIM` lain yang lebih awal, berhenti.
+4. Tiket tanpa KP terukur → pasang `status:blocked`, jangan dikerjakan.
+5. Kerjakan sesuai §1–§4 (termasuk CHANGELOG `[Belum dirilis]`), buka PR berisi `Closes #<n>` + bukti per KP + checklist `docs/UI_UX_RULES.md` bila menyentuh `web/`, dengan label `status:in-review` sejak dibuat (`gh pr create --label status:in-review`), lalu lepas `status:in-progress` dari issue.
+6. Revisi: baca komentar `CI gagal` (log: `gh run view <id> --log-failed`) atau `Review QA` terakhir, lalu perbaiki hanya `[BLOCKER]`; `[NIT]` tidak dikejar. Ganti label PR `status:changes-requested` → `status:in-review` dulu, baru push ke branch yang sama (`verify.yml` juga memantau event `labeled` sebagai pengaman pemulihan manual PO).
+7. Dilarang: push ke `main`/`develop`, merge PR, memasang `status:approved`/`status:awaiting-merge`/`plan:approved`, mengubah zona merah pipeline kecuali tiket memintanya secara eksplisit, serta semua larangan GitHub dan **batas mesin lokal** di [`docs/agents/dev.md` §0](docs/agents/dev.md) (Dev lokal berjalan tanpa sandbox).
 8. Dev lokal berjalan di akun Windows pemilik dan memakai kredensial GitHub pemilik (SSH + login `gh`), di clone terpisah `SamSaku-bot`. Kredensial ini punya hak admin repo, jadi larangan §0 `docs/agents/dev.md` (terutama `gh api`/`gh ruleset`/`gh repo`) adalah satu-satunya pagar terhadap perubahan ruleset dan pengaturan repo dari mesin Dev (risiko diterima PO, lihat blueprint §8).
 
 ### QA
-- Berjalan otomatis di `verify.yml` setelah CI hijau, hanya untuk PR ke `develop` dari branch repo ini, dibuat `samosirmoses`, berlabel `review-qa`, tanpa `hold`. Bila CI merah, job `ci-gagal` memasang `qa-revisi` tanpa memanggil Claude.
-- Claude (`qa-review`) hanya punya akses **baca**; instruksinya di [`docs/agents/qa.md`](docs/agents/qa.md) dan hasilnya berupa structured output. Semua tindakan tulis (komentar, label, merge, menutup issue) dilakukan skrip `qa-putusan` tanpa LLM.
-- Model: Sonnet; Opus bila label `sensitif` atau diff menyentuh migrasi, auth, backup, atau inti pembukuan (`models/ledger.py`, `schemas/ledger.py`, `services/{transactions,accounts,calculations,intake,imports}.py`).
-- `[BLOCKER]` wajib merujuk `KP-n`, `AGENTS.md`, atau `UI_UX_RULES.md`; tanpa rujukan sah otomatis diturunkan menjadi `[NIT]`. Verdict dihitung skrip dari BLOCKER yang tersisa.
-- Komentar diakhiri `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `butuh-po`.
-- PASS di luar zona merah → `qa-lolos`, merge squash ke `develop` (terkunci ke commit yang direview), branch tiket dihapus, issue tiket ditutup. PASS di zona merah → `qa-lolos` + `menunggu-merge-po`.
+- Berjalan otomatis di `verify.yml` setelah CI hijau (pada event `opened`, `synchronize`, `reopened`, dan `labeled`), hanya untuk PR ke `develop` dari branch repo ini, dibuat `samosirmoses`, berlabel `status:in-review`, tanpa `status:on-hold`. Bila branch berpola `SAM-<n>` tidak menyertakan `Closes #<n>` yang sah, PR langsung ditolak deterministik (`status:changes-requested`) tanpa memanggil Claude. Bila CI merah, job `ci-gagal` memasang `status:changes-requested` tanpa memanggil Claude.
+- Claude (`qa-review`) hanya punya akses **baca**; instruksinya di [`docs/agents/qa.md`](docs/agents/qa.md) dan hasilnya berupa structured output (termasuk flag `review_visual`). Semua tindakan tulis (komentar, label, merge, menutup issue) dilakukan skrip `qa-putusan` tanpa LLM.
+- Model: Sonnet; Opus bila label `risk:high` atau diff menyentuh migrasi, auth (`{core,routers,schemas}/auth.py`, `core/rate_limit.py`, `services/users.py`), backup, atau inti pembukuan (`models/ledger.py`, `schemas/ledger.py`, `services/{transactions,accounts,calculations,intake,imports}.py`).
+- `[BLOCKER]` wajib merujuk `KP-n`, `Non-Goals`, `AGENTS.md`, `UI_UX_RULES.md`, atau `SPEC.md`; tanpa rujukan sah otomatis diturunkan menjadi `[NIT]`. Verdict dihitung skrip dari BLOCKER yang tersisa.
+- Komentar diakhiri `QA-VERDICT: PASS @ <sha>` / `QA-VERDICT: FAIL @ <sha>`. Maksimal 3 putaran revisi (kegagalan CI ikut dihitung), putaran ke-4 → `status:blocked`.
+- PASS di luar zona merah → `status:approved` (+ `review:visual` bila relevan), merge squash ke `develop` (terkunci ke commit yang direview), branch tiket dihapus, issue tiket ditutup. PASS di zona merah → `status:approved` + `status:awaiting-merge`; saat PO me-merge manual ke `develop`, workflow `pr-lifecycle.yml` otomatis menutup issue `Closes #<n>` agar tiket dependen berikutnya tidak tertahan.
 
 ### Klaim macet
-Workflow `stale-claims.yml` (tiap jam, tanpa LLM): klaim `dev-dikerjakan` diam > 3 jam tanpa PR → kembali ke `siap-dev`; kedua kalinya → `butuh-po`. PR `review-qa` tanpa verdict untuk commit terbarunya > 3 jam → `butuh-po`.
+Workflow `stale-claims.yml` (tiap jam, tanpa LLM, melewati item berlabel `status:on-hold`): klaim `status:in-progress` diam > 3 jam tanpa PR → kembali ke `status:ready`; kedua kalinya → `status:blocked`. PR `status:in-review` (tanpa `ops:quota-limit`) tanpa verdict untuk commit terbarunya > 3 jam → `status:blocked`.
 
 ### Zona merah (tidak di-merge otomatis)
-`.github/**`, `AGENTS.md`, `.agents/**`, `.claude/**`, `docs/agents/**`, `docs/plans/ai-team-pipeline.md`, `backend/alembic/versions/**`, `backend/app/core/auth.py`, `backend/app/routers/auth.py`, `backend/app/schemas/auth.py`, `ops/backup.py`, `ops/restore_snapshot.py`, `backend/app/services/backup_export.py`, `compose.prod.yaml`, `ops/Caddyfile`. PR yang menyentuhnya di-merge manual oleh PO.
+`.github/**`, `AGENTS.md`, `.agents/**`, `.claude/**`, `docs/agents/**`, `docs/plans/ai-team-pipeline.md`, `ops/sync-labels*.cjs`, `ops/dev-trigger*.cjs`, `backend/alembic/versions/**`, `backend/app/core/auth.py`, `backend/app/core/rate_limit.py`, `backend/app/routers/auth.py`, `backend/app/schemas/auth.py`, `backend/app/services/users.py`, `ops/backup.py`, `ops/restore_snapshot.py`, `backend/app/services/backup_export.py`, `compose.prod.yaml`, `ops/Caddyfile`, `backend/Dockerfile`, `web/Dockerfile`. PR yang menyentuhnya di-merge manual oleh PO.

@@ -1,6 +1,6 @@
 ---
 name: Tiket Dev
-about: Satu pekerjaan untuk agen Dev (satu tiket = satu PR). Pasang label `siap-dev` setelah tiket lengkap.
+about: Satu pekerjaan untuk agen Dev (satu tiket = satu PR). Pasang label `status:ready` setelah tiket lengkap.
 title: ""
 labels: []
 ---
@@ -10,7 +10,7 @@ Aturan (docs/plans/ai-team-pipeline.md §5):
 - Jangan menulis data keuangan/ledger asli. Repo ini publik; pakai contoh fiktif.
 - Setiap KP harus bisa dicek (perilaku, endpoint, field, tampilan), bukan "lebih baik".
 - Tiket yang diperkirakan > ~400 baris perubahan dipecah menjadi beberapa tiket.
-- Tambah label `sensitif` bila menyentuh migrasi, ledger/refund/transfer, auth, atau backup.
+- Tambah label `risk:high` bila menyentuh migrasi, ledger/refund/transfer, auth, atau backup.
 -->
 
 ## Tujuan
