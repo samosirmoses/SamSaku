@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pindahkan gaya pohon kategori ke web/styles/categories.css (#34)
+
+- **Modularisasi CSS Kategori (`web/styles/categories.css`, `web/styles/planning.css`, `web/app/globals.css`, `docs/ARCHITECTURE.md`):** Memindahkan seluruh aturan `.cat-tree*` (termasuk aturan `@media (max-width: 768px)` untuk `.cat-tree-actions`) dari `planning.css` ke file baru `web/styles/categories.css` dan mengimpornya tepat setelah `planning.css` di `globals.css` tanpa perubahan nilai properti atau tampilan.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
 
 - **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.

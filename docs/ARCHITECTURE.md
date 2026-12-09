@@ -124,7 +124,8 @@ web/
 │   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
 │   ├── health.css           # Gaya visual tab Analisa → Kesehatan & baris pohon kategori Analisa
-│   └── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset, pohon kategori
+│   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
+│   └── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
