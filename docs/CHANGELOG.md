@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perbaikan allowlist tiket buatan Planner
+
+- **Pipeline (`.github/workflows/verify.yml`, `.github/workflows/planner.yml`, `docs/agents/dev.md`):** penulis tiket buatan Planner kini dikenali dengan benar (`gh --json` menulis `app/github-actions` untuk penulis issue, bukan `github-actions`). Sebelumnya QA mereview PR tiket Planner tanpa membaca KP dan tidak menutup issue setelah merge, sehingga tiket berikutnya terblokir dependensi.
+
+---
+
 ## [Belum dirilis] — Pindahkan gaya pohon kategori ke web/styles/categories.css (#34)
 
 - **Modularisasi CSS Kategori (`web/styles/categories.css`, `web/styles/planning.css`, `web/app/globals.css`, `docs/ARCHITECTURE.md`):** Memindahkan seluruh aturan `.cat-tree*` (termasuk aturan `@media (max-width: 768px)` untuk `.cat-tree-actions`) dari `planning.css` ke file baru `web/styles/categories.css` dan mengimpornya tepat setelah `planning.css` di `globals.css` tanpa perubahan nilai properti atau tampilan.
