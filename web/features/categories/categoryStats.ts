@@ -119,3 +119,12 @@ export function categoryCycleDelta(
         tone,
     };
 }
+
+/** Count active (non-archived) categories of a given kind, including subcategories, regardless of transactions. */
+export function activeCategoryCount(categories: Category[], kind: Category["kind"]): number {
+    let count = 0;
+    for (const c of categories) {
+        if (c.kind === kind && !c.archived) count += 1;
+    }
+    return count;
+}

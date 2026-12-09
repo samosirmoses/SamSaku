@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+    activeCategoryCount,
     categoryBudgetBar,
     categoryCycleDelta,
     categorySharePercent,
@@ -154,5 +155,36 @@ describe("hasPreviousCycleData & categoryCycleDelta", () => {
             label: "baru",
             tone: "neutral",
         });
+    });
+});
+
+describe("activeCategoryCount", () => {
+    it("menghitung kategori induk dan subkategori non-arsip sesuai jenis tanpa melihat transaksi", () => {
+        const categories: Category[] = [
+            { id: "makan", code: "makan", name: "Makan", kind: "expense" },
+            { id: "kopi", code: "kopi", name: "Kopi", kind: "expense", parent_id: "makan" },
+            { id: "espresso", code: "espresso", name: "Espresso", kind: "expense", parent_id: "kopi" },
+            { id: "lama", code: "lama", name: "Lama", kind: "expense", archived: true },
+            { id: "sub-lama", code: "sub-lama", name: "Sub Lama", kind: "expense", parent_id: "makan", archived: true },
+            { id: "gaji", code: "gaji", name: "Gaji", kind: "income" },
+            { id: "bonus", code: "bonus", name: "Bonus", kind: "income", parent_id: "gaji" },
+            { id: "hibah-lama", code: "hibah-lama", name: "Hibah Lama", kind: "income", archived: true },
+        ];
+        assert.equal(activeCategoryCount(categories, "expense"), 3);
+        assert.equal(activeCategoryCount(categories, "income"), 2);
+    });
+
+    it("mengembalikan 0 bila kosong, semua diarsipkan, atau tidak ada kategori untuk jenis tersebut", () => {
+        assert.equal(activeCategoryCount([], "expense"), 0);
+        assert.equal(
+            activeCategoryCount(
+                [
+                    { id: "a", code: "a", name: "Arsip", kind: "expense", archived: true },
+                    { id: "b", code: "b", name: "Gaji", kind: "income" },
+                ],
+                "expense",
+            ),
+            0,
+        );
     });
 });
