@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CatIcon, ErrorNote } from "../../components/ui";
 import { post } from "../../lib/api";
@@ -8,7 +8,7 @@ import { type Category, type Data, compactMoney } from "../../lib/domain";
 import { NATURE_LABELS } from "../../lib/planTypes";
 import { MerchantRulesPanel } from "../masters/MerchantRulesPanel";
 import { AddCategoryModal } from "./AddCategoryModal";
-import { categoryStats, rollupStat } from "./categoryStats";
+import { categoryRowMeta, categoryStats, rollupStat } from "./categoryStats";
 
 /** Kategori: collapsible tree (max 3 levels) with this-cycle totals, budgets, ordering and quick sub-add. */
 export function CategoriesPage({
@@ -24,6 +24,7 @@ export function CategoriesPage({
     const [query, setQuery] = useState("");
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [showArchived, setShowArchived] = useState(false);
+    const [managing, setManaging] = useState(false);
     const [adding, setAdding] = useState<{ parentId?: string } | null>(null);
     const [error, setError] = useState("");
     const cats = data.categories;
@@ -72,15 +73,15 @@ export function CategoriesPage({
         const stat = rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap));
         const open = needle ? true : !collapsed.has(n.id);
         const budget = budgetByCat.get(n.id);
-        const meta = [
-            stat.count ? `${stat.count} transaksi` : "Belum ada transaksi",
-            budget ? `anggaran ${compactMoney(budget.amount)}` : "",
-            n.nature ? NATURE_LABELS[n.nature] : "",
-            n.archived ? "diarsipkan" : "",
-        ].filter(Boolean);
+        const meta = categoryRowMeta({
+            count: stat.count,
+            budgetAmount: budget?.amount,
+            natureLabel: n.nature ? NATURE_LABELS[n.nature] : undefined,
+            archived: n.archived,
+        });
         return (
             <li key={n.id} className={"cat-tree-item depth-" + n.depth}>
-                <div className="cat-tree-row" style={{ paddingLeft: 6 + n.depth * 20 }}>
+                <div className="cat-tree-row" style={{ paddingLeft: 6 + n.depth * 16 }}>
                     {n.children.length ? (
                         <button type="button" className="icon-btn sm-icon" aria-label={open ? "Lipat" : "Buka"} onClick={() => toggle(n.id)}>
                             {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
@@ -92,28 +93,27 @@ export function CategoriesPage({
                         <CatIcon name={n.name} icon={n.icon} size={16} squircle />
                         <span className="cat-tree-copy">
                             <strong>{n.name}</strong>
-                            <small className="muted">{meta.join(" · ")}</small>
+                            {meta.length > 0 && <small className="muted">{meta.join(" · ")}</small>}
                         </span>
                         <span className={"cat-tree-amount " + (kind === "income" ? "income" : "")}>
                             {stat.amount ? compactMoney(stat.amount) : ""}
                         </span>
                     </button>
-                    <span className="cat-tree-actions">
-                        {n.depth + 1 < MAX_CATEGORY_DEPTH && !n.archived && (
-                            <button type="button" className="icon-btn sm-icon" aria-label={`Tambah subkategori di ${n.name}`} onClick={() => setAdding({ parentId: n.id })}>
-                                <Plus size={14} />
+                    {managing && (
+                        <span className="cat-tree-actions">
+                            {n.depth + 1 < MAX_CATEGORY_DEPTH && !n.archived && (
+                                <button type="button" className="icon-btn sm-icon" aria-label={`Tambah subkategori di ${n.name}`} onClick={() => setAdding({ parentId: n.id })}>
+                                    <Plus size={14} />
+                                </button>
+                            )}
+                            <button type="button" className="icon-btn sm-icon" aria-label="Naikkan" disabled={index === 0} onClick={() => move(n, -1)}>
+                                <ArrowUp size={14} />
                             </button>
-                        )}
-                        <button type="button" className="icon-btn sm-icon" aria-label="Naikkan" disabled={index === 0} onClick={() => move(n, -1)}>
-                            <ArrowUp size={14} />
-                        </button>
-                        <button type="button" className="icon-btn sm-icon" aria-label="Turunkan" disabled={index === siblingCount - 1} onClick={() => move(n, 1)}>
-                            <ArrowDown size={14} />
-                        </button>
-                        <button type="button" className="icon-btn sm-icon" aria-label={`Ubah ${n.name}`} onClick={() => onEditCategory(n)}>
-                            <Pencil size={14} />
-                        </button>
-                    </span>
+                            <button type="button" className="icon-btn sm-icon" aria-label="Turunkan" disabled={index === siblingCount - 1} onClick={() => move(n, 1)}>
+                                <ArrowDown size={14} />
+                            </button>
+                        </span>
+                    )}
                 </div>
                 {open && n.children.length > 0 && (
                     <ul className="cat-tree">{n.children.map((c, i) => renderNode(c, i, n.children.length))}</ul>
@@ -148,6 +148,14 @@ export function CategoriesPage({
                     <label className="check">
                         <input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} /> Tampilkan arsip
                     </label>
+                    <button
+                        type="button"
+                        className={"btn sm" + (managing ? " primary" : "")}
+                        aria-pressed={managing}
+                        onClick={() => setManaging(v => !v)}
+                    >
+                        {managing ? "Selesai" : "Atur"}
+                    </button>
                 </div>
                 <small className="muted">
                     Bulan ini {compactMoney(kindTotal)} · maksimal {MAX_CATEGORY_DEPTH} tingkat (Induk › Sub › Sub-sub). Total induk sudah

@@ -1,4 +1,4 @@
-import type { Transaction } from "../../lib/domain";
+import { type Transaction, compactMoney } from "../../lib/domain";
 
 export type CategoryStat = { amount: number; count: number };
 
@@ -37,4 +37,21 @@ export function rollupStat(id: string, stats: Map<string, CategoryStat>, descend
         },
         { amount: 0, count: 0 }
     );
+}
+
+export type CategoryRowMetaInput = {
+    count: number;
+    budgetAmount?: number;
+    natureLabel?: string;
+    archived?: boolean;
+};
+
+/** Build concise metadata segments for a category tree row. */
+export function categoryRowMeta({ count, budgetAmount, natureLabel, archived }: CategoryRowMetaInput): string[] {
+    const parts: string[] = [];
+    if (count > 0) parts.push(`${count} transaksi`);
+    if (budgetAmount !== undefined && budgetAmount > 0) parts.push(`anggaran ${compactMoney(budgetAmount)}`);
+    if (natureLabel) parts.push(natureLabel);
+    if (archived) parts.push("diarsipkan");
+    return parts;
 }

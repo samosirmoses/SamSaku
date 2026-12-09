@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Baris pohon kategori ringkas + mode 'Atur' (#35)
+
+- **Baris Pohon Kategori Ringkas & Mode Atur (`web/features/categories/CategoriesPage.tsx`, `web/features/categories/categoryStats.ts`, `web/styles/categories.css`, `web/tests/categories-row-meta.test.ts`):** Menghapus tombol pensil redundan di tiap baris (ketuk baris langsung membuka ubah kategori), memindahkan tombol tambah subkategori dan naik/turun ke mode lokal **Atur** / **Selesai** (tampil juga di mobile tanpa disembunyikan media query), mengekstrak helper murni `categoryRowMeta` tanpa teks `"Belum ada transaksi"`, memadatkan tinggi baris (`48px`) & indentasi (`6 + depth*16`), serta menambahkan elipsis pada nama kategori agar bebas scroll horizontal di layar `360px`.
+
+---
+
 ## [Belum dirilis] — Penguatan Pipeline Tim AI, Taksonomi Label Profesional, & Pemicu Otomatis Dev
 
 - **Taksonomi Label Ber-namespace (`ops/sync-labels.cjs`, `.github/**`, `AGENTS.md` §5, `README.md`):** Menyeragamkan seluruh 20 label pipeline menjadi format profesional ber-namespace Bahasa Inggris (`type:epic`, `plan:review|approved`, `status:ready|in-progress|in-review|changes-requested|approved|awaiting-merge|blocked|on-hold`, `ops:quota-limit`, `risk:high`, `review:visual`, `size:S|M|L`, `release:major|minor|patch`) lengkap dengan skrip migrasi in-place ber-unit test.
