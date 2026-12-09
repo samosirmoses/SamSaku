@@ -31,14 +31,13 @@ function namaLabel(item) {
  */
 function ekstrakDependensi(body) {
   const bersih = String(body || '').replace(/<!--[\s\S]*?-->/g, '');
-  const match = /^##\s+Dependensi\b[^\n]*\n([\s\S]*?)(?=^##\s+|\z)/im.exec(bersih);
-  const bagian = match ? match[1] : (() => {
-    const idx = bersih.search(/^##\s+Dependensi\b/im);
-    if (idx < 0) return '';
-    const sisa = bersih.slice(idx).replace(/^##\s+Dependensi\b[^\n]*\n?/i, '');
-    const batasBerikut = sisa.search(/^##\s+/m);
-    return batasBerikut >= 0 ? sisa.slice(0, batasBerikut) : sisa;
-  })();
+  // Slice by headings instead of one regex: JavaScript has no `\z` anchor
+  // (it matches a literal "z"), which used to cut the section at the first "z".
+  const idx = bersih.search(/^##\s+Dependensi\b/im);
+  if (idx < 0) return [];
+  const sisa = bersih.slice(idx).replace(/^##\s+Dependensi\b[^\n]*\n?/i, '');
+  const batasBerikut = sisa.search(/^##\s+/m);
+  const bagian = batasBerikut >= 0 ? sisa.slice(0, batasBerikut) : sisa;
   const nomor = [...bagian.matchAll(/#(\d+)\b/g)].map((m) => Number(m[1]));
   return [...new Set(nomor)];
 }
@@ -164,13 +163,19 @@ function ambilKunci(lockPath) {
   }
 }
 
-async function adaPercakapanAktif() {
-  const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
-  const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
-  if (!addr || !csrf) return null;
+/**
+ * Returns the id of a running Dev conversation, or null when none is running.
+ * Fail-closed: throws when the state cannot be verified (variables missing,
+ * ConversationService unreachable), so the caller skips this poll instead of
+ * risking a second session in the same clone.
+ */
+async function adaPercakapanAktif({ env = process.env, fetchFn = fetch } = {}) {
+  const addr = env.ANTIGRAVITY_LS_ADDRESS;
+  const csrf = env.ANTIGRAVITY_CSRF_TOKEN;
+  if (!addr || !csrf) throw new Error('ANTIGRAVITY_LS_ADDRESS/ANTIGRAVITY_CSRF_TOKEN tidak tersedia');
   const body = { pageSize: 25, includeArchived: false };
-  if (process.env.ANTIGRAVITY_PROJECT_ID) body.projectId = process.env.ANTIGRAVITY_PROJECT_ID;
-  const res = await fetch(`http://${addr}/product.v1.ConversationService/ListConversations`, {
+  if (env.ANTIGRAVITY_PROJECT_ID) body.projectId = env.ANTIGRAVITY_PROJECT_ID;
+  const res = await fetchFn(`http://${addr}/product.v1.ConversationService/ListConversations`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -179,7 +184,7 @@ async function adaPercakapanAktif() {
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`ListConversations HTTP ${res.status}`);
   const data = await res.json();
   const aktif = (data.conversations || []).find((c) => {
     const st = c && c.state && c.state.runState;
@@ -243,7 +248,13 @@ async function jalankanCli(argv = process.argv.slice(2)) {
 
   try {
     if (!dryRun) {
-      const sedangJalan = await adaPercakapanAktif().catch(() => null);
+      let sedangJalan;
+      try {
+        sedangJalan = await adaPercakapanAktif();
+      } catch (err) {
+        console.log(`[skip] Status sesi Dev tidak bisa diverifikasi (${err.message}); tidak membuka sesi baru.`);
+        return;
+      }
       if (sedangJalan) {
         console.log(`[skip] Percakapan Dev masih berjalan (${sedangJalan}).`);
         return;
@@ -306,6 +317,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  adaPercakapanAktif,
   ekstrakDependensi,
   umpanBalikSiap,
   pilihPekerjaan,

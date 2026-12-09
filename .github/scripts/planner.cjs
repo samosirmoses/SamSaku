@@ -122,10 +122,10 @@ function versiBerikut(komentar) {
   return ada.length ? Math.max(...ada) + 1 : 1;
 }
 
-  /**
-   * Approval gate for the `plan:approved` label. Comments must be in creation order.
-   * Returns { ok: true, rencana, versi } or { ok: false, alasan, sudahDibuat }.
-   */
+/**
+ * Approval gate for the `plan:approved` label. Comments must be in creation order.
+ * Returns { ok: true, rencana, versi } or { ok: false, alasan, sudahDibuat }.
+ */
 function rencanaDisetujui(komentar) {
   const bot = komentar.filter((c) => c.user && c.user.login === BOT);
   const terakhir = [...bot].reverse().find((c) => versiDari(c.body) !== null);
