@@ -55,8 +55,20 @@ jobs:
           script: |
             const r = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/rilis.cjs`);
             const { owner, repo } = context.repo;
-            const { data } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: 'main...develop', per_page: 250 });
-            if (data.ahead_by === 0) return core.setFailed('develop tidak punya commit baru dibanding main; tidak ada yang dirilis.');
+            // "Since the last release" = since the tag of the current VERSION. Before the
+            // first tagged release there is no tag, so fall back to main. Zero commits is not
+            // an error here: whether anything is releasable is decided by the CHANGELOG
+            // check in the next step (a manual release may already have put develop into main).
+            const versiSekarang = require('fs').readFileSync(`${process.env.GITHUB_WORKSPACE}/VERSION`, 'utf8').trim();
+            let dasar = 'main';
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: `tags/v${versiSekarang}` });
+              dasar = `v${versiSekarang}`;
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
+            const { data } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${dasar}...develop`, per_page: 250 });
+            core.info(`Dasar perbandingan: ${dasar} (${data.ahead_by} commit baru di develop)`);
             const prs = new Map();
             for (const c of data.commits) {
               const { data: terkait } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: c.sha });
