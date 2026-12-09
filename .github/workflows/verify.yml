@@ -72,7 +72,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client-16 gnupg libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: pip install -r requirements-dev.txt && alembic upgrade head && python -m pytest -q
         working-directory: backend
-      - run: node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
+      - run: node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
       - name: Exercise encrypted backup and restore on disposable databases
         env:
           PGHOST: localhost
