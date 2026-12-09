@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Konvensi Pola Tombol, Anti Layout Shift, blueprint & audit semua halaman (#65)
+
+- **Konstitusi UI/UX (`docs/UI_UX_RULES.md`):** menambahkan §10 *Pola Tombol & Anti Layout Shift* (urutan footer aksi destruktif di kiri, `Batal` lalu aksi utama paling kanan, tombol sama lebar di `<= 768px`, label stabil saat `busy` dengan *spinner* + `aria-busy`, konfirmasi hapus dua langkah dengan teks peringatan di baris sendiri, elemen kondisional wajib memesan ruang), menegaskan token radius `var(--radius-control)` / `.btn.sm` `12px`, target sentuh `44px` di `<= 768px` untuk `.btn`/`.icon-btn`/`.month-btn`, judul halaman `h1` `clamp(20px, 2.2vw, 24px)`, serta menyelaraskan §8 Catat Transaksi (urutan submit bar `Hapus` · `+ Simpan & Lagi` · `Simpan`, label `Simpan` tetap saat `busy`, segmen/kapsul `>= 44px`, dan pengecualian numpad `40px` di tinggi `<= 780px`).
+- **Blueprint & Audit (`docs/plans/ui-konsistensi.md`):** membuat blueprint tahap T1–T10 beserta Checklist Status, tabel *Audit Layout Shift* terverifikasi untuk seluruh halaman dan form Catat Transaksi, bagian *Penyimpangan dari Rencana*, dan *Asumsi Belum Terverifikasi*.
+
 ## [4.2.0] — 2026-12-10
 
 ### Sheet rincian kategori di halaman Kategori (#58)
