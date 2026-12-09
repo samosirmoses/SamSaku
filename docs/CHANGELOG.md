@@ -4,6 +4,46 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
+
+- **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.
+- **Gerbang PO:** `/revisi <masukan>` meminta rencana baru; label `disetujui` membuat tiket `siap-dev` (+ `ukuran:*`, `rilis:*`, `sensitif`) persis dari rencana tersimpan dan menautkannya sebagai sub-issue Epic.
+- **Allowlist:** Dev dan QA kini juga menerima tiket buatan `github-actions[bot]` (skrip Planner).
+- **Blueprint:** Tahap 1C ditutup sebagian (KP-1 terbukti lewat #28 dan #30; KP-2–KP-4 ditunda PO) beserta data kuota Dev pertama.
+
+---
+
+## [Belum dirilis] — Profil menampilkan versi web & server (#29)
+
+- **Versi Web & Server di Profil (`web/lib/serverHealth.ts`, `web/features/profile/ProfileView.tsx`, `web/styles/pages.css`):** Tab **Akun & Preferensi** pada halaman Profil kini menampilkan satu baris teks sekunder `SamSaku Web v<versi web> · Server v<versi server>` di bagian paling bawah. Versi web diambil langsung dari `web/package.json` saat build dan versi server diambil sekali dari `GET /health` tanpa header autentikasi (menampilkan status khusus `mode contoh`, `…`, atau `tidak terhubung` tanpa toast/error), dilengkapi unit test `web/tests/server-health.test.ts`.
+
+---
+
+## [Belum dirilis] — /health menampilkan versi API (#27)
+
+- **Endpoint kesehatan (`backend/app/main.py`, `docs/API.md`):** `GET /health` kini menyertakan field `version` dari `app.version` FastAPI (`{"status": "ok", "version": "<versi>"}`), dilengkapi tes `backend/tests/test_health.py`.
+
+---
+
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
+
+- **Keputusan PO (`AGENTS.md` §5 butir 8, `docs/plans/ai-team-pipeline.md` §8):** Kewajiban token *fine-grained* untuk Dev lokal dicabut karena Antigravity lokal tidak menyediakan environment variable per project. Dev lokal memakai akun Windows dan kredensial GitHub pemilik di clone `SamSaku-bot`; risiko sisa dicatat sebagai risiko yang diterima sampai Fase 3.
+
+---
+
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Hasil Uji Antigravity & Pagar Dev Lokal
+
+- **Hasil uji kering (`docs/plans/ai-team-pipeline.md`):** Automation Antigravity terbukti bisa branch, commit, push, dan membuat PR tanpa campur tangan (A1, A7) bila project automation memakai preset Turbo; dengan sandbox Windows, git diblokir. Effort Dev ikut ID model; model Dev menjadi `gemini-4-neon-medium`.
+- **Pagar Dev lokal tanpa sandbox (`docs/agents/dev.md` §0, `AGENTS.md` §5):** Larangan GitHub diperluas (`gh repo/secret/variable/ruleset/workflow/auth/release`), batas mesin lokal (hanya folder repo, tanpa membaca kredensial, tanpa instalasi global/skrip internet, tanpa perintah perusak massal), dan kewajiban token *fine-grained* khusus repo tanpa hak Administration.
+
+---
+
+## [Belum dirilis] — Pipeline Tim AI Tahap 1C: SOP Agen Dev
+
+- **SOP Dev (`docs/agents/dev.md`, `AGENTS.md` §5):** Langkah per run untuk agen Dev (Antigravity): aturan keamanan, pemilihan pekerjaan dengan WIP limit, klaim tiket, implementasi dan verifikasi, format PR, serta mode revisi (ganti label sebelum push, hanya BLOCKER). Blueprint mencatat rilis pertama `develop → main` (#23) dan aktifnya `stale-claims.yml`.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
 
 - **Perbaikan dari uji siklus penuh (`AGENTS.md`, `docs/agents/qa.md`, `.github/workflows/verify.yml`):** Dev mengganti label ke `review-qa` sebelum push revisi agar QA tidak terlewat; QA wajib memakai nomor baris file asli; `qa-putusan` menghapus branch tiket setelah merge karena pengaturan hapus-branch-otomatis tidak berlaku untuk merge oleh GitHub Actions.

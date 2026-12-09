@@ -64,7 +64,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client-16 gnupg libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: pip install -r requirements-dev.txt && alembic upgrade head && python -m pytest -q
         working-directory: backend
-      - run: node --test connectors/gmail/tests/sync.test.cjs
+      - run: node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs
       - name: Exercise encrypted backup and restore on disposable databases
         env:
           PGHOST: localhost
@@ -173,11 +173,13 @@ jobs:
           rm .qa/diff.full
 
           issue="$(gh pr view "$PR" --repo "$REPO" --json body --jq .body | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)"
-          if [ -n "$issue" ] && [ "$(gh issue view "$issue" --repo "$REPO" --json author --jq .author.login)" = "$OWNER" ]; then
+          # Tickets come from the owner or from the Planner script (github-actions bot; "github-actions" in gh --json).
+          penulis="$( [ -n "$issue" ] && gh issue view "$issue" --repo "$REPO" --json author --jq .author.login || true)"
+          if [ -n "$issue" ] && { [ "$penulis" = "$OWNER" ] || [ "$penulis" = "github-actions" ]; }; then
             gh issue view "$issue" --repo "$REPO" --json number,title,body \
               --jq '"# #" + (.number|tostring) + " " + .title + "\n\n" + .body' > .qa/tiket.md
           else
-            [ -n "$issue" ] && echo "::warning::Tiket #$issue bukan buatan pemilik; diabaikan."
+            [ -n "$issue" ] && echo "::warning::Tiket #$issue bukan buatan pemilik atau Planner; diabaikan."
             issue=""
             echo "PR tidak menautkan tiket buatan pemilik (Closes #n). Nilai hanya terhadap AGENTS.md." > .qa/tiket.md
           fi
