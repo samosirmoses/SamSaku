@@ -1,24 +1,31 @@
 "use client";
 import { Archive, ChevronRight, Plus, Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { ErrorNote } from "../../components/ui";
 import { rollupPreviousByCategory } from "../../lib/analyticsCycle";
 import { post } from "../../lib/api";
-import { type CategoryNode, MAX_CATEGORY_DEPTH, buildTree, childrenMap, descendantIds } from "../../lib/categoryTree";
-import { type Category, type Data, money } from "../../lib/domain";
+import { type CategoryNode, MAX_CATEGORY_DEPTH, buildTree, categoryDepth, childrenMap, descendantIds } from "../../lib/categoryTree";
+import { type Category, type Data, type Transaction, money } from "../../lib/domain";
 import { MerchantRulesPanel } from "../masters/MerchantRulesPanel";
 import { AddCategoryModal } from "./AddCategoryModal";
 import { CategoryTreeRow } from "./CategoryTreeRow";
 import { activeCategoryCount, categoryCycleDelta, categoryStats, hasPreviousCycleData, rollupStat } from "./categoryStats";
 
+const CategoryDetailSheet = dynamic(() =>
+    import("./CategoryDetailSheet").then(m => m.CategoryDetailSheet),
+);
+
 /** Kategori: collapsible tree (max 3 levels) with this-cycle totals, budgets, ordering and quick sub-add. */
 export function CategoriesPage({
     data,
     onEditCategory,
+    onOpenTx,
     onDone,
 }: {
     data: Data;
     onEditCategory: (c: Category) => void;
+    onOpenTx: (t: Transaction) => void;
     onDone: (msg?: string) => void;
 }) {
     const [kind, setKind] = useState<Category["kind"]>("expense");
@@ -27,8 +34,13 @@ export function CategoriesPage({
     const [showArchived, setShowArchived] = useState(false);
     const [managing, setManaging] = useState(false);
     const [adding, setAdding] = useState<{ parentId?: string } | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
     const [error, setError] = useState("");
     const cats = data.categories;
+    const selectedCategory = useMemo(
+        () => (selectedId ? cats.find(c => c.id === selectedId) ?? null : null),
+        [cats, selectedId],
+    );
     const stats = useMemo(() => categoryStats(data.transactions), [data.transactions]);
     const kidsMap = useMemo(() => childrenMap(cats), [cats]);
     const budgetByCat = useMemo(() => new Map((data.budgets || []).map(b => [b.category_id, b])), [data.budgets]);
@@ -184,7 +196,7 @@ export function CategoriesPage({
                                 managing={managing}
                                 matches={matches}
                                 onToggle={toggle}
-                                onSelect={onEditCategory}
+                                onSelect={c => setSelectedId(c.id)}
                                 onAddChild={parentId => setAdding({ parentId })}
                                 onMove={move}
                             />
@@ -205,6 +217,22 @@ export function CategoriesPage({
                 </summary>
                 <MerchantRulesPanel data={data} onDone={onDone} />
             </details>
+
+            {selectedCategory && (
+                <CategoryDetailSheet
+                    category={selectedCategory}
+                    depth={categoryDepth(cats, selectedCategory.id)}
+                    data={data}
+                    kidsMap={kidsMap}
+                    stats={stats}
+                    budget={budgetByCat.get(selectedCategory.id)}
+                    prevAmount={prevByCat ? (prevByCat.get(selectedCategory.id) ?? 0) : undefined}
+                    onClose={() => setSelectedId(null)}
+                    onEditCategory={onEditCategory}
+                    onAddChild={parentId => setAdding({ parentId })}
+                    onOpenTx={onOpenTx}
+                />
+            )}
 
             {adding && (
                 <AddCategoryModal
