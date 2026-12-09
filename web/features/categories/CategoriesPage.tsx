@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CatIcon, ErrorNote } from "../../components/ui";
 import { post } from "../../lib/api";
@@ -123,11 +123,13 @@ export function CategoriesPage({
     }
 
     const kindTotal = tree.reduce((s, n) => s + rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap)).amount, 0);
+    const hasMatches = !needle || tree.some(matches);
+    const merchantCount = (data.merchants || []).length;
 
     return (
         <div className="stack" style={{ gap: 20 }}>
             <section className="card">
-                <div className="section-title">
+                <div className="section-title cat-tree-head">
                     <div className="segmented-pills" role="tablist" aria-label="Jenis kategori">
                         <button type="button" className={kind === "expense" ? "active" : ""} onClick={() => setKind("expense")}>
                             Pengeluaran
@@ -136,6 +138,7 @@ export function CategoriesPage({
                             Pemasukan
                         </button>
                     </div>
+                    <span className="cat-tree-total muted">Bulan ini {compactMoney(kindTotal)}</span>
                     <button type="button" className="btn primary sm" onClick={() => setAdding({})}>
                         <Plus size={14} /> Kategori
                     </button>
@@ -145,9 +148,16 @@ export function CategoriesPage({
                         <Search size={14} />
                         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori" />
                     </label>
-                    <label className="check">
-                        <input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} /> Tampilkan arsip
-                    </label>
+                    <button
+                        type="button"
+                        className={"icon-btn cat-archive-btn" + (showArchived ? " active-icon" : "")}
+                        aria-label="Tampilkan arsip"
+                        title="Tampilkan arsip"
+                        aria-pressed={showArchived}
+                        onClick={() => setShowArchived(v => !v)}
+                    >
+                        <Archive size={16} />
+                    </button>
                     <button
                         type="button"
                         className={"btn sm" + (managing ? " primary" : "")}
@@ -157,15 +167,24 @@ export function CategoriesPage({
                         {managing ? "Selesai" : "Atur"}
                     </button>
                 </div>
-                <small className="muted">
-                    Bulan ini {compactMoney(kindTotal)} · maksimal {MAX_CATEGORY_DEPTH} tingkat (Induk › Sub › Sub-sub). Total induk sudah
-                    termasuk semua turunannya.
-                </small>
                 <ErrorNote message={error} />
-                <ul className="cat-tree root">{tree.map((n, i) => renderNode(n, i, tree.length))}</ul>
+                {needle && !hasMatches ? (
+                    <p className="cat-tree-empty muted">Tidak ada kategori yang cocok</p>
+                ) : (
+                    <ul className="cat-tree root">{tree.map((n, i) => renderNode(n, i, tree.length))}</ul>
+                )}
+                <small className="cat-tree-footnote muted">
+                    Maks. {MAX_CATEGORY_DEPTH} tingkat · total induk termasuk turunannya
+                </small>
             </section>
 
-            <MerchantRulesPanel data={data} onDone={onDone} />
+            <details className="cat-merchants">
+                <summary className="cat-merchants-summary">
+                    <span>Kamus Merchant · {merchantCount} aturan</span>
+                    <ChevronRight size={16} className="cat-merchants-summary-chevron" aria-hidden="true" />
+                </summary>
+                <MerchantRulesPanel data={data} onDone={onDone} />
+            </details>
 
             {adding && (
                 <AddCategoryModal

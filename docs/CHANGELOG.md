@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Kepala & toolbar halaman Kategori ringkas, Kamus Merchant dilipat (#36)
+
+- **Kepala, Toolbar, & Kamus Merchant Terlipat (`web/features/categories/CategoriesPage.tsx`, `web/styles/categories.css`):** Memindahkan ringkasan `Bulan ini <total>` ke baris `section-title` dan memindahkan catatan kedalaman ke 1 baris kaki ringkas di bawah daftar; mengunci `.cat-tree-toolbar` tetap 1 baris (`flex-wrap: nowrap`) dengan pencarian fleksibel (`flex: 1; min-width: 0`) dan mengganti checkbox arsip menjadi tombol ikon `aria-label="Tampilkan arsip"` (`aria-pressed`); menampilkan pesan `'Tidak ada kategori yang cocok'` saat pencarian kosong hasil; serta melipat `<MerchantRulesPanel>` di dalam `<details>` bertajuk `'Kamus Merchant · N aturan'` dengan gaya terpadu tanpa kartu di dalam kartu.
+
+---
+
 ## [Belum dirilis] — Baris pohon kategori ringkas + mode 'Atur' (#35)
 
 - **Baris Pohon Kategori Ringkas & Mode Atur (`web/features/categories/CategoriesPage.tsx`, `web/features/categories/categoryStats.ts`, `web/styles/categories.css`, `web/tests/categories-row-meta.test.ts`):** Menghapus tombol pensil redundan di tiap baris (ketuk baris langsung membuka ubah kategori), memindahkan tombol tambah subkategori dan naik/turun ke mode lokal **Atur** / **Selesai** (tampil juga di mobile tanpa disembunyikan media query), mengekstrak helper murni `categoryRowMeta` tanpa teks `"Belum ada transaksi"`, memadatkan tinggi baris (`48px`) & indentasi (`6 + depth*16`), serta menambahkan elipsis pada nama kategori agar bebas scroll horizontal di layar `360px`.
