@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
+
+- **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.
+- **Gerbang PO:** `/revisi <masukan>` meminta rencana baru; label `disetujui` membuat tiket `siap-dev` (+ `ukuran:*`, `rilis:*`, `sensitif`) persis dari rencana tersimpan dan menautkannya sebagai sub-issue Epic.
+- **Allowlist:** Dev dan QA kini juga menerima tiket buatan `github-actions[bot]` (skrip Planner).
+- **Blueprint:** Tahap 1C ditutup sebagian (KP-1 terbukti lewat #28 dan #30; KP-2–KP-4 ditunda PO) beserta data kuota Dev pertama.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
 
 - **Keputusan PO (`AGENTS.md` §5 butir 8, `docs/plans/ai-team-pipeline.md` §8):** Kewajiban token *fine-grained* untuk Dev lokal dicabut karena Antigravity lokal tidak menyediakan environment variable per project. Dev lokal memakai akun Windows dan kredensial GitHub pemilik di clone `SamSaku-bot`; risiko sisa dicatat sebagai risiko yang diterima sampai Fase 3.
