@@ -64,7 +64,7 @@ jobs:
                   | "### " + .user.login + " — " + .created_at + "\n\n" + (.body | gsub("<!-- RENCANA-JSON[^>]*-->"; "")) + "\n\n---\n"' \
             > .planner/riwayat.md
           gh issue list --repo "$REPO" --state open --limit 200 --json number,title,labels,author \
-            --jq '.[] | select(.author.login == "samosirmoses" or .author.login == "github-actions")
+            --jq '.[] | select(.author.login == "samosirmoses" or .author.login == "app/github-actions")
                   | "- #\(.number) \(.title) [\([.labels[].name] | join(", "))]"' > .planner/issue-terbuka.md
       - id: claude
         if: steps.siapkan.outputs.jalan == 'true'

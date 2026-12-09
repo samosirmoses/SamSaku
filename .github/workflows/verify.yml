@@ -173,9 +173,11 @@ jobs:
           rm .qa/diff.full
 
           issue="$(gh pr view "$PR" --repo "$REPO" --json body --jq .body | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)"
-          # Tickets come from the owner or from the Planner script (github-actions bot; "github-actions" in gh --json).
-          penulis="$( [ -n "$issue" ] && gh issue view "$issue" --repo "$REPO" --json author --jq .author.login || true)"
-          if [ -n "$issue" ] && { [ "$penulis" = "$OWNER" ] || [ "$penulis" = "github-actions" ]; }; then
+          # Tickets come from the owner or from the Planner script. Read the author via REST
+          # (user.login = "github-actions[bot]"): `gh issue view --json author` reports the bot
+          # as "app/github-actions" for issues but "github-actions" for comments.
+          penulis="$( [ -n "$issue" ] && gh api "repos/$REPO/issues/$issue" --jq .user.login || true)"
+          if [ -n "$issue" ] && { [ "$penulis" = "$OWNER" ] || [ "$penulis" = "github-actions[bot]" ]; }; then
             gh issue view "$issue" --repo "$REPO" --json number,title,body \
               --jq '"# #" + (.number|tostring) + " " + .title + "\n\n" + .body' > .qa/tiket.md
           else
