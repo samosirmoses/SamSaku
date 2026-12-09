@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 2A berjalan & penguatan pipeline/migrasi label dikerjakan; berikutnya Tahap 2B.
+> **Status:** Aktif — Tahap 2A selesai sebagian (KP-5 & KP-6 terbuka) beserta penguatan pipeline/migrasi label; berikutnya Tahap 2B.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).
@@ -17,7 +17,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | 1A | Fondasi: branch `develop`, ruleset, `verify.yml` untuk `develop` + filter Android, label, template tiket, AGENTS.md §5 | Selesai | #17 + pengaturan repo |
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup #22, rilis #23 |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Selesai sebagian: KP-1 ✓, KP-5 sebagian; KP-2–KP-4 ditunda PO | #24, #25, #26; tiket #27 → #28, #29 → #30 |
-| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO + penguatan pipeline & taksonomi label | Berjalan (Planner aktif setelah rilis #32; tiket #34 → PR #37 lolos & merge otomatis) | #31, rilis #32, penguatan (PR ini) |
+| 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO + penguatan pipeline & taksonomi label | Selesai sebagian: KP-1–KP-4 ✓ (Epic #33); KP-5 belum diuji dengan akun lain, KP-6 belum dicatat | #31, rilis #32, perbaikan #38, penguatan #39, #42, #44, #45; Epic #33 → tiket #34 → #37, #35 → #40, #36 → #41 |
 | 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
 
@@ -70,6 +70,13 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
   - Label `rilis:*` (rencana 2B) sudah dipasang Planner mulai 2A agar data kenaikan versi terkumpul sejak tiket pertama.
   - Effort Planner/BA memakai bawaan (A5: effort belum bisa diatur lewat action).
   - Workflow event `issues`/`issue_comment` berjalan dari branch default, jadi `planner.yml` baru aktif setelah rilis `develop → main` (#32). Setelah aktif, tiket pertama dari Epic Planner (#34 → PR #37) berhasil dikerjakan Dev dan di-merge otomatis oleh QA.
+  - **Hasil uji KP (Epic #33, 9 Desember 2026):**
+    - KP-1: komentar *Rencana Planner v1* + `plan:review` terbit di #33.
+    - KP-2: balasan `/revisi` PO (menjawab 3 pertanyaan Planner) menghasilkan *Rencana Planner v2* yang memakai jawaban tersebut.
+    - KP-3: `plan:approved` membuat tiket #34, #35, #36 dari rencana v2 dan komentar *Tiket dibuat dari rencana v2*. Pemasangan `plan:approved` ulang (uji anti-ganda) belum diuji sungguhan; hanya dijamin tes `planner.test.cjs`.
+    - KP-4: ketiga tiket dikerjakan Dev lalu di-merge oleh `app/github-actions` (#37, #40, #41); Epic #33 kini tertutup.
+    - KP-5: dijamin kondisi job (penulis issue/komentar), belum diuji dengan akun lain.
+    - KP-6: pemakaian kuota Opus per rencana belum dicatat (A6 tetap terbuka).
 - **Penguatan Pipeline, Taksonomi Label Profesional, & Pemicu Otomatis Dev (pasca-2A, atas permintaan PO):**
   - **Taksonomi label baru ber-namespace Bahasa Inggris (`ops/sync-labels.cjs` + tes):** seluruh 20 label lama diganti in-place via REST `PATCH` agar issue/PR yang sudah ada tetap membawa labelnya (`kebutuhan` → `type:epic`, `menunggu-persetujuan` → `plan:review`, `disetujui` → `plan:approved`, `siap-dev` → `status:ready`, `dev-dikerjakan` → `status:in-progress`, `review-qa` → `status:in-review`, `qa-revisi` → `status:changes-requested`, `qa-lolos` → `status:approved`, `menunggu-merge-po` → `status:awaiting-merge`, `butuh-po` → `status:blocked`, `hold` → `status:on-hold`, `kuota-habis` → `ops:quota-limit`, `sensitif` → `risk:high`, `butuh-cek-visual` → `review:visual`, `ukuran:S|M|L` → `size:S|M|L`, `rilis:major|minor|patch` → `release:major|minor|patch`). Aturan aktif mengacu ke `AGENTS.md` §5.
     - Isi rencana (§2 dan seterusnya: diagram, tabel label, kontrak Dev/QA, zona merah, klaim macet) ikut diganti ke nama label baru agar agen yang membaca blueprint tidak melihat dua set nama; isi *Penyimpangan* dan *Asumsi* sengaja dibiarkan memakai nama lama karena mencatat kejadian sebelum migrasi.
