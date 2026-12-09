@@ -5,11 +5,11 @@ import { ErrorNote } from "../../components/ui";
 import { rollupPreviousByCategory } from "../../lib/analyticsCycle";
 import { post } from "../../lib/api";
 import { type CategoryNode, MAX_CATEGORY_DEPTH, buildTree, childrenMap, descendantIds } from "../../lib/categoryTree";
-import { type Category, type Data, compactMoney } from "../../lib/domain";
+import { type Category, type Data, money } from "../../lib/domain";
 import { MerchantRulesPanel } from "../masters/MerchantRulesPanel";
 import { AddCategoryModal } from "./AddCategoryModal";
 import { CategoryTreeRow } from "./CategoryTreeRow";
-import { categoryStats, hasPreviousCycleData, rollupStat } from "./categoryStats";
+import { activeCategoryCount, categoryCycleDelta, categoryStats, hasPreviousCycleData, rollupStat } from "./categoryStats";
 
 /** Kategori: collapsible tree (max 3 levels) with this-cycle totals, budgets, ordering and quick sub-add. */
 export function CategoriesPage({
@@ -50,6 +50,15 @@ export function CategoriesPage({
     const kindTotal = useMemo(
         () => tree.reduce((s, n) => s + rollupStat(n.id, stats, descendantIds(cats, n.id, kidsMap)).amount, 0),
         [tree, stats, cats, kidsMap],
+    );
+    const activeCount = useMemo(() => activeCategoryCount(cats, kind), [cats, kind]);
+    const prevKindTotal = useMemo(
+        () => (prevByCat ? tree.reduce((s, n) => s + (prevByCat.get(n.id) ?? 0), 0) : null),
+        [prevByCat, tree],
+    );
+    const kindDelta = useMemo(
+        () => categoryCycleDelta(kindTotal, prevKindTotal, kind),
+        [kindTotal, prevKindTotal, kind],
     );
 
     const needle = query.trim().toLowerCase();
@@ -98,10 +107,25 @@ export function CategoriesPage({
                             Pemasukan
                         </button>
                     </div>
-                    <span className="cat-tree-total muted">Bulan ini {compactMoney(kindTotal)}</span>
                     <button type="button" className="btn primary sm" onClick={() => setAdding({})}>
                         <Plus size={14} /> Kategori
                     </button>
+                </div>
+                <div className="cat-summary">
+                    <div className="cat-summary-primary">
+                        <span className="cat-summary-label muted">
+                            {kind === "income" ? "Total pemasukan siklus ini" : "Total pengeluaran siklus ini"}
+                        </span>
+                        <strong className="cat-summary-total">{money(kindTotal)}</strong>
+                    </div>
+                    <div className="cat-summary-meta">
+                        {kindDelta && (
+                            <span className={`cat-tree-delta cat-tree-delta-${kindDelta.tone}`}>
+                                {kindDelta.label === "baru" ? "baru" : `${kindDelta.label} vs siklus lalu`}
+                            </span>
+                        )}
+                        <span className="cat-summary-count muted">{activeCount} kategori aktif</span>
+                    </div>
                 </div>
                 <div className="cat-tree-toolbar">
                     <label className="search cat-tree-search">
@@ -128,7 +152,17 @@ export function CategoriesPage({
                     </button>
                 </div>
                 <ErrorNote message={error} />
-                {needle && !hasMatches ? (
+                {tree.length === 0 ? (
+                    <div className="cat-empty-state">
+                        <strong>Belum ada kategori {kind === "income" ? "pemasukan" : "pengeluaran"}</strong>
+                        <p className="muted">
+                            Buat kategori pertama agar transaksi {kind === "income" ? "pemasukan" : "pengeluaran"} lebih rapi dipantau per siklus.
+                        </p>
+                        <button type="button" className="btn primary sm" onClick={() => setAdding({})}>
+                            <Plus size={14} /> Tambah kategori
+                        </button>
+                    </div>
+                ) : needle && !hasMatches ? (
                     <p className="cat-tree-empty muted">Tidak ada kategori yang cocok</p>
                 ) : (
                     <ul className="cat-tree root">
@@ -157,9 +191,11 @@ export function CategoriesPage({
                         ))}
                     </ul>
                 )}
-                <small className="cat-tree-footnote muted">
-                    Maks. {MAX_CATEGORY_DEPTH} tingkat · total induk termasuk turunannya
-                </small>
+                {tree.length > 0 && (
+                    <small className="cat-tree-footnote muted">
+                        Maks. {MAX_CATEGORY_DEPTH} tingkat · total induk termasuk turunannya
+                    </small>
+                )}
             </section>
 
             <details className="cat-merchants">

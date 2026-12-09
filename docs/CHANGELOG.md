@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Header ringkasan siklus dan empty state halaman Kategori (#57)
+
+- **Header ringkasan siklus (`web/features/categories/CategoriesPage.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** mengganti teks kecil `Bulan ini <total>` menjadi blok ringkasan tanpa box-in-a-box berisi total siklus ini (`tabular-nums`), selisih vs siklus lalu memakai `categoryCycleDelta` (disembunyikan bila data siklus lalu belum ada), serta hitungan `N kategori aktif` dari helper murni `activeCategoryCount`.
+- **Empty state & target sentuh mobile (`CategoriesPage.tsx`, `categories.css`):** bila jenis aktif belum punya kategori non-arsip, pohon diganti empty state ber-CTA `Tambah kategori` yang membuka `AddCategoryModal` tanpa tertukar dengan pesan pencarian kosong; kontrol header dan toolbar memenuhi `min-height`/`min-width` ≥ 44px pada layar ≤ 768px.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian `activeCategoryCount` untuk kategori induk, subkategori, kategori arsip, dan jenis kosong.
+
 ## [Belum dirilis] — Baris pohon kategori: bar progres anggaran/porsi dan selisih vs siklus lalu (#56)
 
 - **Bar progres & selisih siklus (`web/features/categories/CategoryTreeRow.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** baris kategori dengan nominal > 0 kini menampilkan bar progres tipis di bawah nama (memakai persen & status anggaran bila beranggaran, atau porsi terhadap total jenis dengan warna netral bila tidak beranggaran) serta teks selisih dibanding siklus lalu (`▲`/`▼` + nominal ringkas atau `baru`, otomatis tersembunyi bila data siklus lalu belum tersedia, dengan warna semantik terbalik untuk pengeluaran vs pemasukan).
