@@ -18,7 +18,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup #22, rilis #23 |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Selesai sebagian: KP-1 ✓, KP-5 sebagian; KP-2–KP-4 ditunda PO | #24, #25, #26; tiket #27 → #28, #29 → #30 |
 | 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO + penguatan pipeline & taksonomi label | Selesai sebagian: KP-1–KP-4 ✓ (Epic #33); KP-5 belum diuji dengan akun lain, KP-6 belum dicatat | #31, rilis #32, perbaikan #38, penguatan #39, #42, #44, #45; Epic #33 → tiket #34 → #37, #35 → #40, #36 → #41 |
-| 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Berjalan: 2B-1 (`VERSION` + skrip) PR terbuka; 2B-2 (workflow rilis) berikutnya | 2B-1 (PR ini) |
+| 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Berjalan: 2B-1 (`VERSION` + skrip) PR terbuka; 2B-2 (workflow rilis) berikutnya | 2B-1 #47 |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
 
 ## Penyimpangan dari Rencana
