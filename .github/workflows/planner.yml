@@ -118,14 +118,25 @@ jobs:
             let rencana = null;
             try { rencana = JSON.parse(process.env.HASIL || ''); } catch { rencana = null; }
             if (!rencana) {
-              await comment(`Planner tidak menghasilkan rencana (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Balas \`/revisi\` untuk mencoba lagi setelah kuota pulih.\n\nPLANNER-ERROR`);
+              await comment([
+                '## ⚠️ Planner tidak menghasilkan rencana',
+                '> **Langkah Anda:** kemungkinan kuota Claude habis atau run gagal. Setelah kuota pulih, balas `/revisi` untuk mencoba lagi.',
+                `<sub>[log run](${runUrl})</sub>`,
+                '<!--\nPLANNER-ERROR\n-->',
+              ].join('\n\n'));
               await setLabels(['ops:quota-limit'], ['plan:review']);
               core.setFailed('Planner tidak menghasilkan structured output yang valid.');
               return;
             }
             const salah = p.validasi(rencana);
             if (salah.length) {
-              await comment(`Rencana Planner tidak memenuhi kontrak tiket (run: ${runUrl}):\n\n${salah.map((s) => `- ${s}`).join('\n')}\n\nBalas \`/revisi\` untuk meminta rencana baru.\n\nPLANNER-ERROR`);
+              await comment([
+                '## 🛑 Rencana Planner tidak memenuhi kontrak tiket',
+                '> **Langkah Anda:** balas `/revisi` untuk meminta rencana baru (boleh tanpa masukan tambahan).',
+                `### Yang salah\n${salah.map((s) => `- ${s}`).join('\n')}`,
+                `<sub>[log run](${runUrl})</sub>`,
+                '<!--\nPLANNER-ERROR\n-->',
+              ].join('\n\n'));
               await setLabels(['status:blocked'], ['plan:review', 'ops:quota-limit']);
               return;
             }
@@ -169,7 +180,7 @@ jobs:
             const gerbang = p.rencanaDisetujui(komentar);
             if (!gerbang.ok) {
               if (gerbang.sudahDibuat) { core.notice(gerbang.alasan); return; }
-              await comment(`Label \`plan:approved\` dilepas: ${gerbang.alasan}`);
+              await comment(`## ⚠️ Label \`plan:approved\` dilepas\n\n> **Langkah Anda:** ${gerbang.alasan}`);
               await lepas('plan:approved');
               return;
             }
@@ -198,15 +209,15 @@ jobs:
               }
             } catch (e) {
               const sudah = dibuat.map(({ t, issue }) => `- ${t.id} → #${issue.number}`).join('\n') || '- (belum ada)';
-              await comment(`Pembuatan tiket gagal di tengah jalan: ${e.message}\n\nSudah dibuat:\n${sudah}\n\nPO perlu memeriksa sebelum mencoba lagi (memasang ulang \`plan:approved\` akan membuat tiket yang sama lagi).`);
+              await comment([
+                '## 🛑 Pembuatan tiket gagal di tengah jalan',
+                '> **Langkah Anda:** periksa tiket yang sudah terbuat sebelum mencoba lagi. Memasang ulang `plan:approved` akan membuat tiket yang sama lagi.',
+                `### Sudah dibuat\n${sudah}`,
+                `**Galat:** ${e.message}`,
+              ].join('\n\n'));
               await lepas('plan:approved');
               await github.rest.issues.addLabels({ owner, repo, issue_number: epic, labels: ['status:blocked'] });
               return;
             }
-            await comment([
-              `## Tiket dibuat dari rencana v${versi}`,
-              dibuat.map(({ t, issue }) => `- [ ] #${issue.number} ${t.judul.trim()} (\`${t.id}\`, ukuran ${t.ukuran})`).join('\n'),
-              'Dev mengambil tiket berurutan sesuai dependensinya. Tutup Epic ini setelah semua tiket selesai.',
-              `${p.PENANDA_DIBUAT} v${versi}`,
-            ].join('\n\n'));
+            await comment(p.komentarTiketDibuat(dibuat, { versi, peta }));
             await lepas('plan:review');
