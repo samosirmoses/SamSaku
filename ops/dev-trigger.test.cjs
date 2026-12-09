@@ -116,7 +116,7 @@ test('pilihPekerjaan melewati tiket dari akun asing, tiket on-hold, dan tiket ya
       number: 53,
       title: 'Dependensi #48 sudah selesai',
       createdAt: '2026-12-09T04:00:00Z',
-      author: { login: 'github-actions' },
+      author: { login: 'app/github-actions' },
       labels: [{ name: 'status:ready' }],
       body: '## Dependensi\n- Tergantung #48',
     },

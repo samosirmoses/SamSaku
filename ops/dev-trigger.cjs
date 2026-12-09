@@ -11,8 +11,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const OWNER = 'samosirmoses';
-const TRUSTED_AUTHORS = new Set(['samosirmoses', 'github-actions', 'github-actions[bot]']);
-const BOT_LOGINS = new Set(['github-actions', 'github-actions[bot]']);
+const TRUSTED_AUTHORS = new Set(['samosirmoses', 'app/github-actions', 'github-actions', 'github-actions[bot]']);
+const BOT_LOGINS = new Set(['app/github-actions', 'github-actions', 'github-actions[bot]']);
 const DEFAULT_REPO = 'samosirmoses/SamSaku';
 const DEFAULT_BOT_DIR = 'E:\\Career\\Projects\\SamSaku-bot';
 const DEFAULT_MODEL = 'gemini-4-neon-medium';
