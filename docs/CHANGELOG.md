@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Blueprint pipeline memakai nama label baru
+
+- **`docs/plans/ai-team-pipeline.md`:** diagram alur, tabel label, serta kontrak Dev/QA, zona merah, dan pelepas klaim macet (§2–§11 dan seterusnya) kini memakai taksonomi label `ops/sync-labels.cjs` (`status:*`, `plan:*`, `type:epic`, `size:*`, `release:*`, `risk:high`, `review:visual`, `ops:quota-limit`). Catatan sejarah di *Penyimpangan dari Rencana* dan *Asumsi* tetap memakai nama lama sesuai kondisi saat itu.
+
+---
+
 ## [Belum dirilis] — Pemicu Dev: perbaikan pembaca dependensi & fail-closed
 
 - **Dependensi tiket (`ops/dev-trigger.cjs`):** bagian `## Dependensi` kini dipotong per judul, bukan dengan regex `\z` (di JavaScript `\z` berarti huruf "z"), sehingga dependensi di baris yang memuat huruf "z" tidak lagi terlewat.
