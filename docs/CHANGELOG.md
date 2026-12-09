@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perbaikan workflow Release: dasar "sejak rilis terakhir"
+
+- **`.github/workflows/release.yml`:** tiket untuk level `auto` kini dihitung sejak tag versi yang sedang berlaku (`v<VERSION>`), dengan `main` sebagai cadangan sebelum ada tag. Tombol Release tidak lagi gagal *"develop tidak punya commit baru"* setelah rilis manual memasukkan `develop` ke `main`; ada-tidaknya yang dirilis kini hanya ditentukan oleh entri `[Belum dirilis]` di CHANGELOG.
+
+---
+
 ## [Belum dirilis] — Workflow rilis `develop → main` dengan tag & GitHub Release (Tahap 2B-2)
 
 - **`.github/workflows/release.yml`:** tombol *Run workflow* (dari `develop`, level `auto`/`patch`/`minor`/`major`) menaikkan `VERSION`, mengompilasi CHANGELOG, mendorong branch `release/vX.Y.Z`, membuka PR ke `main`, dan memicu CI-nya lewat `workflow_dispatch` (PR buatan `GITHUB_TOKEN` tidak memicu CI sendiri). Setelah PO merge: tag `vX.Y.Z` + GitHub Release dari catatan CHANGELOG, lalu PR balik `main → develop`.
