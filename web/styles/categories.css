@@ -23,7 +23,7 @@
   align-items: center;
   gap: 4px;
   border-bottom: 1px solid var(--line);
-  min-height: 56px;
+  min-height: 48px;
 }
 .cat-tree-item.depth-0 > .cat-tree-row {
   border-bottom-color: var(--line);
@@ -51,6 +51,9 @@
 .cat-tree-copy strong {
   display: block;
   font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cat-tree-item.depth-1 .cat-tree-copy strong,
 .cat-tree-item.depth-2 .cat-tree-copy strong {
@@ -71,11 +74,5 @@
 .cat-tree-actions {
   display: inline-flex;
   gap: 2px;
-}
-
-@media (max-width: 768px) {
-  .cat-tree-actions .icon-btn[aria-label="Naikkan"],
-  .cat-tree-actions .icon-btn[aria-label="Turunkan"] {
-    display: none;
-  }
+  flex-shrink: 0;
 }
