@@ -2,11 +2,13 @@ name: Release
 # Tahap 2B (docs/plans/ai-team-pipeline.md §13). Two jobs, no LLM:
 # 1. `siapkan` (manual "Run workflow" on develop): bump VERSION from the release:*
 #    labels of tickets merged since the last release, compile CHANGELOG, push
-#    release/vX.Y.Z, open the PR into main and dispatch CI for it.
+#    release/vX.Y.Z and open the PR into main.
 # 2. `terbitkan` (PO merged that PR into main): tag + GitHub Release, then open the
 #    main → develop back-merge PR so develop carries the new version.
-# Pushes and PRs made with GITHUB_TOKEN do not start other workflows, so CI for the
-# release branch is started explicitly with workflow_dispatch (allowed exception).
+# Both PRs are opened by github-actions[bot], so their `pull_request` CI run waits
+# in `action_required` until the PO clicks "Approve and run workflows" (proven in
+# v4.1.0). Requires the repo setting "Allow GitHub Actions to create and approve
+# pull requests".
 on:
   workflow_dispatch:
     inputs:
@@ -32,7 +34,6 @@ jobs:
       contents: write
       pull-requests: write
       issues: read
-      actions: write
     steps:
       - name: Hanya dari develop
         env:
@@ -120,7 +121,7 @@ jobs:
           git push origin "release/v$versi"
           echo "versi=$versi" >> "$GITHUB_OUTPUT"
           echo "lama=$lama" >> "$GITHUB_OUTPUT"
-      - name: Buka PR rilis & picu CI
+      - name: Buka PR rilis
         uses: actions/github-script@v7
         env:
           VERSI: ${{ steps.rilis.outputs.versi }}
@@ -138,7 +139,6 @@ jobs:
             const catatan = fs.readFileSync(`${process.env.RUNNER_TEMP}/catatan.md`, 'utf8');
             const body = r.bodyPrRilis({ versi, versiLama, level, alasan, prs: JSON.parse(process.env.PRS), catatan });
             const { data: pr } = await github.rest.pulls.create({ owner, repo, head, base: 'main', title: `Rilis v${versi}`, body });
-            await github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id: 'verify.yml', ref: head });
             await core.summary.addHeading(`Rilis v${versi}`).addRaw(`PR: ${pr.html_url}\n\nLevel ${level}: ${alasan}`).write();
             core.notice(`PR rilis: ${pr.html_url}`);
 

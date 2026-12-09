@@ -83,9 +83,12 @@ Pemilik berperan sebagai **Product Owner (PO)**. Agen Planner, BA, Dev, dan QA b
 **3. Merilis `develop → main`**
 
 1. Buka tab **Actions → Release → Run workflow**, pilih branch `develop`, lalu pilih level: `auto` (dari label `release:*` tiket sejak rilis terakhir), atau `patch` / `minor` / `major` bila ingin menentukan sendiri.
-2. Workflow menaikkan `VERSION`, menggabungkan entri `[Belum dirilis]` di CHANGELOG, lalu membuka PR **Rilis vX.Y.Z** ke `main` beserta CI-nya.
-3. Setelah cek hijau, merge PR itu dengan **Create a merge commit**. Workflow otomatis membuat tag `vX.Y.Z` + GitHub Release, lalu membuka PR **Sinkron rilis vX.Y.Z: main → develop**; merge juga dengan **Create a merge commit** (tombol Release berikutnya ditolak sebelum PR ini di-merge).
-4. Deploy ke VPS secara manual ([docs/VPS_DEPLOYMENT.md](docs/VPS_DEPLOYMENT.md) §3).
+2. Workflow menaikkan `VERSION`, menggabungkan entri `[Belum dirilis]` di CHANGELOG, lalu membuka PR **Rilis vX.Y.Z** ke `main`.
+3. PR itu dibuat bot, jadi CI-nya menunggu persetujuan: klik **Approve and run workflows** di bagian bawah PR. Setelah cek hijau, merge dengan **Create a merge commit**.
+4. Workflow otomatis membuat tag `vX.Y.Z` + GitHub Release, lalu membuka PR **Sinkron rilis vX.Y.Z: main → develop**. Lakukan hal yang sama: **Approve and run workflows**, tunggu hijau, merge dengan **Create a merge commit** (tombol Release berikutnya ditolak sebelum PR ini di-merge).
+5. Deploy ke VPS secara manual ([docs/VPS_DEPLOYMENT.md](docs/VPS_DEPLOYMENT.md) §3).
+
+Syarat pengaturan repo: *Settings → Actions → General → Workflow permissions →* **Allow GitHub Actions to create and approve pull requests** harus menyala (izin default token tetap *Read*).
 
 **Saat label ini muncul**
 

@@ -4,6 +4,34 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.2.0] — 2026-12-10
+
+### Sheet rincian kategori di halaman Kategori (#58)
+
+- **Sheet rincian di tempat (`web/features/categories/CategoryDetailSheet.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`):** mengetuk baris kategori kini membuka sheet rincian berbasis `Modal` (`variant="sheet"`, dimuat dengan `next/dynamic`) yang menampilkan ikon *squircle* + nama kategori, total siklus ini termasuk seluruh subkategori (`rollupStat`), selisih vs siklus lalu (`categoryCycleDelta`), ringkasan anggaran/terpakai/sisa bila ada, sifat (`NATURE_LABELS`), tombol `Ubah kategori` dan `Tambah subkategori`, serta daftar transaksi siklus ini memakai `TxList` tanpa request HTTP baru.
+- **Penerusan detail transaksi (`web/components/layout/PageContent.tsx`):** meneruskan prop `onOpenTx` ke `CategoriesPage` agar mengetuk transaksi di sheet rincian langsung membuka detail transaksi yang sudah ada.
+- **Helper filter & tes unit (`web/features/categories/categoryStats.ts`, `web/tests/categories-stats.test.ts`):** menambahkan helper murni `categoryTransactions` (mencakup turunan & split non-fee, mengabaikan `transfer` dan `pending`) beserta pengujian konsistensi nominal terhadap `rollupStat`.
+
+### Header ringkasan siklus dan empty state halaman Kategori (#57)
+
+- **Header ringkasan siklus (`web/features/categories/CategoriesPage.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** mengganti teks kecil `Bulan ini <total>` menjadi blok ringkasan tanpa box-in-a-box berisi total siklus ini (`tabular-nums`), selisih vs siklus lalu memakai `categoryCycleDelta` (disembunyikan bila data siklus lalu belum ada), serta hitungan `N kategori aktif` dari helper murni `activeCategoryCount`.
+- **Empty state & target sentuh mobile (`CategoriesPage.tsx`, `categories.css`):** bila jenis aktif belum punya kategori non-arsip, pohon diganti empty state ber-CTA `Tambah kategori` yang membuka `AddCategoryModal` tanpa tertukar dengan pesan pencarian kosong; kontrol header dan toolbar memenuhi `min-height`/`min-width` ≥ 44px pada layar ≤ 768px.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian `activeCategoryCount` untuk kategori induk, subkategori, kategori arsip, dan jenis kosong.
+
+### Baris pohon kategori: bar progres anggaran/porsi dan selisih vs siklus lalu (#56)
+
+- **Bar progres & selisih siklus (`web/features/categories/CategoryTreeRow.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** baris kategori dengan nominal > 0 kini menampilkan bar progres tipis di bawah nama (memakai persen & status anggaran bila beranggaran, atau porsi terhadap total jenis dengan warna netral bila tidak beranggaran) serta teks selisih dibanding siklus lalu (`▲`/`▼` + nominal ringkas atau `baru`, otomatis tersembunyi bila data siklus lalu belum tersedia, dengan warna semantik terbalik untuk pengeluaran vs pemasukan).
+- **Modularisasi & performa (`web/features/categories/CategoriesPage.tsx`):** render baris pohon dipindah ke `CategoryTreeRow.tsx` dan rollup siklus lalu (`rollupPreviousByCategory`) dihitung sekali per render lewat `useMemo` tanpa request HTTP baru.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian untuk porsi persen, batas persen anggaran, deteksi siklus lalu kosong/undefined, rollup induk + subkategori, dan arah warna `expense` vs `income`.
+
+### Penutup Tahap 2B: alur rilis disederhanakan setelah uji v4.1.0
+
+- **`.github/workflows/release.yml`:** pemicu CI manual (`workflow_dispatch` `verify.yml`) dan izin `actions: write` dihapus. Uji v4.1.0 menunjukkan PR buatan bot tetap memicu CI `pull_request` dalam status *menunggu persetujuan*, dan run itu menutupi run pemicu manual sehingga PR terblokir meski cek sudah hijau. Kini PO cukup menekan **Approve and run workflows**.
+- **Teks PR rilis & PR balik (`.github/scripts/rilis.cjs`)**, **README** (*Merilis `develop → main`*), dan **AGENTS.md §5** menyebut langkah *Approve and run workflows* serta syarat pengaturan repo *Allow GitHub Actions to create and approve pull requests*.
+- **Blueprint `docs/plans/ai-team-pipeline.md`:** Tahap 2B ditandai selesai; hasil uji A10–A12 dicatat.
+
+---
+
 ## [4.1.0] — 2026-12-09
 
 ### Perbaikan workflow Release: dasar "sejak rilis terakhir"

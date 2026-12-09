@@ -48,6 +48,7 @@ test('bodyPrRilis: langkah PO, merge commit, versi, dan catatan dipotong bila pa
   });
   assert.match(body, /Rilis v4\.1\.0/);
   assert.match(body, /Create a merge commit/);
+  assert.match(body, /Approve and run workflows/);
   assert.match(body, /`4\.0\.6` → \*\*`4\.1\.0`\*\* \(minor\)/);
   assert.match(body, /#45, #47/);
   assert.match(body, /### Fitur A/);
@@ -62,6 +63,7 @@ test('bodyPrBalik & cekBranchRilis', () => {
   const body = r.bodyPrBalik('4.1.0');
   assert.match(body, /main` ke `develop`|kembali ke `develop`/);
   assert.match(body, /\[4\.1\.0\]/);
+  assert.match(body, /Approve and run workflows/);
   assert.ok(r.cekBranchRilis('release/v4.1.0', '4.1.0'));
   assert.ok(!r.cekBranchRilis('release/v4.1.0', '4.1.1'));
   assert.ok(!r.cekBranchRilis('develop', '4.1.0'));

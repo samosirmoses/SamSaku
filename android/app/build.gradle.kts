@@ -10,8 +10,8 @@ android {
         applicationId = "id.samsaku.capture"
         minSdk = 26
         targetSdk = 35
-        versionCode = 40100
-        versionName = "4.1.0"
+        versionCode = 40200
+        versionName = "4.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

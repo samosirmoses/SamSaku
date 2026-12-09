@@ -175,7 +175,7 @@ web/
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
-│   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
+│   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryTreeRow (bar progres & selisih siklus), CategoryDetailSheet (sheet rincian di tempat), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
 │   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (SVG 6-12 siklus + garis rata-rata + scrub NW + pohon kategori), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 4 kartu diagnostik: HealthScoreCard + breakdown & CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
