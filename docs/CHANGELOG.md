@@ -4,6 +4,45 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pemicu Dev: perbaikan pembaca dependensi & fail-closed
+
+- **Dependensi tiket (`ops/dev-trigger.cjs`):** bagian `## Dependensi` kini dipotong per judul, bukan dengan regex `\z` (di JavaScript `\z` berarti huruf "z"), sehingga dependensi di baris yang memuat huruf "z" tidak lagi terlewat.
+- **Fail-closed:** bila status sesi Dev di `ConversationService` tidak bisa diverifikasi (variabel Antigravity kosong atau layanan gagal), pemicu melewatkan poll itu alih-alih membuka sesi baru; dites dengan `fetch` tiruan.
+
+---
+
+## [Belum dirilis] — Kepala & toolbar halaman Kategori ringkas, Kamus Merchant dilipat (#36)
+
+- **Kepala, Toolbar, & Kamus Merchant Terlipat (`web/features/categories/CategoriesPage.tsx`, `web/styles/categories.css`):** Memindahkan ringkasan `Bulan ini <total>` ke baris `section-title` dan memindahkan catatan kedalaman ke 1 baris kaki ringkas di bawah daftar; mengunci `.cat-tree-toolbar` tetap 1 baris (`flex-wrap: nowrap`) dengan pencarian fleksibel (`flex: 1; min-width: 0`) dan mengganti checkbox arsip menjadi tombol ikon `aria-label="Tampilkan arsip"` (`aria-pressed`); menampilkan pesan `'Tidak ada kategori yang cocok'` saat pencarian kosong hasil; serta melipat `<MerchantRulesPanel>` di dalam `<details>` bertajuk `'Kamus Merchant · N aturan'` dengan gaya terpadu tanpa kartu di dalam kartu.
+
+---
+
+## [Belum dirilis] — Baris pohon kategori ringkas + mode 'Atur' (#35)
+
+- **Baris Pohon Kategori Ringkas & Mode Atur (`web/features/categories/CategoriesPage.tsx`, `web/features/categories/categoryStats.ts`, `web/styles/categories.css`, `web/tests/categories-row-meta.test.ts`):** Menghapus tombol pensil redundan di tiap baris (ketuk baris langsung membuka ubah kategori), memindahkan tombol tambah subkategori dan naik/turun ke mode lokal **Atur** / **Selesai** (tampil juga di mobile tanpa disembunyikan media query), mengekstrak helper murni `categoryRowMeta` tanpa teks `"Belum ada transaksi"`, memadatkan tinggi baris (`48px`) & indentasi (`6 + depth*16`), serta menambahkan elipsis pada nama kategori agar bebas scroll horizontal di layar `360px`.
+
+---
+
+## [Belum dirilis] — Penguatan Pipeline Tim AI, Taksonomi Label Profesional, & Pemicu Otomatis Dev
+
+- **Taksonomi Label Ber-namespace (`ops/sync-labels.cjs`, `.github/**`, `AGENTS.md` §5, `README.md`):** Menyeragamkan seluruh 20 label pipeline menjadi format profesional ber-namespace Bahasa Inggris (`type:epic`, `plan:review|approved`, `status:ready|in-progress|in-review|changes-requested|approved|awaiting-merge|blocked|on-hold`, `ops:quota-limit`, `risk:high`, `review:visual`, `size:S|M|L`, `release:major|minor|patch`) lengkap dengan skrip migrasi in-place ber-unit test.
+- **Pemicu Otomatis Dev Bebas-Kuota (`ops/dev-trigger.cjs`, `docs/agents/dev.md`):** Menambahkan skrip gatekeeper Node.js tanpa LLM untuk sidecar `SamSaku Dev` yang memantau `ConversationService` lokal dan antrean GitHub secara berkala, sehingga agen Dev otomatis mengambil revisi PR atau tiket `status:ready` begitu siap tanpa klik manual dan tanpa membakar kuota saat idle, disertai pemulihan otomatis working tree kotor via `git stash push -u`.
+- **Penutupan Celah CI & QA (`.github/workflows/pr-lifecycle.yml`, `verify.yml`, `planner.yml`, `stale-claims.yml`, `docs/agents/qa.md`):** Menutup otomatis issue `Closes #<n>` saat PR Zona Merah di-merge manual ke `develop` (`pr-lifecycle.yml`), memperluas Zona Merah & `risk:high` ke `services/users.py`, `core/rate_limit.py`, dan `Dockerfile`, mewajibkan `Closes #<n>` pada branch `SAM-<n>`, menerima rujukan `Non-Goals`/`SPEC.md` pada `BLOCKER` QA, memasang `review:visual` otomatis dari output QA, mengaktifkan pemicu ulang `labeled` + `concurrency` + cache `pip`, serta menyertakan `npm test` di SOP verifikasi wajib.
+
+---
+
+## [Belum dirilis] — Perbaikan allowlist tiket buatan Planner
+
+- **Pipeline (`.github/workflows/verify.yml`, `.github/workflows/planner.yml`, `docs/agents/dev.md`):** penulis tiket buatan Planner kini dikenali dengan benar (`gh --json` menulis `app/github-actions` untuk penulis issue, bukan `github-actions`). Sebelumnya QA mereview PR tiket Planner tanpa membaca KP dan tidak menutup issue setelah merge, sehingga tiket berikutnya terblokir dependensi.
+
+---
+
+## [Belum dirilis] — Pindahkan gaya pohon kategori ke web/styles/categories.css (#34)
+
+- **Modularisasi CSS Kategori (`web/styles/categories.css`, `web/styles/planning.css`, `web/app/globals.css`, `docs/ARCHITECTURE.md`):** Memindahkan seluruh aturan `.cat-tree*` (termasuk aturan `@media (max-width: 768px)` untuk `.cat-tree-actions`) dari `planning.css` ke file baru `web/styles/categories.css` dan mengimpornya tepat setelah `planning.css` di `globals.css` tanpa perubahan nilai properti atau tampilan.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
 
 - **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.

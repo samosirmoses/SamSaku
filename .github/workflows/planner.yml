@@ -17,15 +17,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rencana:
-    # A new plan: the PO labels an issue `kebutuhan`, or replies `/revisi ...`.
+    # A new plan: the PO labels an issue `type:epic`, or replies `/revisi ...`.
     if: >-
       !github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
       github.event.issue.user.login == 'samosirmoses' &&
       (
-        (github.event_name == 'issues' && github.event.label.name == 'kebutuhan' && github.event.sender.login == 'samosirmoses') ||
+        (github.event_name == 'issues' && github.event.label.name == 'type:epic' && github.event.sender.login == 'samosirmoses') ||
         (github.event_name == 'issue_comment' && github.event.comment.user.login == 'samosirmoses' &&
-          startsWith(github.event.comment.body, '/revisi') && contains(github.event.issue.labels.*.name, 'kebutuhan'))
+          startsWith(github.event.comment.body, '/revisi') && contains(github.event.issue.labels.*.name, 'type:epic'))
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -49,8 +49,8 @@ jobs:
           set -euo pipefail
           labels="$(gh issue view "$N" --repo "$REPO" --json labels --jq '.labels[].name')"
           jalan=true
-          if grep -qx 'hold' <<<"$labels"; then jalan=false; echo "::notice::Issue berlabel hold; Planner dilewati."; fi
-          if grep -qx 'disetujui' <<<"$labels"; then jalan=false; echo "::notice::Rencana sudah disetujui; Planner tidak menyusun ulang."; fi
+          if grep -qx 'status:on-hold' <<<"$labels"; then jalan=false; echo "::notice::Issue berlabel status:on-hold; Planner dilewati."; fi
+          if grep -qx 'plan:approved' <<<"$labels"; then jalan=false; echo "::notice::Rencana sudah disetujui; Planner tidak menyusun ulang."; fi
           echo "jalan=$jalan" >> "$GITHUB_OUTPUT"
           [ "$jalan" = true ] || exit 0
 
@@ -64,7 +64,7 @@ jobs:
                   | "### " + .user.login + " — " + .created_at + "\n\n" + (.body | gsub("<!-- RENCANA-JSON[^>]*-->"; "")) + "\n\n---\n"' \
             > .planner/riwayat.md
           gh issue list --repo "$REPO" --state open --limit 200 --json number,title,labels,author \
-            --jq '.[] | select(.author.login == "samosirmoses" or .author.login == "github-actions")
+            --jq '.[] | select(.author.login == "samosirmoses" or .author.login == "app/github-actions")
                   | "- #\(.number) \(.title) [\([.labels[].name] | join(", "))]"' > .planner/issue-terbuka.md
       - id: claude
         if: steps.siapkan.outputs.jalan == 'true'
@@ -117,30 +117,31 @@ jobs:
             try { rencana = JSON.parse(process.env.HASIL || ''); } catch { rencana = null; }
             if (!rencana) {
               await comment(`Planner tidak menghasilkan rencana (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Balas \`/revisi\` untuk mencoba lagi setelah kuota pulih.\n\nPLANNER-ERROR`);
-              await setLabels(['kuota-habis'], ['menunggu-persetujuan']);
+              await setLabels(['ops:quota-limit'], ['plan:review']);
+              core.setFailed('Planner tidak menghasilkan structured output yang valid.');
               return;
             }
             const salah = p.validasi(rencana);
             if (salah.length) {
               await comment(`Rencana Planner tidak memenuhi kontrak tiket (run: ${runUrl}):\n\n${salah.map((s) => `- ${s}`).join('\n')}\n\nBalas \`/revisi\` untuk meminta rencana baru.\n\nPLANNER-ERROR`);
-              await setLabels(['butuh-po'], ['menunggu-persetujuan', 'kuota-habis']);
+              await setLabels(['status:blocked'], ['plan:review', 'ops:quota-limit']);
               return;
             }
             const komentar = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: epic, per_page: 100 });
             const versi = p.versiBerikut(komentar);
             await comment(p.komentarRencana(rencana, { epic, versi, waktu: new Date().toISOString(), runUrl }));
-            await setLabels(['menunggu-persetujuan'], ['kuota-habis', 'butuh-po']);
+            await setLabels(['plan:review'], ['ops:quota-limit', 'status:blocked']);
 
   buat-tiket:
-    # The PO approves by adding `disetujui`. No LLM: tickets come from the stored plan.
+    # The PO approves by adding `plan:approved`. No LLM: tickets come from the stored plan.
     if: >-
       github.event_name == 'issues' &&
-      github.event.label.name == 'disetujui' &&
+      github.event.label.name == 'plan:approved' &&
       github.event.sender.login == 'samosirmoses' &&
       github.event.issue.user.login == 'samosirmoses' &&
       !github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
-      contains(github.event.issue.labels.*.name, 'kebutuhan')
+      contains(github.event.issue.labels.*.name, 'type:epic')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -159,39 +160,44 @@ jobs:
               catch (e) { if (e.status !== 404) throw e; }
             };
             const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: epic, per_page: 100 });
-            if (labels.some((l) => l.name === 'hold')) { core.notice('Epic berlabel hold; tiket tidak dibuat.'); return; }
+            if (labels.some((l) => l.name === 'status:on-hold')) { core.notice('Epic berlabel status:on-hold; tiket tidak dibuat.'); return; }
 
             const komentar = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: epic, per_page: 100 });
             const gerbang = p.rencanaDisetujui(komentar);
             if (!gerbang.ok) {
               if (gerbang.sudahDibuat) { core.notice(gerbang.alasan); return; }
-              await comment(`Label \`disetujui\` dilepas: ${gerbang.alasan}`);
-              await lepas('disetujui');
+              await comment(`Label \`plan:approved\` dilepas: ${gerbang.alasan}`);
+              await lepas('plan:approved');
               return;
             }
             const { rencana, versi } = gerbang;
 
-            // Tickets are created in plan order; dependencies only point backwards (validasi).
+            // Create all tickets first with metadata labels, then mark `status:ready` once
+            // the full Epic batch succeeds so Dev never picks up a half-created Epic.
             const peta = {};
             const dibuat = [];
             try {
               for (const t of rencana.tiket) {
+                const labelAwal = p.labelTiket(t).filter((l) => l !== 'status:ready');
                 const { data: issue } = await github.rest.issues.create({
                   owner, repo, title: t.judul.trim(),
                   body: p.badanTiket(t, { epic, versi, peta }),
-                  labels: p.labelTiket(t),
+                  labels: labelAwal,
                 });
                 peta[t.id] = issue.number;
                 dibuat.push({ t, issue });
-                // Sub-issues show Epic progress in the GitHub UI; optional.
                 try {
                   await github.request('POST /repos/{owner}/{repo}/issues/{issue_number}/sub_issues', { owner, repo, issue_number: epic, sub_issue_id: issue.id });
                 } catch (e) { core.warning(`Sub-issue #${issue.number} tidak tertaut: ${e.message}`); }
               }
+              for (const { issue } of dibuat) {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: ['status:ready'] });
+              }
             } catch (e) {
               const sudah = dibuat.map(({ t, issue }) => `- ${t.id} → #${issue.number}`).join('\n') || '- (belum ada)';
-              await comment(`Pembuatan tiket gagal di tengah jalan: ${e.message}\n\nSudah dibuat:\n${sudah}\n\nPO perlu memeriksa sebelum mencoba lagi (memasang ulang \`disetujui\` akan membuat tiket yang sama lagi).`);
-              await github.rest.issues.addLabels({ owner, repo, issue_number: epic, labels: ['butuh-po'] });
+              await comment(`Pembuatan tiket gagal di tengah jalan: ${e.message}\n\nSudah dibuat:\n${sudah}\n\nPO perlu memeriksa sebelum mencoba lagi (memasang ulang \`plan:approved\` akan membuat tiket yang sama lagi).`);
+              await lepas('plan:approved');
+              await github.rest.issues.addLabels({ owner, repo, issue_number: epic, labels: ['status:blocked'] });
               return;
             }
             await comment([
@@ -200,4 +206,4 @@ jobs:
               'Dev mengambil tiket berurutan sesuai dependensinya. Tutup Epic ini setelah semua tiket selesai.',
               `${p.PENANDA_DIBUAT} v${versi}`,
             ].join('\n\n'));
-            await lepas('menunggu-persetujuan');
+            await lepas('plan:review');

@@ -68,8 +68,8 @@ function badanTiket(t, { epic, versi, peta }) {
 }
 
 function labelTiket(t) {
-  const label = ['siap-dev', `ukuran:${t.ukuran}`, `rilis:${t.rilis}`];
-  if (t.sensitif === true) label.push('sensitif');
+  const label = ['status:ready', `size:${t.ukuran}`, `release:${t.rilis}`];
+  if (t.sensitif === true) label.push('risk:high');
   return label;
 }
 
@@ -93,7 +93,7 @@ function komentarRencana(rencana, { epic, versi, waktu, runUrl }) {
     detail,
     pertanyaan.length ? `### Pertanyaan untuk PO\n${pertanyaan.map((p, i) => `${i + 1}. ${p}`).join('\n')}` : '',
     ba.length ? `### Catatan BA\n${ba.map((c) => `- ${c}`).join('\n')}` : '',
-    '**Langkah PO:** pasang label `disetujui` untuk membuat tiket persis seperti di atas, atau balas komentar diawali `/revisi` berisi masukan atau jawaban pertanyaan untuk meminta rencana baru.',
+    '**Langkah PO:** pasang label `plan:approved` untuk membuat tiket persis seperti di atas, atau balas komentar diawali `/revisi` berisi masukan atau jawaban pertanyaan untuk meminta rencana baru.',
     `<sub>Run: ${runUrl}</sub>`,
     `${JSON_BUKA}\n${kodekan(rencana)}\n${JSON_TUTUP}`,
     `${PENANDA_RENCANA} v${versi} @ ${waktu}`,
@@ -123,7 +123,7 @@ function versiBerikut(komentar) {
 }
 
 /**
- * Approval gate for the `disetujui` label. Comments must be in creation order.
+ * Approval gate for the `plan:approved` label. Comments must be in creation order.
  * Returns { ok: true, rencana, versi } or { ok: false, alasan, sudahDibuat }.
  */
 function rencanaDisetujui(komentar) {
@@ -136,7 +136,7 @@ function rencanaDisetujui(komentar) {
   }
   const sesudah = komentar.slice(komentar.indexOf(terakhir) + 1);
   if (sesudah.some((c) => c.user && c.user.login === OWNER && /^\/revisi\b/.test(teks(c.body)))) {
-    return { ok: false, alasan: `Ada \`/revisi\` setelah rencana v${versi}; tunggu rencana baru, lalu pasang \`disetujui\` lagi.` };
+    return { ok: false, alasan: `Ada \`/revisi\` setelah rencana v${versi}; tunggu rencana baru, lalu pasang \`plan:approved\` lagi.` };
   }
   const rencana = ambilRencana(terakhir.body);
   if (!rencana) return { ok: false, alasan: `Data rencana v${versi} tidak terbaca.` };

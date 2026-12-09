@@ -47,7 +47,7 @@ test('badan tiket mengikuti kontrak §5 dan menomori ulang KP', () => {
 });
 
 test('label tiket', () => {
-  assert.deepEqual(p.labelTiket(tiket('T1', { ukuran: 'M', rilis: 'minor', sensitif: true })), ['siap-dev', 'ukuran:M', 'rilis:minor', 'sensitif']);
+  assert.deepEqual(p.labelTiket(tiket('T1', { ukuran: 'M', rilis: 'minor', sensitif: true })), ['status:ready', 'size:M', 'release:minor', 'risk:high']);
 });
 
 test('rencana dalam komentar bisa dibaca kembali utuh', () => {

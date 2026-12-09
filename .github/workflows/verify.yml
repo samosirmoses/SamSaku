@@ -4,9 +4,13 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Decides whether the slow Android build is needed. The skip is done with a
   # job-level `if:` (a skipped job counts as passing for required checks); a
@@ -58,13 +62,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements-dev.txt
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client-16 gnupg libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: pip install -r requirements-dev.txt && alembic upgrade head && python -m pytest -q
         working-directory: backend
-      - run: node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs
+      - run: node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
       - name: Exercise encrypted backup and restore on disposable databases
         env:
           PGHOST: localhost
@@ -139,6 +145,7 @@ jobs:
       zona_merah: ${{ steps.siapkan.outputs.zona_merah }}
       gagal: ${{ steps.siapkan.outputs.gagal }}
       issue: ${{ steps.siapkan.outputs.issue }}
+      masalah_tiket: ${{ steps.siapkan.outputs.masalah_tiket }}
       hasil: ${{ steps.claude.outputs.structured_output }}
     steps:
       - uses: actions/checkout@v4
@@ -149,20 +156,21 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           OWNER: samosirmoses
-          ZONA_MERAH_RE: '^(\.github/|AGENTS\.md$|\.agents/|\.claude/|docs/agents/|docs/plans/ai-team-pipeline\.md$|backend/alembic/versions/|backend/app/core/auth\.py$|backend/app/routers/auth\.py$|backend/app/schemas/auth\.py$|ops/backup\.py$|ops/restore_snapshot\.py$|backend/app/services/backup_export\.py$|compose\.prod\.yaml$|ops/Caddyfile$)'
-          SENSITIF_RE: '^(backend/alembic/versions/|backend/app/core/auth\.py$|backend/app/routers/auth\.py$|backend/app/schemas/auth\.py$|ops/backup\.py$|ops/restore_snapshot\.py$|backend/app/services/backup_export\.py$|backend/app/models/ledger\.py$|backend/app/schemas/ledger\.py$|backend/app/services/(transactions|accounts|calculations|intake|imports)\.py$)'
+          ZONA_MERAH_RE: '^(\.github/|AGENTS\.md$|\.agents/|\.claude/|docs/agents/|docs/plans/ai-team-pipeline\.md$|ops/(sync-labels|dev-trigger)(\.test)?\.cjs$|backend/alembic/versions/|backend/app/(core/(auth|rate_limit)|routers/auth|schemas/auth|services/users)\.py$|ops/(backup|restore_snapshot)\.py$|backend/app/services/backup_export\.py$|compose\.prod\.yaml$|ops/Caddyfile$|(backend|web)/Dockerfile$)'
+          SENSITIF_RE: '^(backend/alembic/versions/|backend/app/(core/(auth|rate_limit)|routers/auth|schemas/auth|services/users)\.py$|ops/(backup|restore_snapshot)\.py$|backend/app/services/backup_export\.py$|backend/app/models/ledger\.py$|backend/app/schemas/ledger\.py$|backend/app/services/(transactions|accounts|calculations|intake|imports)\.py$)'
         run: |
           set -euo pipefail
           labels="$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')"
           head_now="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)"
           jalan=true
-          if ! grep -qx 'review-qa' <<<"$labels"; then jalan=false; echo "::notice::PR tidak berlabel review-qa; QA dilewati."; fi
-          if grep -qx 'hold' <<<"$labels"; then jalan=false; echo "::notice::PR berlabel hold; QA dilewati."; fi
+          if ! grep -qx 'status:in-review' <<<"$labels"; then jalan=false; echo "::notice::PR tidak berlabel status:in-review; QA dilewati."; fi
+          if grep -qx 'status:on-hold' <<<"$labels"; then jalan=false; echo "::notice::PR berlabel status:on-hold; QA dilewati."; fi
           if [ "$head_now" != "$HEAD_SHA" ]; then jalan=false; echo "::notice::Ada commit lebih baru; run berikutnya yang mereview."; fi
           echo "jalan=$jalan" >> "$GITHUB_OUTPUT"
           [ "$jalan" = true ] || exit 0
 
           mkdir -p .qa
+          head_ref="$(gh pr view "$PR" --repo "$REPO" --json headRefName --jq .headRefName)"
           gh pr view "$PR" --repo "$REPO" --json title,body,headRefName \
             --jq '"# " + .title + "\n\nBranch: " + .headRefName + "\n\n" + .body' > .qa/pr.md
           gh pr diff "$PR" --repo "$REPO" --name-only > .qa/files.txt
@@ -172,10 +180,13 @@ jobs:
           if [ "$size" -gt 300000 ]; then printf '\n[DIFF DIPOTONG: total %s byte; baca file lengkapnya di repo]\n' "$size" >> .qa/diff.patch; fi
           rm .qa/diff.full
 
-          issue="$(gh pr view "$PR" --repo "$REPO" --json body --jq .body | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)"
-          # Tickets come from the owner or from the Planner script (github-actions bot; "github-actions" in gh --json).
-          penulis="$( [ -n "$issue" ] && gh issue view "$issue" --repo "$REPO" --json author --jq .author.login || true)"
-          if [ -n "$issue" ] && { [ "$penulis" = "$OWNER" ] || [ "$penulis" = "github-actions" ]; }; then
+          branch_sam="$(grep -oE '(^|/)SAM-[0-9]+(-|$)' <<<"$head_ref" | grep -oE '[0-9]+' || true)"
+          issue="$(gh pr view "$PR" --repo "$REPO" --json body --jq .body | grep -oiE '(closes|fixes|resolves):? #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)"
+          # Tickets come from the owner or from the Planner script. Read the author via REST
+          # (user.login = "github-actions[bot]"): `gh issue view --json author` reports the bot
+          # as "app/github-actions" for issues but "github-actions" for comments.
+          penulis="$( [ -n "$issue" ] && gh api "repos/$REPO/issues/$issue" --jq .user.login || true)"
+          if [ -n "$issue" ] && { [ "$penulis" = "$OWNER" ] || [ "$penulis" = "github-actions[bot]" ]; }; then
             gh issue view "$issue" --repo "$REPO" --json number,title,body \
               --jq '"# #" + (.number|tostring) + " " + .title + "\n\n" + .body' > .qa/tiket.md
           else
@@ -185,17 +196,24 @@ jobs:
           fi
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
 
+          masalah_tiket=""
+          if [ -n "$branch_sam" ] && { [ -z "$issue" ] || [ "$issue" != "$branch_sam" ]; }; then
+            masalah_tiket="PR dari branch $head_ref wajib menyertakan 'Closes #$branch_sam' pada deskripsi PR yang merujuk tiket sah buatan PO atau Planner."
+            echo "::warning::$masalah_tiket"
+          fi
+          echo "masalah_tiket=$masalah_tiket" >> "$GITHUB_OUTPUT"
+
           gh api "repos/$REPO/issues/$PR/comments" --paginate \
             --jq '.[] | select(.user.login == "github-actions[bot]") | .body + "\n\n---\n"' > .qa/riwayat.md
           gagal="$(grep -cE '^(QA-VERDICT: FAIL @|CI-GAGAL @)' .qa/riwayat.md || true)"
           echo "gagal=${gagal:-0}" >> "$GITHUB_OUTPUT"
 
           if grep -qE "$ZONA_MERAH_RE" .qa/files.txt; then echo "zona_merah=true" >> "$GITHUB_OUTPUT"; else echo "zona_merah=false" >> "$GITHUB_OUTPUT"; fi
-          if grep -qx 'sensitif' <<<"$labels" || grep -qE "$SENSITIF_RE" .qa/files.txt; then model=opus; else model=sonnet; fi
+          if grep -qx 'risk:high' <<<"$labels" || grep -qE "$SENSITIF_RE" .qa/files.txt; then model=opus; else model=sonnet; fi
           echo "model=$model" >> "$GITHUB_OUTPUT"
           echo "::notice::QA memakai model $model."
       - id: claude
-        if: steps.siapkan.outputs.jalan == 'true'
+        if: steps.siapkan.outputs.jalan == 'true' && steps.siapkan.outputs.masalah_tiket == ''
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -209,7 +227,7 @@ jobs:
             --max-turns 40
             --allowedTools "Read,Glob,Grep"
             --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","FAIL"]},"ringkasan":{"type":"string"},"temuan":{"type":"array","items":{"type":"object","properties":{"jenis":{"type":"string","enum":["BLOCKER","NIT"]},"rujukan":{"type":"string"},"lokasi":{"type":"string"},"uraian":{"type":"string"}},"required":["jenis","rujukan","lokasi","uraian"]}}},"required":["verdict","ringkasan","temuan"]}'
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","FAIL"]},"ringkasan":{"type":"string"},"review_visual":{"type":"boolean"},"temuan":{"type":"array","items":{"type":"object","properties":{"jenis":{"type":"string","enum":["BLOCKER","NIT"]},"rujukan":{"type":"string"},"lokasi":{"type":"string"},"uraian":{"type":"string"}},"required":["jenis","rujukan","lokasi","uraian"]}}},"required":["verdict","ringkasan","review_visual","temuan"]}'
 
   qa-putusan:
     needs: qa-review
@@ -228,6 +246,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HASIL: ${{ needs.qa-review.outputs.hasil }}
+          MASALAH_TIKET: ${{ needs.qa-review.outputs.masalah_tiket }}
           MODEL: ${{ needs.qa-review.outputs.model }}
           ZONA_MERAH: ${{ needs.qa-review.outputs.zona_merah }}
           GAGAL: ${{ needs.qa-review.outputs.gagal }}
@@ -247,22 +266,42 @@ jobs:
               if (add.length) await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels: add });
             };
 
-            let hasil = null;
-            try { hasil = JSON.parse(process.env.HASIL || ''); } catch { hasil = null; }
-            if (!hasil || !Array.isArray(hasil.temuan)) {
-              await comment(`QA tidak menghasilkan review (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Jalankan ulang job QA setelah kuota pulih.\n\nQA-ERROR @ ${headSha}`);
-              await setLabels(['kuota-habis'], []);
-              return;
-            }
-
             const { data: now } = await github.rest.pulls.get({ owner, repo, pull_number: pr });
             if (now.state !== 'open' || now.head.sha !== headSha) {
               core.notice('PR berubah sejak direview; putusan dibatalkan.');
               return;
             }
 
-            // Contract (§7.4): a BLOCKER must cite KP-n or a rule; otherwise it becomes a NIT.
-            const sah = /(KP-\d+|AGENTS\.md|UI_UX_RULES\.md)/;
+            const gagal = Number(process.env.GAGAL || 0);
+            const masalahTiket = (process.env.MASALAH_TIKET || '').trim();
+            if (masalahTiket) {
+              const ke = gagal >= 3 ? 'status:blocked' : 'status:changes-requested';
+              const tindakan = gagal >= 3
+                ? 'Batas 3 putaran revisi terlampaui → `status:blocked`.'
+                : `Dev memperbaiki BLOCKER (putaran revisi ${gagal + 1} dari 3). Claude QA tidak dipanggil.`;
+              await comment([
+                '## Review QA (Pemeriksaan Kontrak PR)',
+                '### BLOCKER',
+                `- **[BLOCKER]** \`Deskripsi PR\` — ${masalahTiket} _(AGENTS.md §5)_`,
+                `**Tindakan:** ${tindakan}`,
+                `<sub>Run: ${runUrl}</sub>`,
+                `QA-VERDICT: FAIL @ ${headSha}`,
+              ].join('\n\n'));
+              await setLabels([ke], ['status:in-review', 'ops:quota-limit']);
+              return;
+            }
+
+            let hasil = null;
+            try { hasil = JSON.parse(process.env.HASIL || ''); } catch { hasil = null; }
+            if (!hasil || !Array.isArray(hasil.temuan)) {
+              await comment(`QA tidak menghasilkan review (run: ${runUrl}). Kemungkinan kuota Claude habis atau run gagal. Jalankan ulang job yang gagal atau pasang ulang label \`status:in-review\` setelah kuota pulih.\n\nQA-ERROR @ ${headSha}`);
+              await setLabels(['ops:quota-limit'], []);
+              core.setFailed('QA tidak menghasilkan structured output yang valid.');
+              return;
+            }
+
+            // Contract (§7.4): a BLOCKER must cite KP-n, Non-Goals, or a governing doc; otherwise it becomes a NIT.
+            const sah = /(KP-\d+|Non-Goals|AGENTS\.md|UI_UX_RULES\.md|SPEC\.md)/i;
             const temuan = hasil.temuan.map((t) =>
               t.jenis === 'BLOCKER' && !sah.test(t.rujukan || '') ? { ...t, jenis: 'NIT', diturunkan: true } : t);
             const blocker = temuan.filter((t) => t.jenis === 'BLOCKER');
@@ -270,11 +309,11 @@ jobs:
             const lulus = blocker.length === 0;
             const baris = (t) => `- **[${t.jenis}]** \`${t.lokasi}\` — ${t.uraian} _(${t.rujukan || 'tanpa rujukan'}${t.diturunkan ? '; diturunkan dari BLOCKER karena tanpa rujukan sah' : ''})_`;
 
-            const gagal = Number(process.env.GAGAL || 0);
             const zonaMerah = process.env.ZONA_MERAH === 'true';
+            const labelVisual = hasil.review_visual === true ? ['review:visual'] : [];
             let tindakan;
-            if (!lulus) tindakan = gagal >= 3 ? 'Batas 3 putaran revisi terlampaui → `butuh-po`.' : `Dev memperbaiki BLOCKER (putaran revisi ${gagal + 1} dari 3).`;
-            else if (zonaMerah) tindakan = 'Menyentuh zona merah → menunggu merge manual PO (`menunggu-merge-po`).';
+            if (!lulus) tindakan = gagal >= 3 ? 'Batas 3 putaran revisi terlampaui → `status:blocked`.' : `Dev memperbaiki BLOCKER (putaran revisi ${gagal + 1} dari 3).`;
+            else if (zonaMerah) tindakan = 'Menyentuh zona merah → menunggu merge manual PO (`status:awaiting-merge`).';
             else tindakan = 'Di-merge otomatis (squash) ke `develop`.';
 
             const body = [
@@ -289,19 +328,19 @@ jobs:
             await comment(body);
 
             if (!lulus) {
-              await setLabels([gagal >= 3 ? 'butuh-po' : 'qa-revisi'], ['review-qa', 'kuota-habis']);
+              await setLabels([gagal >= 3 ? 'status:blocked' : 'status:changes-requested', ...labelVisual], ['status:in-review', 'ops:quota-limit']);
               return;
             }
             if (zonaMerah) {
-              await setLabels(['qa-lolos', 'menunggu-merge-po'], ['review-qa', 'kuota-habis']);
+              await setLabels(['status:approved', 'status:awaiting-merge', ...labelVisual], ['status:in-review', 'ops:quota-limit']);
               return;
             }
-            await setLabels(['qa-lolos'], ['review-qa', 'kuota-habis']);
+            await setLabels(['status:approved', ...labelVisual], ['status:in-review', 'ops:quota-limit']);
             try {
               await github.rest.pulls.merge({ owner, repo, pull_number: pr, sha: headSha, merge_method: 'squash', commit_title: `${now.title} (#${pr})` });
             } catch (e) {
               await comment(`Merge otomatis gagal: ${e.message}\n\nPO perlu memeriksa PR ini.`);
-              await setLabels(['butuh-po'], []);
+              await setLabels(['status:blocked'], []);
               return;
             }
             // The repo's "delete head branch" setting does not apply to merges made by GITHUB_TOKEN.
@@ -338,22 +377,22 @@ jobs:
             const headSha = context.payload.pull_request.head.sha;
             const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: pr, per_page: 100 });
             const nama = labels.map((l) => l.name);
-            if (!nama.includes('review-qa') || nama.includes('hold')) {
+            if (!nama.includes('status:in-review') || nama.includes('status:on-hold')) {
               core.notice('Bukan PR pipeline yang menunggu QA; tidak ada tindakan.');
               return;
             }
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr, per_page: 100 });
             const gagal = comments.filter((c) => c.user.login === 'github-actions[bot]' && /^(QA-VERDICT: FAIL @|CI-GAGAL @)/m.test(c.body)).length;
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
-            const ke = gagal >= 3 ? 'butuh-po' : 'qa-revisi';
+            const ke = gagal >= 3 ? 'status:blocked' : 'status:changes-requested';
             await github.rest.issues.createComment({ owner, repo, issue_number: pr, body: [
               '## CI gagal',
               `Hasil job: ${process.env.HASIL_JOB}.`,
               `Log: ${runUrl} (atau \`gh run view ${context.runId} --log-failed\`).`,
-              ke === 'butuh-po' ? 'Batas 3 putaran revisi terlampaui → `butuh-po`.' : `Dev memperbaiki lalu push ulang (putaran revisi ${gagal + 1} dari 3). Claude QA tidak dipanggil.`,
+              ke === 'status:blocked' ? 'Batas 3 putaran revisi terlampaui → `status:blocked`.' : `Dev memperbaiki lalu push ulang (putaran revisi ${gagal + 1} dari 3). Claude QA tidak dipanggil.`,
               `CI-GAGAL @ ${headSha}`,
             ].join('\n\n') });
-            for (const name of ['review-qa']) {
+            for (const name of ['status:in-review', 'ops:quota-limit']) {
               try { await github.rest.issues.removeLabel({ owner, repo, issue_number: pr, name }); } catch (e) { if (e.status !== 404) throw e; }
             }
             await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels: [ke] });
