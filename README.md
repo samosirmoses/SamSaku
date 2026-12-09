@@ -51,6 +51,7 @@ docker compose up --build
 ```text
 backend/   python -m pytest
 repo/      python ops/export_openapi.py --check
+repo/      python ops/version.py check
 web/       npm run typecheck && npm test && npm run build
 repo/      node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
 android/   gradle :app:assembleDebug

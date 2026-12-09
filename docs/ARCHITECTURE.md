@@ -215,3 +215,10 @@ sequenceDiagram
    - Tanpa `tesseract-ocr` (~120 MB+ lebih hemat di image Docker & tidak ada lonjakan CPU/RAM OCR lokal).
    - WeasyPrint PDF dirender di subprocess `spawn` terpisah dengan timeout 30 detik agar memori Pango/Cairo langsung kembali ke sistem operasi.
    - Frontend tidak memuat Tailwind CSS v4 maupun font Instrument Serif yang tidak dipakai, serta melakukan code-splitting (`next/dynamic`) per halaman & modal.
+
+---
+
+## 5. Versi & Changelog
+
+- **`VERSION` (root) adalah satu-satunya sumber versi SemVer.** `ops/version.py set|bump` menyalinnya ke `backend/app/main.py` (FastAPI → `/health` & `info.version` OpenAPI), `web/package.json` (dibaca `web/lib/serverHealth.ts` → baris versi di Profil), `docs/openapi.json`, dan `android/app/build.gradle.kts` (`versionName`, `versionCode = MAJOR×10000 + MINOR×100 + PATCH`). `backend/tests/test_versioning.py` gagal bila salah satunya berbeda dari `VERSION`.
+- **Changelog:** setiap perubahan menambah bagian `## [Belum dirilis] — <judul>`. Saat rilis, `ops/changelog.py release <versi>` menggabungkan semuanya menjadi satu bagian `## [<versi>] — <tanggal>` (judul entri turun menjadi `###`), dan `ops/changelog.py notes <versi>` mencetak isinya untuk catatan rilis.
