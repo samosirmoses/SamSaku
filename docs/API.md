@@ -24,7 +24,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 ### Kesehatan, Sesi & Bootstrap
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` | `/health` | Cek status server (`{"status": "ok"}`) |
+| `GET` | `/health` | Cek status server dan versi API (`{"status": "ok", "version": "<versi>"}`) |
 | `GET` / `POST` / `DELETE` | `/v1/auth/session` | Cek status sesi (`{"authenticated", "mode", "needs_setup", "user"}`), tukar `SAMSAKU_DEV_TOKEN` menjadi cookie `HttpOnly SameSite=Strict` (`samsaku_session`, TTL 90 hari, `Path=/v1`), atau keluar & hapus cookie sesi |
 | `POST` | `/v1/auth/setup-admin`, `/v1/auth/login`, `/v1/auth/register` | Aktivasi 1x Admin utama (mewarisi seluruh buku kas lama), login Email/Username + Password (sesi cookie 90 hari), atau daftar akun baru dengan Kode Undangan (otomatis *seed* dompet & kategori berikon) |
 | `GET` / `PATCH` | `/v1/auth/me` | Baca atau perbarui profil (`display_name`, ganti password dengan kenaikan `session_version`) |

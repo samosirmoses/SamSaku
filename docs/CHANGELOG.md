@@ -13,6 +13,18 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Profil menampilkan versi web & server (#29)
+
+- **Versi Web & Server di Profil (`web/lib/serverHealth.ts`, `web/features/profile/ProfileView.tsx`, `web/styles/pages.css`):** Tab **Akun & Preferensi** pada halaman Profil kini menampilkan satu baris teks sekunder `SamSaku Web v<versi web> · Server v<versi server>` di bagian paling bawah. Versi web diambil langsung dari `web/package.json` saat build dan versi server diambil sekali dari `GET /health` tanpa header autentikasi (menampilkan status khusus `mode contoh`, `…`, atau `tidak terhubung` tanpa toast/error), dilengkapi unit test `web/tests/server-health.test.ts`.
+
+---
+
+## [Belum dirilis] — /health menampilkan versi API (#27)
+
+- **Endpoint kesehatan (`backend/app/main.py`, `docs/API.md`):** `GET /health` kini menyertakan field `version` dari `app.version` FastAPI (`{"status": "ok", "version": "<versi>"}`), dilengkapi tes `backend/tests/test_health.py`.
+
+---
+
 ## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
 
 - **Keputusan PO (`AGENTS.md` §5 butir 8, `docs/plans/ai-team-pipeline.md` §8):** Kewajiban token *fine-grained* untuk Dev lokal dicabut karena Antigravity lokal tidak menyediakan environment variable per project. Dev lokal memakai akun Windows dan kredensial GitHub pemilik di clone `SamSaku-bot`; risiko sisa dicatat sebagai risiko yang diterima sampai Fase 3.

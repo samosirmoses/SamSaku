@@ -1676,3 +1676,12 @@
   flex-direction: column;
   justify-content: space-between;
 }
+
+.profile-version {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

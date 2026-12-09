@@ -107,7 +107,7 @@ async def conflict(_request, _exc):
 
 @app.get("/health", tags=["health"])
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": app.version}
 
 
 for _router in (

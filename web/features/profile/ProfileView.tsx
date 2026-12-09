@@ -1,9 +1,38 @@
 "use client";
+import { useEffect, useState } from "react";
 import { Database, FileText, Tags, User as UserIcon } from "lucide-react";
 import type { ProfileTab } from "../../components/layout/navigation";
 import type { AuthUser, Data } from "../../lib/domain";
+import {
+    type ServerVersionState,
+    WEB_VERSION,
+    fetchServerVersion,
+    formatVersionLine,
+} from "../../lib/serverHealth";
 import { type AppLockControl, SettingsView } from "../settings/SettingsView";
 import { UserAccessPanel } from "./UserAccessPanel";
+
+function AppVersionLine({ demoMode }: { demoMode: boolean }) {
+    const [server, setServer] = useState<ServerVersionState>(() =>
+        demoMode ? { status: "demo" } : { status: "loading" },
+    );
+
+    useEffect(() => {
+        if (demoMode) {
+            setServer({ status: "demo" });
+            return;
+        }
+        const controller = new AbortController();
+        setServer({ status: "loading" });
+        fetchServerVersion(undefined, fetch, controller.signal).then((version) => {
+            if (controller.signal.aborted) return;
+            setServer(version ? { status: "ok", version } : { status: "offline" });
+        });
+        return () => controller.abort();
+    }, [demoMode]);
+
+    return <p className="profile-version">{formatVersionLine(WEB_VERSION, server)}</p>;
+}
 
 export function ProfileView({
     data,
@@ -98,6 +127,7 @@ export function ProfileView({
                         onOpenLogin={onLogout}
                         onDone={() => onDone("Pengaturan disimpan.")}
                     />
+                    <AppVersionLine demoMode={demoMode} />
                 </>
             )}
 
