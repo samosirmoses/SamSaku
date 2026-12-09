@@ -4,6 +4,42 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Workflow rilis `develop → main` dengan tag & GitHub Release (Tahap 2B-2)
+
+- **`.github/workflows/release.yml`:** tombol *Run workflow* (dari `develop`, level `auto`/`patch`/`minor`/`major`) menaikkan `VERSION`, mengompilasi CHANGELOG, mendorong branch `release/vX.Y.Z`, membuka PR ke `main`, dan memicu CI-nya lewat `workflow_dispatch` (PR buatan `GITHUB_TOKEN` tidak memicu CI sendiri). Setelah PO merge: tag `vX.Y.Z` + GitHub Release dari catatan CHANGELOG, lalu PR balik `main → develop`.
+- **Level `auto`:** dihitung dari label `release:*` tiket yang ditautkan (`Closes #n`) PR yang masuk `develop` sejak rilis terakhir (major > minor > patch; tanpa label = patch).
+- **Pengaman:** ditolak bila tidak dijalankan dari `develop`, tidak ada commit/entri `[Belum dirilis]` baru, tag atau branch rilis sudah ada (PR balik sebelumnya belum di-merge), atau nama branch rilis tidak cocok dengan `VERSION` saat penerbitan.
+- **`.github/scripts/rilis.cjs` (+ `rilis.test.cjs`):** aturan level dan teks PR dites tanpa memanggil GitHub; ditambahkan ke daftar tes Node (CI, AGENTS.md §4, README, `docs/agents/dev.md`).
+- **Dokumen:** panduan PO *Merilis `develop → main`* di README, aturan branch rilis di AGENTS.md §5, dan cek `VERSION`/`/health` di `docs/VPS_DEPLOYMENT.md`.
+
+---
+
+## [Belum dirilis] — Versi tunggal `VERSION` & penyusun CHANGELOG rilis (Tahap 2B-1)
+
+- **`VERSION` = 4.0.6:** versi kini bersumber dari satu file di root dan disamakan dengan rilis terakhir di CHANGELOG. Sebelumnya backend/web/OpenAPI masih `4.0.0` dan Android `0.1`; kini semuanya `4.0.6` (Android `versionCode` 1 → 40006, tetap bisa upgrade dari APK lama).
+- **`ops/version.py`:** `show`, `check`, `set <versi>`, `bump major|minor|patch`, `next <level>`; menyalin versi ke `backend/app/main.py`, `web/package.json`, `docs/openapi.json`, dan `android/app/build.gradle.kts`.
+- **`ops/changelog.py`:** `pending`, `release <versi>` (menggabungkan semua `[Belum dirilis]` menjadi satu bagian `[<versi>] — <tanggal>`), dan `notes <versi>` (isi catatan rilis).
+- **Tes `backend/tests/test_versioning.py`:** gagal bila versi di file mana pun berbeda dari `VERSION`; menguji kenaikan versi, `versionCode`, dan penggabungan CHANGELOG (termasuk CHANGELOG asli).
+- **AGENTS.md §1.8:** versi dan judul `[Belum dirilis]` tidak boleh diubah manual; hanya lewat rilis.
+
+---
+
+## [Belum dirilis] — Pesan agen tim AI lebih rapi & mudah dibaca
+
+- **Format seragam untuk PO:** komentar QA, CI gagal, rencana Planner, tiket dibuat, klaim/QA macet, dan penutupan tiket kini dimulai dengan judul status (✅/❌/🛑/⚠️) dan kutipan **Langkah Anda**, lalu tabel pemeriksaan dan temuan bernomor (*Masalah* / *Perbaikan* terpisah); saran opsional (NIT), rincian tiket, dan catatan BA dilipat.
+- **`.github/scripts/pesan.cjs` (+ `pesan.test.cjs`):** penyusun komentar QA/CI dipindah dari `verify.yml` ke modul yang dites. Skema output QA dipecah (`kp`, `non_goals`, `dokumen`, `cek_po`, `tidak_dicek`, temuan `masalah` + `perbaikan`); `docs/agents/qa.md` diperbarui.
+- **Penanda mesin tersembunyi:** `QA-VERDICT`, `CI-GAGAL`, `KLAIM-MACET`, `PLANNER-RENCANA`, dan lainnya dipindah ke komentar HTML; pemicu Dev, penghitung putaran revisi, dan gerbang Planner tetap membacanya.
+- **Dev (`docs/agents/dev.md`):** template deskripsi PR (ringkasan, tabel bukti KP, checklist verifikasi) dan komentar revisi berbentuk tabel.
+
+---
+
+## [Belum dirilis] — Blueprint memakai nama label baru & nama CI profesional
+
+- **`docs/plans/ai-team-pipeline.md`:** diagram alur, tabel label, serta kontrak Dev/QA, zona merah, dan pelepas klaim macet (§2–§11 dan seterusnya) kini memakai taksonomi label `ops/sync-labels.cjs` (`status:*`, `plan:*`, `type:epic`, `size:*`, `release:*`, `risk:high`, `review:visual`, `ops:quota-limit`). Catatan sejarah di *Penyimpangan dari Rencana* dan *Asumsi* tetap memakai nama lama sesuai kondisi saat itu.
+- **Nama workflow & job CI (`.github/workflows/*.yml`):** `Verify SamSaku` → `CI`, `Klaim Macet` → `Stale Claims`, dan setiap job diberi nama tampilan berbahasa Inggris (mis. `Backend & Web`, `Android Build`, `QA Review`, `QA Verdict`). ID job tidak berubah; cek wajib ruleset `main`/`develop` kini `Backend & Web` + `Android Build`.
+
+---
+
 ## [Belum dirilis] — Pemicu Dev: perbaikan pembaca dependensi & fail-closed
 
 - **Dependensi tiket (`ops/dev-trigger.cjs`):** bagian `## Dependensi` kini dipotong per judul, bukan dengan regex `\z` (di JavaScript `\z` berarti huruf "z"), sehingga dependensi di baris yang memuat huruf "z" tidak lagi terlewat.

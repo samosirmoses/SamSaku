@@ -51,8 +51,9 @@ docker compose up --build
 ```text
 backend/   python -m pytest
 repo/      python ops/export_openapi.py --check
+repo/      python ops/version.py check
 web/       npm run typecheck && npm test && npm run build
-repo/      node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
+repo/      node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
 android/   gradle :app:assembleDebug
 ```
 
@@ -78,6 +79,13 @@ Pemilik berperan sebagai **Product Owner (PO)**. Agen Planner, BA, Dev, dan QA b
 1. Buat issue baru dengan template **"Tiket Dev"** ([`.github/ISSUE_TEMPLATE/tiket.md`](.github/ISSUE_TEMPLATE/tiket.md)).
 2. Isi Tujuan, **Kriteria Penerimaan (KP)** yang bisa dicek, dan **Non-Goals** (tanpa data keuangan asli).
 3. Pasang label `status:ready` (tambahkan `risk:high` bila menyentuh migrasi, pembukuan, auth, atau backup).
+
+**3. Merilis `develop → main`**
+
+1. Buka tab **Actions → Release → Run workflow**, pilih branch `develop`, lalu pilih level: `auto` (dari label `release:*` tiket sejak rilis terakhir), atau `patch` / `minor` / `major` bila ingin menentukan sendiri.
+2. Workflow menaikkan `VERSION`, menggabungkan entri `[Belum dirilis]` di CHANGELOG, lalu membuka PR **Rilis vX.Y.Z** ke `main` beserta CI-nya.
+3. Setelah cek hijau, merge PR itu dengan **Create a merge commit**. Workflow otomatis membuat tag `vX.Y.Z` + GitHub Release, lalu membuka PR **Sinkron rilis vX.Y.Z: main → develop**; merge juga dengan **Create a merge commit** (tombol Release berikutnya ditolak sebelum PR ini di-merge).
+4. Deploy ke VPS secara manual ([docs/VPS_DEPLOYMENT.md](docs/VPS_DEPLOYMENT.md) §3).
 
 **Saat label ini muncul**
 

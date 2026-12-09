@@ -76,30 +76,55 @@ function labelTiket(t) {
 const kodekan = (rencana) => Buffer.from(JSON.stringify(rencana), 'utf8').toString('base64');
 
 /** Plan comment shown to the PO; the plan itself is stored base64 in a hidden HTML comment. */
+const sel = (v) => teks(String(v ?? '')).replace(/\r?\n+/g, ' ').replace(/\|/g, '\|');
+// Machine markers stay on their own line inside an HTML comment: hidden for the PO,
+// still matched by the line-anchored regexes below.
+const tersembunyi = (baris) => `<!--\n${baris}\n-->`;
+
+/** Plan comment for the PO: decision first, then summary, tickets, and folded details. */
 function komentarRencana(rencana, { epic, versi, waktu, runUrl }) {
   const tiket = rencana.tiket;
   const tabel = [
-    '| ID | Judul | Ukuran | Rilis | Sensitif | Dependensi |',
+    '| | Judul | Ukuran | Rilis | Risiko | Bergantung pada |',
     '|---|---|---|---|---|---|',
-    ...tiket.map((t) => `| ${t.id} | ${teks(t.judul).replace(/\|/g, '\\|')} | ${t.ukuran} | ${t.rilis} | ${t.sensitif ? 'ya' : '-'} | ${daftar(t.dependensi).join(', ') || '-'} |`),
+    ...tiket.map((t) => `| **${t.id}** | ${sel(t.judul)} | ${t.ukuran} | ${t.rilis} | ${t.sensitif ? '⚠️ Tinggi' : '—'} | ${daftar(t.dependensi).join(', ') || '—'} |`),
   ].join('\n');
-  const rinci = tiket.map((t) => `<details><summary><b>${t.id}</b> — ${teks(t.judul)}</summary>\n\n${badanTiket(t, { epic, versi, peta: null })}\n</details>`).join('\n');
+  const rinci = tiket.map((t) => `<details><summary><b>${t.id}</b> · ${teks(t.judul)} — KP, Non-Goals, konteks</summary>\n\n${badanTiket(t, { epic, versi, peta: null })}\n</details>`).join('\n');
   const pertanyaan = daftar(rencana.pertanyaan);
   const ba = daftar(rencana.catatan_ba);
   const bagian = (detail) => [
-    `## Rencana Planner v${versi}`,
-    teks(rencana.ringkasan),
-    `### Tiket\n${tabel}`,
+    `## 📋 Rencana Planner v${versi} — menunggu keputusan Anda`,
+    [
+      '> **Langkah Anda:**',
+      '> - **Setuju** → pasang label `plan:approved`. Tiket dibuat persis seperti di bawah.',
+      `> - **Ingin mengubah${pertanyaan.length ? ' / menjawab pertanyaan' : ''}** → balas komentar yang diawali \`/revisi\`, lalu tulis masukan Anda.`,
+    ].join('\n'),
+    pertanyaan.length ? `### ❓ Pertanyaan untuk Anda\n${pertanyaan.map((p, i) => `${i + 1}. ${p}`).join('\n')}${'\n\n'}_Tanpa jawaban, Planner memakai asumsi yang tertulis di tiket._` : '',
+    `### Ringkasan\n${teks(rencana.ringkasan)}`,
+    `### Tiket (${tiket.length})\n${tabel}`,
     detail,
-    pertanyaan.length ? `### Pertanyaan untuk PO\n${pertanyaan.map((p, i) => `${i + 1}. ${p}`).join('\n')}` : '',
-    ba.length ? `### Catatan BA\n${ba.map((c) => `- ${c}`).join('\n')}` : '',
-    '**Langkah PO:** pasang label `plan:approved` untuk membuat tiket persis seperti di atas, atau balas komentar diawali `/revisi` berisi masukan atau jawaban pertanyaan untuk meminta rencana baru.',
-    `<sub>Run: ${runUrl}</sub>`,
+    ba.length ? `<details><summary>Catatan BA (${ba.length})</summary>\n\n${ba.map((c) => `- ${c}`).join('\n')}\n\n</details>` : '',
+    `<sub>[log run](${runUrl})</sub>`,
     `${JSON_BUKA}\n${kodekan(rencana)}\n${JSON_TUTUP}`,
-    `${PENANDA_RENCANA} v${versi} @ ${waktu}`,
+    tersembunyi(`${PENANDA_RENCANA} v${versi} @ ${waktu}`),
   ].filter(Boolean).join('\n\n');
   const lengkap = bagian(rinci);
   return lengkap.length <= BATAS_KOMENTAR ? lengkap : bagian('_Rincian tiket tidak ditampilkan karena komentar terlalu panjang; tabel di atas tetap sesuai rencana._');
+}
+
+/** Confirmation after tickets are created; `dibuat` is [{ t, issue }] in plan order. */
+function komentarTiketDibuat(dibuat, { versi, peta }) {
+  const tabel = [
+    '| Tiket | Judul | Ukuran | Bergantung pada |',
+    '|---|---|---|---|',
+    ...dibuat.map(({ t, issue }) => `| #${issue.number} | ${sel(t.judul)} | ${t.ukuran} | ${daftar(t.dependensi).map((d) => rujukan(d, peta)).join(', ') || '—'} |`),
+  ].join('\n');
+  return [
+    `## ✅ ${dibuat.length} tiket dibuat dari rencana v${versi}`,
+    '> **Langkah Anda:** tidak ada sekarang. Dev mengerjakan tiket satu per satu sesuai urutan dependensi. Tutup Epic ini setelah semua tiket selesai.',
+    tabel,
+    tersembunyi(`${PENANDA_DIBUAT} v${versi}`),
+  ].join('\n\n');
 }
 
 const versiDari = (body) => {
@@ -146,6 +171,6 @@ function rencanaDisetujui(komentar) {
 }
 
 module.exports = {
-  OWNER, BOT, PENANDA_RENCANA, PENANDA_DIBUAT,
+  OWNER, BOT, PENANDA_RENCANA, PENANDA_DIBUAT, komentarTiketDibuat,
   validasi, badanTiket, labelTiket, komentarRencana, ambilRencana, versiBerikut, rencanaDisetujui,
 };

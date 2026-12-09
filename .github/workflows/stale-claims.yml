@@ -1,4 +1,4 @@
-name: Klaim Macet
+name: Stale Claims
 # AI team pipeline (docs/plans/ai-team-pipeline.md §10). No LLM: releases Dev
 # claims that went quiet and flags PRs that never got a QA verdict. Runs in
 # GitHub Actions so it still works while the Dev agent or laptop is offline.
@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   periksa:
+    name: Release Stale Claims
     runs-on: ubuntu-24.04
     permissions:
       issues: write
@@ -48,10 +49,10 @@ jobs:
               if (sekarang - sejak < BATAS_MS) continue;
               const pernah = cs.some((c) => c.user.login === BOT && c.body.includes('KLAIM-MACET'));
               if (!pernah) {
-                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev diam > 3 jam tanpa PR; tiket dikembalikan ke `status:ready`.\n\nKLAIM-MACET' });
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: '## ⏱️ Klaim Dev dilepas — diam lebih dari 3 jam\n\n> **Langkah Anda:** tidak ada. Tiket dikembalikan ke `status:ready` dan akan diambil ulang oleh Dev. Bila macet lagi, tiket ditandai `status:blocked`.\n\n<!--\nKLAIM-MACET\n-->' });
                 await ganti(n, ['status:ready'], ['status:in-progress']);
               } else {
-                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: 'Klaim Dev macet untuk kedua kalinya; butuh keputusan PO (`status:blocked`).\n\nKLAIM-MACET' });
+                await github.rest.issues.createComment({ owner, repo, issue_number: n, body: '## 🛑 Klaim Dev macet untuk kedua kalinya\n\n> **Langkah Anda:** tiket ditandai `status:blocked`. Periksa apakah tiketnya terlalu besar atau ambigu, perbaiki, lalu ganti labelnya kembali ke `status:ready`.\n\n<!--\nKLAIM-MACET\n-->' });
                 await ganti(n, ['status:blocked'], ['status:in-progress']);
               }
               core.notice(`Issue #${n}: klaim macet ditangani.`);
@@ -67,7 +68,7 @@ jobs:
               if (cs.some((c) => c.user.login === BOT && (c.body.includes(`@ ${sha}`)))) continue;
               const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
               if (sekarang - Date.parse(commit.commit.committer.date) < BATAS_MS) continue;
-              await github.rest.issues.createComment({ owner, repo, issue_number: p.number, body: `QA belum memberi verdict > 3 jam untuk commit terbaru. Periksa run CI/QA, lalu jalankan ulang atau pasang ulang \`status:in-review\` bila perlu.\n\nQA-MACET @ ${sha}` });
+              await github.rest.issues.createComment({ owner, repo, issue_number: p.number, body: `## 🛑 QA belum memberi putusan lebih dari 3 jam\n\n> **Langkah Anda:** buka tab **Checks** PR ini. Bila run CI/QA gagal atau tidak berjalan, jalankan ulang, atau lepas lalu pasang ulang label \`status:in-review\`. Lepas \`status:blocked\` setelahnya.\n\n<sub>commit \`${sha.slice(0, 7)}\`</sub>\n\n<!--\nQA-MACET @ ${sha}\n-->` });
               await ganti(p.number, ['status:blocked'], []);
               core.notice(`PR #${p.number}: QA macet ditandai.`);
             }

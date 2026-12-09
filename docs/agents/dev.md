@@ -53,7 +53,7 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
    - di `backend/`: `python -m pytest` (pakai Python dari virtualenv proyek, mis. `..\.venv\Scripts\python.exe -m pytest` di Windows)
    - di `backend/`: `alembic upgrade head` bila ada migrasi baru
    - di `web/`: `npm run typecheck`, `npm test`, lalu `npm run build`
-   - di root: `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+   - di root: `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
    - Pengecualian yang diketahui: di Windows lokal tanpa Pango, `tests/test_http_journey.py::test_capture_to_report` gagal dengan 503 (PDF). Kegagalan **itu saja** boleh diabaikan; CI yang menentukan. Kegagalan lain wajib diperbaiki.
    - Setelah `npm run build`, kembalikan `web/next-env.d.ts` bila ikut berubah (`git restore web/next-env.d.ts`).
 6. Commit: pesan `<jenis>(<area>): <ringkasan>` dengan baris `SAM-<n>` di badan pesan. Jangan meng-commit file rahasia, `.env`, atau hasil build.
@@ -62,19 +62,27 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
    ```markdown
    Closes #<n>
 
+   ## Ringkasan
+   - <1–3 butir: apa yang berubah bagi pengguna, dalam bahasa non-programmer>
+
    ## Bukti per KP
-   - KP-1: <file/fungsi/tes yang memenuhi>
-   - KP-2: ...
+   | KP | Bukti |
+   |---|---|
+   | KP-1 | <file:baris atau tes, maksimal ±15 kata> |
+   | KP-2 | ... |
 
    ## Non-Goals
-   <konfirmasi tidak ada yang disentuh>
+   - [x] <tiap Non-Goal tiket, satu baris, dicentang bila tidak disentuh>
 
    ## Checklist UI_UX_RULES.md
-   <hanya bila menyentuh web/: poin-poin yang relevan dan statusnya>
+   - [x] <hanya bila menyentuh web/: satu baris per aturan yang relevan>
 
    ## Verifikasi
-   <hasil tiap perintah di langkah 5>
+   - [x] `pytest` — <mis. 110 passed, 1 skipped>
+   - [x] `npm run typecheck` · `npm test` · `npm run build` — <hasil singkat>
+   - [x] `node --test …` — <hasil singkat>
    ```
+   Pembaca utama deskripsi ini adalah PO: tulis pendek dan bisa dipindai. Detail implementasi panjang tidak perlu; QA membaca diff-nya langsung.
 9. `gh pr create --base develop --head <branch> --title "SAM-<n>: <judul tiket>" --label status:in-review --body-file <file>`
    Tambah `--label review:visual` bila tampilan berubah berarti; `--label risk:high` bila menyentuh migrasi, ledger/refund/transfer, auth, atau backup.
 10. `gh issue edit <n> --remove-label status:in-progress`, lalu **berhenti**.
@@ -82,15 +90,26 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
 ## 5. Mode Revisi
 
 1. `gh pr view <pr> --json headRefName,headRefOid,comments,mergeable`
-2. Ambil komentar terakhir dari `github-actions[bot]` yang berisi `CI-GAGAL @ <sha>` atau `QA-VERDICT: FAIL @ <sha>`. Bila `<sha>` ≠ `headRefOid`, **berhenti** (umpan balik belum untuk commit terakhir).
+2. Ambil komentar terakhir dari `github-actions[bot]` yang berisi `CI-GAGAL @ <sha>` atau `QA-VERDICT: FAIL @ <sha>`. Bila `<sha>` ≠ `headRefOid`, **berhenti** (umpan balik belum untuk commit terakhir). Penanda ini ada di komentar HTML tersembunyi (`<!-- ... -->`) di akhir badan komentar; `--json comments` menampilkannya utuh.
 3. Bila `CI-GAGAL`: baca log dengan `gh run view <run-id> --log-failed` (run id ada di tautan komentar).
 4. `git switch <headRefName>` lalu `git pull --ff-only origin <headRefName>`. Bila `mergeable` = `CONFLICTING`: `git merge origin/develop`, selesaikan konflik tanpa mengubah maksud kode `develop` (jangan rebase, jangan force push). Bila tidak bisa diselesaikan dengan yakin: `gh pr comment` alasannya, `gh pr edit <pr> --add-label status:blocked --remove-label status:changes-requested`, **berhenti**.
-5. Perbaiki **hanya** `[BLOCKER]` (atau penyebab CI gagal). **Jangan** mengerjakan `[NIT]`.
+5. Perbaiki **hanya** butir di bagian `### Blocker (wajib diperbaiki)` (ikuti baris **Perbaikan** tiap butir), atau penyebab CI gagal. **Jangan** mengerjakan saran opsional (NIT) yang dilipat.
 6. Verifikasi seperti §4 langkah 5, lalu commit (`fix(<area>): perbaiki temuan QA` + `SAM-<n>`).
 7. **Ganti label dulu, baru push:**
    - `gh pr edit <pr> --remove-label status:changes-requested --add-label status:in-review`
    - `git push`
-8. `gh pr comment <pr> --body "<daftar BLOCKER yang diperbaiki, satu baris per temuan>"`, lalu **berhenti**.
+8. `gh pr comment <pr> --body-file <file di luar repo>`, lalu **berhenti**. Isi file:
+   ```markdown
+   ## 🔧 Revisi putaran <k>: <jumlah> blocker diperbaiki
+
+   > **Langkah Anda:** tidak ada. QA akan mereview ulang otomatis.
+
+   | # | Blocker | Perbaikan |
+   |---|---|---|
+   | 1 | `<lokasi>` — <masalah, ±8 kata> | <yang diubah, ±10 kata> |
+
+   **Verifikasi:** ✅ pytest · ✅ typecheck/test/build · ✅ node --test
+   ```
 
 ## 6. Laporan akhir run
 

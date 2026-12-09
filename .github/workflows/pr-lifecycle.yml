@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   tutup-tiket:
+    name: Close Linked Ticket
     if: >-
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -64,7 +65,7 @@ jobs:
                 owner,
                 repo,
                 issue_number: issueNumber,
-                body: `Selesai lewat #${pr.number} (merge ke \`develop\`). Akan ikut rilis berikutnya.`,
+                body: `## ✅ Tiket selesai lewat #${pr.number}\n\nSudah di-merge ke \`develop\` dan ikut rilis berikutnya.`,
               });
               await github.rest.issues.update({
                 owner,
