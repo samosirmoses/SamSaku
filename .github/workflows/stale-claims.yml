@@ -1,4 +1,4 @@
-name: Klaim Macet
+name: Stale Claims
 # AI team pipeline (docs/plans/ai-team-pipeline.md §10). No LLM: releases Dev
 # claims that went quiet and flags PRs that never got a QA verdict. Runs in
 # GitHub Actions so it still works while the Dev agent or laptop is offline.
@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   periksa:
+    name: Release Stale Claims
     runs-on: ubuntu-24.04
     permissions:
       issues: write

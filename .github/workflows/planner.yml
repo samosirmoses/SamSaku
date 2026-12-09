@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rencana:
+    name: Draft Plan
     # A new plan: the PO labels an issue `type:epic`, or replies `/revisi ...`.
     if: >-
       !github.event.issue.pull_request &&
@@ -84,6 +85,7 @@ jobs:
             --json-schema '{"type":"object","properties":{"ringkasan":{"type":"string"},"pertanyaan":{"type":"array","items":{"type":"string"}},"catatan_ba":{"type":"array","items":{"type":"string"}},"tiket":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"judul":{"type":"string"},"tujuan":{"type":"string"},"kp":{"type":"array","items":{"type":"string"}},"non_goals":{"type":"array","items":{"type":"string"}},"konteks":{"type":"string"},"dependensi":{"type":"array","items":{"type":"string"}},"ukuran":{"type":"string","enum":["S","M","L"]},"rilis":{"type":"string","enum":["major","minor","patch"]},"sensitif":{"type":"boolean"}},"required":["id","judul","tujuan","kp","non_goals","konteks","dependensi","ukuran","rilis","sensitif"]}}},"required":["ringkasan","pertanyaan","catatan_ba","tiket"]}'
 
   rencana-putusan:
+    name: Publish Plan
     needs: rencana
     if: >-
       !cancelled() &&
@@ -133,6 +135,7 @@ jobs:
             await setLabels(['plan:review'], ['ops:quota-limit', 'status:blocked']);
 
   buat-tiket:
+    name: Create Tickets
     # The PO approves by adding `plan:approved`. No LLM: tickets come from the stored plan.
     if: >-
       github.event_name == 'issues' &&

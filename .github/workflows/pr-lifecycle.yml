@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   tutup-tiket:
+    name: Close Linked Ticket
     if: >-
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
