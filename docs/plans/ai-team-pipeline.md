@@ -18,7 +18,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 | 1B | Workflow QA Claude (setelah CI hijau) + merge otomatis + zona merah + pelepas klaim macet | Selesai | #19, uji #21, penutup #22, rilis #23 |
 | 1C | Pilot Dev Antigravity **lokal** (`E:\Career\Projects\SamSaku-bot`), 2–3 tiket manual | Selesai sebagian: KP-1 ✓, KP-5 sebagian; KP-2–KP-4 ditunda PO | #24, #25, #26; tiket #27 → #28, #29 → #30 |
 | 2A | Planner + BA (Claude) membuat Epic & tiket dari kebutuhan PO + penguatan pipeline & taksonomi label | Selesai sebagian: KP-1–KP-4 ✓ (Epic #33); KP-5 belum diuji dengan akun lain, KP-6 belum dicatat | #31, rilis #32, perbaikan #38, penguatan #39, #42, #44, #45; Epic #33 → tiket #34 → #37, #35 → #40, #36 → #41 |
-| 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Belum | — |
+| 2B | Versioning (`VERSION`) + rilis `develop → main` + kompilasi CHANGELOG | Berjalan: 2B-1 (`VERSION` + skrip) PR terbuka; 2B-2 (workflow rilis) berikutnya | 2B-1 #47 |
 | 3 | Dev Antigravity pindah ke **Remote Agents (cloud)** + akun bot terpisah | Belum | — |
 
 ## Penyimpangan dari Rencana
@@ -91,6 +91,10 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
     - `stale-claims.yml` kini menghormati `status:on-hold` (serta `ops:quota-limit` pada PR).
     - Review pasca-merge (#39): `ekstrakDependensi` memakai `\z` yang di JavaScript berarti huruf "z", dan pengecekan sesi aktif bersifat *fail-open* bila variabel Antigravity kosong (sesi revisi bisa ganda lalu `git stash` menyimpan pekerjaan sesi yang masih berjalan). Log sidecar membuktikan `ANTIGRAVITY_LS_ADDRESS`/`ANTIGRAVITY_CSRF_TOKEN`/`ANTIGRAVITY_PROJECT_ID` disuntikkan runtime dan `[skip] Percakapan Dev masih berjalan` bekerja; meski begitu pemicu dibuat *fail-closed* dan pembaca dependensi diperbaiki (PR perbaikan setelah #41).
     - `docs/agents/dev.md` memulihkan working tree kotor di awal run dengan `git stash push -u` (tanpa kehilangan data) agar clone `SamSaku-bot` tidak terkunci diam-diam bila run sebelumnya terputus, serta menyertakan `npm test` dan seluruh tes Node dalam verifikasi wajib (`AGENTS.md` §4).
+- **Tahap 2B:**
+  - **Versi dasar 4.0.6, bukan 4.0.0 (keputusan PO, 9 Desember 2026):** §13 merencanakan tag pertama `v4.0.0`, padahal `docs/CHANGELOG.md` sudah mencatat rilis `[4.0.1]`–`[4.0.6]` (6 Desember 2026) sementara kode masih `4.0.0` dan Android `0.1`, serta repo belum punya tag sama sekali. `VERSION` dimulai di `4.0.6` agar kode cocok dengan CHANGELOG; tidak ada tag historis. Rilis pertama lewat alur baru = `v4.1.0` (29 entri `[Belum dirilis]` berisi fitur baru).
+  - **Dipecah dua PR:** 2B-1 = `VERSION` + `ops/version.py` + `ops/changelog.py` + tes (tanpa workflow); 2B-2 = workflow rilis.
+  - **Rancangan 2B-2 (belum diimplementasi):** tombol *Run workflow* `release.yml` di tab Actions (pilihan PO, bukan skrip lokal). Karena PR/push oleh `GITHUB_TOKEN` tidak memicu workflow lain, CI untuk branch rilis dipicu eksplisit lewat `workflow_dispatch` `verify.yml` agar cek wajib `Backend & Web` + `Android Build` muncul. Setelah PO me-merge PR rilis ke `main`: tag `vX.Y.Z`, GitHub Release dari `ops/changelog.py notes`, dan PR balik `main → develop` agar `develop` membawa versi baru.
 
 ## Asumsi Belum Terverifikasi
 

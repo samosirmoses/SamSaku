@@ -14,7 +14,8 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 4. **`docs/ARCHITECTURE.md`**: Wajib diperbarui jika menambah modul, mengubah alur data, atau mengubah struktur folder.
 5. **`docs/VPS_DEPLOYMENT.md`**: Wajib diperbarui jika mengubah environment variable, `compose.prod.yaml`, `Caddyfile`, atau prosedur backup/deploy.
 6. **`docs/UI_UX_RULES.md`**: Konstitusi wajib sistem desain, palet warna *Warm Quiet Luxury*, navigasi 4 pilar, *Bottom Sheet*, dan aturan anti-AI aesthetic pada frontend; wajib dipatuhi dan dijaga sinkron bila ada perubahan standar UI/UX.
-7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna.
+7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna, dengan judul `## [Belum dirilis] — <judul>`.
+8. **Versi**: file `VERSION` di root adalah satu-satunya sumber versi. **Jangan** mengubah versi secara manual di `backend/app/main.py`, `web/package.json`, `docs/openapi.json`, atau `android/app/build.gradle.kts`, dan jangan mengganti `[Belum dirilis]` menjadi nomor versi; keduanya hanya dilakukan saat rilis lewat `ops/version.py` dan `ops/changelog.py` (lihat `docs/ARCHITECTURE.md` §5).
 
 ### Blueprint Multi-Tahap (`docs/plans/`)
 
