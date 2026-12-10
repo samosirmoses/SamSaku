@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Migrasi FormActions: Master, Kategori, Pengaturan, Profil (#73)
+
+- **Migrasi footer `FormActions` (`web/features/masters/{CategoryEdit,MasterForm,MerchantRulesPanel,ReconcileAccountModal}.tsx`, `web/features/categories/{AddCategoryModal,CategoryDetailSheet}.tsx`, `web/features/settings/{AppLockSection,BackupCard,BackupRestoreSection,DangerZone,SettingsView}.tsx`, `web/features/profile/UserAccessPanel.tsx`):** menyeragamkan seluruh footer tombol form/sheet ke komponen `FormActions` dengan urutan standar, tombol sama lebar di mobile, label stabil saat `busy` (`aria-busy="true"` + *spinner*, tanpa `'Menyimpan…'` / `'Menyesuaikan…'` / `'Memverifikasi…'` / `'Memulihkan…'`), serta menghapus inline style `justifyContent`/`margin` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T9 (#73) untuk memverifikasi pemakaian `FormActions`, ketiadaan label busy lama maupun inline `justifyContent`, dan menandai Tahap T9 selesai.
+
 ## [Belum dirilis] — Catat Transaksi: target sentuh 44px & anti-geser pesan error (#72)
 
 - **Target sentuh & stabilitas form Catat Transaksi (`web/styles/entry.css`, `web/features/transactions/EntryForm.tsx`):** menaikkan tinggi minimal `.entry-v4-segments button`, `.entry-v4-pill`, dan `.icon-btn` di form Catat ke `44px` pada layar mobile (`<= 768px`) dengan menghapus override `34px`, mempertahankan pengecualian tombol numpad `40px` pada tinggi layar `<= 780px`, memindahkan tampilan pesan error ke `.entry-v4-status-line` bertinggi tetap (`36px`, muat 2 baris penuh dan dapat digulir tanpa elipsis, `role="alert"`) sehingga tidak menggeser numpad maupun tombol `Simpan`, serta memosisikan `EntryQuickTextBar` mengambang di bawah topbar agar tidak mendorong tata letak form.

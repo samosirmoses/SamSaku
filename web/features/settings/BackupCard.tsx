@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Download, Eye, EyeOff, FileSpreadsheet, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { Download, Eye, EyeOff, FileSpreadsheet, Lock, ShieldCheck } from "lucide-react";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { download, postDownload } from "../../lib/api";
 import { today } from "../../lib/domain";
 import { BackupRestoreSection } from "./BackupRestoreSection";
@@ -117,15 +117,15 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
                         />
                         {passMismatch && <small className="danger-text">Passphrase tidak sama.</small>}
                     </Field>
-                    <button
-                        type="submit"
-                        className="btn primary"
-                        disabled={demoMode || busyEnc || !passReady}
-                        aria-busy={busyEnc || undefined}
-                    >
-                        {busyEnc ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : <Lock size={14} />}{" "}
-                        Unduh Snapshot Terenkripsi (.enc)
-                    </button>
+                    <FormActions
+                        busy={busyEnc}
+                        primary={{
+                            label: "Unduh Snapshot Terenkripsi (.enc)",
+                            type: "submit",
+                            icon: <Lock size={14} />,
+                            disabled: demoMode || !passReady,
+                        }}
+                    />
                 </form>
 
                 <div className="backup-xlsx-box">
@@ -134,20 +134,16 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
                         Berisi 9 sheet terpisah: Dompet, Kategori, Transaksi (termasuk label split), Anggaran, Tagihan
                         Rutin, Target Tabungan, Valuasi Aset, Rincian Split, dan Kamus Merchant.
                     </p>
-                    <button
-                        type="button"
-                        className="btn"
-                        disabled={demoMode || busyXlsx}
-                        aria-busy={busyXlsx || undefined}
-                        onClick={downloadExcel}
-                    >
-                        {busyXlsx ? (
-                            <Loader2 size={14} className="spin-icon" aria-hidden="true" />
-                        ) : (
-                            <FileSpreadsheet size={14} />
-                        )}{" "}
-                        Unduh Arsip Buku Kas (.xlsx)
-                    </button>
+                    <FormActions
+                        busy={busyXlsx}
+                        primary={{
+                            label: "Unduh Arsip Buku Kas (.xlsx)",
+                            variant: "default",
+                            icon: <FileSpreadsheet size={14} />,
+                            disabled: demoMode,
+                            onClick: downloadExcel,
+                        }}
+                    />
                 </div>
             </div>
 

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Plus, Send, Shield, Trash2, UserCheck, UserX } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, patch, post } from "../../lib/api";
 import type { AuthUser } from "../../lib/domain";
@@ -218,11 +218,15 @@ export function UserAccessPanel({
                                 />
                             </Field>
                         </div>
-                        <div className="btns">
-                            <button type="submit" className="btn primary sm" disabled={busy}>
-                                <KeyRound size={14} /> Simpan Profil
-                            </button>
-                        </div>
+                        <FormActions
+                            busy={busy}
+                            primary={{
+                                label: "Simpan Profil",
+                                type: "submit",
+                                icon: <KeyRound size={14} />,
+                                className: "sm",
+                            }}
+                        />
                     </form>
                 </section>
             )}

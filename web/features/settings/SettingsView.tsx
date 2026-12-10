@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     Database,
     FileChartColumnIncreasing,
-    Loader2,
     Moon,
     RotateCcw,
     Settings as SettingsIcon,
@@ -13,7 +12,7 @@ import {
     Wifi,
 } from "lucide-react";
 import type { SettingsTab } from "../../components/layout/navigation";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import type { ThemeMode } from "../../hooks/useTheme";
 import { put } from "../../lib/api";
 import {
@@ -251,9 +250,13 @@ export function SettingsView({
                                     <ErrorNote message="" reserveSpace />
                                 )}
                             </div>
-                            <button type="submit" className="btn primary" disabled={busy} aria-busy={busy || undefined}>
-                                {busy && <Loader2 size={15} className="spin-icon" aria-hidden="true" />} Simpan pengaturan
-                            </button>
+                            <FormActions
+                                busy={busy}
+                                primary={{
+                                    label: "Simpan pengaturan",
+                                    type: "submit",
+                                }}
+                            />
                         </form>
                     </section>
 

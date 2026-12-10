@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Fingerprint, Loader2, Lock, Shield, Smartphone, Unlock } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { CheckCircle2, Fingerprint, Lock, Shield, Smartphone, Unlock } from "lucide-react";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import type { AppLockConfig, AutoLockMinutes } from "../../lib/appLock";
 
 export function AppLockSection({
@@ -181,14 +181,21 @@ export function AppLockSection({
                                         required
                                     />
                                 </Field>
-                                <div className="btns">
-                                    <button type="submit" className="btn danger sm" disabled={busy || !disablePin}>
-                                        Konfirmasi Nonaktifkan
-                                    </button>
-                                    <button type="button" className="btn sm" onClick={() => setShowDisable(false)}>
-                                        Batal
-                                    </button>
-                                </div>
+                                <FormActions
+                                    busy={busy}
+                                    secondary={{
+                                        label: "Batal",
+                                        className: "sm",
+                                        onClick: () => setShowDisable(false),
+                                    }}
+                                    primary={{
+                                        label: "Konfirmasi Nonaktifkan",
+                                        type: "submit",
+                                        variant: "danger",
+                                        className: "sm",
+                                        disabled: !disablePin,
+                                    }}
+                                />
                             </form>
                         )}
                     </div>
@@ -229,15 +236,15 @@ export function AppLockSection({
                                 <option value={15}>Setelah 15 menit di latar belakang</option>
                             </select>
                         </Field>
-                        <button
-                            type="submit"
-                            className="btn primary"
-                            disabled={busy || pin.length < 4}
-                            aria-busy={busy || undefined}
-                        >
-                            {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : <Lock size={14} />}{" "}
-                            Aktifkan Kunci PIN
-                        </button>
+                        <FormActions
+                            busy={busy}
+                            primary={{
+                                label: "Aktifkan Kunci PIN",
+                                type: "submit",
+                                icon: <Lock size={14} />,
+                                disabled: pin.length < 4,
+                            }}
+                        />
                     </form>
                 )}
 

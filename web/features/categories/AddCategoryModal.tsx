@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import { categoryPath, eligibleParents } from "../../lib/categoryTree";
 import type { Category } from "../../lib/domain";
@@ -84,14 +84,11 @@ export function AddCategoryModal({
                     </Field>
                 )}
                 <ErrorNote message={error} />
-                <div className="btns" style={{ justifyContent: "flex-end" }}>
-                    <button type="button" className="btn" onClick={onClose} disabled={busy}>
-                        Batal
-                    </button>
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Menyimpan…" : "Tambah"}
-                    </button>
-                </div>
+                <FormActions
+                    busy={busy}
+                    secondary={{ label: "Batal", onClick: onClose }}
+                    primary={{ label: "Tambah", type: "submit" }}
+                />
             </form>
         </Modal>
     );
