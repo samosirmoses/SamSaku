@@ -70,3 +70,66 @@ describe("Anti layout shift global (T3 / #67)", () => {
         assert.match(controlsTsx, /aria-hidden="true"/);
     });
 });
+
+describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
+    it("menjaga slot hero-safe-pill dan hero-ratio-track di Beranda serta label stabil Simpan 1-Klik", () => {
+        const dashboardTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/DashboardView.tsx"), "utf8");
+        assert.doesNotMatch(dashboardTsx, /\{showSafeDaily\s*&&\s*pacing\s*&&/);
+        assert.match(dashboardTsx, /hero-safe-pill\$\{showSafeDaily && pacing \? "" : " is-hidden"\}/);
+        assert.doesNotMatch(dashboardTsx, /\{\(s\.income > 0 \|\| s\.expense > 0\)\s*&&/);
+        assert.match(dashboardTsx, /hero-ratio-track\$\{hasFlow \? "" : " is-empty"\}/);
+
+        const stripTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/SmartInsightStrip.tsx"), "utf8");
+        assert.doesNotMatch(stripTsx, /Menyimpan…/);
+        assert.match(stripTsx, /aria-busy=\{busy \|\| undefined\}/);
+        assert.match(stripTsx, /Simpan 1-Klik/);
+
+        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        const hiddenPill = extractCssBlock(componentsCss, ".hero-safe-pill.is-hidden");
+        assert.match(hiddenPill, /visibility\s*:\s*hidden\s*;/);
+
+        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
+        const emptyTrack = extractCssBlock(v4Css, ".hero-ratio-track.is-empty");
+        assert.match(emptyTrack, /visibility\s*:\s*hidden\s*;/);
+    });
+
+    it("menjaga slot tab, tombol hapus pencarian, jumlah transaksi, dan error lintas siklus di Transaksi", () => {
+        const toolbarTsx = fs.readFileSync(path.join(WEB_DIR, "features/transactions/TransactionsToolbar.tsx"), "utf8");
+        assert.doesNotMatch(toolbarTsx, /\{scope === "cycle"\s*&&\s*\(\s*<>/);
+        assert.match(toolbarTsx, /disabled=\{scope !== "cycle"\}/);
+        assert.doesNotMatch(toolbarTsx, /\{search\s*&&\s*\(\s*<button/);
+        assert.match(toolbarTsx, /tx-search-clear\$\{search \? "" : " is-hidden"\}/);
+        assert.match(toolbarTsx, /className="tx-summary-count"/);
+
+        const txViewTsx = fs.readFileSync(path.join(WEB_DIR, "features/transactions/TransactionsView.tsx"), "utf8");
+        assert.doesNotMatch(txViewTsx, /\{scope === "all" && globalError &&/);
+        assert.match(txViewTsx, /tx-global-error\$\{scope === "all" && globalError \? "" : " is-empty"\}/);
+
+        const pagesCss = fs.readFileSync(path.join(STYLES_DIR, "pages.css"), "utf8");
+        assert.match(extractCssBlock(pagesCss, ".tx-search-clear.is-hidden"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(pagesCss, ".tx-summary-count"), /min-width\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(pagesCss, ".tx-global-error"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(pagesCss, ".tx-global-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
+    });
+
+    it("menjaga tinggi loading analitik, strip health-live-notice, dan baris .pace-status di Analisa", () => {
+        const trendsTsx = fs.readFileSync(path.join(WEB_DIR, "features/analytics/TrendsPanel.tsx"), "utf8");
+        assert.match(trendsTsx, /className="card loading analytics-panel-loading"/);
+
+        const healthTsx = fs.readFileSync(path.join(WEB_DIR, "features/analytics/health/HealthPanel.tsx"), "utf8");
+        assert.match(healthTsx, /className="card loading analytics-panel-loading"/);
+        assert.doesNotMatch(healthTsx, /\{!isCurrentCycle\s*&&/);
+        assert.match(healthTsx, /health-live-notice\$\{isCurrentCycle \? " is-hidden" : ""\}/);
+
+        const paceTsx = fs.readFileSync(path.join(WEB_DIR, "features/analytics/SpendingPaceChart.tsx"), "utf8");
+        assert.doesNotMatch(paceTsx, /\{status\s*&&\s*\(\s*<small/);
+        assert.match(paceTsx, /className=\{`pace-status /);
+
+        const healthCss = fs.readFileSync(path.join(STYLES_DIR, "health.css"), "utf8");
+        assert.match(extractCssBlock(healthCss, ".card.loading.analytics-panel-loading"), /min-height\s*:\s*420px\s*;/);
+        assert.match(extractCssBlock(healthCss, ".health-live-notice"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(healthCss, ".health-live-notice.is-hidden"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(healthCss, ".pace-status"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(healthCss, ".pace-status.is-empty"), /visibility\s*:\s*hidden\s*;/);
+    });
+});

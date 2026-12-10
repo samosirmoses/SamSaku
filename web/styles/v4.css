@@ -210,6 +210,10 @@
   display: flex;
 }
 
+.hero-ratio-track.is-empty {
+  visibility: hidden;
+}
+
 .hero-ratio-in {
   background: #6ad39e;
   height: 100%;

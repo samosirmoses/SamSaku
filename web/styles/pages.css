@@ -701,6 +701,24 @@
   color: var(--ink);
 }
 
+.tx-summary-count {
+  display: inline-block;
+  min-width: 156px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-global-error {
+  margin: -8px 0;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--expense-fg);
+}
+
+.tx-global-error.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .summary-dot {
   color: var(--line);
 }
@@ -746,6 +764,11 @@
   color: var(--btn-fg);
 }
 
+.view-switcher button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 .filter-stack {
   display: grid;
   gap: 12px;
@@ -776,6 +799,15 @@
 .search input {
   border: 0 !important;
   background: transparent !important;
+}
+
+.tx-search-clear {
+  flex-shrink: 0;
+}
+
+.tx-search-clear.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .quick-filter-pills {

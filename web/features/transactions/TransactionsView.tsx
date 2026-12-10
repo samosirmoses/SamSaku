@@ -316,11 +316,13 @@ export function TransactionsView({
 
             {view === "daily" && (
                 <>
-                    {scope === "all" && globalError && (
-                        <div className="error" role="alert">
-                            {globalError}
-                        </div>
-                    )}
+                    <p
+                        className={`tx-global-error${scope === "all" && globalError ? "" : " is-empty"}`}
+                        role={scope === "all" && globalError ? "alert" : undefined}
+                        aria-hidden={scope === "all" && globalError ? undefined : "true"}
+                    >
+                        {scope === "all" && globalError ? globalError : "\u00A0"}
+                    </p>
                     <DailyLedgerView
                         groups={dailyGroups}
                         accounts={data.accounts}
