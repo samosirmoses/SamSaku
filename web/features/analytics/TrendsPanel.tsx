@@ -80,6 +80,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     });
     const proj = trends.projection;
     const avg = trends.averages;
+    const countedCycles = avg.cycles_counted ?? 0;
     const activePoint = series[selectedIdx] ?? series[series.length - 1];
     const isCurrentCycle = proj.is_current_cycle !== false;
     const isFutureCycle = !isCurrentCycle && proj.days_elapsed === 0;
@@ -154,11 +155,16 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 )}
                 <div className="card stats-kpi">
                     <span className="stats-kpi-label">
-                        <Percent size={15} /> Rata-rata Rasio Tabungan ({cycles} Siklus)
+                        <Percent size={15} />{" "}
+                        {countedCycles > 0 ? `Rata-rata ${countedCycles} siklus lengkap` : "Rata-rata Rasio Tabungan"}
                     </span>
-                    <strong className={avg.saving_rate >= 0 ? "income" : "expense-amt"}>{avg.saving_rate}%</strong>
+                    <strong className={countedCycles === 0 ? "muted" : avg.saving_rate >= 0 ? "income" : "expense-amt"}>
+                        {countedCycles > 0 ? `${avg.saving_rate}%` : "—"}
+                    </strong>
                     <small className="muted">
-                        Masuk {compactMoney(avg.income)} · Keluar {compactMoney(avg.expense)} / siklus
+                        {countedCycles > 0
+                            ? `Masuk ${compactMoney(avg.income)} · Keluar ${compactMoney(avg.expense)} / siklus`
+                            : "Belum ada siklus lengkap"}
                     </small>
                 </div>
             </section>

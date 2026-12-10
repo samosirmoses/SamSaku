@@ -167,13 +167,43 @@ export function buildDemoBudgetHistory({
     };
 }
 
-function trendStats(series: number[]): { total: number; average: number; change_percent: number | null } {
+export function computeDemoTrendsAverages(
+    series: TrendsCyclePoint[],
+    todayIso: string,
+): TrendsData["averages"] {
+    const completed = series.filter(c => c.end < todayIso && (c.income > 0 || c.expense > 0));
+    const cyclesCounted = completed.length;
+    if (cyclesCounted === 0) {
+        return { income: 0, expense: 0, saving_rate: 0, cycles_counted: 0 };
+    }
+    const income = Math.round(completed.reduce((a, b) => a + b.income, 0) / cyclesCounted);
+    const expense = Math.round(completed.reduce((a, b) => a + b.expense, 0) / cyclesCounted);
+    const withInc = completed.filter(c => c.income > 0);
+    let savingRate = 0;
+    if (withInc.length > 0) {
+        const totalInc = withInc.reduce((a, b) => a + b.income, 0);
+        const totalNet = withInc.reduce((a, b) => a + (b.income - b.expense), 0);
+        savingRate = Math.round((100 * totalNet) / totalInc);
+    }
+    return {
+        income,
+        expense,
+        saving_rate: savingRate,
+        cycles_counted: cyclesCounted,
+    };
+}
+
+function trendStats(
+    series: number[],
+    completeIndices?: number[],
+): { total: number; average: number; change_percent: number | null } {
     const total = series.reduce((a, b) => a + b, 0);
     const average = Math.round(total / Math.max(1, series.length));
-    const half = Math.floor(series.length / 2);
+    const cmp = completeIndices ? completeIndices.map(i => series[i]) : series;
+    const half = Math.floor(cmp.length / 2);
     if (half <= 0) return { total, average, change_percent: null };
-    const oldSum = series.slice(0, half).reduce((a, b) => a + b, 0);
-    const newSum = series.slice(series.length - half).reduce((a, b) => a + b, 0);
+    const oldSum = cmp.slice(0, half).reduce((a, b) => a + b, 0);
+    const newSum = cmp.slice(cmp.length - half).reduce((a, b) => a + b, 0);
     return {
         total,
         average,
@@ -185,8 +215,12 @@ export function buildDemoCategoryTrends(
     categories: Category[],
     transactions: Transaction[],
     ranges: { start: string; end: string }[],
+    todayIso?: string,
 ): CategoryTrendNode[] {
     const span = ranges.length;
+    const completeIndices = todayIso
+        ? ranges.map((r, i) => (r.end < todayIso ? i : -1)).filter(i => i >= 0)
+        : undefined;
     const byKey = new Map<string, number[]>();
     for (let idx = 0; idx < span; idx++) {
         const { start, end } = ranges[idx];
@@ -215,9 +249,9 @@ export function buildDemoCategoryTrends(
         for (const ch of children) {
             for (let i = 0; i < span; i++) rolled[i] += ch.series[i];
         }
-        const stats = trendStats(rolled);
+        const stats = trendStats(rolled, completeIndices);
         if (!rolled.some(v => v !== 0)) return null;
-        const ownStats = trendStats(own);
+        const ownStats = trendStats(own, completeIndices);
         if (children.length > 0 && own.some(v => v !== 0)) {
             children.push({
                 category_id: `${cat.id}:own`,
@@ -256,7 +290,7 @@ export function buildDemoCategoryTrends(
     ] as const) {
         const ser = byKey.get(key);
         if (!ser || !ser.some(v => v !== 0)) continue;
-        const stats = trendStats(ser);
+        const stats = trendStats(ser, completeIndices);
         roots.push({
             category_id: key,
             parent_id: null,
