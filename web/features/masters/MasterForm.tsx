@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, Coins, Gem, Landmark, PiggyBank, Smartphone, Trash2, TrendingUp } from "lucide-react";
-import { CatIcon, ErrorNote, Field } from "../../components/ui";
+import { CatIcon, ErrorNote, Field, FormActions } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Account, type Data, formatSignedDots, parseSignedDigits, today } from "../../lib/domain";
 import { eligibleParents } from "../../lib/categoryTree";
@@ -314,24 +314,26 @@ export function MasterForm({
 
             <ErrorNote message={error} />
 
-            <div className="btns">
-                <button type="submit" className="btn primary" disabled={busy}>
-                    {busy ? "Menyimpan…" : isEditAccount ? "Simpan perubahan" : "Simpan"}
-                </button>
-                {isEditAccount && !confirmDelete && (
-                    <button
-                        type="button"
-                        className="btn danger-outline"
-                        disabled={busy}
-                        onClick={() => {
-                            setConfirmDelete(true);
-                            if (!otherAccounts.length) setDeleteMode("cascade");
-                        }}
-                    >
-                        <Trash2 size={15} /> Hapus dompet
-                    </button>
-                )}
-            </div>
+            <FormActions
+                busy={busy}
+                destructive={
+                    isEditAccount && !confirmDelete
+                        ? {
+                              label: "Hapus dompet",
+                              icon: <Trash2 size={15} />,
+                              requireConfirm: false,
+                              onConfirm: () => {
+                                  setConfirmDelete(true);
+                                  if (!otherAccounts.length) setDeleteMode("cascade");
+                              },
+                          }
+                        : null
+                }
+                primary={{
+                    label: isEditAccount ? "Simpan perubahan" : "Simpan",
+                    type: "submit",
+                }}
+            />
 
             {isEditAccount && confirmDelete && (
                 <div className="danger-box">
@@ -377,14 +379,18 @@ export function MasterForm({
                     ) : (
                         <p className="muted">Dompet ini belum memiliki transaksi dan dapat langsung dihapus.</p>
                     )}
-                    <div className="btns">
-                        <button type="button" className="btn danger" disabled={busy} onClick={removeAccount}>
-                            Ya, hapus dompet
-                        </button>
-                        <button type="button" className="btn" disabled={busy} onClick={() => setConfirmDelete(false)}>
-                            Batal
-                        </button>
-                    </div>
+                    <FormActions
+                        busy={busy}
+                        secondary={{
+                            label: "Batal",
+                            onClick: () => setConfirmDelete(false),
+                        }}
+                        primary={{
+                            label: "Ya, hapus dompet",
+                            variant: "danger",
+                            onClick: removeAccount,
+                        }}
+                    />
                 </div>
             )}
         </form>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { BookOpen, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import type { Data, MerchantRule } from "../../lib/domain";
 
@@ -243,14 +243,17 @@ export function MerchantRulesPanel({
                             />
                         </Field>
                         <ErrorNote message={modalError} />
-                        <div className="btns">
-                            <button type="submit" className="btn primary" disabled={busyModal}>
-                                {busyModal ? "Menyimpan…" : "Simpan Aturan"}
-                            </button>
-                            <button type="button" className="btn" onClick={() => setEditing(undefined)}>
-                                Batal
-                            </button>
-                        </div>
+                        <FormActions
+                            busy={busyModal}
+                            secondary={{
+                                label: "Batal",
+                                onClick: () => setEditing(undefined),
+                            }}
+                            primary={{
+                                label: "Simpan Aturan",
+                                type: "submit",
+                            }}
+                        />
                     </form>
                 </Modal>
             )}

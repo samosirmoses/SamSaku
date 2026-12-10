@@ -1,7 +1,7 @@
 "use client";
 import { Pencil, Plus } from "lucide-react";
 import { useMemo } from "react";
-import { CatIcon, Modal, TxList } from "../../components/ui";
+import { CatIcon, FormActions, Modal, TxList } from "../../components/ui";
 import { MAX_CATEGORY_DEPTH, categoryPath, descendantIds } from "../../lib/categoryTree";
 import { type Budget, type Category, type Data, type Transaction, money } from "../../lib/domain";
 import { NATURE_LABELS } from "../../lib/planTypes";
@@ -134,30 +134,32 @@ export function CategoryDetailSheet({
                     </div>
                 )}
 
-                <div className="cat-detail-actions">
-                    <button
-                        type="button"
-                        className="btn sm"
-                        onClick={() => {
+                <FormActions
+                    className="cat-detail-actions"
+                    secondary={
+                        canAddChild
+                            ? {
+                                  label: "Tambah subkategori",
+                                  icon: <Plus size={14} />,
+                                  className: "sm",
+                                  onClick: () => {
+                                      onClose();
+                                      onAddChild(category.id);
+                                  },
+                              }
+                            : null
+                    }
+                    primary={{
+                        label: "Ubah kategori",
+                        icon: <Pencil size={14} />,
+                        variant: "default",
+                        className: "sm",
+                        onClick: () => {
                             onClose();
                             onEditCategory(category);
-                        }}
-                    >
-                        <Pencil size={14} /> Ubah kategori
-                    </button>
-                    {canAddChild && (
-                        <button
-                            type="button"
-                            className="btn sm"
-                            onClick={() => {
-                                onClose();
-                                onAddChild(category.id);
-                            }}
-                        >
-                            <Plus size={14} /> Tambah subkategori
-                        </button>
-                    )}
-                </div>
+                        },
+                    }}
+                />
 
                 <div className="cat-detail-txs">
                     <div className="cat-detail-txs-head">

@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { AlertTriangle, CheckCircle2, RotateCcw, Trash2 } from "lucide-react";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import type { Data } from "../../lib/domain";
 
@@ -155,23 +155,20 @@ export function DangerZone({
                 </label>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                <button
-                    type="button"
-                    className="btn"
-                    disabled={!hasPartialSelection}
-                    onClick={() => openModal("partial")}
-                >
-                    <RotateCcw size={15} /> Reset data terpilih…
-                </button>
-                <button
-                    type="button"
-                    className="btn danger"
-                    onClick={() => openModal("wipe")}
-                >
-                    <Trash2 size={15} /> Wipe semua data…
-                </button>
-            </div>
+            <FormActions
+                secondary={{
+                    label: "Reset data terpilih…",
+                    icon: <RotateCcw size={15} />,
+                    disabled: !hasPartialSelection,
+                    onClick: () => openModal("partial"),
+                }}
+                primary={{
+                    label: "Wipe semua data…",
+                    variant: "danger",
+                    icon: <Trash2 size={15} />,
+                    onClick: () => openModal("wipe"),
+                }}
+            />
 
             {modalMode && (
                 <Modal
@@ -218,20 +215,16 @@ export function DangerZone({
 
                         <ErrorNote message={error} reserveSpace />
 
-                        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                            <button type="button" className="btn" onClick={closeModal} disabled={busy}>
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                className="btn danger"
-                                disabled={!phraseMatches || busy}
-                                aria-busy={busy || undefined}
-                            >
-                                {busy && <Loader2 size={14} className="spin-icon" aria-hidden="true" />}{" "}
-                                {modalMode === "wipe" ? "Wipe Semua Data" : "Jalankan Reset"}
-                            </button>
-                        </div>
+                        <FormActions
+                            busy={busy}
+                            secondary={{ label: "Batal", onClick: closeModal }}
+                            primary={{
+                                label: modalMode === "wipe" ? "Wipe Semua Data" : "Jalankan Reset",
+                                type: "submit",
+                                variant: "danger",
+                                disabled: !phraseMatches,
+                            }}
+                        />
                     </form>
                 </Modal>
             )}

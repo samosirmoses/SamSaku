@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Scale } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import {
     type Account,
@@ -177,11 +177,14 @@ export function ReconcileAccountModal({
             )}
 
             <ErrorNote message={error} />
-            <div className="btns" style={{ justifyContent: "flex-end" }}>
-                <button type="submit" className="btn primary" disabled={busy || !parsedValid}>
-                    {busy ? "Menyesuaikan…" : "Terapkan Penyesuaian"}
-                </button>
-            </div>
+            <FormActions
+                busy={busy}
+                primary={{
+                    label: "Terapkan Penyesuaian",
+                    type: "submit",
+                    disabled: !parsedValid,
+                }}
+            />
         </form>
     );
 }

@@ -152,3 +152,55 @@ describe("EntryFormFooter & EntryForm submit bar (T7 / #71)", () => {
         assert.deepEqual(editOrder.map((a) => a.id), ["delete", "save"]);
     });
 });
+
+describe("Migrasi FormActions: Master, Kategori, Pengaturan, Profil (T9 / #73)", () => {
+    const migratedFiles = [
+        "features/masters/CategoryEdit.tsx",
+        "features/masters/MasterForm.tsx",
+        "features/masters/MerchantRulesPanel.tsx",
+        "features/masters/ReconcileAccountModal.tsx",
+        "features/categories/AddCategoryModal.tsx",
+        "features/categories/CategoryDetailSheet.tsx",
+        "features/settings/AppLockSection.tsx",
+        "features/settings/BackupCard.tsx",
+        "features/settings/BackupRestoreSection.tsx",
+        "features/settings/DangerZone.tsx",
+        "features/settings/SettingsView.tsx",
+        "features/profile/UserAccessPanel.tsx",
+    ];
+
+    it("memakai FormActions di seluruh footer form/sheet target dan menjaga setiap file < 400 baris", () => {
+        for (const rel of migratedFiles) {
+            const content = fs.readFileSync(path.join(WEB_DIR, rel), "utf8");
+            const lineCount = content.split(/\r?\n/).length;
+            assert.match(content, /<FormActions\b/, `File ${rel} belum memakai <FormActions>`);
+            assert.doesNotMatch(
+                content,
+                /justifyContent:\s*"flex-end"/,
+                `File ${rel} masih memakai inline justifyContent: "flex-end" pada baris tombol`,
+            );
+            assert.ok(lineCount < 400, `File ${rel} melebihi 400 baris (${lineCount})`);
+        }
+    });
+
+    it("tidak lagi memakai label busy berubah lebar di folder masters, categories, settings, profile", () => {
+        const dirs = [
+            path.join(WEB_DIR, "features/masters"),
+            path.join(WEB_DIR, "features/categories"),
+            path.join(WEB_DIR, "features/settings"),
+            path.join(WEB_DIR, "features/profile"),
+        ];
+
+        for (const dir of dirs) {
+            for (const file of fs.readdirSync(dir)) {
+                if (!file.endsWith(".tsx")) continue;
+                const content = fs.readFileSync(path.join(dir, file), "utf8");
+                assert.doesNotMatch(
+                    content,
+                    /Menyimpan…|Menyesuaikan…|Memverifikasi…|Memulihkan…|Memproses…/,
+                    `File ${file} masih mengandung label tombol busy yang berubah teks`,
+                );
+            }
+        }
+    });
+});
