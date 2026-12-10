@@ -14,8 +14,9 @@ import {
     spendByCategory,
     topMerchantsForTransactions,
 } from "../lib/analyticsCycle";
+import { buildCycleStatus } from "../lib/cycleStatus";
 import { buildDemoCategoryTrends, buildDemoPreviousExtras, buildDemoTrendsProjection } from "../lib/demoAnalytics";
-import type { Budget, Category, RecurringBill, Transaction, TrendsCyclePoint } from "../lib/domain";
+import type { Budget, Category, CyclePacing, RecurringBill, Summary, Transaction, TrendsCyclePoint } from "../lib/domain";
 
 const cats: Category[] = [
     { id: "makan", name: "Makan", kind: "expense", parent_id: null },
@@ -286,5 +287,205 @@ describe("Analisa Siklus Ini Tahap 2: pace projection, prev curve alignment, rol
         const nonActive = buildDemoPreviousExtras(febTxs, "2026-02-01", "2026-02-28", null);
         assert.equal(nonActive.expense_same_period, 700_000);
         assert.deepEqual(nonActive.by_category_id_same_period, nonActive.by_category_id);
+    });
+});
+
+describe("Analisa Siklus Ini: buildCycleStatus", () => {
+    const basePacing = (overrides: Partial<CyclePacing> = {}): CyclePacing => ({
+        days_total: 30,
+        days_elapsed: 10,
+        days_remaining: 20,
+        elapsed_percent: 33,
+        total_budget: 3_000_000,
+        total_budget_spent: 1_000_000,
+        budget_remaining: 2_000_000,
+        budget_spent_percent: 33,
+        safe_daily_allowance: 100_000,
+        allowance_basis: "budget",
+        pacing_status: "on_track",
+        ...overrides,
+    });
+
+    const baseSummary = (overrides: Partial<Summary> = {}): Summary => ({
+        start: "2026-06-01",
+        end: "2026-06-30",
+        income: 8_000_000,
+        expense: 1_000_000,
+        net: 7_000_000,
+        categories: [],
+        reviews: 0,
+        pacing: basePacing(),
+        ...overrides,
+    });
+
+    it("maps active cycle pacing statuses (on_track, ahead, over, no_budget)", () => {
+        const onTrack = buildCycleStatus(baseSummary(), "2026-06-10");
+        assert.equal(onTrack.tone, "safe");
+        assert.equal(onTrack.title, "Laju belanja aman");
+        assert.match(onTrack.detail, /Sisa aman Rp100\.000\/hari · 20 hari lagi/);
+
+        const ahead = buildCycleStatus(
+            baseSummary({
+                pacing: basePacing({
+                    pacing_status: "ahead",
+                    safe_daily_allowance: 60_000,
+                    days_remaining: 12,
+                }),
+            }),
+            "2026-06-19",
+        );
+        assert.equal(ahead.tone, "warn");
+        assert.equal(ahead.title, "Belanja lebih cepat dari rencana");
+        assert.match(ahead.detail, /Sisa aman Rp60\.000\/hari · 12 hari lagi/);
+
+        const over = buildCycleStatus(
+            baseSummary({
+                pacing: basePacing({
+                    pacing_status: "over",
+                    total_budget: 3_000_000,
+                    total_budget_spent: 3_450_000,
+                    budget_remaining: -450_000,
+                    safe_daily_allowance: 0,
+                    days_remaining: 8,
+                }),
+            }),
+            "2026-06-23",
+        );
+        assert.equal(over.tone, "danger");
+        assert.equal(over.title, "Anggaran sudah terlewati");
+        assert.match(over.detail, /Lebih Rp450\.000 dari batas · sisa 8 hari/);
+
+        const noBudget = buildCycleStatus(
+            baseSummary({
+                pacing: basePacing({
+                    pacing_status: "no_budget",
+                    allowance_basis: "income",
+                    total_budget: 0,
+                    total_budget_spent: 0,
+                    budget_remaining: 0,
+                    safe_daily_allowance: 350_000,
+                    days_remaining: 20,
+                }),
+            }),
+            "2026-06-10",
+        );
+        assert.equal(noBudget.tone, "neutral");
+        assert.equal(noBudget.title, "Belum ada anggaran");
+        assert.match(noBudget.detail, /Sisa aman Rp350\.000\/hari · 20 hari lagi/);
+
+        const noBudgetDeficit = buildCycleStatus(
+            baseSummary({
+                income: 2_000_000,
+                expense: 2_500_000,
+                net: -500_000,
+                pacing: basePacing({
+                    pacing_status: "no_budget",
+                    allowance_basis: "income",
+                    total_budget: 0,
+                    safe_daily_allowance: 0,
+                }),
+            }),
+            "2026-06-10",
+        );
+        assert.equal(noBudgetDeficit.tone, "warn");
+        assert.equal(noBudgetDeficit.title, "Pengeluaran melampaui pemasukan");
+        assert.match(noBudgetDeficit.detail, /Selisih Rp500\.000/);
+    });
+
+    it("handles active cycle with zero income and no budget", () => {
+        const empty = buildCycleStatus(
+            baseSummary({
+                income: 0,
+                expense: 0,
+                net: 0,
+                pacing: basePacing({
+                    pacing_status: "no_budget",
+                    allowance_basis: "none",
+                    total_budget: 0,
+                    safe_daily_allowance: 0,
+                }),
+            }),
+            "2026-06-10",
+        );
+        assert.equal(empty.tone, "neutral");
+        assert.equal(empty.title, "Belum ada pemasukan");
+        assert.match(empty.detail, /Catat pemasukan atau atur anggaran/);
+
+        const spentOnly = buildCycleStatus(
+            baseSummary({
+                income: 0,
+                expense: 250_000,
+                net: -250_000,
+                pacing: basePacing({
+                    pacing_status: "no_budget",
+                    allowance_basis: "none",
+                    total_budget: 0,
+                    safe_daily_allowance: 0,
+                }),
+            }),
+            "2026-06-10",
+        );
+        assert.equal(spentOnly.tone, "neutral");
+        assert.equal(spentOnly.title, "Belum ada pemasukan");
+        assert.match(spentOnly.detail, /Pengeluaran tercatat Rp250\.000/);
+    });
+
+    it("summarizes past and future non-active cycles without safe-daily-allowance wording", () => {
+        const pastSurplus = buildCycleStatus(
+            baseSummary({
+                income: 10_000_000,
+                expense: 6_500_000,
+                net: 3_500_000,
+                pacing: basePacing({ days_remaining: 0, safe_daily_allowance: 0 }),
+            }),
+            "2026-07-05",
+        );
+        assert.equal(pastSurplus.tone, "safe");
+        assert.match(pastSurplus.title, /Siklus selesai dengan surplus Rp3\.500\.000/);
+        assert.match(pastSurplus.detail, /Rasio ditabung 35%/);
+        assert.doesNotMatch(pastSurplus.detail, /sisa aman|\/hari/i);
+
+        const pastDeficit = buildCycleStatus(
+            baseSummary({
+                income: 5_000_000,
+                expense: 5_800_000,
+                net: -800_000,
+                pacing: basePacing({ days_remaining: 0, safe_daily_allowance: 0 }),
+            }),
+            "2026-07-05",
+        );
+        assert.equal(pastDeficit.tone, "danger");
+        assert.match(pastDeficit.title, /Siklus selesai dengan defisit Rp800\.000/);
+        assert.doesNotMatch(pastDeficit.detail, /sisa aman|\/hari/i);
+
+        const pastNoIncome = buildCycleStatus(
+            baseSummary({
+                income: 0,
+                expense: 400_000,
+                net: -400_000,
+                pacing: basePacing({ days_remaining: 0, safe_daily_allowance: 0 }),
+            }),
+            "2026-07-05",
+        );
+        assert.equal(pastNoIncome.tone, "neutral");
+        assert.equal(pastNoIncome.title, "Siklus selesai tanpa pemasukan");
+        assert.match(pastNoIncome.detail, /Rp400\.000/);
+
+        const pastEmpty = buildCycleStatus(
+            baseSummary({
+                income: 0,
+                expense: 0,
+                net: 0,
+                pacing: basePacing({ days_remaining: 0, safe_daily_allowance: 0 }),
+            }),
+            "2026-07-05",
+        );
+        assert.equal(pastEmpty.tone, "neutral");
+        assert.equal(pastEmpty.title, "Siklus selesai tanpa transaksi");
+
+        const future = buildCycleStatus(baseSummary(), "2026-05-20");
+        assert.equal(future.tone, "neutral");
+        assert.equal(future.title, "Siklus belum dimulai");
+        assert.doesNotMatch(future.detail, /sisa aman|\/hari/i);
     });
 });

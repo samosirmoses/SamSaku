@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Siklus Ini: ringkasan status siklus & pemecahan AnalyticsView (#94)
+
+- **Ringkasan status siklus (`web/lib/cycleStatus.ts`, `web/features/analytics/CycleBridge.tsx`, `web/styles/v4.css`):** menambahkan fungsi murni `buildCycleStatus(summary, todayIso)` dan menampilkannya sebagai satu baris teks + nominal yang tenang di atas *Cashflow Bridge* (tanpa kartu bersarang maupun badge tambahan): menampilkan status laju & sisa aman harian pada siklus aktif (`on_track`, `ahead`, `over`, `no_budget`, `income = 0`) serta rangkuman surplus/defisit hasil siklus saat melihat siklus lampau.
+- **Modularisasi `AnalyticsView` (`web/features/analytics/AnalyticsView.tsx`, `CycleBridge.tsx`, `CategoryRowsCard.tsx`):** memecah `AnalyticsView.tsx` menjadi komponen terfokus `< 400` baris tanpa mengubah perilaku `SpendingPaceChart`, `CategoryDrillSheet`, maupun `IncomeBreakdownSheet`.
+- **Tes & dokumentasi (`web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk seluruh kondisi `buildCycleStatus` dan menandai tahap T6 selesai pada blueprint.
+
 ## [Belum dirilis] — Siklus Ini: bandingkan dengan periode yang sama di siklus lalu (#93)
 
 - **Pembanding periode sama di backend (`backend/app/services/summary.py`):** `summary.previous` (pada `/v1/bootstrap` dan `/v1/summary`) kini menyertakan field additive `income_same_period`, `expense_same_period`, dan `by_category_id_same_period` yang dihitung dari hari ke-1 s.d. `min(N, panjang siklus lalu)` (WIB) saat siklus aktif — tanpa menambah query SQL (`test_performance.py` tetap `≤ 17` query) — dan sama dengan total penuh di luar siklus aktif.
