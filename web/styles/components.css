@@ -2265,3 +2265,67 @@ input[type="radio"] {
   flex: 0 0 auto;
   white-space: nowrap;
 }
+
+/* === FormActions (UI_UX_RULES §10: urutan standar, sama lebar di mobile, hapus 2-langkah) === */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.form-actions-leading,
+.form-actions-trailing,
+.form-actions-confirm-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-actions-trailing {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.form-actions.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.form-actions-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--expense-fg);
+  line-height: 1.4;
+}
+
+.form-actions-confirm-btns {
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions-leading,
+  .form-actions-trailing,
+  .form-actions-confirm-btns {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .form-actions-leading > .btn,
+  .form-actions-trailing > .btn,
+  .form-actions-confirm-btns > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}

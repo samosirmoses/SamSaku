@@ -139,7 +139,7 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         const monthPlanTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/MonthPlanCard.tsx"), "utf8");
         assert.match(monthPlanTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
         assert.doesNotMatch(monthPlanTsx, /Menyimpan…/);
-        assert.match(monthPlanTsx, /aria-busy=\{busy \|\| undefined\}/);
+        assert.match(monthPlanTsx, /<FormActions[\s\S]*busy=\{busy\}/);
 
         const billsTsx = fs.readFileSync(path.join(WEB_DIR, "features/bills/BillsPage.tsx"), "utf8");
         assert.match(billsTsx, /<ErrorNote message=\{actions\.error\} reserveSpace \/>/);

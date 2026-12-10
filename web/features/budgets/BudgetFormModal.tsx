@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { del, get, patch, post, put } from "../../lib/api";
 import { categoryPath } from "../../lib/categoryTree";
 import { type Budget, type Category, compactMoney, formatDots, money, parseDigits } from "../../lib/domain";
@@ -196,29 +196,27 @@ export function BudgetFormModal({
                 </label>
 
                 <ErrorNote message={error} />
-                <div className="btns" style={{ justifyContent: "space-between" }}>
-                    {existing ? (
-                        confirmDelete ? (
-                            <button type="button" className="btn danger" disabled={busy} onClick={remove}>
-                                <Trash2 size={14} /> {scope === "month" ? "Ya, jeda bulan ini" : "Ya, hapus anggaran"}
-                            </button>
-                        ) : (
-                            <button type="button" className="btn" disabled={busy} onClick={() => setConfirmDelete(true)}>
-                                <Trash2 size={14} /> {scope === "month" ? "Jeda bulan ini" : "Hapus"}
-                            </button>
-                        )
-                    ) : (
-                        <span />
-                    )}
-                    <div className="btns">
-                        <button type="button" className="btn" onClick={onClose} disabled={busy}>
-                            Batal
-                        </button>
-                        <button type="submit" className="btn primary" disabled={busy}>
-                            {busy ? "Menyimpan…" : "Simpan"}
-                        </button>
-                    </div>
-                </div>
+                <FormActions
+                    busy={busy}
+                    destructive={
+                        existing
+                            ? {
+                                  label: scope === "month" ? "Jeda bulan ini" : "Hapus",
+                                  icon: <Trash2 size={14} />,
+                                  confirmMessage:
+                                      scope === "month"
+                                          ? `Jeda anggaran ${existing.category_name} untuk bulan ini?`
+                                          : `Hapus anggaran ${existing.category_name}?`,
+                                  confirmLabel: scope === "month" ? "Ya, jeda bulan ini" : "Ya, hapus anggaran",
+                                  onConfirm: remove,
+                                  confirming: confirmDelete,
+                                  onConfirmingChange: setConfirmDelete,
+                              }
+                            : null
+                    }
+                    secondary={{ label: "Batal", onClick: onClose }}
+                    primary={{ label: "Simpan", type: "submit" }}
+                />
             </form>
         </Modal>
     );
