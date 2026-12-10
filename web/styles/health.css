@@ -122,6 +122,13 @@
   color: var(--muted);
 }
 
+.health-score-ring .health-score-empty {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 0 4px;
+}
+
 .health-score-ring.tone-good {
   border-color: var(--income-fg);
 }

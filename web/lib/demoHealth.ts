@@ -162,6 +162,7 @@ export function computeDemoHealth(input: {
     let sinking = 0;
     let outstanding = 0;
     for (const b of active) {
+        if (b.remaining_installments === 0) continue;
         const [num, den] = MONTHLY[b.frequency] || [1, 1];
         const monthly = Math.ceil((b.amount * num) / den);
         if (b.kind === "installment") {
@@ -203,7 +204,8 @@ export function computeDemoHealth(input: {
     ];
     const pts: Record<string, number> = { good: 25, fair: 15, poor: 5 };
     const graded = ratios.filter(r => r.grade in pts);
-    const score = graded.length ? Math.round((graded.reduce((s, r) => s + pts[r.grade], 0) * 4) / graded.length) : null;
+    const score =
+        graded.length >= 2 ? Math.round((graded.reduce((s, r) => s + pts[r.grade], 0) * 4) / graded.length) : null;
 
     const upcoming = occurrences(active, todayIso, addDays(todayIso, 30));
     const ahead = occurrences(active, addDays(todayIso, 1), addDays(todayIso, 30));
@@ -224,6 +226,10 @@ export function computeDemoHealth(input: {
     });
 
     const avgNet = Math.max(0, avgIncome - avgExpense);
+    const totalGoalsMonthly = goals.reduce(
+        (s, g) => s + ((g.remaining_target ?? Math.max(0, g.target - g.reserved)) > 0 ? g.monthly_suggestion || 0 : 0),
+        0,
+    );
     const insights: HealthInsight[] = [
         status === "deficit"
             ? {
@@ -313,11 +319,13 @@ export function computeDemoHealth(input: {
                 status:
                     remaining === 0
                         ? "achieved"
-                        : !g.target_date
-                          ? "no_deadline"
-                          : avgNet >= (g.monthly_suggestion || 0)
-                            ? "on_track"
-                            : "behind",
+                        : g.target_date && g.target_date < todayIso
+                          ? "overdue"
+                          : !g.target_date
+                            ? "no_deadline"
+                            : g.monthly_suggestion && avgNet >= totalGoalsMonthly
+                              ? "on_track"
+                              : "behind",
                 eta_months: remaining > 0 && avgNet > 0 ? Math.ceil(remaining / avgNet) : null,
             };
         }),

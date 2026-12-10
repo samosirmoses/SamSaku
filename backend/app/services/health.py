@@ -108,6 +108,8 @@ def _bills_overview(bills: list[dict], today: date) -> dict:
     fixed = installments = yearly_sinking = outstanding = 0
     payoffs = []
     for b in active:
+        if b.get("remaining_installments") == 0:
+            continue
         monthly = monthly_equivalent(int(b["amount"]), b.get("frequency", "monthly"))
         if b.get("kind") == "installment":
             installments += monthly
@@ -346,10 +348,15 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     ]
     points = {"good": 25, "fair": 15, "poor": 5}
     graded = [r for r in ratios if r["grade"] in points]
-    score = round(sum(points[r["grade"]] for r in graded) * 4 / len(graded)) if graded else None
+    score = round(sum(points[r["grade"]] for r in graded) * 4 / len(graded)) if len(graded) >= 2 else None
 
     # 3. Goals progress & feasibility
     avg_net = max(0, avg_income - avg_expense)
+    total_goals_monthly = sum(
+        int(g.get("monthly_suggestion") or 0)
+        for g in goals
+        if int(g.get("remaining_target") or 0) > 0
+    )
     goal_items = []
     for g in goals:
         remaining = int(g.get("remaining_target") or 0)
@@ -360,7 +367,7 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
             status = "overdue"
         elif not target_date:
             status = "no_deadline"
-        elif g.get("monthly_suggestion") and avg_net >= int(g["monthly_suggestion"]):
+        elif g.get("monthly_suggestion") and avg_net >= total_goals_monthly:
             status = "on_track"
         else:
             status = "behind"
