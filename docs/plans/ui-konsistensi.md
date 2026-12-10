@@ -1,6 +1,6 @@
 # Blueprint Konsistensi UI/UX & Anti Layout Shift — SamSaku
 
-> **Status:** Aktif — Tahap T1 selesai (PR #75); berikutnya Tahap T2 (#66).
+> **Status:** Aktif — Tahap T1–T2 selesai; berikutnya Tahap T3 (#67).
 > **Epic:** #64 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -13,7 +13,7 @@ Tujuan: menyeragamkan pola tombol, ukuran kontrol, token warna, serta menghilang
 | Tahap | Tiket | Lingkup | Status | PR |
 |---|---|---|---|---|
 | T1 | #65 | Konvensi Pola Tombol, Anti Layout Shift, blueprint & audit semua halaman | Selesai | #75 |
-| T2 | #66 | Token kontrol: radius, target sentuh 44px, warna tanpa hardcode | Belum | — |
+| T2 | #66 | Token kontrol: radius, target sentuh 44px, warna tanpa hardcode | Selesai | PR ini |
 | T3 | #67 | Hilangkan pergeseran tata letak global (gutter, Bulan Ini, pil sinkron, kartu memuat) | Belum | — |
 | T4 | #68 | Perbaiki pergeseran tata letak: Beranda, Transaksi, Analisa | Belum | — |
 | T5 | #69 | Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login | Belum | — |

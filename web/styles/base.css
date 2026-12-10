@@ -93,7 +93,7 @@ button svg,
   border-radius: 10px;
   width: 34px;
   height: 34px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 2px 8px rgba(20, 35, 31, 0.14);
 }
 
 .side-links {
@@ -337,9 +337,9 @@ button svg,
 }
 
 .page-heading h1 {
-  font: 700 clamp(24px, 2.4vw, 32px) / 1.15 var(--body);
+  font: 700 clamp(20px, 2.2vw, 24px) / 1.15 var(--body);
   color: var(--ink);
-  letter-spacing: -0.8px;
+  letter-spacing: -0.02em;
 }
 
 .page-heading p {

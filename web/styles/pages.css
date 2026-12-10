@@ -932,7 +932,7 @@
 .calendar-cell.selected {
   border: 2px solid var(--pine);
   background: var(--paper);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-control);
 }
 
 .cal-day-num {
@@ -1180,7 +1180,7 @@
     color: var(--btn-fg);
     display: grid;
     place-items: center;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    box-shadow: 0 6px 16px rgba(20, 35, 31, 0.22);
   }
   .bottom-nav-icon-wrap {
     position: relative;
