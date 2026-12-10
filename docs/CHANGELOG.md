@@ -4,6 +4,10 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Blueprint Analisa v2: definisi kanonik perhitungan & rencana UI (#89)
+
+- **Blueprint Analisa v2 (`docs/plans/analisa-v2.md`):** menambahkan blueprint multi-tahap T1–T9 untuk Epic #88 berisi Checklist Status, Penyimpangan dari Rencana, Asumsi Belum Terverifikasi, Keputusan Terbuka (termasuk inkonsistensi `source="reconcile"` antara `health.py` dan `summary.py`/`analytics.py`), invarian performa VPS (`0` migrasi, `0` lock `GET`, `/v1/bootstrap <= 17` query, field API additive, halaman selain Analisa tetap), serta definisi kanonik siklus lengkap, rasio tabungan tertimbang, dan perbandingan periode sama.
+
 ## [4.3.0] — 2026-12-10
 
 ### Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (#74)
