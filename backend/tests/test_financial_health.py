@@ -10,8 +10,8 @@ from app.core.db import Base, get_db
 from app.main import app
 from app.models import Account, Budget, Category, Goal, RecurringBill
 from app.schemas import TransactionIn
-from app.services.health import build_financial_health
-from app.services.health_patterns import TxRow, detect_subscriptions, lifestyle_creep
+from app.services.health import build_financial_health, build_health_insights
+from app.services.health_patterns import TxRow, cash_forecast, detect_subscriptions, lifestyle_creep
 from app.services.transactions import post_transaction
 
 OWNER = "00000000-0000-4000-8000-000000000001"
@@ -361,3 +361,157 @@ def test_goal_status_uses_total_monthly_suggestion_across_unfinished_goals():
     by_id_ok = {g["id"]: g for g in ok_data["goals"]}
     assert by_id_ok["g-a"]["status"] == "on_track"
     assert by_id_ok["g-b"]["status"] == "on_track"
+
+
+def test_forecast_avg_daily_spend_uses_active_days_with_floor_14():
+    # User with only 20 days of history in the 3-cycle window (2026-03-01..2026-05-31): first tx on 2026-05-12
+    engine20 = _empty_engine()
+    with Session(engine20) as db:
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 5, 12), kind="expense", account_id="acc-bank",
+            amount=1_200_000, category_id="cat-food", description="Belanja awal",
+        ))
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 5, 15), kind="expense", account_id="acc-bank",
+            amount=500_000, category_id="cat-food", description="Tagihan rutin",
+        ), source="recurring")
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 5, 25), kind="expense", account_id="acc-bank",
+            amount=800_000, category_id="cat-food", description="Belanja akhir",
+        ))
+        db.commit()
+        data20 = build_financial_health(db, OWNER, today_date=TODAY)
+    # 2026-05-12..2026-05-31 inclusive = 20 days; non-recurring expense = 2_000_000 -> 100_000/day
+    assert data20["forecast"]["avg_daily_spend"] == 100_000
+
+    # User with only 5 days of history (2026-05-27..2026-05-31): denominator floored at 14 days
+    engine5 = _empty_engine()
+    with Session(engine5) as db:
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 5, 27), kind="expense", account_id="acc-bank",
+            amount=1_400_000, category_id="cat-food", description="Belanja baru",
+        ))
+        db.commit()
+        data5 = build_financial_health(db, OWNER, today_date=TODAY)
+    assert data5["forecast"]["avg_daily_spend"] == 100_000
+
+
+def test_cash_forecast_clamps_payday_to_last_day_of_short_months():
+    # Payday 31 in a 30-day month (April 2026) -> triggers on April 30
+    apr = cash_forecast(
+        today=date(2026, 4, 15),
+        liquid_balance=1_000_000,
+        avg_daily_spend=0,
+        bills_ahead=[],
+        payday_day=31,
+        expected_income=5_000_000,
+        income_pending_this_cycle=True,
+        cycle_end=date(2026, 4, 30),
+    )
+    apr_by_date = {p["date"]: p["income"] for p in apr["series"]}
+    assert apr_by_date["2026-04-30"] == 5_000_000
+    assert sum(apr_by_date.values()) == 5_000_000
+
+    # Payday 31 in non-leap February 2026 -> triggers on Feb 28
+    feb = cash_forecast(
+        today=date(2026, 2, 10),
+        liquid_balance=1_000_000,
+        avg_daily_spend=0,
+        bills_ahead=[],
+        payday_day=31,
+        expected_income=5_000_000,
+        income_pending_this_cycle=True,
+        cycle_end=date(2026, 2, 28),
+    )
+    feb_by_date = {p["date"]: p["income"] for p in feb["series"]}
+    assert feb_by_date["2026-02-28"] == 5_000_000
+    assert sum(feb_by_date.values()) == 5_000_000
+
+    # Payday 31 in leap February 2028 -> triggers on Feb 29
+    feb_leap = cash_forecast(
+        today=date(2028, 2, 10),
+        liquid_balance=1_000_000,
+        avg_daily_spend=0,
+        bills_ahead=[],
+        payday_day=31,
+        expected_income=5_000_000,
+        income_pending_this_cycle=True,
+        cycle_end=date(2028, 2, 29),
+    )
+    leap_by_date = {p["date"]: p["income"] for p in feb_leap["series"]}
+    assert leap_by_date["2028-02-29"] == 5_000_000
+    assert sum(leap_by_date.values()) == 5_000_000
+
+
+def test_health_insights_format_dates_in_indonesian_including_cross_year():
+    base_ratios = [
+        {"id": "saving_rate", "grade": "unknown", "value": None},
+        {"id": "debt_ratio", "grade": "unknown", "value": None},
+        {"id": "fixed_cost_ratio", "grade": "unknown", "value": None},
+        {"id": "emergency_fund", "grade": "unknown", "value": None},
+    ]
+    base_patterns = {
+        "lifestyle_creep": {"available": False},
+        "small_leaks": {"share_percent": 0, "count": 0, "threshold": 50_000, "monthly_average": 0},
+        "subscriptions": [],
+        "payday": {"spike_ratio": None},
+    }
+    base_split = {"classified": False, "rows": [{}, {"status": "ok", "percent": 0}, {}]}
+
+    # Same year: 15 Des & 22 Des (no year suffix)
+    same_year = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0},
+        ratios=base_ratios,
+        bills_info={"overdue_total": 0},
+        forecast={"first_negative_date": "2026-12-15"},
+        patterns=base_patterns,
+        goals=[],
+        budgets=[{
+            "category_name": "Makan", "state": "will_overrun", "covered_by_parent": False,
+            "overrun_date": "2026-12-22", "remaining": 200_000, "daily_allowance": 15_000,
+            "history_cycles": 0, "history_over_count": 0,
+        }],
+        split=base_split,
+        today=date(2026, 12, 10),
+    )
+    by_id_same = {i["id"]: i for i in same_year}
+    assert "15 Des" in by_id_same["forecast-negative"]["title"]
+    assert "2026" not in by_id_same["forecast-negative"]["title"]
+    assert "22 Des" in by_id_same["budget-overrun-soon"]["title"]
+    assert "2026" not in by_id_same["budget-overrun-soon"]["title"]
+
+    # Cross-year Des -> Jan: includes year 2027
+    cross_year = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0},
+        ratios=base_ratios,
+        bills_info={"overdue_total": 0},
+        forecast={"first_negative_date": "2027-01-05"},
+        patterns=base_patterns,
+        goals=[],
+        budgets=[{
+            "category_name": "Makan", "state": "will_overrun", "covered_by_parent": False,
+            "overrun_date": "2027-01-12", "remaining": 200_000, "daily_allowance": 15_000,
+            "history_cycles": 0, "history_over_count": 0,
+        }],
+        split=base_split,
+        today=date(2026, 12, 20),
+    )
+    by_id_cross = {i["id"]: i for i in cross_year}
+    assert "5 Jan 2027" in by_id_cross["forecast-negative"]["title"]
+    assert "2027-01-05" not in by_id_cross["forecast-negative"]["title"]
+    assert "12 Jan 2027" in by_id_cross["budget-overrun-soon"]["title"]
+    assert "2027-01-12" not in by_id_cross["budget-overrun-soon"]["title"]
+
+    # End-to-end across Des -> Jan via build_financial_health
+    engine = _empty_engine()
+    with Session(engine) as db:
+        db.add(RecurringBill(
+            owner_id=OWNER, name="Sewa Tahunan", amount=15_000_000, frequency="yearly",
+            due_day=5, next_due_date=date(2027, 1, 5), kind="bill", account_id="acc-bank",
+        ))
+        db.commit()
+        data = build_financial_health(db, OWNER, today_date=date(2026, 12, 20))
+    neg = next(i for i in data["insights"] if i["id"] == "forecast-negative")
+    assert data["forecast"]["first_negative_date"] == "2027-01-05"
+    assert "5 Jan 2027" in neg["title"]
+    assert "2027-01-05" not in neg["title"]

@@ -1,4 +1,5 @@
 """Behavioural spending patterns and 30-day cash forecast for the financial-health analytics (pure in-memory, 0 SQL)."""
+import calendar
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -281,10 +282,12 @@ def cash_forecast(
         day = today + timedelta(days=offset)
         key = day.isoformat()
         income = 0
-        if payday_day and expected_income > 0 and day.day == payday_day:
-            in_current_cycle = day <= cycle_end
-            if not in_current_cycle or income_pending_this_cycle:
-                income = expected_income
+        if payday_day and expected_income > 0:
+            effective_payday = min(payday_day, calendar.monthrange(day.year, day.month)[1])
+            if day.day == effective_payday:
+                in_current_cycle = day <= cycle_end
+                if not in_current_cycle or income_pending_this_cycle:
+                    income = expected_income
         bill_amt = bills_by_day.get(key, 0)
         balance += income - bill_amt - avg_daily_spend
         series.append({"date": key, "balance": balance, "income": income, "bills": bill_amt})

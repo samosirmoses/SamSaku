@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca (#92)
+
+- **Proyeksi kas 30 hari (`backend/app/services/health.py`, `backend/app/services/health_patterns.py`):** `forecast.avg_daily_spend` kini membagi belanja non-tagihan pada jendela 3 siklus lengkap dengan `min(hari penuh jendela, max(14, hari sejak transaksi pertama di jendela))` agar pengguna dengan riwayat singkat mendapat laju harian yang realistis, dan `cash_forecast` memicu `payday_day` yang melebihi panjang bulan (mis. tanggal 29–31) pada hari terakhir bulan tersebut.
+- **Format tanggal insight Bahasa Indonesia (`backend/app/services/health.py`):** judul insight `forecast-negative` dan `budget-overrun-soon` kini menampilkan tanggal terbaca manusia (`15 Des`, atau `15 Des 2027` bila tahunnya berbeda dari hari ini) tanpa menambah query SQL pada `GET /v1/analytics/health`.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk pengguna berriwayat 20 hari dan 5 hari, gajian tanggal 31 pada bulan 30 hari dan Februari (biasa & kabisat), serta format tanggal insight lintas Des→Jan, dan menandai tahap T4 selesai pada blueprint.
+
 ## [Belum dirilis] — Kesehatan: skor, rasio cicilan, dan status target yang konsisten (#91)
 
 - **Konsistensi diagnosis Kesehatan (`backend/app/services/health.py`):** `GET /v1/analytics/health` kini mengembalikan `score = null` bila rasio ber-grade valid (selain `unknown`) kurang dari 2, mengecualikan cicilan lunas (`remaining_installments == 0`) dari `bills.monthly_installments` dan `bills.monthly_total` agar selaras dengan `coverage`, serta menetapkan status target tabungan `on_track` hanya bila rata-rata sisa bersih `≥` total `monthly_suggestion` semua target yang belum tercapai (`remaining > 0`) tanpa menambah query SQL.
