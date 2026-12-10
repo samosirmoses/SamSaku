@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Catat Transaksi: target sentuh 44px & anti-geser pesan error (#72)
+
+- **Target sentuh & stabilitas form Catat Transaksi (`web/styles/entry.css`, `web/features/transactions/EntryForm.tsx`):** menaikkan tinggi minimal `.entry-v4-segments button`, `.entry-v4-pill`, dan `.icon-btn` di form Catat ke `44px` pada layar mobile (`<= 768px`) dengan menghapus override `34px`, mempertahankan pengecualian tombol numpad `40px` pada tinggi layar `<= 780px`, memindahkan tampilan pesan error ke `.entry-v4-status-line` bertinggi tetap (`36px`, muat 2 baris penuh dan dapat digulir tanpa elipsis, `role="alert"`) sehingga tidak menggeser numpad maupun tombol `Simpan`, serta memosisikan `EntryQuickTextBar` mengambang di bawah topbar agar tidak mendorong tata letak form.
+- **Tes & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T8 (#72), menandai Tahap T8 dan baris *Form Catat Transaksi* pada tabel *Audit Layout Shift* selesai, serta mencatat perilaku viewport sangat pendek `360x640` di bagian *Penyimpangan dari Rencana*.
+
 ## [Belum dirilis] — Catat Transaksi: footer tombol konsisten & label stabil (#71)
 
 - **Footer form Catat Transaksi (`web/features/transactions/EntryFormFooter.tsx`, `EntryForm.tsx`, `web/styles/entry.css`):** menulis ulang `EntryFormFooter` menggunakan logika `web/lib/formActions.ts` (`orderFormActions`, `getBusyButtonState`) untuk menata urutan tombol `Hapus` (kiri, mode edit) → `+ Simpan & Lagi` (mode tambah baru) → `Simpan`/`Simpan Perubahan` (paling kanan), menjaga label tombol tetap stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*, tanpa `'Menyimpan…'`), serta menampilkan konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri di atas tombol `Batal` dan `Ya, hapus` tanpa mengubah alur submit/hapus maupun `keepOpenAfterSubmit`.

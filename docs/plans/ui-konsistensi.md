@@ -1,6 +1,6 @@
 # Blueprint Konsistensi UI/UX & Anti Layout Shift — SamSaku
 
-> **Status:** Aktif — Tahap T1–T7 selesai; berikutnya Tahap T8 (#72).
+> **Status:** Aktif — Tahap T1–T8 selesai; berikutnya Tahap T9 (#73).
 > **Epic:** #64 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -19,7 +19,7 @@ Tujuan: menyeragamkan pola tombol, ukuran kontrol, token warna, serta menghilang
 | T5 | #69 | Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login | Selesai | PR ini |
 | T6 | #70 | Komponen `FormActions` + migrasi footer Anggaran, Tagihan, Aset | Selesai | PR ini |
 | T7 | #71 | Catat Transaksi: footer tombol konsisten & label stabil | Selesai | PR ini |
-| T8 | #72 | Catat Transaksi: target sentuh 44px & anti-geser pesan error | Belum | — |
+| T8 | #72 | Catat Transaksi: target sentuh 44px & anti-geser pesan error | Selesai | PR ini |
 | T9 | #73 | Migrasi `FormActions`: Master, Kategori, Pengaturan, Profil | Belum | — |
 | T10 | #74 | Migrasi `FormActions`: Tinjauan, Transaksi, Beranda, panel sisa + tutup blueprint | Belum | — |
 
@@ -65,13 +65,13 @@ Audit berikut diverifikasi langsung terhadap kode sumber `web/` saat T1 (#65). S
 | **Profil — Pengaturan** | Blok `saved` & `<ErrorNote />` di `SettingsView`, `success` & `<ErrorNote />` di `AppLockSection`, dan `successMsg` & `<ErrorNote />` di `DangerZone` di-unmount saat kosong; tombol simpan mengubah label ke `"Menyimpan…"`/`"Memproses…"` | `web/features/settings/SettingsView.tsx:242-256`, `web/features/settings/AppLockSection.tsx:232-255`, `web/features/settings/DangerZone.tsx:101-108,219-234`, `web/styles/components.css:1642-1670` | Pesan ruang status/error lewat `.status-feedback-slot` / `.success.is-empty` & `ErrorNote` `reserveSpace` pada Pengaturan, Kunci PIN, dan Zona Bahaya; pertahankan label tombol saat `busy` dengan spinner + `aria-busy` (migrasi `FormActions` di T9) | T5 | Selesai |
 | **Profil — Kelola User** | Blok kode tautan Telegram (`tgCode`) muncul/hilang di tengah kartu dan `<ErrorNote />` di-unmount di bagian bawah | `web/features/profile/UserAccessPanel.tsx:251-274,386`, `web/styles/components.css:1672-1694` | Pertahankan slot `.tg-code-box` (`min-height: 76px` + `.is-empty` `visibility: hidden`) saat belum tertaut dan pesan ruang `ErrorNote` (`reserveSpace`) di bagian bawah (migrasi tombol di T9) | T5 | Selesai |
 | **Login/AuthScreen** | `<ErrorNote message={error} />` di-unmount di bawah form sehingga tautan demo melompat saat login gagal; label tombol berubah saat `busy` (`"Memeriksa…"`, `"Membuat akun…"`, `"Mengaktifkan…"`); pesan error PIN di `AppLockOverlay` di-unmount mendorong keypad | `web/features/auth/AuthScreen.tsx:135-144,200-209,262-275`, `web/features/auth/AppLockOverlay.tsx:131-137`, `web/styles/components.css:2145-2153` | Pesan ruang `ErrorNote` (`reserveSpace`) di `AuthScreen` dan slot `.app-lock-error` (`min-height: 20px` + `.is-empty` `visibility: hidden`) di `AppLockOverlay`; pertahankan label tombol saat `busy` dengan spinner + `aria-busy` | T5 | Selesai |
-| **Form Catat Transaksi** | `EntryQuickTextBar` kondisional mendorong area nominal & numpad; `<ErrorNote message={error} />` di-unmount mendorong numpad & submit bar; konfirmasi hapus mengganti tombol di tempat & label `"Menyimpan…"` berubah lebar; segmen jenis `34px` & kapsul `38px` di bawah 44px | `web/features/transactions/EntryForm.tsx:254-258,356,362-375`, `web/styles/entry.css:178-186`, `web/styles/v4.css:648-653` | Urutkan submit bar (`Hapus` · `+ Simpan & Lagi` · `Simpan`), pisahkan konfirmasi hapus 2-langkah & stabilkan label busy (T7); tampilkan error di baris status tetap, buat `EntryQuickTextBar` tidak menggeser numpad, dan naikkan segmen/kapsul ke `44px` dengan pengecualian numpad `40px` di tinggi `<= 780px` (T8) | T8 | Belum |
+| **Form Catat Transaksi** | `EntryQuickTextBar` kondisional mendorong area nominal & numpad; `<ErrorNote message={error} />` di-unmount mendorong numpad & submit bar; konfirmasi hapus mengganti tombol di tempat & label `"Menyimpan…"` berubah lebar; segmen jenis `34px` & kapsul `38px` di bawah 44px | `web/features/transactions/EntryForm.tsx:254-258,356,362-375`, `web/styles/entry.css:178-186`, `web/styles/v4.css:648-653` | Urutkan submit bar (`Hapus` · `+ Simpan & Lagi` · `Simpan`), pisahkan konfirmasi hapus 2-langkah & stabilkan label busy (T7); tampilkan error di baris status tetap, buat `EntryQuickTextBar` tidak menggeser numpad, dan naikkan segmen/kapsul ke `44px` dengan pengecualian numpad `40px` di tinggi `<= 780px` (T8) | T8 | Selesai |
 
 ---
 
 ## Penyimpangan dari Rencana
 
-*Belum ada penyimpangan. Setiap perubahan ruang lingkup, pemindahan file antar-tahap, atau penyesuaian desain pada T2–T10 wajib dicatat di sini (tahap, apa yang berubah, dan alasannya).*
+- **T8 (#72) — Viewport sangat pendek `360x640`:** Setelah segmen jenis dan kapsul dinaikkan ke `44px` (KP-1) dengan tinggi sheet tetap `92dvh` (`589px`, area isi `.dialog-body` ~`493px`), total tinggi konten form + numpad (`40px`) + submit bar melampaui `493px` sehingga pada `360x640` sebagian numpad membutuhkan gulir ringan di dalam `.dialog-body`, sementara `.entry-v4-submit-bar` tetap menempel (*sticky*) di bawah; pada tinggi layar `740–780px` ke atas seluruh numpad dan tombol `Simpan` muat tanpa gulir. Gap antar elemen form pada `max-height: 780px` dirapatkan menjadi `6px` untuk menghemat ruang tanpa mengecilkan target sentuh.
 
 ---
 
