@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi (#97)
+
+- **Kartu Rencana vs Pemasukan (`web/features/analytics/health/CoverageCard.tsx`, `web/lib/health.ts`):** menampilkan `coverage.income_planned` beserta sumber dasarnya, rincian `bills_fixed`, `bills_installments`, `budgets_flexible`, `goals_monthly`, dan `leftover`, serta teks status sesuai `coverage.status` (`Tertutup`, `Ketat`, `Defisit`, `Belum ada pemasukan`) dengan tautan cepat ke halaman Anggaran (tanpa CRUD di tab Kesehatan).
+- **Daftar Rekomendasi datar bersekat (`web/features/analytics/health/RecommendationsCard.tsx`, `web/lib/health.ts`):** menampilkan seluruh `health.insights` dalam satu daftar datar bersekat (tanpa kartu bersarang) dengan subjudul `Perlu tindakan`, `Perhatikan`, dan `Kabar baik`, serta menjaga baris ber-`action_page` tetap dapat diketuk.
+- **Penataan `HealthScoreCard` & `HealthPanel` (`web/features/analytics/health/HealthScoreCard.tsx`, `HealthPanel.tsx`, `web/styles/health.css`):** mengeluarkan daftar insight dari `HealthScoreCard` (kini fokus pada skor + 4 rasio dengan `fmtBalance` untuk saldo) dan menata urutan `HealthPanel` menjadi *Skor → Rencana vs Pemasukan → Rekomendasi → 50/30/20 → Proyeksi 30 hari → Pola Belanja*.
+- **Tes & penutupan blueprint (`web/tests/health-panel-cards.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji urutan `HealthPanel`, teks status coverage, pengelompokan insight, serta larangan kartu bersarang, dan menandai blueprint Analisa v2 `Status: Selesai` (T1–T9).
+
 ## [Belum dirilis] — Kesehatan: insight baru yang menjaga kesehatan keuangan (#96)
 
 - **Insight Kesehatan proaktif (`backend/app/services/health.py`, `web/lib/demoHealth.ts`):** menambahkan 5 insight baru pada `build_health_insights` (`projected-over-income` [warning], `no-income-yet` [info], `emergency-no-goal` [info], `saving-rate-good` [positive], dan `category-rising` [info] untuk kategori root ≥ 130% rata-rata siklus lengkap terakhir dengan selisih ≥ Rp100.000) tanpa menambah query SQL pada `GET /v1/analytics/health` maupun mengubah teks insight lama, disertai paritas mock sandbox.

@@ -6,10 +6,12 @@ import { get } from "../../../lib/api";
 import type { Transaction } from "../../../lib/domain";
 import type { HealthData } from "../../../lib/health";
 import type { RealtimeTopic } from "../../../lib/realtimeBus";
+import { CoverageCard } from "./CoverageCard";
 import { ForecastCard } from "./ForecastCard";
 import { HealthScoreCard } from "./HealthScoreCard";
 import { NeedsWantsCard } from "./NeedsWantsCard";
 import { PatternsCard } from "./PatternsCard";
+import { RecommendationsCard } from "./RecommendationsCard";
 
 const TOPICS: readonly RealtimeTopic[] = [
     "transactions",
@@ -22,7 +24,7 @@ const TOPICS: readonly RealtimeTopic[] = [
     "settings",
 ];
 
-/** Tab "Kesehatan": 4 focused diagnostic cards (score & ratios, 50/30/20, 30-day cash forecast, spending patterns). */
+/** Tab "Kesehatan": 6 focused cards (score & ratios, coverage, recommendations, 50/30/20, 30-day forecast, patterns). */
 export function HealthPanel({
     refreshKey,
     isCurrentCycle = true,
@@ -119,7 +121,9 @@ export function HealthPanel({
                     </button>
                 )}
             </section>
-            <HealthScoreCard health={health} onNav={onNav} />
+            <HealthScoreCard health={health} />
+            <CoverageCard coverage={health.coverage} onNav={onNav} />
+            <RecommendationsCard insights={health.insights} onNav={onNav} />
             <NeedsWantsCard split={health.needs_wants} onOpenCategories={onNav ? () => onNav("categories") : undefined} />
             <ForecastCard forecast={health.forecast} />
             <PatternsCard patterns={health.patterns} onOpenTxId={openTxById} />
