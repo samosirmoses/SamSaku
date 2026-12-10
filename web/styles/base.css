@@ -2,6 +2,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   max-width: 100%;
@@ -219,7 +223,10 @@ button svg,
 .syncing-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  min-width: 104px;
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);

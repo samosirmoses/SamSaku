@@ -96,6 +96,15 @@
   gap: 4px;
 }
 
+.cycle-today-btn {
+  white-space: nowrap;
+}
+
+.cycle-today-btn.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* === Signature Pine & Brass Hero Wealth Card === */
 .hero {
   position: relative;
@@ -808,6 +817,13 @@
 .info,
 .loading {
   color: var(--muted);
+}
+
+.card.loading {
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .empty {
@@ -1611,6 +1627,11 @@ input[type="radio"] {
   color: var(--expense-fg);
   border: 1px solid var(--expense-border);
   font-size: 13px;
+}
+
+.error-note.is-empty {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .success {

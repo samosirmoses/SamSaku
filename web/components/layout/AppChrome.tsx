@@ -255,15 +255,15 @@ export function CyclePickerControl({
             >
                 <ChevronRight size={17} />
             </button>
-            {!isCurrentMonth && (
-                <button
-                    type="button"
-                    className="btn sm cycle-today-btn"
-                    onClick={() => onPickMonth(currentCycleMonth)}
-                >
-                    Bulan Ini
-                </button>
-            )}
+            <button
+                type="button"
+                className={`btn sm cycle-today-btn${isCurrentMonth ? " is-hidden" : ""}`}
+                aria-hidden={isCurrentMonth ? "true" : undefined}
+                tabIndex={isCurrentMonth ? -1 : undefined}
+                onClick={() => onPickMonth(currentCycleMonth)}
+            >
+                Bulan Ini
+            </button>
         </div>
     );
 }

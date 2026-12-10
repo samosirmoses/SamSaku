@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Hilangkan pergeseran tata letak global (gutter, Bulan Ini, pil sinkron, kartu memuat) (#67)
+
+- **Anti layout shift global (`web/styles/base.css`, `web/styles/components.css`, `web/components/layout/AppChrome.tsx`, `web/components/ui/FormControls.tsx`):** menetapkan `scrollbar-gutter: stable` pada `html` saja agar pembukaan `Modal` tidak menggeser lebar layar desktop, mempertahankan slot tombol `Bulan Ini` di `CyclePickerControl` dengan `.cycle-today-btn.is-hidden` (`visibility: hidden` + `pointer-events: none`, `aria-hidden="true"`, `tabIndex={-1}`), memberi `min-width: 104px` pada `.syncing-pill`, menetapkan `min-height: 240px` pada `.card.loading`, serta menambahkan prop opsional `reserveSpace` pada `ErrorNote`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian statis untuk seluruh aturan anti layout shift global dan menandai seluruh baris T3 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
 ## [Belum dirilis] — Token kontrol: radius, target sentuh 44px, warna tanpa hardcode (#66)
 
 - **Token kontrol & tema (`web/styles/tokens.css`, `components.css`, `base.css`, `pages.css`):** menambahkan token `--danger-bg`, `--danger-bg-hover`, `--danger-fg`, dan `--shadow-control` pada tema terang dan gelap; menyelaraskan radius `.btn`/`.month-btn` ke `var(--radius-control)`, `.btn.sm` ke `12px`, judul `.page-heading h1` ke `clamp(20px, 2.2vw, 24px)`, target sentuh mobile (`<= 768px`) minimal `44px` untuk `.btn`/`.btn.sm`/`.month-btn`/`.icon-btn`, serta mengganti warna/bayangan hardcode Tailwind Slate (`#dc2626`, `#b91c1c`, `rgba(15, 23, 42, ...)`).
