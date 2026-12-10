@@ -230,25 +230,31 @@ export function computeDemoHealth(input: {
         (s, g) => s + ((g.remaining_target ?? Math.max(0, g.target - g.reserved)) > 0 ? g.monthly_suggestion || 0 : 0),
         0,
     );
-    const insights: HealthInsight[] = [
+    const dayNum = (iso: string) => Math.round(new Date(iso + "T12:00:00").getTime() / 86400000);
+    const daysTotal = Math.max(1, dayNum(current.end) - dayNum(current.start) + 1);
+    const daysElapsed = Math.max(1, Math.min(daysTotal, dayNum(todayIso) - dayNum(current.start) + 1));
+    const projectedExp = current.expense > 0 ? Math.floor((current.expense * daysTotal) / daysElapsed) : 0;
+    const rawInsights: HealthInsight[] = [
         status === "deficit"
-            ? {
-                  id: "coverage-deficit",
-                  severity: "action",
-                  title: "Rencana bulan ini melebihi pemasukan",
-                  detail: "Kecilkan anggaran atau tunda target.",
-                  action_page: "budgets",
-                  action_label: "Atur di Anggaran",
-              }
-            : {
-                  id: "coverage-ok",
-                  severity: "positive",
-                  title: "Pemasukan menutup semua rencana",
-                  detail: "Sisa bisa dialokasikan ke target atau dana darurat.",
-                  action_page: "goals",
-                  action_label: "Lihat Tabungan",
-              },
+            ? { id: "coverage-deficit", severity: "action", title: "Rencana bulan ini melebihi pemasukan", detail: "Kecilkan anggaran atau tunda target.", action_page: "budgets", action_label: "Atur di Anggaran" }
+            : { id: "coverage-ok", severity: "positive", title: "Pemasukan menutup semua rencana", detail: "Sisa bisa dialokasikan ke target atau dana darurat.", action_page: "goals", action_label: "Lihat Tabungan" },
     ];
+    if (planned > 0 && projectedExp > planned)
+        rawInsights.push({ id: "projected-over-income", severity: "warning", title: "Proyeksi belanja siklus ini melebihi pemasukan", detail: "Kurangi ritme belanja agar tidak melampaui rencana pemasukan.", action_page: "budgets", action_label: "Cek Anggaran" });
+    if (current.income === 0 && daysElapsed > 10)
+        rawInsights.push({ id: "no-income-yet", severity: "info", title: "Belum ada pemasukan tercatat di siklus ini", detail: `Sudah hari ke-${daysElapsed} siklus berjalan. Catat pemasukan jika sudah masuk.`, action_page: "transactions", action_label: "Catat Pemasukan" });
+    const hasDaruratGoal = goals.some(g => (g.remaining_target ?? Math.max(0, g.target - g.reserved)) > 0 && /darurat/i.test(g.name));
+    if ((ratios[3].grade === "poor" || ratios[3].grade === "fair") && !hasDaruratGoal)
+        rawInsights.push({ id: "emergency-no-goal", severity: "info", title: "Belum ada target khusus dana darurat", detail: "Buat target dana darurat di Tabungan agar penyisihan bulanan lebih terukur.", action_page: "savings", action_label: "Buat Target" });
+    if (ratios[0].grade === "good")
+        rawInsights.push({ id: "saving-rate-good", severity: "positive", title: `Rasio tabungan sehat (${savingRate}%)`, detail: "Rata-rata tabungan 3 siklus terakhir sudah memenuhi target minimal 20% pemasukan.", action_page: "savings", action_label: "Ke Tabungan" });
+    const sevOrder: Record<HealthInsight["severity"], number> = { action: 0, warning: 1, info: 2, positive: 3 };
+    rawInsights.sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity]);
+    const insights: HealthInsight[] = [];
+    for (let pos = 0, i = 0; i < rawInsights.length && insights.length < 8; i++) {
+        if (rawInsights[i].severity === "positive" && ++pos > 2) continue;
+        insights.push(rawInsights[i]);
+    }
     const leakStart = series[Math.max(0, series.length - 4)].start;
     const leakEnd = current.end;
     const leakCycles = Math.min(4, series.length);

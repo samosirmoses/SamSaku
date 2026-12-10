@@ -515,3 +515,198 @@ def test_health_insights_format_dates_in_indonesian_including_cross_year():
     assert data["forecast"]["first_negative_date"] == "2027-01-05"
     assert "5 Jan 2027" in neg["title"]
     assert "2027-01-05" not in neg["title"]
+
+
+def _insight_fixtures():
+    ratios = [
+        {"id": "saving_rate", "grade": "unknown", "value": None},
+        {"id": "debt_ratio", "grade": "unknown", "value": None},
+        {"id": "fixed_cost_ratio", "grade": "unknown", "value": None},
+        {"id": "emergency_fund", "grade": "unknown", "value": None},
+    ]
+    patterns = {
+        "lifestyle_creep": {"available": False},
+        "small_leaks": {"share_percent": 0, "count": 0, "threshold": 50_000, "monthly_average": 0},
+        "subscriptions": [],
+        "payday": {"spike_ratio": None},
+    }
+    split = {"classified": False, "rows": [{}, {"status": "ok", "percent": 0}, {}]}
+    return ratios, patterns, split
+
+
+def test_new_health_insights_positive_and_negative():
+    # 1. projected-over-income (warning)
+    ratios, patterns, split = _insight_fixtures()
+    pos_proj = build_health_insights(
+        coverage={"status": "covered", "leftover": 1_000_000, "income_planned": 10_000_000,
+                  "income_actual": 10_000_000, "spent_so_far": 4_500_000},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+        projected_expense=13_500_000,
+    )
+    proj_item = next((i for i in pos_proj if i["id"] == "projected-over-income"), None)
+    assert proj_item is not None and proj_item["severity"] == "warning"
+
+    neg_proj = build_health_insights(
+        coverage={"status": "covered", "leftover": 1_000_000, "income_planned": 10_000_000,
+                  "income_actual": 10_000_000, "spent_so_far": 2_000_000},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+        projected_expense=6_000_000,
+    )
+    assert all(i["id"] != "projected-over-income" for i in neg_proj)
+
+    # 2. no-income-yet (info: income_actual == 0 after day 10 of cycle)
+    pos_no_inc = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 0},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 11), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+    )
+    no_inc_item = next((i for i in pos_no_inc if i["id"] == "no-income-yet"), None)
+    assert no_inc_item is not None and no_inc_item["severity"] == "info"
+
+    neg_no_inc_day10 = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 0},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+    )
+    assert all(i["id"] != "no-income-yet" for i in neg_no_inc_day10)
+
+    neg_has_inc = build_health_insights(
+        coverage={"status": "covered", "leftover": 5_000_000, "income_planned": 10_000_000, "income_actual": 10_000_000},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 15), cycle_start=date(2026, 6, 1), cycle_end=date(2026, 6, 30),
+    )
+    assert all(i["id"] != "no-income-yet" for i in neg_has_inc)
+
+    # 3. emergency-no-goal (info: emergency_fund poor/fair and no active goal with 'darurat')
+    ratios_fair, _, _ = _insight_fixtures()
+    ratios_fair[3]["grade"] = "fair"
+    ratios_fair[3]["value"] = 4.0
+    pos_em = build_health_insights(
+        coverage={"status": "covered", "leftover": 1_000_000, "income_planned": 10_000_000, "income_actual": 10_000_000},
+        ratios=ratios_fair, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[{"name": "Liburan", "status": "on_track"}], budgets=[], split=split,
+        today=date(2026, 6, 10),
+    )
+    em_item = next((i for i in pos_em if i["id"] == "emergency-no-goal"), None)
+    assert em_item is not None and em_item["severity"] == "info"
+
+    neg_em_has_goal = build_health_insights(
+        coverage={"status": "covered", "leftover": 1_000_000, "income_planned": 10_000_000, "income_actual": 10_000_000},
+        ratios=ratios_fair, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[{"name": "Dana Darurat Keluarga", "status": "on_track"}], budgets=[], split=split,
+        today=date(2026, 6, 10),
+    )
+    assert all(i["id"] != "emergency-no-goal" for i in neg_em_has_goal)
+
+    ratios_good_em, _, _ = _insight_fixtures()
+    ratios_good_em[3]["grade"] = "good"
+    ratios_good_em[3]["value"] = 6.5
+    neg_em_good = build_health_insights(
+        coverage={"status": "covered", "leftover": 1_000_000, "income_planned": 10_000_000, "income_actual": 10_000_000},
+        ratios=ratios_good_em, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10),
+    )
+    assert all(i["id"] != "emergency-no-goal" for i in neg_em_good)
+
+    # 4. saving-rate-good (positive: saving_rate grade good)
+    ratios_sav, _, _ = _insight_fixtures()
+    ratios_sav[0]["grade"] = "good"
+    ratios_sav[0]["value"] = 28
+    pos_sav = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 10_000_000},
+        ratios=ratios_sav, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10),
+    )
+    sav_item = next((i for i in pos_sav if i["id"] == "saving-rate-good"), None)
+    assert sav_item is not None and sav_item["severity"] == "positive"
+
+    ratios_sav_fair, _, _ = _insight_fixtures()
+    ratios_sav_fair[0]["grade"] = "fair"
+    ratios_sav_fair[0]["value"] = 15
+    neg_sav = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 10_000_000},
+        ratios=ratios_sav_fair, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10),
+    )
+    assert all(i["id"] != "saving-rate-good" for i in neg_sav)
+
+    # 5. category-rising (info: root category >= 130% avg AND diff >= Rp100.000)
+    pos_cat = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 10_000_000},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10),
+        category_groups=[{"name": "Makan", "spent": 1_300_000, "avg_spent": 1_000_000}],
+    )
+    cat_item = next((i for i in pos_cat if i["id"] == "category-rising"), None)
+    assert cat_item is not None and cat_item["severity"] == "info" and "Makan" in cat_item["title"]
+
+    # Negative: >= 130% but diff < 100.000, and diff >= 100.000 but < 130%
+    neg_cat = build_health_insights(
+        coverage={"status": "no_income", "leftover": 0, "income_planned": 0, "income_actual": 10_000_000},
+        ratios=ratios, bills_info={"overdue_total": 0}, forecast={"first_negative_date": None},
+        patterns=patterns, goals=[], budgets=[], split=split,
+        today=date(2026, 6, 10),
+        category_groups=[
+            {"name": "Kopi", "spent": 150_000, "avg_spent": 100_000},
+            {"name": "Belanja", "spent": 1_200_000, "avg_spent": 1_000_000},
+            {"name": "Baru", "spent": 500_000, "avg_spent": 0},
+        ],
+    )
+    assert all(i["id"] != "category-rising" for i in neg_cat)
+
+
+def test_health_insights_cap_and_severity_order():
+    # Trigger > 10 insights across all severities: must cap at 8 in strict action > warning > info > positive order
+    ratios = [
+        {"id": "saving_rate", "grade": "good", "value": 30},
+        {"id": "debt_ratio", "grade": "poor", "value": 45},
+        {"id": "fixed_cost_ratio", "grade": "poor", "value": 75},
+        {"id": "emergency_fund", "grade": "poor", "value": 1.0},
+    ]
+    patterns = {
+        "lifestyle_creep": {"creeping": True, "expense_growth_percent": 35},
+        "small_leaks": {"share_percent": 20, "count": 15, "threshold": 50_000, "monthly_average": 500_000},
+        "subscriptions": [{"name": "Streaming"}],
+        "payday": {"spike_ratio": 2.0},
+    }
+    split = {"classified": True, "rows": [{}, {"status": "poor", "percent": 45}, {}]}
+    items = build_health_insights(
+        coverage={"status": "deficit", "leftover": -500_000, "income_planned": 8_000_000,
+                  "income_actual": 0, "spent_so_far": 5_000_000},
+        ratios=ratios,
+        bills_info={"overdue_total": 300_000},
+        forecast={"first_negative_date": "2026-06-25"},
+        patterns=patterns,
+        goals=[{"name": "Liburan", "status": "behind"}],
+        budgets=[
+            {"category_name": "Makan", "state": "over", "covered_by_parent": False, "remaining": -200_000,
+             "daily_allowance": 0, "history_cycles": 3, "history_over_count": 2, "history_avg_spent": 2_200_000,
+             "amount": 2_000_000},
+            {"category_name": "Transport", "state": "will_overrun", "covered_by_parent": False,
+             "overrun_date": "2026-06-22", "remaining": 100_000, "daily_allowance": 10_000,
+             "history_cycles": 0, "history_over_count": 0},
+        ],
+        split=split,
+        today=date(2026, 6, 15),
+        cycle_start=date(2026, 6, 1),
+        cycle_end=date(2026, 6, 30),
+        projected_expense=10_000_000,
+        category_groups=[{"name": "Makan", "spent": 2_500_000, "avg_spent": 1_500_000}],
+    )
+    assert len(items) == 8
+    rank = {"action": 0, "warning": 1, "info": 2, "positive": 3}
+    severities = [rank[i["severity"]] for i in items]
+    assert severities == sorted(severities)
+    assert sum(1 for i in items if i["severity"] == "positive") <= 2
+    assert [i["severity"] for i in items[:3]] == ["action", "action", "action"]

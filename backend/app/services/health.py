@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.config import JAKARTA
 from ..models import Account, BudgetMonth, Category, Merchant, Split, Transaction
 from .accounts import list_accounts_with_stats
-from .bills import list_recurring_bills, monthly_equivalent
+from .bills import list_recurring_bills, monthly_equivalent, sum_unpaid_bills_cycle
 from .budgets import expected_income_for_cycle, history_budget_amounts, list_budgets, top_level_budgets
 from .categories import build_children_map
 from .health_budgets import budget_watch, category_groups, effective_natures, nature_split
@@ -445,6 +445,20 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         budgets=budgets,
     )
 
+    days_total = max(1, (cur_end - cur_start).days + 1)
+    days_elapsed = max(1, min(days_total, (today - cur_start).days + 1))
+    days_remaining = max(0, (cur_end - today).days)
+    if current["expense"] > 0:
+        recurring_spent = sum(t.expense for t in current_txs if t.source == "recurring")
+        discretionary_spent = max(0, current["expense"] - recurring_spent)
+        projected_expense = (
+            current["expense"]
+            + (discretionary_spent // days_elapsed) * days_remaining
+            + sum_unpaid_bills_cycle(bills)
+        )
+    else:
+        projected_expense = 0
+
     return {
         "as_of": today.isoformat(),
         "month": cur_m,
@@ -462,7 +476,19 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         "category_groups": groups,
         "needs_wants": split,
         "insights": build_health_insights(
-            coverage, ratios, bills_info, forecast, patterns, goal_items, budgets_info, split, today=today
+            coverage,
+            ratios,
+            bills_info,
+            forecast,
+            patterns,
+            goal_items,
+            budgets_info,
+            split,
+            today=today,
+            category_groups=groups,
+            cycle_start=cur_start,
+            cycle_end=cur_end,
+            projected_expense=projected_expense,
         ),
     }
 
@@ -481,7 +507,20 @@ def _fmt_id_date(value: str | date, *, today: date) -> str:
 
 
 def build_health_insights(
-    coverage, ratios, bills_info, forecast, patterns, goals, budgets, split, *, today: date | None = None
+    coverage,
+    ratios,
+    bills_info,
+    forecast,
+    patterns,
+    goals,
+    budgets,
+    split,
+    *,
+    today: date | None = None,
+    category_groups: list[dict] | None = None,
+    cycle_start: date | None = None,
+    cycle_end: date | None = None,
+    projected_expense: int | None = None,
 ) -> list[dict]:
     """Rank short, supportive (guilt-free) messages by severity: action > warning > info > positive."""
     ref_today = today or datetime.now(JAKARTA).date()
@@ -578,6 +617,65 @@ def build_health_insights(
         out.append({"id": "payday-spike", "severity": "info",
                     "title": f"Belanja 7 hari setelah gajian {payday['spike_ratio']}x minggu biasa",
                     "detail": "Pola umum setelah gajian. Sisihkan tabungan di hari gajian supaya aman."})
+    income_planned = int(coverage.get("income_planned") or 0)
+    proj_exp = projected_expense
+    if proj_exp is None and cycle_start is not None and cycle_end is not None:
+        spent_so_far = int(coverage.get("spent_so_far") or 0)
+        if spent_so_far > 0:
+            days_total = max(1, (cycle_end - cycle_start).days + 1)
+            days_elapsed = max(1, min(days_total, (ref_today - cycle_start).days + 1))
+            proj_exp = spent_so_far * days_total // days_elapsed
+    if income_planned > 0 and proj_exp is not None and proj_exp > income_planned:
+        out.append({"id": "projected-over-income", "severity": "warning",
+                    "title": f"Proyeksi belanja siklus ini melebihi pemasukan {_rp(proj_exp - income_planned)}",
+                    "detail": f"Dengan laju saat ini, belanja diperkirakan mencapai {_rp(proj_exp)} dari rencana pemasukan {_rp(income_planned)}.",
+                    "action_page": "budgets", "action_label": "Cek Anggaran"})
+    days_elapsed_cycle = (ref_today - cycle_start).days + 1 if cycle_start is not None else ref_today.day
+    if int(coverage.get("income_actual") or 0) == 0 and days_elapsed_cycle > 10:
+        out.append({"id": "no-income-yet", "severity": "info",
+                    "title": "Belum ada pemasukan tercatat di siklus ini",
+                    "detail": f"Sudah hari ke-{days_elapsed_cycle} siklus berjalan. Catat pemasukan jika sudah masuk agar rasio dan proyeksi akurat.",
+                    "action_page": "transactions", "action_label": "Catat Pemasukan"})
+    has_emergency_goal = any(
+        g.get("status") != "achieved" and "darurat" in str(g.get("name") or "").lower()
+        for g in goals
+    )
+    if by_id["emergency_fund"]["grade"] in ("poor", "fair") and not has_emergency_goal:
+        out.append({"id": "emergency-no-goal", "severity": "info",
+                    "title": "Belum ada target khusus dana darurat",
+                    "detail": "Buat target dana darurat di Tabungan agar penyisihan bulanan lebih terukur.",
+                    "action_page": "savings", "action_label": "Buat Target"})
+    if by_id["saving_rate"]["grade"] == "good":
+        out.append({"id": "saving-rate-good", "severity": "positive",
+                    "title": f"Rasio tabungan sehat ({by_id['saving_rate']['value']}%)",
+                    "detail": "Rata-rata tabungan 3 siklus terakhir sudah memenuhi target minimal 20% pemasukan.",
+                    "action_page": "savings", "action_label": "Ke Tabungan"})
+    rising = [
+        g for g in (category_groups or [])
+        if int(g.get("avg_spent") or 0) > 0
+        and int(g.get("spent") or 0) * 10 >= int(g["avg_spent"]) * 13
+        and int(g.get("spent") or 0) - int(g["avg_spent"]) >= 100_000
+    ]
+    if rising:
+        rising.sort(key=lambda g: -(int(g["spent"]) - int(g["avg_spent"])))
+        top = rising[0]
+        diff = int(top["spent"]) - int(top["avg_spent"])
+        pct = round(100 * diff / int(top["avg_spent"]))
+        extra = f" {len(rising) - 1} kategori lain juga meningkat." if len(rising) > 1 else ""
+        out.append({"id": "category-rising", "severity": "info",
+                    "title": f"Belanja {top['name']} naik {pct}% dari rata-rata",
+                    "detail": f"Sudah {_rp(top['spent'])} vs rata-rata {_rp(top['avg_spent'])} (+{_rp(diff)}).{extra}",
+                    "action_page": "transactions", "action_label": "Cek Transaksi"})
     order = {"action": 0, "warning": 1, "info": 2, "positive": 3}
     out.sort(key=lambda item: order[item["severity"]])
-    return out
+    capped: list[dict] = []
+    positive_count = 0
+    for item in out:
+        if item["severity"] == "positive":
+            if positive_count >= 2:
+                continue
+            positive_count += 1
+        capped.append(item)
+        if len(capped) >= 8:
+            break
+    return capped

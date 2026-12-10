@@ -1,6 +1,6 @@
 # Blueprint Analisa v2 — Definisi Kanonik Perhitungan & Rencana UI
 
-> **Status:** Aktif — T1–T7 selesai; T8–T9 siap dikerjakan berurutan.
+> **Status:** Aktif — T1–T8 selesai; T9 siap dikerjakan.
 > **Epic:** #88 (rencana Planner v1)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`. Blueprint pendahulu (`docs/plans/analytics-enhancement.md`) berstatus *Selesai* dan tidak diubah.
 
@@ -19,7 +19,7 @@ Tujuan: mengunci definisi kanonik perhitungan di tiga tab halaman **Analisa** (`
 | T5 | #93 | Siklus Ini: bandingkan dengan periode yang sama di siklus lalu | T1 | Selesai | PR ini |
 | T6 | #94 | Siklus Ini: ringkasan status siklus & pemecahan `AnalyticsView` | T5 | Selesai | PR ini |
 | T7 | #95 | Tren: sorotan naratif & penanda siklus berjalan | T2 | Selesai | PR ini |
-| T8 | #96 | Kesehatan: insight baru yang menjaga kesehatan keuangan | T3, T4 | Belum dimulai | — |
+| T8 | #96 | Kesehatan: insight baru yang menjaga kesehatan keuangan | T3, T4 | Selesai | PR ini |
 | T9 | #97 | Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi | T8 | Belum dimulai | — |
 
 ---
@@ -34,8 +34,7 @@ Tujuan: mengunci definisi kanonik perhitungan di tiga tab halaman **Analisa** (`
 
 Butir berikut belum dicek langsung ke kode sumber saat T1 dan **wajib** diverifikasi oleh Dev pada tahap terkait sebelum implementasi:
 
-- **Identifikasi target Dana Darurat (T8/#96):** belum diverifikasi di `backend/app/services/planning.py` apakah model/skema target tabungan punya field tipe khusus atau hanya mengandalkan pencocokan nama (mis. memuat kata `"darurat"`).
-- **Detail komponen UI & mock demo (T6–T9):** struktur internal `web/features/analytics/TrendsPanel.tsx`, `web/features/analytics/health/{HealthPanel,HealthScoreCard}.tsx`, `web/lib/health.ts`, `web/lib/demoAnalytics.ts`, dan `web/lib/demoHealth.ts` belum diaudit baris per baris pada T1; verifikasi dilakukan saat mengerjakan masing-masing tiket UI.
+- **Detail komponen UI & mock demo (T9):** struktur internal `web/features/analytics/health/{HealthPanel,HealthScoreCard}.tsx` dan `web/lib/health.ts` diverifikasi saat mengerjakan tiket UI T9.
 - **Jumlah query aktual `/v1/analytics/trends` dan `/v1/analytics/health`:** belum diukur jumlah query tepatnya terhadap SQLite lokal di T1; tetap wajib O(1) dan bebas N+1 pada T2–T5.
 
 ---
