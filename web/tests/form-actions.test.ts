@@ -204,3 +204,39 @@ describe("Migrasi FormActions: Master, Kategori, Pengaturan, Profil (T9 / #73)",
         }
     });
 });
+
+describe("Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (T10 / #74)", () => {
+    const migratedFiles = [
+        "features/reviews/ReviewModal.tsx",
+        "features/reviews/ReviewsView.tsx",
+        "features/transactions/TransactionDetailModal.tsx",
+        "features/transactions/CategoryPicker.tsx",
+        "features/dashboard/SmartInsightStrip.tsx",
+        "features/budgets/BillsPanel.tsx",
+        "features/budgets/BudgetsView.tsx",
+    ];
+
+    it("memakai FormActions, tanpa label busy lama, tanpa inline margin/justifyContent, dan < 400 baris", () => {
+        for (const rel of migratedFiles) {
+            const content = fs.readFileSync(path.join(WEB_DIR, rel), "utf8");
+            const lineCount = content.split(/\r?\n/).length;
+            assert.match(content, /<FormActions\b/, `File ${rel} belum memakai <FormActions>`);
+            assert.doesNotMatch(
+                content,
+                /Menyimpan…|Menghapus…|Mengirim…/,
+                `File ${rel} masih mengandung label tombol busy yang berubah teks`,
+            );
+            assert.doesNotMatch(
+                content,
+                /justifyContent:\s*"flex-end"/,
+                `File ${rel} masih memakai inline justifyContent: "flex-end"`,
+            );
+            assert.doesNotMatch(
+                content,
+                /className="btns"[^>]*style=\{\{\s*margin/,
+                `File ${rel} masih memakai inline margin pada baris tombol`,
+            );
+            assert.ok(lineCount < 400, `File ${rel} melebihi 400 baris (${lineCount})`);
+        }
+    });
+});

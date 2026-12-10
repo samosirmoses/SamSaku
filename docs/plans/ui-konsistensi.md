@@ -1,6 +1,6 @@
 # Blueprint Konsistensi UI/UX & Anti Layout Shift — SamSaku
 
-> **Status:** Aktif — Tahap T1–T9 selesai; berikutnya Tahap T10 (#74).
+> **Status:** Selesai — Seluruh tahap T1–T10 selesai.
 > **Epic:** #64 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -21,7 +21,7 @@ Tujuan: menyeragamkan pola tombol, ukuran kontrol, token warna, serta menghilang
 | T7 | #71 | Catat Transaksi: footer tombol konsisten & label stabil | Selesai | PR ini |
 | T8 | #72 | Catat Transaksi: target sentuh 44px & anti-geser pesan error | Selesai | PR ini |
 | T9 | #73 | Migrasi `FormActions`: Master, Kategori, Pengaturan, Profil | Selesai | PR ini |
-| T10 | #74 | Migrasi `FormActions`: Tinjauan, Transaksi, Beranda, panel sisa + tutup blueprint | Belum | — |
+| T10 | #74 | Migrasi `FormActions`: Tinjauan, Transaksi, Beranda, panel sisa + tutup blueprint | Selesai | PR ini |
 
 ---
 
