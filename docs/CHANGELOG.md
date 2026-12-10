@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Kesehatan: insight baru yang menjaga kesehatan keuangan (#96)
+
+- **Insight Kesehatan proaktif (`backend/app/services/health.py`, `web/lib/demoHealth.ts`):** menambahkan 5 insight baru pada `build_health_insights` (`projected-over-income` [warning], `no-income-yet` [info], `emergency-no-goal` [info], `saving-rate-good` [positive], dan `category-rising` [info] untuk kategori root ≥ 130% rata-rata siklus lengkap terakhir dengan selisih ≥ Rp100.000) tanpa menambah query SQL pada `GET /v1/analytics/health` maupun mengubah teks insight lama, disertai paritas mock sandbox.
+- **Batas & urutan insight (`backend/app/services/health.py`):** daftar akhir `insights` kini dibatasi maksimal 8 butir berurutan `action > warning > info > positive` dengan maksimal 2 butir `positive`.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/plans/analisa-v2.md`):** menambahkan uji positif & negatif untuk kelima insight baru serta uji batas 8 insight / urutan severity, dan menandai tahap T8 selesai pada blueprint.
+
 ## [Belum dirilis] — Tren: sorotan naratif & penanda siklus berjalan (#95)
 
 - **Sorotan naratif tab Tren (`web/lib/trendHighlights.ts`, `web/features/analytics/TrendCashflowCard.tsx`, `web/features/analytics/TrendsPanel.tsx`, `web/styles/pages.css`):** menambahkan fungsi murni `buildTrendHighlights(trends)` yang menghasilkan maksimal 3 kalimat siap baca (pengeluaran siklus lengkap terakhir vs `averages.expense` atau `Belum ada siklus lengkap untuk dibandingkan` bila `cycles_counted = 0`, kategori akar dengan `change_percent` naik terbesar `≥ 15%`, dan delta kekayaan bersih menghormati mode privasi `fmtBalance`) dan menampilkannya sebagai daftar datar bersekat garis halus tanpa kartu bersarang di atas grafik Arus Kas.
