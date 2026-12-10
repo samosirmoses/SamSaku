@@ -228,6 +228,8 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
         "web/features/analytics/CategoryDrillSheet.tsx",
         "web/features/analytics/CategoryTrendSheet.tsx",
         "web/features/analytics/IncomeBreakdownSheet.tsx",
+        "web/features/analytics/health/CoverageCard.tsx",
+        "web/features/analytics/health/RecommendationsCard.tsx",
         "web/features/masters/MastersView.tsx",
         "web/features/settings/SettingsView.tsx",
         "web/features/importer/ImporterView.tsx",
@@ -245,7 +247,6 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
     assert not (REPO_ROOT / "web/features/dashboard/SpendingLine.tsx").exists()
     assert not (REPO_ROOT / "web/features/reviews/PendingDraftsBanner.tsx").exists()
     assert not (REPO_ROOT / "web/features/statistics").exists()
-    assert not (REPO_ROOT / "web/features/analytics/health/CoverageCard.tsx").exists()
     assert not (REPO_ROOT / "web/features/analytics/health/BillsOverviewCard.tsx").exists()
     assert not (REPO_ROOT / "web/features/analytics/health/GoalsHealthCard.tsx").exists()
     assert not (REPO_ROOT / "web/features/analytics/health/BudgetWatchCard.tsx").exists()

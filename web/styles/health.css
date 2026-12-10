@@ -197,10 +197,38 @@
   background: var(--expense-fg);
 }
 
-.health-insights {
-  margin-top: 18px;
-  border-top: 1px solid var(--line);
-  padding-top: 6px;
+.health-rec-list {
+  margin-top: 4px;
+}
+
+.health-rec-group {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin: 0;
+  padding: 14px 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.health-rec-group:first-child {
+  padding-top: 2px;
+}
+
+.insight-ico-action {
+  color: var(--expense-fg);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.health-cov-total {
+  font-weight: 650;
+}
+
+.health-card-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .health-stack-bar {
@@ -220,8 +248,18 @@
   background: var(--transfer-fg);
 }
 
+.hseg-installments {
+  background: var(--warn-fg);
+  opacity: 0.85;
+}
+
 .hseg-budgets {
   background: var(--brass);
+}
+
+.hseg-goals {
+  background: var(--pine);
+  opacity: 0.72;
 }
 
 .hseg-free {
