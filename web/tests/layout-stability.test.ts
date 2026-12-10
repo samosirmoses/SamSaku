@@ -242,7 +242,11 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
 
     it("menampilkan pesan error di baris status tetap, membuat quick-text-bar mengambang, dan menjaga EntryForm < 400 baris", () => {
         const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
-        assert.match(extractCssBlock(entryCss, ".entry-v4-status-line"), /height\s*:\s*18px\s*;/);
+        const statusBlock = extractCssBlock(entryCss, ".entry-v4-status-line");
+        assert.match(statusBlock, /height\s*:\s*36px\s*;/);
+        assert.match(statusBlock, /overflow-y\s*:\s*auto\s*;/);
+        assert.doesNotMatch(statusBlock, /white-space\s*:\s*nowrap/);
+        assert.doesNotMatch(statusBlock, /text-overflow\s*:\s*ellipsis/);
         assert.match(extractCssBlock(entryCss, ".entry-v4-status-line.err"), /color\s*:\s*var\(--expense-fg\)\s*;/);
         assert.match(extractCssBlock(entryCss, ".quick-entry-form .quick-text-bar"), /position\s*:\s*absolute\s*;/);
 
