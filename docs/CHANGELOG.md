@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login (#69)
+
+- **Anggaran, Tagihan, Tabungan & Kategori (`MonthPlanCard.tsx`, `BillsPage.tsx`, `GoalsPanel.tsx`, `SchemeWizardModal.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`, `components.css`):** memesan ruang pesan error via `<ErrorNote reserveSpace />`, mempertahankan label tombol saat `busy` (`Simpan`, `Lunas`, `Simpan Target`) dengan *spinner* + `aria-busy`, memberi `min-height: 180px` pada `.scheme-loading-state`, serta menetapkan `min-width: 82px` pada tombol `Atur`/`Selesai` (`.cat-manage-btn`).
+- **Profil — Laporan, Impor, Backup, Pengaturan & Kelola User (`ReportsView.tsx`, `ImporterView.tsx`, `BackupCard.tsx`, `SettingsView.tsx`, `AppLockSection.tsx`, `DangerZone.tsx`, `UserAccessPanel.tsx`, `web/styles/pages.css`, `components.css`):** menyelaraskan tinggi status pratinjau laporan (`.report-preview-status` `min-height: 360px`), menyatukan pesan sukses/error/busy ke slot bertinggi tetap (`.status-feedback-slot` `min-height: 44px` & `.success.is-empty`), mempertahankan slot kode tautan Telegram (`.tg-code-box` `min-height: 76px` + `.is-empty`), dan menjaga label tombol tetap stabil saat `busy`.
+- **Login & Kunci PIN (`AuthScreen.tsx`, `AppLockOverlay.tsx`, `web/styles/components.css`):** memesan ruang `<ErrorNote reserveSpace />` pada form autentikasi dan `.app-lock-error` (`min-height: 20px` + `.is-empty`) di atas keypad PIN, serta menjaga label tombol submit tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T5 (#69) dan menandai seluruh baris T5 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
 ## [Belum dirilis] — Perbaiki pergeseran tata letak: Beranda, Transaksi, Analisa (#68)
 
 - **Beranda (`web/features/dashboard/DashboardView.tsx`, `SmartInsightStrip.tsx`, `web/styles/components.css`, `v4.css`):** mempertahankan slot `.hero-safe-pill` (`.is-hidden` dengan `visibility: hidden` + `pointer-events: none`) dan `.hero-ratio-track` (`.is-empty` dengan `visibility: hidden`) agar tinggi kartu Hero tetap stabil saat berpindah siklus, serta menjaga label tombol `Simpan 1-Klik` tetap stabil saat `busy` dengan *spinner* + `aria-busy`.

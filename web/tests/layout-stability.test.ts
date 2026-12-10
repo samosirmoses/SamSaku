@@ -133,3 +133,88 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
         assert.match(extractCssBlock(healthCss, ".pace-status.is-empty"), /visibility\s*:\s*hidden\s*;/);
     });
 });
+
+describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)", () => {
+    it("menjaga slot error, tinggi fallback, dan label busy stabil di Anggaran, Tagihan, Tabungan, Kategori", () => {
+        const monthPlanTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/MonthPlanCard.tsx"), "utf8");
+        assert.match(monthPlanTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+        assert.doesNotMatch(monthPlanTsx, /Menyimpan…/);
+        assert.match(monthPlanTsx, /aria-busy=\{busy \|\| undefined\}/);
+
+        const billsTsx = fs.readFileSync(path.join(WEB_DIR, "features/bills/BillsPage.tsx"), "utf8");
+        assert.match(billsTsx, /<ErrorNote message=\{actions\.error\} reserveSpace \/>/);
+        assert.doesNotMatch(billsTsx, /actions\.busyId === b\.id \? "…" : "Lunas"/);
+        assert.match(billsTsx, /aria-busy=\{actions\.busyId === b\.id \|\| undefined\}/);
+
+        const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/GoalsPanel.tsx"), "utf8");
+        assert.match(goalsTsx, /<ErrorNote message=\{!formModal \? error : ""\} reserveSpace \/>/);
+        assert.match(goalsTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+        assert.doesNotMatch(goalsTsx, /Menyimpan…/);
+
+        const schemeTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/SchemeWizardModal.tsx"), "utf8");
+        assert.match(schemeTsx, /className="empty scheme-loading-state"/);
+
+        const catTsx = fs.readFileSync(path.join(WEB_DIR, "features/categories/CategoriesPage.tsx"), "utf8");
+        assert.match(catTsx, /cat-manage-btn/);
+        assert.match(catTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+
+        const catCss = fs.readFileSync(path.join(STYLES_DIR, "categories.css"), "utf8");
+        assert.match(extractCssBlock(catCss, ".cat-manage-btn"), /min-width\s*:\s*\d+px\s*;/);
+    });
+
+    it("menjaga slot status, pratinjau laporan, dan label busy di Profil (Laporan, Impor, Backup, Pengaturan, User)", () => {
+        const reportsTsx = fs.readFileSync(path.join(WEB_DIR, "features/reports/ReportsView.tsx"), "utf8");
+        assert.match(reportsTsx, /className="card report-preview-status"/);
+        assert.doesNotMatch(reportsTsx, /Menyiapkan…/);
+        assert.match(reportsTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+
+        const importerTsx = fs.readFileSync(path.join(WEB_DIR, "features/importer/ImporterView.tsx"), "utf8");
+        assert.match(importerTsx, /className="status-feedback-slot"/);
+        assert.match(importerTsx, /<ErrorNote message="" reserveSpace \/>/);
+
+        const backupTsx = fs.readFileSync(path.join(WEB_DIR, "features/settings/BackupCard.tsx"), "utf8");
+        assert.match(backupTsx, /status-feedback-slot/);
+        assert.doesNotMatch(backupTsx, /Mengenkripsi…|Menyiapkan arsip…/);
+
+        const settingsTsx = fs.readFileSync(path.join(WEB_DIR, "features/settings/SettingsView.tsx"), "utf8");
+        assert.match(settingsTsx, /className="status-feedback-slot"/);
+        assert.doesNotMatch(settingsTsx, /Menyimpan…/);
+
+        const appLockTsx = fs.readFileSync(path.join(WEB_DIR, "features/settings/AppLockSection.tsx"), "utf8");
+        assert.match(appLockTsx, /status-feedback-slot/);
+        assert.doesNotMatch(appLockTsx, /Menyimpan…/);
+
+        const dangerTsx = fs.readFileSync(path.join(WEB_DIR, "features/settings/DangerZone.tsx"), "utf8");
+        assert.match(dangerTsx, /danger-status-slot/);
+        assert.match(dangerTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+        assert.doesNotMatch(dangerTsx, /Memproses…/);
+
+        const userTsx = fs.readFileSync(path.join(WEB_DIR, "features/profile/UserAccessPanel.tsx"), "utf8");
+        assert.match(userTsx, /tg-code-box\$\{tgCode \? "" : " is-empty"\}/);
+        assert.match(userTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+
+        const pagesCss = fs.readFileSync(path.join(STYLES_DIR, "pages.css"), "utf8");
+        assert.match(extractCssBlock(pagesCss, ".report-preview-status"), /min-height\s*:\s*360px\s*;/);
+
+        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        assert.match(extractCssBlock(componentsCss, ".status-feedback-slot"), /min-height\s*:\s*44px\s*;/);
+        assert.match(extractCssBlock(componentsCss, ".success.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(componentsCss, ".tg-code-box"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(componentsCss, ".tg-code-box.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(componentsCss, ".scheme-loading-state"), /min-height\s*:\s*\d+px\s*;/);
+    });
+
+    it("menjaga slot error dan label busy di AuthScreen serta AppLockOverlay", () => {
+        const authTsx = fs.readFileSync(path.join(WEB_DIR, "features/auth/AuthScreen.tsx"), "utf8");
+        assert.match(authTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+        assert.doesNotMatch(authTsx, /Memeriksa…|Membuat akun…|Mengaktifkan…/);
+        assert.match(authTsx, /aria-busy=\{busy \|\| undefined\}/);
+
+        const lockTsx = fs.readFileSync(path.join(WEB_DIR, "features/auth/AppLockOverlay.tsx"), "utf8");
+        assert.match(lockTsx, /app-lock-error\$\{lockMessage \? "" : " is-empty"\}/);
+
+        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        assert.match(extractCssBlock(componentsCss, ".app-lock-error"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(componentsCss, ".app-lock-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
+    });
+});

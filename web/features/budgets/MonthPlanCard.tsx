@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, PiggyBank } from "lucide-react";
+import { Loader2, Pencil, PiggyBank } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "../../components/ui";
 import { put } from "../../lib/api";
@@ -157,7 +157,7 @@ function IncomePlanModal({ plan, onClose, onDone }: { plan: MonthPlan; onClose: 
                         </div>
                     )}
                 </div>
-                <ErrorNote message={error} />
+                <ErrorNote message={error} reserveSpace />
                 <div className="btns" style={{ justifyContent: "space-between" }}>
                     {plan.expected_income_source === "month" ? (
                         <button type="button" className="btn" disabled={busy} onClick={() => save(null)}>
@@ -166,8 +166,8 @@ function IncomePlanModal({ plan, onClose, onDone }: { plan: MonthPlan; onClose: 
                     ) : (
                         <span />
                     )}
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Menyimpan…" : "Simpan"}
+                    <button type="submit" className="btn primary" disabled={busy} aria-busy={busy || undefined}>
+                        {busy && <Loader2 size={14} className="spin-icon" aria-hidden="true" />} Simpan
                     </button>
                 </div>
             </form>

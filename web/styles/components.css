@@ -1639,6 +1639,67 @@ input[type="radio"] {
   pointer-events: none;
 }
 
+.success.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.status-feedback-slot {
+  min-height: 44px;
+}
+
+.status-slot-spaced {
+  margin-top: 12px;
+}
+
+.status-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--paper-subtle);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.danger-status-slot {
+  margin-bottom: 12px;
+}
+
+.tg-code-box {
+  background: var(--paper-subtle);
+  padding: 12px 14px;
+  border-radius: 14px;
+  min-height: 76px;
+}
+
+.tg-code-box.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tg-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.tg-code-row code {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scheme-loading-state {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .success {
   background: var(--income-bg);
   color: var(--income-fg);
@@ -2079,6 +2140,16 @@ input[type="radio"] {
   background: var(--pine);
   border-color: var(--pine);
   transform: scale(1.1);
+}
+
+.app-lock-error {
+  min-height: 20px;
+  margin: 0;
+}
+
+.app-lock-error.is-empty {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .pin-keypad {

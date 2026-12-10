@@ -1,5 +1,5 @@
 "use client";
-import { CalendarClock, Check, ChevronRight, Plus } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ErrorNote } from "../../components/ui";
 import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
@@ -68,7 +68,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                 )}
             </section>
 
-            <ErrorNote message={actions.error} />
+            <ErrorNote message={actions.error} reserveSpace />
 
             {bills.length === 0 && (
                 <section className="card empty-hint-box">
@@ -113,10 +113,16 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                         type="button"
                                         className="btn sm primary bill-line-pay"
                                         disabled={actions.busyId === b.id}
+                                        aria-busy={actions.busyId === b.id || undefined}
                                         onClick={() => pay(b)}
                                         aria-label={`Tandai ${b.name} lunas`}
                                     >
-                                        <Check size={14} /> {actions.busyId === b.id ? "…" : "Lunas"}
+                                        {actions.busyId === b.id ? (
+                                            <Loader2 size={14} className="spin-icon" aria-hidden="true" />
+                                        ) : (
+                                            <Check size={14} />
+                                        )}{" "}
+                                        Lunas
                                     </button>
                                 )}
                             </div>

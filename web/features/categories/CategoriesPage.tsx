@@ -156,14 +156,14 @@ export function CategoriesPage({
                     </button>
                     <button
                         type="button"
-                        className={"btn sm" + (managing ? " primary" : "")}
+                        className={"btn sm cat-manage-btn" + (managing ? " primary" : "")}
                         aria-pressed={managing}
                         onClick={() => setManaging(v => !v)}
                     >
                         {managing ? "Selesai" : "Atur"}
                     </button>
                 </div>
-                <ErrorNote message={error} />
+                <ErrorNote message={error} reserveSpace />
                 {tree.length === 0 ? (
                     <div className="cat-empty-state">
                         <strong>Belum ada kategori {kind === "income" ? "pemasukan" : "pengeluaran"}</strong>

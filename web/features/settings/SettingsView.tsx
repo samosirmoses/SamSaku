@@ -5,6 +5,7 @@ import {
     CheckCircle2,
     Database,
     FileChartColumnIncreasing,
+    Loader2,
     Moon,
     RotateCcw,
     Settings as SettingsIcon,
@@ -238,15 +239,20 @@ export function SettingsView({
                                 </select>
                             </Field>
 
-                            {saved && (
-                                <div className="success">
-                                    <CheckCircle2 size={17} />
-                                    <span>Pengaturan berhasil disimpan dan diterapkan.</span>
-                                </div>
-                            )}
-                            <ErrorNote message={error} />
-                            <button type="submit" className="btn primary" disabled={busy}>
-                                {busy ? "Menyimpan…" : "Simpan pengaturan"}
+                            <div className="status-feedback-slot" aria-live="polite">
+                                {error ? (
+                                    <ErrorNote message={error} />
+                                ) : saved ? (
+                                    <div className="success">
+                                        <CheckCircle2 size={17} />
+                                        <span>Pengaturan berhasil disimpan dan diterapkan.</span>
+                                    </div>
+                                ) : (
+                                    <ErrorNote message="" reserveSpace />
+                                )}
+                            </div>
+                            <button type="submit" className="btn primary" disabled={busy} aria-busy={busy || undefined}>
+                                {busy && <Loader2 size={15} className="spin-icon" aria-hidden="true" />} Simpan pengaturan
                             </button>
                         </form>
                     </section>

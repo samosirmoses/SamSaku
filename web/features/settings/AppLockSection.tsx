@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Fingerprint, Lock, Shield, Smartphone, Unlock } from "lucide-react";
+import { CheckCircle2, Fingerprint, Loader2, Lock, Shield, Smartphone, Unlock } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
 import type { AppLockConfig, AutoLockMinutes } from "../../lib/appLock";
 
@@ -229,19 +229,30 @@ export function AppLockSection({
                                 <option value={15}>Setelah 15 menit di latar belakang</option>
                             </select>
                         </Field>
-                        <button type="submit" className="btn primary" disabled={busy || pin.length < 4}>
-                            <Lock size={14} /> {busy ? "Menyimpan…" : "Aktifkan Kunci PIN"}
+                        <button
+                            type="submit"
+                            className="btn primary"
+                            disabled={busy || pin.length < 4}
+                            aria-busy={busy || undefined}
+                        >
+                            {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : <Lock size={14} />}{" "}
+                            Aktifkan Kunci PIN
                         </button>
                     </form>
                 )}
 
-                {success && (
-                    <div className="success" style={{ marginTop: 10 }}>
-                        <CheckCircle2 size={16} />
-                        <span>{success}</span>
-                    </div>
-                )}
-                <ErrorNote message={error} />
+                <div className="status-feedback-slot status-slot-spaced" aria-live="polite">
+                    {error ? (
+                        <ErrorNote message={error} />
+                    ) : success ? (
+                        <div className="success">
+                            <CheckCircle2 size={16} />
+                            <span>{success}</span>
+                        </div>
+                    ) : (
+                        <ErrorNote message="" reserveSpace />
+                    )}
+                </div>
             </section>
 
             <section className="card">

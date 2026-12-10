@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import type { Data } from "../../lib/domain";
@@ -98,12 +98,14 @@ export function DangerZone({
                 <AlertTriangle size={18} style={{ color: "var(--expense-fg)" }} />
             </div>
 
-            {successMsg && (
-                <div className="success" style={{ marginBottom: 12 }}>
-                    <CheckCircle2 size={17} />
-                    <span>{successMsg}</span>
-                </div>
-            )}
+            <div
+                className={`success danger-status-slot${successMsg ? "" : " is-empty"}`}
+                aria-live="polite"
+                aria-hidden={!successMsg || undefined}
+            >
+                <CheckCircle2 size={17} />
+                <span>{successMsg || "\u00a0"}</span>
+            </div>
 
             <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
                 Pilih data yang ingin direset secara selektif tanpa menghapus master dompet &amp; kategori, atau hapus
@@ -214,7 +216,7 @@ export function DangerZone({
                             />
                         </Field>
 
-                        <ErrorNote message={error} />
+                        <ErrorNote message={error} reserveSpace />
 
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                             <button type="button" className="btn" onClick={closeModal} disabled={busy}>
@@ -224,12 +226,10 @@ export function DangerZone({
                                 type="submit"
                                 className="btn danger"
                                 disabled={!phraseMatches || busy}
+                                aria-busy={busy || undefined}
                             >
-                                {busy
-                                    ? "Memproses…"
-                                    : modalMode === "wipe"
-                                      ? "Wipe Semua Data"
-                                      : "Jalankan Reset"}
+                                {busy && <Loader2 size={14} className="spin-icon" aria-hidden="true" />}{" "}
+                                {modalMode === "wipe" ? "Wipe Semua Data" : "Jalankan Reset"}
                             </button>
                         </div>
                     </form>
