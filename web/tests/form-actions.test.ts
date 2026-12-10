@@ -108,3 +108,47 @@ describe("formActions logic (T6 / #70)", () => {
         }
     });
 });
+
+describe("EntryFormFooter & EntryForm submit bar (T7 / #71)", () => {
+    it("EntryForm memakai EntryFormFooter, tetap < 400 baris, dan menjaga keepOpenAfterSubmit", () => {
+        const entryFormPath = path.join(WEB_DIR, "features/transactions/EntryForm.tsx");
+        const content = fs.readFileSync(entryFormPath, "utf8");
+        const lineCount = content.split(/\r?\n/).length;
+
+        assert.ok(lineCount < 400, `EntryForm.tsx harus < 400 baris, saat ini ${lineCount}`);
+        assert.match(content, /import\s+\{\s*EntryFormFooter\s*\}\s+from\s+"\.\/EntryFormFooter"/);
+        assert.match(content, /<EntryFormFooter\b/);
+        assert.doesNotMatch(content, /Menyimpan…/);
+        assert.doesNotMatch(content, /Konfirmasi Hapus/);
+        assert.match(content, /onPrimaryClick=\{\(\) => \{\s*keepOpenAfterSubmit\.current = false;\s*\}\}/);
+        assert.match(content, /onSaveAndAgainClick=\{\(\) => \{\s*keepOpenAfterSubmit\.current = true;\s*\}\}/);
+    });
+
+    it("EntryFormFooter memakai formActions.ts untuk urutan tombol, label busy stabil, dan konfirmasi hapus 2-langkah", () => {
+        const footerPath = path.join(WEB_DIR, "features/transactions/EntryFormFooter.tsx");
+        const content = fs.readFileSync(footerPath, "utf8");
+
+        assert.match(content, /from\s+"\.\.\/\.\.\/lib\/formActions"/);
+        assert.match(content, /getBusyButtonState\(/);
+        assert.match(content, /orderFormActions\(/);
+        assert.doesNotMatch(content, /Menyimpan…/);
+        assert.match(content, /aria-busy=\{primaryState\.ariaBusy\}/);
+        assert.match(content, /className="spin-icon"/);
+        assert.match(content, /className="entry-v4-confirm-text"\s+role="alert"/);
+        assert.match(content, />\s*Batal\s*</);
+        assert.match(content, /getBusyButtonState\("Ya, hapus",\s*busy\)/);
+
+        // Verifikasi urutan slot: Hapus (kiri) -> + Simpan & Lagi -> Simpan (kanan)
+        const createOrder = orderFormActions([
+            { id: "save", slot: "primary" },
+            { id: "save-again", slot: "secondary" },
+        ]);
+        assert.deepEqual(createOrder.map((a) => a.id), ["save-again", "save"]);
+
+        const editOrder = orderFormActions([
+            { id: "save", slot: "primary" },
+            { id: "delete", slot: "destructive" },
+        ]);
+        assert.deepEqual(editOrder.map((a) => a.id), ["delete", "save"]);
+    });
+});

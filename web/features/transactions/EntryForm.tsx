@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, Plus, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
+import { Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
 import { CatIcon, ErrorNote } from "../../components/ui";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
 import {
@@ -10,6 +10,7 @@ import {
 import type { QuickParseResult } from "../../lib/quickParse";
 import { CategoryGridSheet } from "./CategoryGridSheet";
 import { EntryBalanceHint } from "./EntryBalanceHint";
+import { EntryFormFooter } from "./EntryFormFooter";
 import { EntryNumpad } from "./EntryNumpad";
 import { EntryOptionsSheet } from "./EntryOptionsSheet";
 import { BudgetHint } from "../budgets/BudgetHint";
@@ -359,20 +360,18 @@ export function EntryForm({
                     <EntryNumpad state={calcState} onKey={handleNumpadKey} onDone={() => setNumpadOpen(false)} />
                 )}
 
-                <div className="entry-v4-submit-bar">
-                    {tx && !confirmDelete && <button type="button" className="btn danger-outline" disabled={busy} onClick={() => setConfirmDelete(true)}>Hapus</button>}
-                    {tx && confirmDelete && <button type="button" className="btn danger" disabled={busy} onClick={removeTx}>Konfirmasi Hapus</button>}
-                    <button type="submit" disabled={busy} className="btn primary entry-v4-submit-btn"
-                        onClick={() => { keepOpenAfterSubmit.current = false; }}>
-                        {busy ? "Menyimpan…" : tx ? "Simpan Perubahan" : "Simpan"}
-                    </button>
-                    {!tx && !submitPath && (
-                        <button type="submit" disabled={busy} className="btn entry-v4-again-btn" title="Simpan lalu langsung catat transaksi berikutnya"
-                            onClick={() => { keepOpenAfterSubmit.current = true; }}>
-                            <Plus size={15} /> Simpan &amp; Lagi
-                        </button>
-                    )}
-                </div>
+                <EntryFormFooter
+                    isEdit={!!tx}
+                    canKeepOpen={!tx && !submitPath}
+                    busy={busy}
+                    confirmDelete={confirmDelete}
+                    txAmount={tx?.amount}
+                    onPrimaryClick={() => { keepOpenAfterSubmit.current = false; }}
+                    onSaveAndAgainClick={() => { keepOpenAfterSubmit.current = true; }}
+                    onRequestDelete={() => setConfirmDelete(true)}
+                    onCancelDelete={() => setConfirmDelete(false)}
+                    onConfirmDelete={removeTx}
+                />
             </form>
 
             {catSheetOpen && kind !== "transfer" && kind !== "refund" && (
