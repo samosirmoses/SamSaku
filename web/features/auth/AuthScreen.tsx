@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { KeyRound, LogIn, ShieldCheck, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
 import {
     loginWithCredentials,
@@ -132,8 +132,15 @@ export function AuthScreen({
                                     placeholder="••••••••"
                                 />
                             </Field>
-                            <button type="submit" disabled={busy} className="btn primary" style={{ minHeight: 46 }}>
-                                <LogIn size={16} /> {busy ? "Memeriksa…" : "Masuk ke SamSaku"}
+                            <button
+                                type="submit"
+                                disabled={busy}
+                                aria-busy={busy || undefined}
+                                className="btn primary"
+                                style={{ minHeight: 46 }}
+                            >
+                                {busy ? <Loader2 size={16} className="spin-icon" aria-hidden="true" /> : <LogIn size={16} />}{" "}
+                                Masuk ke SamSaku
                             </button>
                             <small className="muted" style={{ textAlign: "center" }}>
                                 Sesi login otomatis aktif 90 hari menggunakan cookie terenkripsi.
@@ -190,8 +197,15 @@ export function AuthScreen({
                                     placeholder="Minimal 8 karakter"
                                 />
                             </Field>
-                            <button type="submit" disabled={busy} className="btn primary" style={{ minHeight: 46 }}>
-                                <UserPlus size={16} /> {busy ? "Membuat akun…" : "Buat Akun Pribadi"}
+                            <button
+                                type="submit"
+                                disabled={busy}
+                                aria-busy={busy || undefined}
+                                className="btn primary"
+                                style={{ minHeight: 46 }}
+                            >
+                                {busy ? <Loader2 size={16} className="spin-icon" aria-hidden="true" /> : <UserPlus size={16} />}{" "}
+                                Buat Akun Pribadi
                             </button>
                         </>
                     )}
@@ -245,13 +259,20 @@ export function AuthScreen({
                                     placeholder="Token server untuk mengklaim data lama"
                                 />
                             </Field>
-                            <button type="submit" disabled={busy} className="btn primary" style={{ minHeight: 46 }}>
-                                <ShieldCheck size={16} /> {busy ? "Mengaktifkan…" : "Aktifkan Akun Admin"}
+                            <button
+                                type="submit"
+                                disabled={busy}
+                                aria-busy={busy || undefined}
+                                className="btn primary"
+                                style={{ minHeight: 46 }}
+                            >
+                                {busy ? <Loader2 size={16} className="spin-icon" aria-hidden="true" /> : <ShieldCheck size={16} />}{" "}
+                                Aktifkan Akun Admin
                             </button>
                         </>
                     )}
 
-                    <ErrorNote message={error} />
+                    <ErrorNote message={error} reserveSpace />
                 </form>
 
                 <div style={{ textAlign: "center", borderTop: "1px solid var(--line)", paddingTop: 10 }}>

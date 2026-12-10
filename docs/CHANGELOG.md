@@ -4,6 +4,66 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.3.0] — 2026-12-10
+
+### Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (#74)
+
+- **Migrasi footer `FormActions` (`web/features/reviews/{ReviewModal,ReviewsView}.tsx`, `web/features/transactions/{TransactionDetailModal,CategoryPicker}.tsx`, `web/features/dashboard/SmartInsightStrip.tsx`, `web/features/budgets/{BillsPanel,BudgetsView}.tsx`, `web/styles/components.css`):** menyeragamkan sisa footer dan baris tombol ke komponen `FormActions` (urutan standar, tombol sama lebar di mobile, konfirmasi hapus dua langkah, label stabil saat `busy` tanpa `'Menyimpan…'` / `'Menghapus…'` / `'Mengirim…'`, dan menghapus inline style `marginTop` pada baris tombol) tanpa mengubah handler maupun pemanggilan API.
+- **Tes & penutupan blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T10 (#74), melengkapi Checklist Status T1–T10, dan menutup blueprint `ui-konsistensi.md` (`Status: Selesai`).
+
+### Migrasi FormActions: Master, Kategori, Pengaturan, Profil (#73)
+
+- **Migrasi footer `FormActions` (`web/features/masters/{CategoryEdit,MasterForm,MerchantRulesPanel,ReconcileAccountModal}.tsx`, `web/features/categories/{AddCategoryModal,CategoryDetailSheet}.tsx`, `web/features/settings/{AppLockSection,BackupCard,BackupRestoreSection,DangerZone,SettingsView}.tsx`, `web/features/profile/UserAccessPanel.tsx`):** menyeragamkan seluruh footer tombol form/sheet ke komponen `FormActions` dengan urutan standar, tombol sama lebar di mobile, label stabil saat `busy` (`aria-busy="true"` + *spinner*, tanpa `'Menyimpan…'` / `'Menyesuaikan…'` / `'Memverifikasi…'` / `'Memulihkan…'`), serta menghapus inline style `justifyContent`/`margin` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T9 (#73) untuk memverifikasi pemakaian `FormActions`, ketiadaan label busy lama maupun inline `justifyContent`, dan menandai Tahap T9 selesai.
+
+### Catat Transaksi: target sentuh 44px & anti-geser pesan error (#72)
+
+- **Target sentuh & stabilitas form Catat Transaksi (`web/styles/entry.css`, `web/features/transactions/EntryForm.tsx`):** menaikkan tinggi minimal `.entry-v4-segments button`, `.entry-v4-pill`, dan `.icon-btn` di form Catat ke `44px` pada layar mobile (`<= 768px`) dengan menghapus override `34px`, mempertahankan pengecualian tombol numpad `40px` pada tinggi layar `<= 780px`, memindahkan tampilan pesan error ke `.entry-v4-status-line` bertinggi tetap (`36px`, muat 2 baris penuh dan dapat digulir tanpa elipsis, `role="alert"`) sehingga tidak menggeser numpad maupun tombol `Simpan`, serta memosisikan `EntryQuickTextBar` mengambang di bawah topbar agar tidak mendorong tata letak form.
+- **Tes & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T8 (#72), menandai Tahap T8 dan baris *Form Catat Transaksi* pada tabel *Audit Layout Shift* selesai, serta mencatat perilaku viewport sangat pendek `360x640` di bagian *Penyimpangan dari Rencana*.
+
+### Catat Transaksi: footer tombol konsisten & label stabil (#71)
+
+- **Footer form Catat Transaksi (`web/features/transactions/EntryFormFooter.tsx`, `EntryForm.tsx`, `web/styles/entry.css`):** menulis ulang `EntryFormFooter` menggunakan logika `web/lib/formActions.ts` (`orderFormActions`, `getBusyButtonState`) untuk menata urutan tombol `Hapus` (kiri, mode edit) → `+ Simpan & Lagi` (mode tambah baru) → `Simpan`/`Simpan Perubahan` (paling kanan), menjaga label tombol tetap stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*, tanpa `'Menyimpan…'`), serta menampilkan konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri di atas tombol `Batal` dan `Ya, hapus` tanpa mengubah alur submit/hapus maupun `keepOpenAfterSubmit`.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit untuk `EntryFormFooter` & `EntryForm`, memperbarui ringkasan modul `transactions/`, dan menandai Tahap T7 (#71) selesai.
+
+### Komponen FormActions + migrasi footer Anggaran, Tagihan, Aset (#70)
+
+- **Komponen & logika `FormActions` (`web/components/ui/FormActions.tsx`, `web/components/ui/index.ts`, `web/lib/formActions.ts`, `web/styles/components.css`):** menambahkan komponen footer tombol standar sesuai `docs/UI_UX_RULES.md` §10 dengan urutan destruktif di kiri → sekunder → utama paling kanan, tombol sama lebar pada layar mobile (`<= 768px`), label stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*), serta konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri.
+- **Migrasi footer Anggaran, Tagihan, dan Aset (`web/features/budgets/{BudgetFormModal,BillFormModal,BillPayModal,BudgetTransferModal,GoalActionModal,GoalsPanel,MonthPlanCard,SchemeWizardModal,SchemeManageTab}.tsx`, `web/features/bills/BillDetailSheet.tsx`, `web/features/assets/ValuationModal.tsx`):** menyeragamkan seluruh footer form/sheet ke `FormActions`, menghapus label `'Menyimpan…'` / `'Yakin hapus?'` serta inline style `justifyContent` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `web/tests/layout-stability.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit logika `formActions` + pemindaian label lama, memperbarui struktur modul di arsitektur, dan menandai Tahap T6 (#70) selesai.
+
+### Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login (#69)
+
+- **Anggaran, Tagihan, Tabungan & Kategori (`MonthPlanCard.tsx`, `BillsPage.tsx`, `GoalsPanel.tsx`, `SchemeWizardModal.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`, `components.css`):** memesan ruang pesan error via `<ErrorNote reserveSpace />`, mempertahankan label tombol saat `busy` (`Simpan`, `Lunas`, `Simpan Target`) dengan *spinner* + `aria-busy`, memberi `min-height: 180px` pada `.scheme-loading-state`, serta menetapkan `min-width: 82px` pada tombol `Atur`/`Selesai` (`.cat-manage-btn`).
+- **Profil — Laporan, Impor, Backup, Pengaturan & Kelola User (`ReportsView.tsx`, `ImporterView.tsx`, `BackupCard.tsx`, `SettingsView.tsx`, `AppLockSection.tsx`, `DangerZone.tsx`, `UserAccessPanel.tsx`, `web/styles/pages.css`, `components.css`):** menyelaraskan tinggi status pratinjau laporan (`.report-preview-status` `min-height: 360px`), menyatukan pesan sukses/error/busy ke slot bertinggi tetap (`.status-feedback-slot` `min-height: 44px` & `.success.is-empty`), mempertahankan slot kode tautan Telegram (`.tg-code-box` `min-height: 76px` + `.is-empty`), dan menjaga label tombol tetap stabil saat `busy`.
+- **Login & Kunci PIN (`AuthScreen.tsx`, `AppLockOverlay.tsx`, `web/styles/components.css`):** memesan ruang `<ErrorNote reserveSpace />` pada form autentikasi dan `.app-lock-error` (`min-height: 20px` + `.is-empty`) di atas keypad PIN, serta menjaga label tombol submit tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T5 (#69) dan menandai seluruh baris T5 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Perbaiki pergeseran tata letak: Beranda, Transaksi, Analisa (#68)
+
+- **Beranda (`web/features/dashboard/DashboardView.tsx`, `SmartInsightStrip.tsx`, `web/styles/components.css`, `v4.css`):** mempertahankan slot `.hero-safe-pill` (`.is-hidden` dengan `visibility: hidden` + `pointer-events: none`) dan `.hero-ratio-track` (`.is-empty` dengan `visibility: hidden`) agar tinggi kartu Hero tetap stabil saat berpindah siklus, serta menjaga label tombol `Simpan 1-Klik` tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Transaksi (`web/features/transactions/TransactionsToolbar.tsx`, `TransactionsView.tsx`, `web/styles/pages.css`):** mempertahankan tab `Kalender` & `Mingguan` dalam keadaan `disabled` saat `scope === "all"` agar tab `Tinjauan` tidak bergeser, memesan ruang tombol clear `X` (`.tx-search-clear.is-hidden`), menetapkan `min-width: 156px` pada `.tx-summary-count`, serta memesan ruang pesan error lintas siklus (`.tx-global-error` dengan `min-height: 20px` + `.is-empty`).
+- **Analisa (`web/features/analytics/TrendsPanel.tsx`, `health/HealthPanel.tsx`, `SpendingPaceChart.tsx`, `web/styles/health.css`):** menyelaraskan tinggi status memuat tab Tren & Kesehatan lewat `.card.loading.analytics-panel-loading` (`min-height: 420px`), mempertahankan slot `.health-live-notice` (`min-height: 56px` + `.is-hidden`), serta memesan ruang baris `.pace-status` (`min-height: 19px` + `.is-empty`).
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T4 (#68) dan menandai seluruh baris T4 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Hilangkan pergeseran tata letak global (gutter, Bulan Ini, pil sinkron, kartu memuat) (#67)
+
+- **Anti layout shift global (`web/styles/base.css`, `web/styles/components.css`, `web/components/layout/AppChrome.tsx`, `web/components/ui/FormControls.tsx`):** menetapkan `scrollbar-gutter: stable` pada `html` saja agar pembukaan `Modal` tidak menggeser lebar layar desktop, mempertahankan slot tombol `Bulan Ini` di `CyclePickerControl` dengan `.cycle-today-btn.is-hidden` (`visibility: hidden` + `pointer-events: none`, `aria-hidden="true"`, `tabIndex={-1}`), memberi `min-width: 104px` pada `.syncing-pill`, menetapkan `min-height: 240px` pada `.card.loading`, serta menambahkan prop opsional `reserveSpace` pada `ErrorNote`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian statis untuk seluruh aturan anti layout shift global dan menandai seluruh baris T3 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Token kontrol: radius, target sentuh 44px, warna tanpa hardcode (#66)
+
+- **Token kontrol & tema (`web/styles/tokens.css`, `components.css`, `base.css`, `pages.css`):** menambahkan token `--danger-bg`, `--danger-bg-hover`, `--danger-fg`, dan `--shadow-control` pada tema terang dan gelap; menyelaraskan radius `.btn`/`.month-btn` ke `var(--radius-control)`, `.btn.sm` ke `12px`, judul `.page-heading h1` ke `clamp(20px, 2.2vw, 24px)`, target sentuh mobile (`<= 768px`) minimal `44px` untuk `.btn`/`.btn.sm`/`.month-btn`/`.icon-btn`, serta mengganti warna/bayangan hardcode Tailwind Slate (`#dc2626`, `#b91c1c`, `rgba(15, 23, 42, ...)`).
+- **Tes pemindai token CSS (`web/tests/design-tokens.test.ts`):** menambahkan tes unit yang memindai seluruh `web/styles/*.css` terhadap warna hardcode terlarang serta memverifikasi ketersediaan token di tema terang/gelap dan aturan kontrol utama.
+- **Blueprint (`docs/plans/ui-konsistensi.md`):** memperbarui status Tahap T2 (#66) pada Checklist Status.
+
+### Konvensi Pola Tombol, Anti Layout Shift, blueprint & audit semua halaman (#65)
+
+- **Konstitusi UI/UX (`docs/UI_UX_RULES.md`):** menambahkan §10 *Pola Tombol & Anti Layout Shift* (urutan footer aksi destruktif di kiri, `Batal` lalu aksi utama paling kanan, tombol sama lebar di `<= 768px`, label stabil saat `busy` dengan *spinner* + `aria-busy`, konfirmasi hapus dua langkah dengan teks peringatan di baris sendiri, elemen kondisional wajib memesan ruang), menegaskan token radius `var(--radius-control)` / `.btn.sm` `12px`, target sentuh `44px` di `<= 768px` untuk `.btn`/`.icon-btn`/`.month-btn`, judul halaman `h1` `clamp(20px, 2.2vw, 24px)`, serta menyelaraskan §8 Catat Transaksi (urutan submit bar `Hapus` · `+ Simpan & Lagi` · `Simpan`, label `Simpan` tetap saat `busy`, segmen/kapsul `>= 44px`, dan pengecualian numpad `40px` di tinggi `<= 780px`).
+- **Blueprint & Audit (`docs/plans/ui-konsistensi.md`):** membuat blueprint tahap T1–T10 beserta Checklist Status, tabel *Audit Layout Shift* terverifikasi untuk seluruh halaman dan form Catat Transaksi, bagian *Penyimpangan dari Rencana*, dan *Asumsi Belum Terverifikasi*.
+
+---
+
 ## [4.2.0] — 2026-12-10
 
 ### Sheet rincian kategori di halaman Kategori (#58)

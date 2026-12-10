@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { CatIcon, ErrorNote, Field } from "../../components/ui";
+import { CatIcon, ErrorNote, Field, FormActions } from "../../components/ui";
 import { del, patch } from "../../lib/api";
 import type { Category } from "../../lib/domain";
 import { eligibleParents } from "../../lib/categoryTree";
@@ -115,21 +115,23 @@ export function CategoryEdit({
                 Arsipkan untuk transaksi berikutnya
             </label>
             <ErrorNote message={error} />
-            <div className="btns">
-                <button type="submit" className="btn primary" disabled={busy}>
-                    Simpan perubahan
-                </button>
-                {!confirmDelete && (
-                    <button
-                        type="button"
-                        className="btn danger-outline"
-                        disabled={busy}
-                        onClick={() => setConfirmDelete(true)}
-                    >
-                        <Trash2 size={15} /> Hapus kategori
-                    </button>
-                )}
-            </div>
+            <FormActions
+                busy={busy}
+                destructive={
+                    !confirmDelete
+                        ? {
+                              label: "Hapus kategori",
+                              icon: <Trash2 size={15} />,
+                              requireConfirm: false,
+                              onConfirm: () => setConfirmDelete(true),
+                          }
+                        : null
+                }
+                primary={{
+                    label: "Simpan perubahan",
+                    type: "submit",
+                }}
+            />
 
             {confirmDelete && (
                 <div className="danger-box">
@@ -140,19 +142,18 @@ export function CategoryEdit({
                             <CategoryOptions categories={siblingCandidates} includeArchived />
                         </select>
                     </Field>
-                    <div className="btns">
-                        <button type="button" className="btn danger" disabled={busy} onClick={removeCategory}>
-                            Ya, hapus kategori
-                        </button>
-                        <button
-                            type="button"
-                            className="btn"
-                            disabled={busy}
-                            onClick={() => setConfirmDelete(false)}
-                        >
-                            Batal
-                        </button>
-                    </div>
+                    <FormActions
+                        busy={busy}
+                        secondary={{
+                            label: "Batal",
+                            onClick: () => setConfirmDelete(false),
+                        }}
+                        primary={{
+                            label: "Ya, hapus kategori",
+                            variant: "danger",
+                            onClick: removeCategory,
+                        }}
+                    />
                 </div>
             )}
         </form>

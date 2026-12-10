@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { del, post } from "../../lib/api";
 import { type Data, type Scheme, type SchemeRule, money } from "../../lib/domain";
 
@@ -198,11 +198,10 @@ export function SchemeManageTab({
                     <Plus size={13} /> Tambah baris pos
                 </button>
                 <ErrorNote message={error} />
-                <div className="btns" style={{ justifyContent: "flex-end" }}>
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Menyimpan…" : "Simpan Skema"}
-                    </button>
-                </div>
+                <FormActions
+                    busy={busy}
+                    primary={{ label: "Simpan Skema", type: "submit" }}
+                />
             </form>
         </div>
     );

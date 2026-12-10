@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Budget, type Category, formatDots, money, parseDigits } from "../../lib/domain";
 
@@ -190,14 +190,11 @@ export function BudgetTransferModal({
                     )}
 
                     <ErrorNote message={error} />
-                    <div className="btns" style={{ justifyContent: "flex-end" }}>
-                        <button type="button" className="btn" onClick={onClose} disabled={busy}>
-                            Batal
-                        </button>
-                        <button type="submit" className="btn primary" disabled={busy || numAmount <= 0}>
-                            {busy ? "Memproses…" : "Geser Dana"}
-                        </button>
-                    </div>
+                    <FormActions
+                        busy={busy}
+                        secondary={{ label: "Batal", onClick: onClose }}
+                        primary={{ label: "Geser Dana", type: "submit", disabled: numAmount <= 0 }}
+                    />
                 </form>
             ) : (
                 <p className="empty">Buat minimal 1 pos anggaran dan 2 kategori pengeluaran terlebih dahulu.</p>

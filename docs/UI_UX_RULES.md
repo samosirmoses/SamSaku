@@ -55,7 +55,7 @@ Seluruh warna komponen **wajib** menggunakan CSS custom properties dari `web/sty
 2. **Kesejajaran Angka Wajib (`tabular-nums`):** Seluruh nominal Rupiah, persentase, tanggal, dan angka tabel **wajib** memakai `font-variant-numeric: tabular-nums` agar satuan dan titik ribuan sejajar vertikal.
 3. **Skala & Kontras Ukuran Tegas:**
    - **Nominal Hero & Layar Kalkulator:** `clamp(30px, 5vw, 42px)`, `font-weight: 700`, `letter-spacing: -0.03em`. Wajib menyusutkan ukuran font otomatis untuk nominal panjang (`>= 12` dan `>= 15` karakter) agar tidak pernah terpotong (`...`) atau pecah ke baris baru.
-   - **Judul Halaman:** `20px–24px`, `font-weight: 700`, `letter-spacing: -0.02em`.
+   - **Judul Halaman (`h1`):** `clamp(20px, 2.2vw, 24px)`, `font-weight: 700`, `letter-spacing: -0.02em`.
    - **Judul Seksi:** `15px–16px`, `font-weight: 650`.
    - **Item Daftar Utama (Transaksi/Kategori/Dompet):** `14.5px`, `font-weight: 600`.
    - **Metadata Baris:** Maksimal **1 baris ringkas** (`12.5px`, warna `--muted`), dipisahkan dengan titik tengah (`Dompet · Kategori · 6 Des`).
@@ -68,7 +68,7 @@ Seluruh warna komponen **wajib** menggunakan CSS custom properties dari `web/sty
 1. **Kanvas Tengah Terfokus (Desktop/Tablet):** Konten halaman wajib dibatasi `max-width: 920px` di tengah area kerja dengan *padding* horizontal lega (`20px` di HP, `32px–44px` di desktop) dan jarak antar seksi utama `20px–24px`.
 2. **Sudut Organik & Elevasi Lembut:**
    - Kartu utama & Hero: `border-radius: 22px`, bayangan halus `0 2px 14px rgba(20, 35, 31, 0.04)` (tanpa garis border tebal).
-   - Tombol & input: `border-radius: 12px–14px`.
+   - Tombol & input: memakai token `var(--radius-control)` (`13px`), dengan varian kecil `.btn.sm` memakai `border-radius: 12px`.
    - Wadah ikon (*squircle*): `border-radius: 13px–14px`.
 3. **Wajib *Bottom Sheet* di Mobile (`<= 768px`):**
    - Seluruh dialog form, pemilih kategori, rincian transaksi, dan rincian kategori di HP **wajib** tampil sebagai *Bottom Sheet* yang meluncur mulus dari bawah layar (`border-radius: 24px 24px 0 0`), dilengkapi garis pegangan (*drag handle*) tipis di bagian atas serta ruang aman `env(safe-area-inset-bottom)`.
@@ -129,10 +129,10 @@ Form pencatatan transaksi harus bebas dari kesan rumit dan pusing:
    - Baris kapsul ringkas: `[Dompet] · [Tanggal] · [⋯ Opsi]`,
    - **1 baris rapi Ikon Kategori Tersering** + tombol `Semua` (5 ikon di desktop, 3 ikon di HP agar 1 baris 4 kolom),
    - Baris *Sisa saldo* tersamar (`Rp ••••••` + ikon 👁 untuk mengintip),
-   - **Numpad kalkulator bersih** + tombol utama `Simpan` dan tombol sekunder `+ Simpan & Lagi` untuk input beruntun.
+   - **Numpad kalkulator bersih** + baris aksi bawah berurutan `Hapus` (terpisah di kiri saat mode ubah), `+ Simpan & Lagi`, dan tombol utama `Simpan` paling kanan; label `Simpan` tetap saat `busy` (pakai indikator *spinner* + `aria-busy`, tidak berubah menjadi `"Menyimpan…"`).
 2. **Pemilih Kategori Wajib *Grid Ikon 4 Kolom Seragam*:** Dilarang menumpuk puluhan *chip* teks panjang-pendek tidak rata di dalam form utama. Saat pengguna menekan `Semua` kategori, tampilkan *Sheet* khusus berisi kolom pencarian dan **Grid 4 Kolom sejajar** (ikon *squircle* di atas + nama pendek rapi di bawah, dengan subkategori yang muncul tenang tanpa membuat tinggi form melompat-lompat).
 3. **Pemisahan Fitur Lanjutan (*Progressive Disclosure*):** Mode *Scan Struk AI*, *Ketik Kalimat Cepat*, *Split Kategori*, *Refund*, dan *Jadikan Tagihan Rutin* wajib dipisahkan ke *sheet* atau menu sekunder (`⋯ Opsi`) agar 95% pencatatan harian selesai dalam ~3 detik tanpa gangguan visual.
-4. **Anti Layout Shift (*Stable Sheet*):** Di mobile, sheet input wajib bertinggi tetap (`92dvh`); numpad & tombol `Simpan` menempel di bawah. Elemen yang muncul saat mengetik (ekspresi kalkulator `25.000 + 15.000 =`, pesan *Tersimpan*, status scan) wajib memakai baris status bertinggi tetap di bawah nominal, nominal bertinggi tetap (perubahan ukuran font hanya horizontal), dan ukuran grid kategori tidak boleh berubah saat numpad dibuka/ditutup. Di HP, mengetuk nominal membuka numpad (bukan keyboard sistem) dan fokus ke *Catatan* menutup numpad.
+4. **Anti Layout Shift (*Stable Sheet*):** Di mobile, sheet input wajib bertinggi tetap (`92dvh`); numpad & tombol `Simpan` menempel di bawah. Elemen yang muncul saat mengetik (ekspresi kalkulator `25.000 + 15.000 =`, pesan *Tersimpan*, status scan) wajib memakai baris status bertinggi tetap di bawah nominal, nominal bertinggi tetap (perubahan ukuran font hanya horizontal), dan ukuran grid kategori tidak boleh berubah saat numpad dibuka/ditutup. Di HP, mengetuk nominal membuka numpad (bukan keyboard sistem) dan fokus ke *Catatan* menutup numpad. Segmen jenis (`Keluar · Masuk · Transfer`) dan kapsul `[Dompet] · [Tanggal] · [⋯ Opsi]` wajib bertinggi minimal `44px` di mobile (`<= 768px`) pada semua tinggi layar; pengecualian khusus hanya berlaku untuk tombol numpad yang boleh `40px` pada tinggi layar `<= 780px`.
 5. **Penjaga Saldo di Form (*Balance Guard*):** Saldo dompet **tidak boleh** tampil terbuka secara default di form input (kapsul dompet hanya menampilkan nama). Sisa saldo tampil sebagai `Rp ••••••` dengan ikon 👁 untuk mengintip sementara (tidak disimpan); kartu dompet transfer & simulasi saldo transfer mengikuti status yang sama. Peringatan `Saldo tidak cukup` tetap tampil tanpa membuka angka.
 
 ---
@@ -142,6 +142,29 @@ Form pencatatan transaksi harus bebas dari kesan rumit dan pusing:
 1. **Halaman Masuk yang Tenang & Bermartabat:** Saat pengguna belum login, tampilkan **Halaman Login khusus** beridentitas logo SamSaku (mendukung *Aktivasi Admin 1x* saat server baru dipasang, *Masuk Email/Username + Password* bersesi 90 hari, *Daftar dengan Kode Undangan*, dan tautan kecil *Lihat Simulasi Demo* di bagian bawah) — **dilarang** langsung melempar pengguna yang belum login ke dashboard ramai berisi data palsu.
 2. **Onboarding Akun Baru:** Setiap user baru yang mendaftar melalui Kode Undangan wajib langsung dibekali kategori awal berikon yang rapi dan dompet pertama sehingga halaman Beranda barunya tampak bersih, ramah, dan siap pakai.
 3. **Ergonomi Sentuh & Aksesibilitas:**
-   - Area sentuh seluruh tombol/kontrol di mobile minimal **`44 × 44 px`** dengan jarak aman antar target minimal `8 px`.
+   - Area sentuh seluruh tombol/kontrol di mobile (`<= 768px`), termasuk `.btn`, `.icon-btn`, dan `.month-btn`, minimal **`44 × 44 px`** dengan jarak aman antar target minimal `8 px`.
    - Hormati `prefers-reduced-motion: reduce` bagi pengguna yang sensitif terhadap animasi.
    - Setiap file komponen TSX wajib dijaga tetap modular dan fokus (`< 400` baris per file) sesuai standar arsitektur repositori.
+
+---
+
+## 10. Pola Tombol & Anti Layout Shift
+
+Aturan ini menjamin setiap form, sheet, dan halaman terasa stabil (tidak bergeser saat interaksi atau memuat data) serta konsisten posisi tombolnya di seluruh aplikasi:
+
+1. **Urutan Tombol Footer Form & Sheet:**
+   - Aksi destruktif (`Hapus`) diletakkan **terpisah di sisi kiri**.
+   - Tombol sekunder (`Batal`) berada di kiri tombol utama, dan **tombol aksi utama (`Simpan` / konfirmasi) selalu paling kanan**.
+   - Pada layar mobile (`<= 768px`), tombol-tombol footer utama tampil **sama lebar** agar proporsional dan mudah dijangkau ibu jari.
+2. **Label Tombol Stabil saat `busy`:**
+   - Teks tombol **tidak boleh berubah** menjadi `"Menyimpan…"`, `"Memproses…"`, atau `"Menyiapkan…"` saat request berjalan karena mengubah lebar tombol dan menggeser elemen di sampingnya.
+   - Pertahankan label asli tombol dan tampilkan indikator *spinner* ringkas bersama atribut `aria-busy="true"` serta `disabled`.
+3. **Konfirmasi Hapus Dua Langkah:**
+   - Mengetuk `Hapus` tidak boleh langsung mengganti teks tombol di tempat hingga lebarnya melonjak. Tampilkan baris konfirmasi dua langkah dengan **teks peringatan di baris sendiri**, diikuti tombol batal dan tombol konfirmasi hapus.
+4. **Elemen Kondisional Wajib Memesan Ruang (Anti Layout Shift):**
+   - Pesan error (`ErrorNote`), status sukses/tersimpan, tombol kondisional (mis. `Bulan Ini` di pemilih siklus, tombol clear `X`), pil sinkronisasi, dan kartu pemuatan (`.card.loading`) wajib memesan ruang (`visibility: hidden`, `min-height`, atau slot bertinggi tetap) — **bukan** *unmount* mendadak yang mendorong konten di bawah atau di sampingnya.
+   - Pembukaan dialog/sheet tidak boleh menggeser lebar layar desktop akibat hilangnya scrollbar (gunakan `scrollbar-gutter: stable` atau kompensasi setara).
+5. **Konsistensi Token Kontrol & Skala Judul:**
+   - Radius tombol & input wajib memakai token `var(--radius-control)` (`13px`), dan varian kecil `.btn.sm` memakai `12px`.
+   - Target sentuh `.btn`, `.icon-btn`, dan `.month-btn` pada layar `<= 768px` wajib minimal `44px`.
+   - Judul halaman `h1` wajib memakai `clamp(20px, 2.2vw, 24px)`.

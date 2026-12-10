@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, Inbox, Info } from "lucide-react";
+import { FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import type { Data, SmartInsight } from "../../lib/domain";
 import { buildQuickReviewPayload } from "../reviews/reviewHelpers";
@@ -56,23 +57,32 @@ export function SmartInsightStrip({
                     {top.detail && <small>{top.detail}</small>}
                 </div>
             </div>
-            <div className="sis-actions">
-                {quickPayload && (
-                    <button type="button" className="btn primary sm" disabled={busy} onClick={quickApprove}>
-                        <Check size={13} /> {busy ? "Menyimpan…" : "Simpan 1-Klik"}
-                    </button>
-                )}
-                {top.action_label && (
-                    <button
-                        type="button"
-                        className="btn sm"
-                        disabled={busy}
-                        onClick={() => onNavigate(top.action_page, top.action_tab)}
-                    >
-                        {top.action_label} <ArrowRight size={13} />
-                    </button>
-                )}
-            </div>
+            {(quickPayload || top.action_label) && (
+                <FormActions
+                    className="sis-actions"
+                    busy={busy}
+                    secondary={
+                        top.action_label
+                            ? {
+                                  label: top.action_label,
+                                  icon: <ArrowRight size={13} />,
+                                  className: "sm",
+                                  onClick: () => onNavigate(top.action_page, top.action_tab),
+                              }
+                            : null
+                    }
+                    primary={
+                        quickPayload
+                            ? {
+                                  label: "Simpan 1-Klik",
+                                  icon: <Check size={13} />,
+                                  className: "sm",
+                                  onClick: quickApprove,
+                              }
+                            : null
+                    }
+                />
+            )}
         </div>
     );
 }

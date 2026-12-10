@@ -15,7 +15,7 @@ import {
     Wallet,
 } from "lucide-react";
 import type { PlanTab } from "../../components/layout/navigation";
-import { CatIcon, EmptyState, ErrorNote } from "../../components/ui";
+import { CatIcon, EmptyState, ErrorNote, FormActions } from "../../components/ui";
 import { del } from "../../lib/api";
 import { type Budget, type Data, money } from "../../lib/domain";
 import { BillsPanel } from "./BillsPanel";
@@ -180,25 +180,25 @@ export function BudgetsView({
                                     Realisasi kategori induk otomatis menjumlahkan seluruh subkategorinya.
                                 </small>
                             </div>
-                            <div className="btns">
-                                {budgets.length >= 1 && expenseCategories.length >= 2 && (
-                                    <button
-                                        type="button"
-                                        className="btn sm"
-                                        onClick={() => setTransferSpec({})}
-                                        title="Pindahkan batas anggaran dari pos surplus ke pos lain"
-                                    >
-                                        <ArrowLeftRight size={14} /> Geser Pos
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    className="btn primary sm"
-                                    onClick={() => setModalSpec({ catId: expenseCategories[0]?.id })}
-                                >
-                                    <Plus size={14} /> Atur Anggaran
-                                </button>
-                            </div>
+                            <FormActions
+                                secondary={
+                                    budgets.length >= 1 && expenseCategories.length >= 2
+                                        ? {
+                                              label: "Geser Pos",
+                                              icon: <ArrowLeftRight size={14} />,
+                                              className: "sm",
+                                              title: "Pindahkan batas anggaran dari pos surplus ke pos lain",
+                                              onClick: () => setTransferSpec({}),
+                                          }
+                                        : null
+                                }
+                                primary={{
+                                    label: "Atur Anggaran",
+                                    icon: <Plus size={14} />,
+                                    className: "sm",
+                                    onClick: () => setModalSpec({ catId: expenseCategories[0]?.id }),
+                                }}
+                            />
                         </div>
 
                         {budgets.length ? (

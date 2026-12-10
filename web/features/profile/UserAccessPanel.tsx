@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, Plus, Send, Shield, Trash2, UserCheck, UserX } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, patch, post } from "../../lib/api";
 import type { AuthUser } from "../../lib/domain";
@@ -218,11 +218,15 @@ export function UserAccessPanel({
                                 />
                             </Field>
                         </div>
-                        <div className="btns">
-                            <button type="submit" className="btn primary sm" disabled={busy}>
-                                <KeyRound size={14} /> Simpan Profil
-                            </button>
-                        </div>
+                        <FormActions
+                            busy={busy}
+                            primary={{
+                                label: "Simpan Profil",
+                                type: "submit",
+                                icon: <KeyRound size={14} />,
+                                className: "sm",
+                            }}
+                        />
                     </form>
                 </section>
             )}
@@ -248,14 +252,20 @@ export function UserAccessPanel({
                             </button>
                         )}
                     </div>
-                    {tgCode && (
-                        <div style={{ background: "var(--paper-subtle)", padding: "12px 14px", borderRadius: 14 }}>
-                            <small className="muted">Kirim pesan berikut ke Bot Telegram SamSaku Anda (berlaku 10 menit):</small>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                                <code style={{ fontSize: 15, fontWeight: 700 }}>/start {tgCode}</code>
+                    {!user.has_telegram && (
+                        <div className={`tg-code-box${tgCode ? "" : " is-empty"}`} aria-hidden={!tgCode || undefined}>
+                            <small className="muted">
+                                {tgCode
+                                    ? "Kirim pesan berikut ke Bot Telegram SamSaku Anda (berlaku 10 menit):"
+                                    : "\u00a0"}
+                            </small>
+                            <div className="tg-code-row">
+                                <code>{tgCode ? `/start ${tgCode}` : "\u00a0"}</code>
                                 <button
                                     type="button"
                                     className="btn sm"
+                                    tabIndex={tgCode ? undefined : -1}
+                                    disabled={!tgCode}
                                     onClick={() => {
                                         void navigator.clipboard?.writeText(`/start ${tgCode}`);
                                         onToast("Perintah /start disalin.");
@@ -377,7 +387,7 @@ export function UserAccessPanel({
                 </section>
             )}
 
-            <ErrorNote message={error} />
+            <ErrorNote message={error} reserveSpace />
         </div>
     );
 }

@@ -52,6 +52,10 @@
 .cat-tree-toolbar .btn {
   flex-shrink: 0;
 }
+.cat-manage-btn {
+  min-width: 82px;
+  justify-content: center;
+}
 .cat-tree-search {
   flex: 1;
   min-width: 0;

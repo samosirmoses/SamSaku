@@ -292,9 +292,12 @@ export function SpendingPaceChart({
                     {Number(end.slice(8))}
                 </text>
             </svg>
-            {status && (
-                <small className={`pace-status ${over ? "expense-amt" : willOver ? "warn" : "muted"}`}>{status}</small>
-            )}
+            <small
+                className={`pace-status ${status ? (over ? "expense-amt" : willOver ? "warn" : "muted") : "is-empty"}`}
+                aria-hidden={status ? undefined : "true"}
+            >
+                {status || "\u00A0"}
+            </small>
         </section>
     );
 }

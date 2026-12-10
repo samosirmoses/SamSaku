@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Account, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
 
@@ -152,14 +152,11 @@ export function GoalActionModal({
                     </div>
 
                     <ErrorNote message={error} />
-                    <div className="btns" style={{ justifyContent: "flex-end" }}>
-                        <button type="button" className="btn" onClick={onClose} disabled={busy}>
-                            Batal
-                        </button>
-                        <button type="submit" className="btn primary" disabled={busy}>
-                            {busy ? "Memproses…" : isAllocate ? "Sisihkan Dana" : "Tarik Dana"}
-                        </button>
-                    </div>
+                    <FormActions
+                        busy={busy}
+                        secondary={{ label: "Batal", onClick: onClose }}
+                        primary={{ label: isAllocate ? "Sisihkan Dana" : "Tarik Dana", type: "submit" }}
+                    />
                 </form>
             ) : (
                 <p className="empty">

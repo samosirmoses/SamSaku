@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Inbox, Pencil, X } from "lucide-react";
-import { ErrorNote } from "../../components/ui";
+import { ErrorNote, FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Data, type Review, kindLabels, money, shortDate } from "../../lib/domain";
 import { buildQuickReviewPayload, sourceLabel } from "./reviewHelpers";
@@ -19,12 +19,12 @@ export function ReviewsView({
     onSelect: (r: Review) => void;
     onResolved: (msg: string) => void;
 }) {
-    const [busyId, setBusyId] = useState<string | null>(null);
+    const [busyState, setBusyState] = useState<{ id: string; action: "post" | "ignore" } | null>(null);
     const [error, setError] = useState("");
 
     async function resolveQuick(r: Review, action: "post" | "ignore") {
         const quickPayload = action === "post" ? buildQuickReviewPayload(r, data) : null;
-        setBusyId(r.id);
+        setBusyState({ id: r.id, action });
         setError("");
         try {
             if (action === "post" && quickPayload) {
@@ -37,7 +37,7 @@ export function ReviewsView({
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal memproses bukti.");
         } finally {
-            setBusyId(null);
+            setBusyState(null);
         }
     }
 
@@ -119,35 +119,50 @@ export function ReviewsView({
                                     </div>
                                 )}
 
-                                <div className="review-item-actions">
-                                    {quickPayload && (
-                                        <button
-                                            type="button"
-                                            className="btn primary sm"
-                                            disabled={busyId === r.id}
-                                            onClick={() => resolveQuick(r, "post")}
-                                        >
-                                            <Check size={14} />{" "}
-                                            {busyId === r.id ? "Menyimpan…" : "Simpan 1-Klik"}
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className="btn sm"
-                                        disabled={busyId === r.id}
-                                        onClick={() => onSelect(r)}
-                                    >
-                                        <Pencil size={13} /> Ubah / Tautkan…
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn sm"
-                                        disabled={busyId === r.id}
-                                        onClick={() => resolveQuick(r, "ignore")}
-                                    >
-                                        <X size={13} /> Abaikan
-                                    </button>
-                                </div>
+                                <FormActions
+                                    className="review-item-actions"
+                                    busy={busyState?.id === r.id}
+                                    secondary={[
+                                        {
+                                            id: "ignore",
+                                            label: "Abaikan",
+                                            icon: <X size={13} />,
+                                            className: "sm",
+                                            busy: busyState?.id === r.id && busyState.action === "ignore",
+                                            onClick: () => resolveQuick(r, "ignore"),
+                                        },
+                                        ...(quickPayload
+                                            ? [
+                                                  {
+                                                      id: "edit",
+                                                      label: "Ubah / Tautkan…",
+                                                      icon: <Pencil size={13} />,
+                                                      className: "sm",
+                                                      onClick: () => onSelect(r),
+                                                  },
+                                              ]
+                                            : []),
+                                    ]}
+                                    primary={
+                                        quickPayload
+                                            ? {
+                                                  id: "post",
+                                                  label: "Simpan 1-Klik",
+                                                  icon: <Check size={14} />,
+                                                  className: "sm",
+                                                  busy: busyState?.id === r.id && busyState.action === "post",
+                                                  onClick: () => resolveQuick(r, "post"),
+                                              }
+                                            : {
+                                                  id: "edit",
+                                                  label: "Ubah / Tautkan…",
+                                                  icon: <Pencil size={13} />,
+                                                  variant: "default",
+                                                  className: "sm",
+                                                  onClick: () => onSelect(r),
+                                              }
+                                    }
+                                />
                             </div>
                         );
                     })}
