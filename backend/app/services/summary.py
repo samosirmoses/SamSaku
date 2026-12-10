@@ -267,7 +267,13 @@ def compute_smart_insights(
 
 
 def _period_totals_and_categories(
-    db: Session, owner_id: str, start: date, end: date, category_names: dict[str, str]
+    db: Session,
+    owner_id: str,
+    start: date,
+    end: date,
+    category_names: dict[str, str],
+    *,
+    same_period_days: int | None = None,
 ) -> tuple[dict, dict[str, int]]:
     agg = db.execute(
         select(Transaction.date, Split.role, Split.category_id, func.coalesce(func.sum(Split.amount), 0))
@@ -276,33 +282,45 @@ def _period_totals_and_categories(
         .group_by(Transaction.date, Split.role, Split.category_id)
     ).all()
     inc = exp = 0
+    inc_same = exp_same = 0
     span_days = max(1, (end - start).days + 1)
+    cutoff_days = span_days if same_period_days is None else max(0, min(same_period_days, span_days))
     daily_expense = [0] * span_days
     cat_totals: dict[str, int] = defaultdict(int)
     by_category_id: dict[str, int] = defaultdict(int)
+    by_category_id_same_period: dict[str, int] = defaultdict(int)
     income_by_category_id: dict[str, int] = defaultdict(int)
     for tx_date, role, category_id, total in agg:
         val = int(total)
+        day_idx = (tx_date - start).days
+        in_same_period = 0 <= day_idx < cutoff_days
         if role == "income":
             inc += val
+            if in_same_period:
+                inc_same += val
             income_by_category_id[category_id or "__none"] += val
         else:
             exp += val
-            day_idx = (tx_date - start).days
             if 0 <= day_idx < span_days:
                 daily_expense[day_idx] += val
             name = "Biaya admin" if role == "fee" else category_names.get(category_id, "Belum dikategorikan")
             cat_totals[name] += val
             key = "__fee" if role == "fee" else (category_id or "__none")
             by_category_id[key] += val
+            if in_same_period:
+                exp_same += val
+                by_category_id_same_period[key] += val
     return {
         "start": start,
         "end": end,
         "income": inc,
         "expense": exp,
         "net": inc - exp,
+        "income_same_period": inc_same,
+        "expense_same_period": exp_same,
         "daily_expense": daily_expense,
         "by_category_id": dict(by_category_id),
+        "by_category_id_same_period": dict(by_category_id_same_period),
         "income_by_category_id": dict(income_by_category_id),
     }, cat_totals
 
@@ -469,6 +487,8 @@ def summary(
         reviews = int(db.scalar(pending) or 0)
 
     span_days = (end - start).days + 1
+    ref_today = balance_as_of or datetime.now(JAKARTA).date()
+    same_period_days = (ref_today - start).days + 1 if start <= ref_today <= end else None
     prev_summary = None
     prev_cat_totals: dict[str, int] = {}
     if 1 <= span_days <= 370 and start > date(1971, 1, 1):
@@ -479,7 +499,9 @@ def summary(
             prev_start, _ = cycle(start_day, prev_end)
         else:
             prev_start = prev_end - timedelta(days=span_days - 1)
-        prev_summary, prev_cat_totals = _period_totals_and_categories(db, owner_id, prev_start, prev_end, category_names)
+        prev_summary, prev_cat_totals = _period_totals_and_categories(
+            db, owner_id, prev_start, prev_end, category_names, same_period_days=same_period_days
+        )
 
     category_deltas = []
     for name in set(categories_totals) | set(prev_cat_totals):

@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Siklus Ini: bandingkan dengan periode yang sama di siklus lalu (#93)
+
+- **Pembanding periode sama di backend (`backend/app/services/summary.py`):** `summary.previous` (pada `/v1/bootstrap` dan `/v1/summary`) kini menyertakan field additive `income_same_period`, `expense_same_period`, dan `by_category_id_same_period` yang dihitung dari hari ke-1 s.d. `min(N, panjang siklus lalu)` (WIB) saat siklus aktif — tanpa menambah query SQL (`test_performance.py` tetap `≤ 17` query) — dan sama dengan total penuh di luar siklus aktif.
+- **Tab Siklus Ini & sandbox demo (`web/features/analytics/AnalyticsView.tsx`, `web/lib/analyticsCycle.ts`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** label pembanding pada *Cashflow Bridge* menjadi `Lalu (s.d. hari ke-N): RpX`, delta kategori `vs lalu` memakai `by_category_id_same_period` lewat `rollupPreviousSamePeriod` saat siklus aktif, `Rasio ditabung` menampilkan `Belum ada pemasukan` bila `income = 0`, dan mode sandbox demo ikut mengirimkan field periode sama.
+- **Tes & dokumentasi (`backend/tests/test_analytics_tahap2.py`, `web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus lalu lebih pendek (Feb) saat `N` melebihi panjangnya, uji rollup periode sama di web, dan menandai tahap T5 selesai pada blueprint.
+
 ## [Belum dirilis] — Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca (#92)
 
 - **Proyeksi kas 30 hari (`backend/app/services/health.py`, `backend/app/services/health_patterns.py`):** `forecast.avg_daily_spend` kini membagi belanja non-tagihan pada jendela 3 siklus lengkap dengan `min(hari penuh jendela, max(14, hari sejak transaksi pertama di jendela))` agar pengguna dengan riwayat singkat mendapat laju harian yang realistis, dan `cash_forecast` memicu `payday_day` yang melebihi panjang bulan (mis. tanggal 29–31) pada hari terakhir bulan tersebut.
