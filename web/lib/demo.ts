@@ -37,6 +37,7 @@ import {
     buildDemoCategoryTrends,
     buildDemoPreviousExtras,
     buildDemoTrendsProjection,
+    computeDemoTrendsAverages,
 } from "./demoAnalytics";
 import { computeDemoHealth } from "./demoHealth";
 
@@ -671,7 +672,7 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
             saving_rate: s.income > 0 ? Math.round((100 * net) / s.income) : 0,
         };
     });
-    const category_trends = buildDemoCategoryTrends(store.categories, store.transactions, ranges);
+    const category_trends = buildDemoCategoryTrends(store.categories, store.transactions, ranges, todayIso);
     const net_worth_series = series.map(pt => {
         const cutoff = pt.end < todayIso ? pt.end : todayIso;
         const accs = computeAccounts(store, cutoff);
@@ -696,8 +697,7 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
         recurringExpense: recurringExp,
         getActiveBills: () => computeDemoBills(store, last.end),
     });
-    const populated = series.filter(c => c.income > 0 || c.expense > 0);
-    const withInc = series.filter(c => c.income > 0);
+    const averages = computeDemoTrendsAverages(series, todayIso);
     return {
         cycles: span,
         anchor_month: endMonth,
@@ -705,11 +705,7 @@ function computeDemoTrends(store: DemoStore, cycles = 6, anchorMonth?: string | 
         series,
         category_trends,
         net_worth_series,
-        averages: {
-            income: populated.length ? Math.round(populated.reduce((a, b) => a + b.income, 0) / populated.length) : 0,
-            expense: populated.length ? Math.round(populated.reduce((a, b) => a + b.expense, 0) / populated.length) : 0,
-            saving_rate: withInc.length ? Math.round(withInc.reduce((a, b) => a + b.saving_rate, 0) / withInc.length) : 0,
-        },
+        averages,
         projection,
     };
 }

@@ -98,6 +98,7 @@ export type TrendsData = {
         income: number;
         expense: number;
         saving_rate: number;
+        cycles_counted: number;
     };
     projection: {
         month: string;

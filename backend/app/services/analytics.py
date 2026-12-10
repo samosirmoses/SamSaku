@@ -135,13 +135,14 @@ def _compute_net_worth_history(
     return series
 
 
-def _trend_stats(series: list[int]) -> tuple[int, int, int | None]:
+def _trend_stats(series: list[int], complete_indices: list[int] | None = None) -> tuple[int, int, int | None]:
     total = sum(series)
     avg = round(total / max(1, len(series)))
-    half = len(series) // 2
+    cmp_series = series if complete_indices is None else [series[i] for i in complete_indices]
+    half = len(cmp_series) // 2
     if half > 0:
-        old_sum = sum(series[:half])
-        new_sum = sum(series[len(series) - half :])
+        old_sum = sum(cmp_series[:half])
+        new_sum = sum(cmp_series[len(cmp_series) - half :])
         change_pct = round(100 * (new_sum - old_sum) / old_sum) if old_sum > 0 else None
     else:
         change_pct = None
@@ -152,6 +153,7 @@ def _build_category_trends_tree(
     categories_orm: list[Category],
     series_by_key: dict[str, list[int]],
     span: int,
+    complete_indices: list[int] | None = None,
 ) -> list[dict]:
     """Nested category trend tree: root items are rolled-up top-level categories (including archived with spend > 0)."""
     expense_cats = [c for c in categories_orm if c.kind == "expense"]
@@ -174,11 +176,11 @@ def _build_category_trends_tree(
             for i in range(span):
                 rolled[i] += ch["series"][i]
 
-        total, avg, change_pct = _trend_stats(rolled)
+        total, avg, change_pct = _trend_stats(rolled, complete_indices)
         if not any(v != 0 for v in rolled):
             return None
 
-        own_total, own_avg, own_chg = _trend_stats(own)
+        own_total, own_avg, own_chg = _trend_stats(own, complete_indices)
         if child_nodes and any(v != 0 for v in own):
             child_nodes.append(
                 {
@@ -218,7 +220,7 @@ def _build_category_trends_tree(
     for key, label in (("__none", "Belum dikategorikan"), ("__fee", "Biaya admin")):
         ser = series_by_key.get(key)
         if ser and any(v != 0 for v in ser):
-            total, avg, change_pct = _trend_stats(ser)
+            total, avg, change_pct = _trend_stats(ser, complete_indices)
             roots.append(
                 {
                     "category_id": key,
@@ -324,7 +326,8 @@ def build_trends_analytics(
             }
         )
 
-    category_trends = _build_category_trends_tree(categories_orm, cat_by_key, span)
+    complete_indices = [idx for idx, (_m, _s, c_end) in enumerate(periods) if c_end < day]
+    category_trends = _build_category_trends_tree(categories_orm, cat_by_key, span, complete_indices)
 
     net_worth_series = _compute_net_worth_history(db, owner_id, accounts_orm, periods, day)
 
@@ -369,13 +372,26 @@ def build_trends_analytics(
         projected_net = curr_inc - curr_exp
         projected_end_liquid = curr_liquid
 
-    populated_cycles = [c for c in cycle_series if c["income"] > 0 or c["expense"] > 0]
-    income_cycles = [c for c in cycle_series if c["income"] > 0]
-    avg_income = round(sum(c["income"] for c in populated_cycles) / len(populated_cycles)) if populated_cycles else 0
-    avg_expense = round(sum(c["expense"] for c in populated_cycles) / len(populated_cycles)) if populated_cycles else 0
-    avg_saving_rate = (
-        round(sum(c["saving_rate"] for c in income_cycles) / len(income_cycles)) if income_cycles else 0
-    )
+    completed_cycles = [
+        cycle_series[idx]
+        for idx in complete_indices
+        if cycle_series[idx]["income"] > 0 or cycle_series[idx]["expense"] > 0
+    ]
+    cycles_counted = len(completed_cycles)
+    if completed_cycles:
+        avg_income = round(sum(c["income"] for c in completed_cycles) / cycles_counted)
+        avg_expense = round(sum(c["expense"] for c in completed_cycles) / cycles_counted)
+    else:
+        avg_income = 0
+        avg_expense = 0
+
+    completed_with_income = [c for c in completed_cycles if c["income"] > 0]
+    if completed_with_income:
+        total_inc = sum(c["income"] for c in completed_with_income)
+        total_net = sum(c["income"] - c["expense"] for c in completed_with_income)
+        avg_saving_rate = round(100 * total_net / total_inc)
+    else:
+        avg_saving_rate = 0
 
     return {
         "cycles": span,
@@ -388,6 +404,7 @@ def build_trends_analytics(
             "income": avg_income,
             "expense": avg_expense,
             "saving_rate": avg_saving_rate,
+            "cycles_counted": cycles_counted,
         },
         "projection": {
             "month": active_m,

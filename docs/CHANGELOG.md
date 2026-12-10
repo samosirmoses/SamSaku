@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Tren: rata-rata & perubahan kategori hanya dari siklus lengkap (#90)
+
+- **Rata-rata siklus lengkap & rasio tabungan tertimbang (`backend/app/services/analytics.py`):** `GET /v1/analytics/trends` kini menghitung `averages.income`, `averages.expense`, dan `averages.saving_rate` (tertimbang `round(100 × sum(income − expense) / sum(income))` atas siklus lengkap berpemasukan `> 0`) hanya dari siklus lengkap (`end < hari ini WIB` dan berisi transaksi), menambahkan field `averages.cycles_counted` (`0` bila belum ada siklus lengkap), serta mengeluarkan siklus berjalan dari perbandingan `change_percent` pada seluruh node `category_trends`.
+- **Label siklus lengkap di tab Tren & sandbox demo (`web/features/analytics/TrendsPanel.tsx`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** kartu rata-rata menampilkan `Rata-rata N siklus lengkap` (atau `Belum ada siklus lengkap` bila `cycles_counted = 0`), dan mode demo menyertakan `cycles_counted` serta perhitungan tertimbang yang selaras.
+- **Tes & dokumentasi (`backend/tests/test_trends_averages.py`, `web/tests/trends-averages.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus berjalan/masa depan, rasio tabungan tertimbang, kondisi nol siklus lengkap, dan `change_percent` kategori, serta memperbarui spesifikasi dan checklist blueprint T2.
+
 ## [Belum dirilis] — Blueprint Analisa v2: definisi kanonik perhitungan & rencana UI (#89)
 
 - **Blueprint Analisa v2 (`docs/plans/analisa-v2.md`):** menambahkan blueprint multi-tahap T1–T9 untuk Epic #88 berisi Checklist Status, Penyimpangan dari Rencana, Asumsi Belum Terverifikasi, Keputusan Terbuka (termasuk inkonsistensi `source="reconcile"` antara `health.py` dan `summary.py`/`analytics.py`), invarian performa VPS (`0` migrasi, `0` lock `GET`, `/v1/bootstrap <= 17` query, field API additive, halaman selain Analisa tetap), serta definisi kanonik siklus lengkap, rasio tabungan tertimbang, dan perbandingan periode sama.
