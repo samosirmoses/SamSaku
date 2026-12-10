@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
-import { CatIcon, ErrorNote } from "../../components/ui";
+import { AlertCircle, Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
+import { CatIcon } from "../../components/ui";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
 import {
     type Category, type Data, type Transaction,
@@ -213,9 +213,10 @@ export function EntryForm({
     const matchingBill = kind === "expense" ? findMatchingBill(data.recurring_bills, { description, amount: numAmount }) : null;
     const balanceValue = activeAcc && activeAcc.balance != null ? afterBalance ?? activeAcc.balance : null;
     const balanceLabel = `${afterBalance !== null ? "Sisa" : "Saldo"} ${activeAcc?.name || "dompet"}`;
+    const hasError = !!error && !calcExpr;
     const statusLine = calcExpr
         ? calcState.current && !calcState.freshOperand ? `${calcExpr} =` : calcExpr
-        : savedFlash || (scanning ? "Membaca foto struk dengan AI…" : scanInfo);
+        : error || savedFlash || (scanning ? "Membaca foto struk dengan AI…" : scanInfo);
 
     const formattedAmount = formatDots(amount);
     const amountSizeClass =
@@ -258,7 +259,6 @@ export function EntryForm({
                         todayIso={todayIso} onApply={applyQuickParse} onClose={() => setQuickTextOpen(false)} />
                 )}
 
-
                 <div className="entry-v4-amount-stage">
                     <div
                         className={`entry-v4-amount-pill ${kind}${amountSizeClass}`}
@@ -283,9 +283,10 @@ export function EntryForm({
                             aria-label="Nominal transaksi"
                         />
                     </div>
-                    <small className={"entry-v4-status-line" + (savedFlash && !calcExpr ? " ok" : "")} aria-live="polite">
-                        {savedFlash && !calcExpr && <Check size={13} aria-hidden="true" />}
-                        {statusLine || "\u00a0"}
+                    <small className={"entry-v4-status-line" + (hasError ? " err" : savedFlash && !calcExpr ? " ok" : "")}
+                        role={hasError ? "alert" : undefined} aria-live={hasError ? undefined : "polite"} title={hasError ? error : undefined}>
+                        {hasError ? <AlertCircle size={13} aria-hidden="true" /> : savedFlash && !calcExpr ? <Check size={13} aria-hidden="true" /> : null}
+                        <span>{statusLine || "\u00a0"}</span>
                     </small>
                     <input type="text" className="entry-v4-note-input" value={description}
                         onFocus={() => { if (isTouch && numpadOpen) setNumpadOpen(false); }}
@@ -353,8 +354,6 @@ export function EntryForm({
                 <EntryBalanceHint label={balanceLabel} value={balanceValue} revealed={showBalances}
                     onToggle={() => setShowBalances(v => !v)} />
                 <div className="entry-v4-spacer" aria-hidden="true" />
-
-                <ErrorNote message={error} />
 
                 {numpadOpen && (
                     <EntryNumpad state={calcState} onKey={handleNumpadKey} onDone={() => setNumpadOpen(false)} />

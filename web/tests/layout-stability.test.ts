@@ -218,3 +218,40 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.match(extractCssBlock(componentsCss, ".app-lock-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
     });
 });
+
+describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72)", () => {
+    it("menjamin target sentuh 44px di <=768px dan mempertahankan pengecualian numpad 40px di <=780px", () => {
+        const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
+
+        assert.doesNotMatch(entryCss, /\.entry-v4-segments\s+button\s*\{[^}]*min-height\s*:\s*34px/);
+
+        const mobileMatch = entryCss.match(/@media\s*\(max-width:\s*768px\)\s*\{([\s\S]*?)\n\}/);
+        assert.ok(mobileMatch, "Blok @media (max-width: 768px) tidak ditemukan di entry.css");
+        const mobileBlock = mobileMatch[1];
+        assert.match(mobileBlock, /\.quick-entry-form\s+\.entry-v4-segments\s+button\s*\{[^}]*min-height\s*:\s*44px\s*;/);
+        assert.match(mobileBlock, /\.quick-entry-form\s+\.entry-v4-pill\s*\{[^}]*min-height\s*:\s*44px\s*;/);
+        assert.match(mobileBlock, /\.quick-entry-form\s+\.icon-btn\s*\{[^}]*min-height\s*:\s*44px\s*;/);
+
+        const shortMatch = entryCss.match(/@media\s*\(max-width:\s*768px\)\s+and\s+\(max-height:\s*780px\)\s*\{([\s\S]*?)\n\}/);
+        assert.ok(shortMatch, "Blok @media (max-width: 768px) and (max-height: 780px) tidak ditemukan di entry.css");
+        assert.match(shortMatch[1], /\.quick-entry-form\.numpad-open\s+\.numpad-key\s*\{[^}]*min-height\s*:\s*40px\s*;/);
+
+        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
+        assert.match(extractCssBlock(v4Css, ".quick-entry-form.numpad-open .numpad-key"), /min-height\s*:\s*44px\s*;/);
+    });
+
+    it("menampilkan pesan error di baris status tetap, membuat quick-text-bar mengambang, dan menjaga EntryForm < 400 baris", () => {
+        const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
+        assert.match(extractCssBlock(entryCss, ".entry-v4-status-line"), /height\s*:\s*18px\s*;/);
+        assert.match(extractCssBlock(entryCss, ".entry-v4-status-line.err"), /color\s*:\s*var\(--expense-fg\)\s*;/);
+        assert.match(extractCssBlock(entryCss, ".quick-entry-form .quick-text-bar"), /position\s*:\s*absolute\s*;/);
+
+        const entryTsx = fs.readFileSync(path.join(WEB_DIR, "features/transactions/EntryForm.tsx"), "utf8");
+        assert.doesNotMatch(entryTsx, /<ErrorNote\b/);
+        assert.match(entryTsx, /entry-v4-status-line/);
+        assert.match(entryTsx, /role=\{hasError \? "alert" : undefined\}/);
+
+        const lineCount = entryTsx.split(/\r?\n/).length;
+        assert.ok(lineCount < 400, `EntryForm.tsx harus < 400 baris, ditemukan ${lineCount}`);
+    });
+});
