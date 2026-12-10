@@ -384,7 +384,12 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
     # 4. 30-day cash forecast (liquid accounts only)
     history_start, history_end = periods[-4][1], periods[-2][2]
     history = [t for t in txs if history_start <= t.date <= history_end]
-    days_hist = max(1, (history_end - history_start).days + 1)
+    full_days = max(1, (history_end - history_start).days + 1)
+    if history:
+        first_tx_date = min(t.date for t in history)
+        days_hist = min(full_days, max(14, (history_end - first_tx_date).days + 1))
+    else:
+        days_hist = full_days
     discretionary = sum(t.expense for t in history if t.expense > 0 and t.source != "recurring")
     payday = payday_pattern(txs, periods[0][1], min(cur_end, today))
     forecast = cash_forecast(
@@ -457,17 +462,29 @@ def build_financial_health(db: Session, owner_id: str, *, today_date: date | Non
         "category_groups": groups,
         "needs_wants": split,
         "insights": build_health_insights(
-            coverage, ratios, bills_info, forecast, patterns, goal_items, budgets_info, split
+            coverage, ratios, bills_info, forecast, patterns, goal_items, budgets_info, split, today=today
         ),
     }
+
+
+_SHORT_MONTHS_ID = ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
 
 def _rp(value: int) -> str:
     return "Rp " + f"{abs(int(value)):,}".replace(",", ".")
 
 
-def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goals, budgets, split) -> list[dict]:
+def _fmt_id_date(value: str | date, *, today: date) -> str:
+    d = value if isinstance(value, date) else date.fromisoformat(str(value))
+    label = f"{d.day} {_SHORT_MONTHS_ID[d.month - 1]}"
+    return f"{label} {d.year}" if d.year != today.year else label
+
+
+def build_health_insights(
+    coverage, ratios, bills_info, forecast, patterns, goals, budgets, split, *, today: date | None = None
+) -> list[dict]:
     """Rank short, supportive (guilt-free) messages by severity: action > warning > info > positive."""
+    ref_today = today or datetime.now(JAKARTA).date()
     out: list[dict] = []
     if coverage["status"] == "deficit":
         out.append({"id": "coverage-deficit", "severity": "action",
@@ -485,8 +502,9 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
                     "detail": "Sisa ini bisa dialokasikan ke target tabungan atau dana darurat.",
                     "action_page": "savings", "action_label": "Ke Tabungan"})
     if forecast["first_negative_date"]:
+        neg_date = _fmt_id_date(forecast["first_negative_date"], today=ref_today)
         out.append({"id": "forecast-negative", "severity": "action",
-                    "title": f"Saldo kas diperkirakan minus pada {forecast['first_negative_date']}",
+                    "title": f"Saldo kas diperkirakan minus pada {neg_date}",
                     "detail": "Berdasarkan laju belanja rata-rata dan tagihan terjadwal 30 hari ke depan.",
                     "action_page": "bills", "action_label": "Cek Tagihan"})
     if bills_info["overdue_total"] > 0:
@@ -503,8 +521,9 @@ def build_health_insights(coverage, ratios, bills_info, forecast, patterns, goal
     soon = [b for b in budgets if b["state"] == "will_overrun" and not b["covered_by_parent"]]
     if soon:
         first = soon[0]
+        overrun_label = _fmt_id_date(first["overrun_date"], today=ref_today) if first.get("overrun_date") else ""
         out.append({"id": "budget-overrun-soon", "severity": "warning",
-                    "title": f"Anggaran {first['category_name']} diperkirakan habis {first['overrun_date']}",
+                    "title": f"Anggaran {first['category_name']} diperkirakan habis {overrun_label}",
                     "detail": f"Sisa {_rp(first['remaining'])}. Batasi sekitar {_rp(first['daily_allowance'])}/hari agar cukup sampai akhir siklus."
                     + (f" {len(soon) - 1} anggaran lain juga berisiko." if len(soon) > 1 else ""),
                     "action_page": "budgets", "action_label": "Cek Anggaran"})
