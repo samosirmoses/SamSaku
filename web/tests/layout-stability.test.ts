@@ -81,7 +81,7 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
 
         const stripTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/SmartInsightStrip.tsx"), "utf8");
         assert.doesNotMatch(stripTsx, /Menyimpan…/);
-        assert.match(stripTsx, /aria-busy=\{busy \|\| undefined\}/);
+        assert.match(stripTsx, /<FormActions[\s\S]*busy=\{busy\}/);
         assert.match(stripTsx, /Simpan 1-Klik/);
 
         const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");

@@ -2065,6 +2065,10 @@ input[type="radio"] {
   margin-bottom: 5px;
 }
 
+.pending-detail-actions {
+  margin-top: 10px;
+}
+
 .app-lock-overlay {
   position: fixed;
   inset: 0;

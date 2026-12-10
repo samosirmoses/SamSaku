@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (#74)
+
+- **Migrasi footer `FormActions` (`web/features/reviews/{ReviewModal,ReviewsView}.tsx`, `web/features/transactions/{TransactionDetailModal,CategoryPicker}.tsx`, `web/features/dashboard/SmartInsightStrip.tsx`, `web/features/budgets/{BillsPanel,BudgetsView}.tsx`, `web/styles/components.css`):** menyeragamkan sisa footer dan baris tombol ke komponen `FormActions` (urutan standar, tombol sama lebar di mobile, konfirmasi hapus dua langkah, label stabil saat `busy` tanpa `'Menyimpan…'` / `'Menghapus…'` / `'Mengirim…'`, dan menghapus inline style `marginTop` pada baris tombol) tanpa mengubah handler maupun pemanggilan API.
+- **Tes & penutupan blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T10 (#74), melengkapi Checklist Status T1–T10, dan menutup blueprint `ui-konsistensi.md` (`Status: Selesai`).
+
 ## [Belum dirilis] — Migrasi FormActions: Master, Kategori, Pengaturan, Profil (#73)
 
 - **Migrasi footer `FormActions` (`web/features/masters/{CategoryEdit,MasterForm,MerchantRulesPanel,ReconcileAccountModal}.tsx`, `web/features/categories/{AddCategoryModal,CategoryDetailSheet}.tsx`, `web/features/settings/{AppLockSection,BackupCard,BackupRestoreSection,DangerZone,SettingsView}.tsx`, `web/features/profile/UserAccessPanel.tsx`):** menyeragamkan seluruh footer tombol form/sheet ke komponen `FormActions` dengan urutan standar, tombol sama lebar di mobile, label stabil saat `busy` (`aria-busy="true"` + *spinner*, tanpa `'Menyimpan…'` / `'Menyesuaikan…'` / `'Memverifikasi…'` / `'Memulihkan…'`), serta menghapus inline style `justifyContent`/`margin` pada baris tombol tanpa mengubah handler maupun pemanggilan API.

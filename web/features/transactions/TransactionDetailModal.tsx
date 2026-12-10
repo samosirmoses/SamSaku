@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CalendarClock, Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { FormActions } from "../../components/ui";
 import { del } from "../../lib/api";
 import { type Data, type Transaction, kindLabels, money } from "../../lib/domain";
 import { BillFormModal } from "../budgets/BillFormModal";
@@ -25,7 +26,6 @@ export function TransactionDetailModal({
     onError: (msg: string) => void;
     onBillCreated?: (msg?: string) => void;
 }) {
-    const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [retrying, setRetrying] = useState(false);
     const [billOpen, setBillOpen] = useState(false);
@@ -117,60 +117,67 @@ export function TransactionDetailModal({
                             ? `Kendala sinkron terakhir: ${doc.pending_error}`
                             : "Transaksi ini tersimpan aman di perangkat Anda dengan Idempotency-Key anti-duplikat dan akan dikirim otomatis saat online."}
                     </p>
-                    <div className="btns" style={{ marginTop: 10 }}>
-                        {onRetryPending && (
-                            <button
-                                type="button"
-                                className="btn primary sm"
-                                disabled={retrying || deleting}
-                                onClick={async () => {
-                                    setRetrying(true);
-                                    try {
-                                        await onRetryPending();
-                                    } finally {
-                                        setRetrying(false);
-                                    }
-                                }}
-                            >
-                                <RefreshCw size={14} className={retrying ? "spin-icon" : ""} />{" "}
-                                {retrying ? "Mengirim…" : "Kirim ulang sekarang"}
-                            </button>
-                        )}
-                        {onRemovePending && (
-                            <button
-                                type="button"
-                                className="btn danger-outline sm"
-                                disabled={deleting || retrying}
-                                onClick={async () => {
-                                    setDeleting(true);
-                                    try {
-                                        await onRemovePending(doc.id);
-                                    } finally {
-                                        setDeleting(false);
-                                    }
-                                }}
-                            >
-                                <Trash2 size={14} /> Batalkan dari antrean
-                            </button>
-                        )}
-                    </div>
+                    <FormActions
+                        className="pending-detail-actions"
+                        busy={retrying || deleting}
+                        destructive={
+                            onRemovePending
+                                ? {
+                                      label: "Batalkan dari antrean",
+                                      icon: <Trash2 size={14} />,
+                                      requireConfirm: false,
+                                      busy: deleting,
+                                      onConfirm: async () => {
+                                          setDeleting(true);
+                                          try {
+                                              await onRemovePending(doc.id);
+                                          } finally {
+                                              setDeleting(false);
+                                          }
+                                      },
+                                  }
+                                : null
+                        }
+                        primary={
+                            onRetryPending
+                                ? {
+                                      label: "Kirim ulang sekarang",
+                                      icon: <RefreshCw size={14} />,
+                                      className: "sm",
+                                      busy: retrying,
+                                      onClick: async () => {
+                                          setRetrying(true);
+                                          try {
+                                              await onRetryPending();
+                                          } finally {
+                                              setRetrying(false);
+                                          }
+                                      },
+                                  }
+                                : null
+                        }
+                    />
                 </div>
             ) : (
                 <div className="detail-actions">
-                    <div className="btns">
-                        <button type="button" className="btn primary" onClick={onEdit}>
-                            <Pencil size={15} /> Ubah transaksi
-                        </button>
-                        {!confirmDelete && (
-                            <button
-                                type="button"
-                                className="btn danger-outline"
-                                onClick={() => setConfirmDelete(true)}
-                            >
-                                <Trash2 size={15} /> Hapus
-                            </button>
-                        )}
-                    </div>
+                    <FormActions
+                        busy={deleting}
+                        destructive={{
+                            label: "Hapus",
+                            icon: <Trash2 size={15} />,
+                            confirmMessage:
+                                "Hapus transaksi ini? Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.",
+                            confirmLabel: "Ya, hapus",
+                            cancelLabel: "Batal",
+                            busy: deleting,
+                            onConfirm: deleteCurrentTx,
+                        }}
+                        primary={{
+                            label: "Ubah transaksi",
+                            icon: <Pencil size={15} />,
+                            onClick: onEdit,
+                        }}
+                    />
 
                     {canMakeBill && (
                         <div className="tx-recurring-row">
@@ -184,26 +191,6 @@ export function TransactionDetailModal({
                                     <CalendarClock size={15} /> Jadikan tagihan rutin
                                 </button>
                             )}
-                        </div>
-                    )}
-
-                    {confirmDelete && (
-                        <div className="danger-box" style={{ marginTop: 12 }}>
-                            <strong>Hapus transaksi ini?</strong>
-                            <p className="muted">Tindakan ini akan menghapus transaksi dan memperbarui saldo dompet.</p>
-                            <div className="btns">
-                                <button
-                                    type="button"
-                                    className="btn danger"
-                                    disabled={deleting}
-                                    onClick={deleteCurrentTx}
-                                >
-                                    {deleting ? "Menghapus…" : "Ya, hapus"}
-                                </button>
-                                <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
-                                    Batal
-                                </button>
-                            </div>
                         </div>
                     )}
                 </div>

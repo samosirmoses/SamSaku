@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, FolderTree, Plus, Search, Sparkles, X } from "lucide-react";
-import { CatIcon } from "../../components/ui";
+import { CatIcon, FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Category, type Transaction, frequentCategories } from "../../lib/domain";
 
@@ -312,26 +312,30 @@ export function CategoryPicker({
                         )}
                     </div>
 
-                    <div className="cat-browser-footer">
-                        {search.trim() && !exactSearchExists ? (
-                            <button
-                                type="button"
-                                className="btn primary sm"
-                                disabled={creating}
-                                onClick={() => createQuickCategory(search)}
-                            >
-                                <Plus size={14} /> {creating ? "Menyimpan…" : `Buat kategori "${search.trim()}"`}
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                className="text-btn"
-                                onClick={() => setShowNewInput(v => !v)}
-                            >
-                                <Plus size={14} /> Buat kategori baru
-                            </button>
-                        )}
-                    </div>
+                    <FormActions
+                        className="cat-browser-footer"
+                        busy={creating}
+                        primary={
+                            search.trim() && !exactSearchExists
+                                ? {
+                                      label: `Buat kategori "${search.trim()}"`,
+                                      icon: <Plus size={14} />,
+                                      className: "sm",
+                                      onClick: () => createQuickCategory(search),
+                                  }
+                                : null
+                        }
+                        secondary={
+                            !(search.trim() && !exactSearchExists)
+                                ? {
+                                      label: "Buat kategori baru",
+                                      icon: <Plus size={14} />,
+                                      className: "sm",
+                                      onClick: () => setShowNewInput(v => !v),
+                                  }
+                                : null
+                        }
+                    />
                 </div>
             )}
 
@@ -349,14 +353,15 @@ export function CategoryPicker({
                             }
                         }}
                     />
-                    <button
-                        className="btn primary sm"
-                        type="button"
-                        disabled={creating || !newName.trim()}
-                        onClick={() => createQuickCategory(newName)}
-                    >
-                        {creating ? "Menyimpan…" : "Simpan"}
-                    </button>
+                    <FormActions
+                        busy={creating}
+                        primary={{
+                            label: "Simpan",
+                            className: "sm",
+                            disabled: !newName.trim(),
+                            onClick: () => createQuickCategory(newName),
+                        }}
+                    />
                 </div>
             )}
         </div>

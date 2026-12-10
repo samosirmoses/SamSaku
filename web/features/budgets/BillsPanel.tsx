@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
     CalendarClock,
     Check,
+    Loader2,
     Pause,
     Pencil,
     Play,
@@ -12,7 +13,7 @@ import {
     SlidersHorizontal,
     Trash2,
 } from "lucide-react";
-import { ErrorNote } from "../../components/ui";
+import { ErrorNote, FormActions } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
 import { BillFormModal } from "./BillFormModal";
@@ -210,10 +211,16 @@ export function BillsPanel({
                                             type="button"
                                             className="btn primary sm"
                                             disabled={isBusy}
+                                            aria-busy={isBusy || undefined}
                                             onClick={() => quickPay(b)}
                                             title="Catat lunas 1-klik dengan nominal terjadwal"
                                         >
-                                            <Check size={14} /> {isBusy ? "…" : "Lunas"}
+                                            {isBusy ? (
+                                                <Loader2 size={14} className="spin-icon" aria-hidden="true" />
+                                            ) : (
+                                                <Check size={14} />
+                                            )}{" "}
+                                            Lunas
                                         </button>
                                         <button
                                             type="button"
@@ -296,27 +303,25 @@ export function BillsPanel({
                                             : ""}
                                     </small>
                                 </span>
-                                <div className="btns">
-                                    {b.status === "paused" && (
-                                        <button
-                                            type="button"
-                                            className="btn sm"
-                                            disabled={busyId === b.id}
-                                            onClick={() => toggleActive(b)}
-                                        >
-                                            <Play size={13} /> Aktifkan
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className="icon-btn sm-icon"
-                                        title="Hapus jadwal"
-                                        disabled={busyId === b.id}
-                                        onClick={() => removeBill(b)}
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
-                                </div>
+                                <FormActions
+                                    busy={busyId === b.id}
+                                    destructive={{
+                                        label: "Hapus",
+                                        icon: <Trash2 size={14} />,
+                                        requireConfirm: false,
+                                        onConfirm: () => removeBill(b),
+                                    }}
+                                    secondary={
+                                        b.status === "paused"
+                                            ? {
+                                                  label: "Aktifkan",
+                                                  icon: <Play size={13} />,
+                                                  className: "sm",
+                                                  onClick: () => toggleActive(b),
+                                              }
+                                            : null
+                                    }
+                                />
                             </div>
                         ))}
                     </div>
