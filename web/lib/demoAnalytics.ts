@@ -89,23 +89,48 @@ export function buildDemoPreviousExtras(
     prevTxs: Transaction[],
     prevStart: string,
     prevEnd: string,
+    samePeriodDays?: number | null,
 ): {
+    income_same_period: number;
+    expense_same_period: number;
     daily_expense: number[];
     by_category_id: Record<string, number>;
+    by_category_id_same_period: Record<string, number>;
     income_by_category_id: Record<string, number>;
 } {
     const daily_expense = dailySpend(prevTxs, prevStart, prevEnd, null);
+    const spanDays = daily_expense.length;
+    const cutoffDays =
+        samePeriodDays == null ? spanDays : Math.max(0, Math.min(samePeriodDays, spanDays));
+    const startMs = new Date(prevStart + "T12:00:00").getTime();
     const by_category_id: Record<string, number> = {};
+    const by_category_id_same_period: Record<string, number> = {};
     const income_by_category_id: Record<string, number> = {};
+    let income_same_period = 0;
+    let expense_same_period = 0;
     for (const t of prevTxs) {
+        const dayIdx = Math.round((new Date(t.date.slice(0, 10) + "T12:00:00").getTime() - startMs) / 86400000);
+        const inSamePeriod = dayIdx >= 0 && dayIdx < cutoffDays;
         for (const [key, amt] of expenseParts(t)) {
             by_category_id[key] = (by_category_id[key] || 0) + amt;
+            if (inSamePeriod) {
+                expense_same_period += amt;
+                by_category_id_same_period[key] = (by_category_id_same_period[key] || 0) + amt;
+            }
         }
         for (const [key, amt] of incomeParts(t)) {
             income_by_category_id[key] = (income_by_category_id[key] || 0) + amt;
+            if (inSamePeriod) income_same_period += amt;
         }
     }
-    return { daily_expense, by_category_id, income_by_category_id };
+    return {
+        income_same_period,
+        expense_same_period,
+        daily_expense,
+        by_category_id,
+        by_category_id_same_period,
+        income_by_category_id,
+    };
 }
 
 export function buildDemoBudgetHistory({

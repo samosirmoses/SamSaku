@@ -10,10 +10,11 @@ import {
     incomeByCategory,
     paceOptions,
     rollupPreviousByCategory,
+    rollupPreviousSamePeriod,
     spendByCategory,
     topMerchantsForTransactions,
 } from "../lib/analyticsCycle";
-import { buildDemoCategoryTrends, buildDemoTrendsProjection } from "../lib/demoAnalytics";
+import { buildDemoCategoryTrends, buildDemoPreviousExtras, buildDemoTrendsProjection } from "../lib/demoAnalytics";
 import type { Budget, Category, RecurringBill, Transaction, TrendsCyclePoint } from "../lib/domain";
 
 const cats: Category[] = [
@@ -238,5 +239,52 @@ describe("Analisa Siklus Ini Tahap 2: pace projection, prev curve alignment, rol
             makan.children?.reduce((s, c) => s + c.series[0], 0),
             makan.series[0],
         );
+    });
+
+    it("rolls up same-period previous categories on active cycles and falls back on past cycles", () => {
+        const previous = {
+            start: "2026-02-01",
+            end: "2026-02-28",
+            income: 9_000_000,
+            expense: 1_000_000,
+            net: 8_000_000,
+            income_same_period: 8_000_000,
+            expense_same_period: 350_000,
+            by_category_id: { makan: 400_000, luar: 450_000, kopi: 150_000 },
+            by_category_id_same_period: { makan: 100_000, luar: 200_000, kopi: 50_000 },
+        };
+        const activeMap = rollupPreviousSamePeriod(cats, previous, true);
+        assert.equal(activeMap.get("makan"), 350_000);
+        assert.equal(activeMap.get("makan:own"), 100_000);
+        assert.equal(activeMap.get("luar"), 250_000);
+
+        const pastMap = rollupPreviousSamePeriod(cats, previous, false);
+        assert.equal(pastMap.get("makan"), 1_000_000);
+        assert.equal(pastMap.get("luar"), 600_000);
+
+        // Empty same-period map on active cycle must stay 0 (not fall back to full cycle)
+        const emptyActive = rollupPreviousSamePeriod(cats, { ...previous, by_category_id_same_period: {} }, true);
+        assert.equal(emptyActive.get("makan"), 0);
+
+        // Demo helper computes same-period totals & clamps N > Feb length (28 days)
+        const febTxs: Transaction[] = [
+            { id: "fi", date: "2026-02-01", kind: "income", account_id: "a", amount: 8_000_000, description: "Gaji", category_id: "gaji" } as Transaction,
+            tx("f1", "2026-02-05", "makan", 200_000),
+            tx("f2", "2026-02-10", "kopi", 100_000),
+            tx("f3", "2026-02-28", "luar", 400_000),
+        ];
+        const day10 = buildDemoPreviousExtras(febTxs, "2026-02-01", "2026-02-28", 10);
+        assert.equal(day10.income_same_period, 8_000_000);
+        assert.equal(day10.expense_same_period, 300_000);
+        assert.deepEqual(day10.by_category_id_same_period, { makan: 200_000, kopi: 100_000 });
+        assert.deepEqual(day10.by_category_id, { makan: 200_000, kopi: 100_000, luar: 400_000 });
+
+        const day30 = buildDemoPreviousExtras(febTxs, "2026-02-01", "2026-02-28", 30);
+        assert.equal(day30.expense_same_period, 700_000);
+        assert.deepEqual(day30.by_category_id_same_period, day30.by_category_id);
+
+        const nonActive = buildDemoPreviousExtras(febTxs, "2026-02-01", "2026-02-28", null);
+        assert.equal(nonActive.expense_same_period, 700_000);
+        assert.deepEqual(nonActive.by_category_id_same_period, nonActive.by_category_id);
     });
 });

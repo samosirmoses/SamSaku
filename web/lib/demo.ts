@@ -1012,6 +1012,9 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
     const unbudgeted_categories = computeDemoUnbudgeted(store, budgets, start, end);
     const smart_insights = computeDemoInsights(budget_alerts, pacing, category_deltas, wealth_overview, inc, ex, dueBills);
 
+    const isActiveCycle = start <= todayIso && todayIso <= end;
+    const samePeriodDays = isActiveCycle ? daysElapsed : null;
+
     return {
         start,
         end,
@@ -1033,7 +1036,7 @@ function computeSummary(store: DemoStore, start: string, end: string): Summary {
             income: prevIncome,
             expense: prevExpense,
             net: prevIncome - prevExpense,
-            ...buildDemoPreviousExtras(prevTxs, prevStart, prevEnd),
+            ...buildDemoPreviousExtras(prevTxs, prevStart, prevEnd, samePeriodDays),
         },
         accounts,
         reviews: 0,

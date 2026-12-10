@@ -9,7 +9,7 @@ import {
     buildCategoryRows,
     expenseParts,
     paceOptions,
-    rollupPreviousByCategory,
+    rollupPreviousSamePeriod,
     spendByCategory,
 } from "../../lib/analyticsCycle";
 import { childrenMap, descendantIds } from "../../lib/categoryTree";
@@ -62,10 +62,27 @@ export function AnalyticsView({
     const s = data.summary;
     const prev = s.previous;
     const startDay = data.settings?.monthly_start_day || 1;
-    const currentCycleMonth = cycleMonthForDate(today(), startDay);
+    const todayIso = today();
+    const currentCycleMonth = cycleMonthForDate(todayIso, startDay);
     const isCurrentCycle = !month || month === currentCycleMonth;
     const fallbackRange = period(month, startDay);
     const range = { start: s.start || fallbackRange.start, end: s.end || fallbackRange.end };
+    const isActiveCycle = range.start <= todayIso && todayIso <= range.end;
+    const daysElapsed = isActiveCycle
+        ? s.pacing?.days_elapsed ||
+          Math.max(
+              1,
+              Math.round((new Date(todayIso + "T12:00:00").getTime() - new Date(range.start + "T12:00:00").getTime()) / 86400000) + 1,
+          )
+        : 0;
+    const useSamePeriod =
+        isActiveCycle && prev?.income_same_period !== undefined && prev?.expense_same_period !== undefined;
+    const prevIncome = useSamePeriod ? prev.income_same_period! : prev?.income ?? 0;
+    const prevExpense = useSamePeriod ? prev.expense_same_period! : prev?.expense ?? 0;
+    const prevLabel = useSamePeriod ? `Lalu (s.d. hari ke-${daysElapsed})` : "Lalu";
+    const prevCatSource = isActiveCycle
+        ? prev?.by_category_id_same_period ?? prev?.by_category_id
+        : prev?.by_category_id;
 
     const savingsRate = s.income > 0 ? Math.round(((s.income - s.expense) / s.income) * 100) : 0;
 
@@ -75,8 +92,8 @@ export function AnalyticsView({
         [data.categories, spend, data.budgets, s.expense],
     );
     const prevByCat = useMemo(
-        () => rollupPreviousByCategory(data.categories, prev?.by_category_id, "expense"),
-        [data.categories, prev?.by_category_id],
+        () => rollupPreviousSamePeriod(data.categories, prev, isActiveCycle),
+        [data.categories, prev, isActiveCycle],
     );
     const deltasByName = useMemo(
         () => new Map((s.category_deltas || []).map(d => [d.name, d.delta])),
@@ -161,12 +178,12 @@ export function AnalyticsView({
                                     Uang Masuk <ChevronRight size={13} style={{ verticalAlign: "-2px" }} />
                                 </span>
                                 <strong className="income">+{money(s.income)}</strong>
-                                {prev && <small>Lalu: {compactMoney(prev.income)}</small>}
+                                {prev && <small>{prevLabel}: {compactMoney(prevIncome)}</small>}
                             </button>
                             <div className="bridge-stat">
                                 <span>Uang Keluar</span>
                                 <strong className="expense-amt">−{money(s.expense)}</strong>
-                                {prev && <small>Lalu: {compactMoney(prev.expense)}</small>}
+                                {prev && <small>{prevLabel}: {compactMoney(prevExpense)}</small>}
                             </div>
                             <div className="bridge-stat">
                                 <span>Sisa Kas Bersih</span>
@@ -174,7 +191,7 @@ export function AnalyticsView({
                                     {s.net > 0 ? "+" : ""}
                                     {money(s.net)}
                                 </strong>
-                                <small>Rasio ditabung: {savingsRate}%</small>
+                                <small>{s.income > 0 ? `Rasio ditabung: ${savingsRate}%` : "Belum ada pemasukan"}</small>
                             </div>
                         </div>
                     </section>
@@ -222,7 +239,7 @@ export function AnalyticsView({
                             <div>
                                 {categoryRows.map(row => {
                                     const b = row.budget;
-                                    const delta = prev?.by_category_id
+                                    const delta = prevCatSource
                                         ? row.spent - (prevByCat.get(row.key) ?? 0)
                                         : row.hasChildren
                                           ? null

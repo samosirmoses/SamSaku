@@ -1,6 +1,6 @@
 /** Per-category spending helpers for Analisa → Siklus Ini (tree roll-up, canonical pace projection, top merchants). */
 import { childrenMap, descendantIds } from "./categoryTree";
-import type { Budget, Category, RecurringBill, Transaction } from "./domain";
+import type { Budget, Category, RecurringBill, Summary, Transaction } from "./domain";
 
 export const FEE_KEY = "__fee";
 export const NONE_KEY = "__none";
@@ -76,12 +76,7 @@ export type PaceProjection = {
     isCurrentCycle: boolean;
 };
 
-/**
- * Canonical Spending Pace projection (matches backend §4.1):
- * - before cycle: daysElapsed=0, projected = spent + unpaidBills
- * - active cycle: daysElapsed + daysAfterToday == daysTotal, excludes paid recurring from daily burn, adds unpaidBills
- * - after cycle:  daysElapsed=daysTotal, daysAfterToday=0, projected = spent, unpaidBills = 0
- */
+/** Canonical Spending Pace projection (before/active/after cycle; excludes paid recurring from daily burn). */
 export function computePaceProjection({
     transactions,
     bills = [],
@@ -154,11 +149,7 @@ export function computePaceProjection({
     };
 }
 
-/**
- * Align previous cycle daily expenses onto day indices 0..daysCurrent-1 (§4.5):
- * - longer previous cycle: cut naturally at daysCurrent-1 (no artificial final-day jump)
- * - shorter previous cycle: plateau at its final cumulative value
- */
+/** Align previous cycle daily expenses onto day indices 0..daysCurrent-1 (cut longer, plateau shorter). */
 export function alignPreviousCumulative(prevDaily: number[] | undefined, daysCurrent: number): number[] {
     if (!prevDaily?.length || daysCurrent <= 0) return [];
     const cum: number[] = [];
@@ -192,12 +183,13 @@ export function rollupPreviousByCategory(
     return out;
 }
 
-export type MerchantSummary = {
-    key: string;
-    label: string;
-    count: number;
-    total: number;
-};
+/** Pick & roll up same-period previous expense map on active cycles (falls back to full map). */
+export function rollupPreviousSamePeriod(categories: Category[], previous: Summary["previous"], isActiveCycle: boolean): Map<string, number> {
+    const src = isActiveCycle ? (previous?.by_category_id_same_period ?? previous?.by_category_id) : previous?.by_category_id;
+    return rollupPreviousByCategory(categories, src, "expense");
+}
+
+export type MerchantSummary = { key: string; label: string; count: number; total: number };
 
 /** Top merchants/payees by total spending & frequency for a set of transactions (used inside CategoryDrillSheet). */
 export function topMerchantsForTransactions(transactions: Transaction[], limit = 5): MerchantSummary[] {
