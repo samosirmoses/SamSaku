@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, Inbox, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, Inbox, Info, Loader2 } from "lucide-react";
 import { post } from "../../lib/api";
 import type { Data, SmartInsight } from "../../lib/domain";
 import { buildQuickReviewPayload } from "../reviews/reviewHelpers";
@@ -58,8 +58,15 @@ export function SmartInsightStrip({
             </div>
             <div className="sis-actions">
                 {quickPayload && (
-                    <button type="button" className="btn primary sm" disabled={busy} onClick={quickApprove}>
-                        <Check size={13} /> {busy ? "Menyimpan…" : "Simpan 1-Klik"}
+                    <button
+                        type="button"
+                        className="btn primary sm"
+                        disabled={busy}
+                        aria-busy={busy || undefined}
+                        onClick={quickApprove}
+                    >
+                        {busy ? <Loader2 size={13} className="spin-icon" aria-hidden="true" /> : <Check size={13} />}{" "}
+                        Simpan 1-Klik
                     </button>
                 )}
                 {top.action_label && (

@@ -55,7 +55,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
 
     if (loading && !trends) {
         return (
-            <div role="status" className="card loading">
+            <div role="status" className="card loading analytics-panel-loading">
                 Memuat tren 6–12 siklus…
             </div>
         );

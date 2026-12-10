@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perbaiki pergeseran tata letak: Beranda, Transaksi, Analisa (#68)
+
+- **Beranda (`web/features/dashboard/DashboardView.tsx`, `SmartInsightStrip.tsx`, `web/styles/components.css`, `v4.css`):** mempertahankan slot `.hero-safe-pill` (`.is-hidden` dengan `visibility: hidden` + `pointer-events: none`) dan `.hero-ratio-track` (`.is-empty` dengan `visibility: hidden`) agar tinggi kartu Hero tetap stabil saat berpindah siklus, serta menjaga label tombol `Simpan 1-Klik` tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Transaksi (`web/features/transactions/TransactionsToolbar.tsx`, `TransactionsView.tsx`, `web/styles/pages.css`):** mempertahankan tab `Kalender` & `Mingguan` dalam keadaan `disabled` saat `scope === "all"` agar tab `Tinjauan` tidak bergeser, memesan ruang tombol clear `X` (`.tx-search-clear.is-hidden`), menetapkan `min-width: 156px` pada `.tx-summary-count`, serta memesan ruang pesan error lintas siklus (`.tx-global-error` dengan `min-height: 20px` + `.is-empty`).
+- **Analisa (`web/features/analytics/TrendsPanel.tsx`, `health/HealthPanel.tsx`, `SpendingPaceChart.tsx`, `web/styles/health.css`):** menyelaraskan tinggi status memuat tab Tren & Kesehatan lewat `.card.loading.analytics-panel-loading` (`min-height: 420px`), mempertahankan slot `.health-live-notice` (`min-height: 56px` + `.is-hidden`), serta memesan ruang baris `.pace-status` (`min-height: 19px` + `.is-empty`).
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T4 (#68) dan menandai seluruh baris T4 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
 ## [Belum dirilis] — Hilangkan pergeseran tata letak global (gutter, Bulan Ini, pil sinkron, kartu memuat) (#67)
 
 - **Anti layout shift global (`web/styles/base.css`, `web/styles/components.css`, `web/components/layout/AppChrome.tsx`, `web/components/ui/FormControls.tsx`):** menetapkan `scrollbar-gutter: stable` pada `html` saja agar pembukaan `Modal` tidak menggeser lebar layar desktop, mempertahankan slot tombol `Bulan Ini` di `CyclePickerControl` dengan `.cycle-today-btn.is-hidden` (`visibility: hidden` + `pointer-events: none`, `aria-hidden="true"`, `tabIndex={-1}`), memberi `min-width: 104px` pada `.syncing-pill`, menetapkan `min-height: 240px` pada `.card.loading`, serta menambahkan prop opsional `reserveSpace` pada `ErrorNote`.

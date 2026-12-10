@@ -3,15 +3,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+.card.loading.analytics-panel-loading {
+  min-height: 420px;
+}
+
 .health-live-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+  min-height: 56px;
   padding: 12px 18px;
   font-size: 13px;
   color: var(--muted);
+}
+
+.health-live-notice.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .bridge-stat-btn {
@@ -433,7 +443,14 @@
 .pace-status {
   display: block;
   margin-top: 6px;
+  min-height: 19px;
+  line-height: 1.5;
   font-size: 12.5px;
+}
+
+.pace-status.is-empty {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .analytics-cat-row.depth-1 {
