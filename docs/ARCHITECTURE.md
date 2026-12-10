@@ -134,6 +134,7 @@ web/
 │   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
 │   ├── analyticsCycle.ts    # Agregasi pengeluaran per pohon kategori & opsi kurva laju untuk Analisa → Siklus Ini
 │   ├── cycleStatus.ts       # Fungsi murni buildCycleStatus untuk ringkasan status siklus aktif/lampau pada tab Siklus Ini
+│   ├── trendHighlights.ts   # Fungsi murni buildTrendHighlights & isRunningCycle untuk sorotan naratif & penanda siklus berjalan pada tab Tren
 │   ├── health.ts            # Tipe data & label tingkat Kesehatan Keuangan
 │   ├── planTypes.ts         # Tipe MonthPlan, BillsOverview, BudgetSuggestion, label sifat kategori
 │   ├── demoPlan.ts          # Emulasi Sandbox untuk anggaran efektif, rencana bulan, ringkasan tagihan & urutan kategori
@@ -178,7 +179,7 @@ web/
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryTreeRow (bar progres & selisih siklus), CategoryDetailSheet (sheet rincian di tempat), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
-│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), CycleBridge (baris ringkasan status siklus + Cashflow Bridge), CategoryRowsCard (pohon pengeluaran & anggaran), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (SVG 6-12 siklus + garis rata-rata + scrub NW + pohon kategori), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 4 kartu diagnostik: HealthScoreCard + breakdown & CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), CycleBridge (baris ringkasan status siklus + Cashflow Bridge), CategoryRowsCard (pohon pengeluaran & anggaran), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (KPI kontekstual + pohon kategori), TrendCashflowCard (daftar datar sorotan naratif + grafik SVG arus kas 6-12 siklus + garis rata-rata + batang tersamar & label berjalan pada siklus aktif), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 4 kartu diagnostik: HealthScoreCard + breakdown & CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
@@ -189,7 +190,8 @@ web/
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
     ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
     ├── form-actions.test.ts # Unit test urutan aksi & atribut busy FormActions (node --test)
-    └── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    ├── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    └── trend-highlights.test.ts # Unit test buildTrendHighlights, isRunningCycle, urutan sorotan & penanda siklus berjalan (node --test)
 ```
 
 ---
