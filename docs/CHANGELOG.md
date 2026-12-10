@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Komponen FormActions + migrasi footer Anggaran, Tagihan, Aset (#70)
+
+- **Komponen & logika `FormActions` (`web/components/ui/FormActions.tsx`, `web/components/ui/index.ts`, `web/lib/formActions.ts`, `web/styles/components.css`):** menambahkan komponen footer tombol standar sesuai `docs/UI_UX_RULES.md` §10 dengan urutan destruktif di kiri → sekunder → utama paling kanan, tombol sama lebar pada layar mobile (`<= 768px`), label stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*), serta konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri.
+- **Migrasi footer Anggaran, Tagihan, dan Aset (`web/features/budgets/{BudgetFormModal,BillFormModal,BillPayModal,BudgetTransferModal,GoalActionModal,GoalsPanel,MonthPlanCard,SchemeWizardModal,SchemeManageTab}.tsx`, `web/features/bills/BillDetailSheet.tsx`, `web/features/assets/ValuationModal.tsx`):** menyeragamkan seluruh footer form/sheet ke `FormActions`, menghapus label `'Menyimpan…'` / `'Yakin hapus?'` serta inline style `justifyContent` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `web/tests/layout-stability.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit logika `formActions` + pemindaian label lama, memperbarui struktur modul di arsitektur, dan menandai Tahap T6 (#70) selesai.
+
 ## [Belum dirilis] — Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login (#69)
 
 - **Anggaran, Tagihan, Tabungan & Kategori (`MonthPlanCard.tsx`, `BillsPage.tsx`, `GoalsPanel.tsx`, `SchemeWizardModal.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`, `components.css`):** memesan ruang pesan error via `<ErrorNote reserveSpace />`, mempertahankan label tombol saat `busy` (`Simpan`, `Lunas`, `Simpan Target`) dengan *spinner* + `aria-busy`, memberi `min-height: 180px` pada `.scheme-loading-state`, serta menetapkan `min-width: 82px` pada tombol `Atur`/`Selesai` (`.cat-manage-btn`).

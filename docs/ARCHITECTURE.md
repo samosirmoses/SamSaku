@@ -142,6 +142,7 @@ web/
 │   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
+│   ├── formActions.ts       # Logika murni urutan slot footer tombol (destruktif → sekunder → utama) & atribut busy stabil
 │   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
 │   ├── offlineMerge.ts      # Penggabungan transaksi Pending ke siklus aktif dengan deduplikasi source_ref
 │   ├── privacy.ts           # Kontrak semantik MoneyScope ("balance" | "activity") & helper formatScopedMoney untuk Hide Balance khusus saldo dompet
@@ -165,7 +166,7 @@ web/
 │   ├── useLiveSelection.ts  # Detail transaksi yang sedang terbuka ikut data terbaru (termasuk re-fetch lintas siklus via GET /v1/transactions/{id} saat event realtime); tutup otomatis bila terhapus (404) di perangkat lain
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
 │   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
@@ -186,6 +187,7 @@ web/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
     ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
+    ├── form-actions.test.ts # Unit test urutan aksi & atribut busy FormActions (node --test)
     └── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
 ```
 

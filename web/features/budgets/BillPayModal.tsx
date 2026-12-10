@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Account, type RecurringBill, formatDots, money, parseDigits, today } from "../../lib/domain";
 
@@ -104,14 +104,11 @@ export function BillPayModal({
                 </Field>
 
                 <ErrorNote message={error} />
-                <div className="btns">
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Mencatat…" : "Tandai Lunas & Catat Transaksi"}
-                    </button>
-                    <button type="button" className="btn" onClick={onClose}>
-                        Batal
-                    </button>
-                </div>
+                <FormActions
+                    busy={busy}
+                    secondary={{ label: "Batal", onClick: onClose }}
+                    primary={{ label: "Tandai Lunas & Catat Transaksi", type: "submit" }}
+                />
             </form>
         </Modal>
     );

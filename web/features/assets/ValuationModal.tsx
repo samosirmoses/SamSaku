@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, post } from "../../lib/api";
 import { type Account, type AssetValuation, formatDots, money, parseDigits, shortDate, today } from "../../lib/domain";
@@ -111,14 +111,11 @@ export function ValuationModal({
                 </Field>
 
                 <ErrorNote message={error} />
-                <div className="btns">
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Menyimpan…" : "Simpan Nilai Pasar"}
-                    </button>
-                    <button type="button" className="btn" onClick={onClose}>
-                        Batal
-                    </button>
-                </div>
+                <FormActions
+                    busy={busy}
+                    secondary={{ label: "Batal", onClick: onClose }}
+                    primary={{ label: "Simpan Nilai Pasar", type: "submit" }}
+                />
             </form>
 
             {history.length > 0 && (
