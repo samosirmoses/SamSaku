@@ -248,14 +248,20 @@ export function UserAccessPanel({
                             </button>
                         )}
                     </div>
-                    {tgCode && (
-                        <div style={{ background: "var(--paper-subtle)", padding: "12px 14px", borderRadius: 14 }}>
-                            <small className="muted">Kirim pesan berikut ke Bot Telegram SamSaku Anda (berlaku 10 menit):</small>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                                <code style={{ fontSize: 15, fontWeight: 700 }}>/start {tgCode}</code>
+                    {!user.has_telegram && (
+                        <div className={`tg-code-box${tgCode ? "" : " is-empty"}`} aria-hidden={!tgCode || undefined}>
+                            <small className="muted">
+                                {tgCode
+                                    ? "Kirim pesan berikut ke Bot Telegram SamSaku Anda (berlaku 10 menit):"
+                                    : "\u00a0"}
+                            </small>
+                            <div className="tg-code-row">
+                                <code>{tgCode ? `/start ${tgCode}` : "\u00a0"}</code>
                                 <button
                                     type="button"
                                     className="btn sm"
+                                    tabIndex={tgCode ? undefined : -1}
+                                    disabled={!tgCode}
                                     onClick={() => {
                                         void navigator.clipboard?.writeText(`/start ${tgCode}`);
                                         onToast("Perintah /start disalin.");
@@ -377,7 +383,7 @@ export function UserAccessPanel({
                 </section>
             )}
 
-            <ErrorNote message={error} />
+            <ErrorNote message={error} reserveSpace />
         </div>
     );
 }

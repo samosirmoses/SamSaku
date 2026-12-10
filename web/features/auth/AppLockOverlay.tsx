@@ -105,6 +105,8 @@ export function AppLockOverlay({
     }
 
     const canBio = Boolean(config.webauthnCredentialId && biometricAvailable);
+    const lockMessage =
+        lockoutSec > 0 ? `Terlalu banyak percobaan salah. Tunggu ${lockoutSec} detik…` : error;
 
     return (
         <div className="app-lock-overlay" role="dialog" aria-modal="true" aria-label="Kunci layar SamSaku">
@@ -126,17 +128,13 @@ export function AppLockOverlay({
                     ))}
                 </div>
 
-                {lockoutSec > 0 ? (
-                    <p className="danger-text" role="alert">
-                        Terlalu banyak percobaan salah. Tunggu {lockoutSec} detik…
-                    </p>
-                ) : (
-                    error && (
-                        <p className="danger-text" role="alert">
-                            {error}
-                        </p>
-                    )
-                )}
+                <p
+                    className={`danger-text app-lock-error${lockMessage ? "" : " is-empty"}`}
+                    role={lockMessage ? "alert" : undefined}
+                    aria-hidden={!lockMessage || undefined}
+                >
+                    {lockMessage || "\u00a0"}
+                </p>
 
                 <div className="pin-keypad">
                     {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(n => (

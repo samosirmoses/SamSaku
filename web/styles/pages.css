@@ -1034,6 +1034,14 @@
   padding: clamp(22px, 3.5vw, 44px);
 }
 
+.report-preview-status {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
 .paper-top {
   display: flex;
   align-items: center;

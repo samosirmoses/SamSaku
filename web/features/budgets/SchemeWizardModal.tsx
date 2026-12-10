@@ -132,7 +132,7 @@ export function SchemeWizardModal({
                 </div>
 
                 {loading ? (
-                    <p className="empty">Memuat skema…</p>
+                    <p className="empty scheme-loading-state">Memuat skema…</p>
                 ) : tab === "apply" ? (
                     schemes.length ? (
                         <div className="form">

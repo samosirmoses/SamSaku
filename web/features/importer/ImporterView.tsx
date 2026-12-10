@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { download, get, post, request } from "../../lib/api";
@@ -327,13 +327,21 @@ export function ImporterView({
                 </section>
             )}
 
-            {doneMessage && (
-                <p className="success">
-                    <CheckCircle2 size={18} /> {doneMessage}
-                </p>
-            )}
-            <ErrorNote message={error} />
-            {busy && <p role="status">Memproses workbook…</p>}
+            <div className="status-feedback-slot" aria-live="polite">
+                {error ? (
+                    <ErrorNote message={error} />
+                ) : doneMessage ? (
+                    <p className="success">
+                        <CheckCircle2 size={18} /> {doneMessage}
+                    </p>
+                ) : busy ? (
+                    <p className="status-note" role="status">
+                        <Loader2 size={16} className="spin-icon" aria-hidden="true" /> Memproses workbook…
+                    </p>
+                ) : (
+                    <ErrorNote message="" reserveSpace />
+                )}
+            </div>
         </div>
     );
 }

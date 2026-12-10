@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Data, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
@@ -110,7 +110,7 @@ export function GoalsPanel({
                 </div>
             </div>
 
-            <ErrorNote message={!formModal ? error : ""} />
+            <ErrorNote message={!formModal ? error : ""} reserveSpace />
 
             {goals.length ? (
                 <div className="flat-list">
@@ -219,13 +219,13 @@ export function GoalsPanel({
                         <Field label="Tanggal target (opsional)">
                             <input type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} />
                         </Field>
-                        <ErrorNote message={error} />
+                        <ErrorNote message={error} reserveSpace />
                         <div className="btns" style={{ justifyContent: "flex-end" }}>
                             <button type="button" className="btn" onClick={() => setFormModal(null)} disabled={busy}>
                                 Batal
                             </button>
-                            <button type="submit" className="btn primary" disabled={busy}>
-                                {busy ? "Menyimpan…" : "Simpan Target"}
+                            <button type="submit" className="btn primary" disabled={busy} aria-busy={busy || undefined}>
+                                {busy && <Loader2 size={14} className="spin-icon" aria-hidden="true" />} Simpan Target
                             </button>
                         </div>
                     </form>
