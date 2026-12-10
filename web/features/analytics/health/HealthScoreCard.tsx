@@ -53,10 +53,20 @@ export function HealthScoreCard({
             <div className="health-score-head">
                 <div
                     className={`health-score-ring tone-${tone}`}
-                    aria-label={`Skor kesehatan ${health.score ?? "belum ada"}`}
+                    aria-label={
+                        health.score === null
+                            ? "Skor kesehatan: Data belum cukup"
+                            : `Skor kesehatan ${health.score} dari 100`
+                    }
                 >
-                    <strong>{health.score ?? "—"}</strong>
-                    <small>/100</small>
+                    {health.score === null ? (
+                        <small className="health-score-empty">Data belum cukup</small>
+                    ) : (
+                        <>
+                            <strong>{health.score}</strong>
+                            <small>/100</small>
+                        </>
+                    )}
                 </div>
                 <div>
                     <h2>Kesehatan Keuangan</h2>

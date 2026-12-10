@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Kesehatan: skor, rasio cicilan, dan status target yang konsisten (#91)
+
+- **Konsistensi diagnosis Kesehatan (`backend/app/services/health.py`):** `GET /v1/analytics/health` kini mengembalikan `score = null` bila rasio ber-grade valid (selain `unknown`) kurang dari 2, mengecualikan cicilan lunas (`remaining_installments == 0`) dari `bills.monthly_installments` dan `bills.monthly_total` agar selaras dengan `coverage`, serta menetapkan status target tabungan `on_track` hanya bila rata-rata sisa bersih `≥` total `monthly_suggestion` semua target yang belum tercapai (`remaining > 0`) tanpa menambah query SQL.
+- **Tampilan cincin skor kosong & sandbox demo (`web/features/analytics/health/HealthScoreCard.tsx`, `web/styles/health.css`, `web/lib/demoHealth.ts`):** menampilkan teks `Data belum cukup` di dalam cincin skor saat `score` bernilai `null` dan menyelaraskan perhitungan skor, cicilan lunas, serta status target pada mode demo.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `web/tests/health-score-consistency.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk 0/1/2 rasio valid, cicilan lunas, dan 2 target tabungan, serta memperbarui spesifikasi dan checklist blueprint T3.
+
 ## [Belum dirilis] — Tren: rata-rata & perubahan kategori hanya dari siklus lengkap (#90)
 
 - **Rata-rata siklus lengkap & rasio tabungan tertimbang (`backend/app/services/analytics.py`):** `GET /v1/analytics/trends` kini menghitung `averages.income`, `averages.expense`, dan `averages.saving_rate` (tertimbang `round(100 × sum(income − expense) / sum(income))` atas siklus lengkap berpemasukan `> 0`) hanya dari siklus lengkap (`end < hari ini WIB` dan berisi transaksi), menambahkan field `averages.cycles_counted` (`0` bila belum ada siklus lengkap), serta mengeluarkan siklus berjalan dari perbandingan `change_percent` pada seluruh node `category_trends`.

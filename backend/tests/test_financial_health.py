@@ -253,3 +253,111 @@ def test_tahap4_health_breakdown_small_leaks_and_tx_detail(monkeypatch):
             assert r_404.status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+
+def _empty_engine():
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add(Account(id="acc-bank", owner_id=OWNER, code="BANK", name="Bank", kind="bank",
+                       opening_date=date(2025, 1, 1), opening_balance=10_000_000))
+        db.add(Category(id="cat-food", owner_id=OWNER, code="MAKAN", name="Makan", kind="expense"))
+        db.add(Category(id="cat-inc", owner_id=OWNER, code="GAJI", name="Gaji", kind="income"))
+        db.commit()
+    return engine
+
+
+def test_health_score_requires_at_least_two_known_ratios():
+    # 0 known ratios -> score is None
+    engine0 = _empty_engine()
+    with Session(engine0) as db:
+        data0 = build_financial_health(db, OWNER, today_date=TODAY)
+    known0 = [r for r in data0["ratios"] if r["grade"] != "unknown"]
+    assert len(known0) == 0
+    assert data0["score"] is None
+
+    # 1 known ratio (only emergency_fund from past expense, no income anywhere) -> score is None
+    engine1 = _empty_engine()
+    with Session(engine1) as db:
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 5, 10), kind="expense", account_id="acc-bank",
+            amount=1_000_000, category_id="cat-food", description="Belanja",
+        ))
+        db.commit()
+        data1 = build_financial_health(db, OWNER, today_date=TODAY)
+    known1 = [r for r in data1["ratios"] if r["grade"] != "unknown"]
+    assert len(known1) == 1
+    assert known1[0]["id"] == "emergency_fund"
+    assert data1["score"] is None
+
+    # 2 known ratios (debt_ratio + fixed_cost_ratio from current cycle income) -> score is computed
+    engine2 = _empty_engine()
+    with Session(engine2) as db:
+        post_transaction(db, OWNER, TransactionIn(
+            date=date(2026, 6, 1), kind="income", account_id="acc-bank",
+            amount=8_000_000, category_id="cat-inc", description="Gaji",
+        ))
+        db.commit()
+        data2 = build_financial_health(db, OWNER, today_date=TODAY)
+    known2 = [r for r in data2["ratios"] if r["grade"] != "unknown"]
+    assert len(known2) == 2
+    assert {r["id"] for r in known2} == {"debt_ratio", "fixed_cost_ratio"}
+    assert data2["score"] == 100
+
+
+def test_paid_off_installment_excluded_from_bills_overview_and_ratios():
+    engine = _engine()
+    with Session(engine) as db:
+        # Active installment that is already paid off (remaining_installments == 0)
+        db.add(RecurringBill(
+            owner_id=OWNER, name="Cicilan HP Lunas", amount=1_500_000, frequency="monthly",
+            due_day=20, next_due_date=date(2026, 6, 20), kind="installment",
+            total_installments=6, paid_installments=6, active=True,
+            category_id="cat-house", account_id="acc-bank",
+        ))
+        db.commit()
+        data = build_financial_health(db, OWNER, today_date=TODAY)
+
+    assert data["bills"]["monthly_installments"] == 3_000_000
+    assert data["bills"]["monthly_total"] == 3_100_000
+    assert data["coverage"]["bills_installments"] == 3_000_000
+    ratios = {r["id"]: r for r in data["ratios"]}
+    assert ratios["debt_ratio"]["value"] == 30
+    assert ratios["fixed_cost_ratio"]["value"] == 31
+
+
+def test_goal_status_uses_total_monthly_suggestion_across_unfinished_goals():
+    # Setup: avg_income = 10_000_000, avg_expense = 7_000_000 -> avg_net = 3_000_000
+    engine = _empty_engine()
+    with Session(engine) as db:
+        for m in (3, 4, 5):
+            post_transaction(db, OWNER, TransactionIn(
+                date=date(2026, m, 1), kind="income", account_id="acc-bank",
+                amount=10_000_000, category_id="cat-inc", description="Gaji",
+            ))
+            post_transaction(db, OWNER, TransactionIn(
+                date=date(2026, m, 10), kind="expense", account_id="acc-bank",
+                amount=7_000_000, category_id="cat-food", description="Biaya bulanan",
+            ))
+        # 2 unfinished goals: each needs ~2_000_000/mo (10M / 5 months), total ~4_000_000 > avg_net 3_000_000
+        db.add(Goal(id="g-a", owner_id=OWNER, name="Dana A", target=10_000_000, target_date=date(2026, 11, 5)))
+        db.add(Goal(id="g-b", owner_id=OWNER, name="Dana B", target=10_000_000, target_date=date(2026, 11, 5)))
+        db.commit()
+        behind_data = build_financial_health(db, OWNER, today_date=TODAY)
+
+    by_id = {g["id"]: g for g in behind_data["goals"]}
+    assert by_id["g-a"]["monthly_suggestion"] == 2_000_000
+    assert by_id["g-b"]["monthly_suggestion"] == 2_000_000
+    assert by_id["g-a"]["status"] == "behind"
+    assert by_id["g-b"]["status"] == "behind"
+
+    # Lower both targets so combined monthly_suggestion (2_000_000) <= avg_net (3_000_000) -> both on_track
+    with Session(engine) as db:
+        db.get(Goal, "g-a").target = 5_000_000
+        db.get(Goal, "g-b").target = 5_000_000
+        db.commit()
+        ok_data = build_financial_health(db, OWNER, today_date=TODAY)
+
+    by_id_ok = {g["id"]: g for g in ok_data["goals"]}
+    assert by_id_ok["g-a"]["status"] == "on_track"
+    assert by_id_ok["g-b"]["status"] == "on_track"
