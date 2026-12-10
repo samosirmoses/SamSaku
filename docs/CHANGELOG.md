@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Catat Transaksi: footer tombol konsisten & label stabil (#71)
+
+- **Footer form Catat Transaksi (`web/features/transactions/EntryFormFooter.tsx`, `EntryForm.tsx`, `web/styles/entry.css`):** menulis ulang `EntryFormFooter` menggunakan logika `web/lib/formActions.ts` (`orderFormActions`, `getBusyButtonState`) untuk menata urutan tombol `Hapus` (kiri, mode edit) → `+ Simpan & Lagi` (mode tambah baru) → `Simpan`/`Simpan Perubahan` (paling kanan), menjaga label tombol tetap stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*, tanpa `'Menyimpan…'`), serta menampilkan konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri di atas tombol `Batal` dan `Ya, hapus` tanpa mengubah alur submit/hapus maupun `keepOpenAfterSubmit`.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit untuk `EntryFormFooter` & `EntryForm`, memperbarui ringkasan modul `transactions/`, dan menandai Tahap T7 (#71) selesai.
+
 ## [Belum dirilis] — Komponen FormActions + migrasi footer Anggaran, Tagihan, Aset (#70)
 
 - **Komponen & logika `FormActions` (`web/components/ui/FormActions.tsx`, `web/components/ui/index.ts`, `web/lib/formActions.ts`, `web/styles/components.css`):** menambahkan komponen footer tombol standar sesuai `docs/UI_UX_RULES.md` §10 dengan urutan destruktif di kiri → sekunder → utama paling kanan, tombol sama lebar pada layar mobile (`<= 768px`), label stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*), serta konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri.

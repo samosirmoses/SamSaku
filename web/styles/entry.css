@@ -94,6 +94,38 @@
   white-space: nowrap;
 }
 
+.entry-v4-delete-btn {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+.entry-v4-submit-bar.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.entry-v4-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--expense-fg);
+  line-height: 1.4;
+}
+
+.entry-v4-confirm-btns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.entry-v4-confirm-btns > .btn {
+  min-height: 46px;
+}
+
 .entry-recurring-box {
   display: grid;
   gap: 10px;
@@ -161,6 +193,11 @@
 
   .entry-v4-again-btn {
     padding-inline: 12px;
+  }
+
+  .entry-v4-confirm-btns > .btn {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }
 
