@@ -1,6 +1,6 @@
 # Blueprint Analisa v2 — Definisi Kanonik Perhitungan & Rencana UI
 
-> **Status:** Aktif — T1–T6 selesai; T7–T9 siap dikerjakan berurutan.
+> **Status:** Aktif — T1–T7 selesai; T8–T9 siap dikerjakan berurutan.
 > **Epic:** #88 (rencana Planner v1)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`. Blueprint pendahulu (`docs/plans/analytics-enhancement.md`) berstatus *Selesai* dan tidak diubah.
 
@@ -18,7 +18,7 @@ Tujuan: mengunci definisi kanonik perhitungan di tiga tab halaman **Analisa** (`
 | T4 | #92 | Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca | T1 | Selesai | PR ini |
 | T5 | #93 | Siklus Ini: bandingkan dengan periode yang sama di siklus lalu | T1 | Selesai | PR ini |
 | T6 | #94 | Siklus Ini: ringkasan status siklus & pemecahan `AnalyticsView` | T5 | Selesai | PR ini |
-| T7 | #95 | Tren: sorotan naratif & penanda siklus berjalan | T2 | Belum dimulai | — |
+| T7 | #95 | Tren: sorotan naratif & penanda siklus berjalan | T2 | Selesai | PR ini |
 | T8 | #96 | Kesehatan: insight baru yang menjaga kesehatan keuangan | T3, T4 | Belum dimulai | — |
 | T9 | #97 | Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi | T8 | Belum dimulai | — |
 

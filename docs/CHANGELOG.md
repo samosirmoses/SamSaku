@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Tren: sorotan naratif & penanda siklus berjalan (#95)
+
+- **Sorotan naratif tab Tren (`web/lib/trendHighlights.ts`, `web/features/analytics/TrendCashflowCard.tsx`, `web/features/analytics/TrendsPanel.tsx`, `web/styles/pages.css`):** menambahkan fungsi murni `buildTrendHighlights(trends)` yang menghasilkan maksimal 3 kalimat siap baca (pengeluaran siklus lengkap terakhir vs `averages.expense` atau `Belum ada siklus lengkap untuk dibandingkan` bila `cycles_counted = 0`, kategori akar dengan `change_percent` naik terbesar `≥ 15%`, dan delta kekayaan bersih menghormati mode privasi `fmtBalance`) dan menampilkannya sebagai daftar datar bersekat garis halus tanpa kartu bersarang di atas grafik Arus Kas.
+- **Penanda siklus berjalan & modularisasi (`web/features/analytics/TrendCashflowCard.tsx`, `TrendsPanel.tsx`, `web/styles/pages.css`):** memecah kartu Arus Kas dari `TrendsPanel.tsx` agar setiap file tetap `< 400` baris, serta membedakan kolom siklus berjalan pada grafik SVG Arus Kas dengan batang tersamar (`.is-running`) dan sub-label `berjalan` di bawah nama bulannya.
+- **Tes & dokumentasi (`web/tests/trend-highlights.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk `buildTrendHighlights`, `isRunningCycle`, posisi sorotan, penanda `berjalan`, serta batas panjang file `< 400` baris, dan menandai tahap T7 selesai pada blueprint.
+
 ## [Belum dirilis] — Siklus Ini: ringkasan status siklus & pemecahan AnalyticsView (#94)
 
 - **Ringkasan status siklus (`web/lib/cycleStatus.ts`, `web/features/analytics/CycleBridge.tsx`, `web/styles/v4.css`):** menambahkan fungsi murni `buildCycleStatus(summary, todayIso)` dan menampilkannya sebagai satu baris teks + nominal yang tenang di atas *Cashflow Bridge* (tanpa kartu bersarang maupun badge tambahan): menampilkan status laju & sisa aman harian pada siklus aktif (`on_track`, `ahead`, `over`, `no_budget`, `income = 0`) serta rangkuman surplus/defisit hasil siklus saat melihat siklus lampau.

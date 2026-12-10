@@ -8,17 +8,11 @@ import { get } from "../../lib/api";
 import { type CategoryTrendNode, type TrendsData, compactMoney, money, today } from "../../lib/domain";
 import { CategoryTrendSheet } from "./CategoryTrendSheet";
 import { NetWorthTrendCard } from "./NetWorthTrendCard";
-
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-function shortMonthLabel(ym: string): string {
-    const [y, m] = ym.split("-").map(Number);
-    const label = SHORT_MONTHS[(m || 1) - 1] || ym;
-    return `${label} ${String(y || "").slice(-2)}`;
-}
+import { TrendCashflowCard } from "./TrendCashflowCard";
+import { buildTrendHighlights, shortMonthLabel } from "../../lib/trendHighlights";
 
 export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?: string }) {
-    const { fmtBalance } = usePrivacy();
+    const { fmtBalance, hideBalances } = usePrivacy();
     const [cycles, setCycles] = useState<6 | 12>(6);
     const [trends, setTrends] = useState<TrendsData | null>(null);
     const [selectedIdx, setSelectedIdx] = useState<number>(-1);
@@ -81,17 +75,13 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const proj = trends.projection;
     const avg = trends.averages;
     const countedCycles = avg.cycles_counted ?? 0;
-    const activePoint = series[selectedIdx] ?? series[series.length - 1];
     const isCurrentCycle = proj.is_current_cycle !== false;
     const isFutureCycle = !isCurrentCycle && proj.days_elapsed === 0;
     const populatedCount = series.filter(p => p.income > 0 || p.expense > 0).length;
     const expVsAvg = proj.current_expense - avg.expense;
 
-    const maxBar = Math.max(1, avg.expense, ...series.flatMap(p => [p.income, p.expense]));
     const chartW = Math.max(340, series.length * 54);
-    const chartH = 160;
-    const plotH = 122;
-    const avgExpY = plotH + 8 - Math.round((avg.expense / maxBar) * plotH);
+    const highlights = buildTrendHighlights(trends, { todayIso, fmtBalance, hideBalances });
     const visibleCats = showAllCats ? trends.category_trends : trends.category_trends.slice(0, 6);
 
     return (
@@ -169,94 +159,17 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 </div>
             </section>
 
-            <section className="card">
-                <div className="section-title">
-                    <div>
-                        <h2>Tren Arus Kas &amp; Rasio Tabungan</h2>
-                        <small className="muted">
-                            Klik kolom untuk buka siklus · garis putus-putus menandai rata-rata pengeluaran ({compactMoney(avg.expense)}/siklus).
-                        </small>
-                    </div>
-                    <div className="segmented-pills scope-toggle" role="tablist" aria-label="Rentang siklus">
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={cycles === 6}
-                            className={cycles === 6 ? "active" : ""}
-                            onClick={() => setCycles(6)}
-                        >
-                            6 Siklus
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={cycles === 12}
-                            className={cycles === 12 ? "active" : ""}
-                            onClick={() => setCycles(12)}
-                        >
-                            12 Siklus
-                        </button>
-                    </div>
-                </div>
-
-                {activePoint && (
-                    <div className="trend-selected-strip">
-                        <strong>{shortMonthLabel(activePoint.month)}</strong>
-                        <span className="income">Masuk +{money(activePoint.income)}</span>
-                        <span className="expense-amt">Keluar −{money(activePoint.expense)}</span>
-                        <span>
-                            Selisih{" "}
-                            <b className={activePoint.net >= 0 ? "income" : "expense-amt"}>
-                                {activePoint.net > 0 ? "+" : ""}
-                                {money(activePoint.net)}
-                            </b>{" "}
-                            ({activePoint.saving_rate}%)
-                        </span>
-                    </div>
-                )}
-
-                <div className="trend-svg-wrap">
-                    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="trend-svg" role="img" aria-label="Grafik arus kas bulanan">
-                        <line x1="8" y1={plotH + 8} x2={chartW - 8} y2={plotH + 8} className="trend-axis" />
-                        {avg.expense > 0 && (
-                            <line
-                                x1="8"
-                                y1={avgExpY}
-                                x2={chartW - 8}
-                                y2={avgExpY}
-                                stroke="var(--brass)"
-                                strokeWidth="1.5"
-                                strokeDasharray="4 4"
-                            />
-                        )}
-                        {series.map((p, idx) => {
-                            const colW = (chartW - 16) / Math.max(1, series.length);
-                            const x0 = 8 + idx * colW;
-                            const barW = Math.min(14, Math.max(7, colW * 0.28));
-                            const incH = Math.max(2, Math.round((p.income / maxBar) * plotH));
-                            const expH = Math.max(2, Math.round((p.expense / maxBar) * plotH));
-                            const isSel = idx === selectedIdx;
-                            return (
-                                <g
-                                    key={p.month}
-                                    className="trend-col-group"
-                                    onClick={() => setSelectedIdx(idx)}
-                                    style={{ cursor: "pointer" }}
-                                >
-                                    {isSel && (
-                                        <rect x={x0 + 2} y={4} width={colW - 4} height={chartH - 8} rx={8} className="trend-col-highlight" />
-                                    )}
-                                    <rect x={x0 + colW / 2 - barW - 1.5} y={plotH + 8 - incH} width={barW} height={incH} rx={3} className="trend-bar-inc" />
-                                    <rect x={x0 + colW / 2 + 1.5} y={plotH + 8 - expH} width={barW} height={expH} rx={3} className="trend-bar-exp" />
-                                    <text x={x0 + colW / 2} y={chartH - 12} textAnchor="middle" className="trend-label">
-                                        {shortMonthLabel(p.month)}
-                                    </text>
-                                </g>
-                            );
-                        })}
-                    </svg>
-                </div>
-            </section>
+            <TrendCashflowCard
+                series={series}
+                avgExpense={avg.expense}
+                cycles={cycles}
+                onChangeCycles={setCycles}
+                selectedIdx={selectedIdx}
+                onSelectIdx={setSelectedIdx}
+                todayIso={todayIso}
+                highlights={highlights}
+                chartW={chartW}
+            />
 
             <NetWorthTrendCard nwSeries={nwSeries} series={series} chartW={chartW} />
 
