@@ -272,3 +272,19 @@
   width: 100%;
   justify-content: center;
 }
+
+.amount-hero-input-row input:focus-visible,
+.cat-search-bar input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.cat-search-bar:focus-within {
+  border-color: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-new {
+    animation: none;
+  }
+}

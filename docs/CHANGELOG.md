@@ -4,6 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Aksesibilitas: kontras kode dompet, hover hapus gelap, fokus input, dan reduced-motion (#112)
+
+- **Kontras kode dompet mode terang & gelap (`web/lib/iconCatalog.ts`, `web/components/ui/Icons.tsx`, `web/styles/base.css`):** menambahkan pasangan warna `darkBg`/`darkFg` untuk seluruh 18 kode dompet agar otomatis berganti saat `[data-theme="dark"]` lewat variabel CSS `--wallet-*`, serta menyesuaikan `AU` mode terang (`#826117`) sehingga seluruh brand lolos kontras WCAG AA ≥ 4,5:1 di kedua mode.
+- **Hover tombol hapus mode gelap (`web/styles/tokens.css`, `docs/UI_UX_RULES.md` §1):** mengubah `--danger-bg-hover` mode gelap dari `#DC5448` (3,89:1) menjadi `#B33A30` (5,89:1 terhadap `#FFFFFF`).
+- **Indikator fokus & *reduced motion* (`web/styles/v4.css`, `web/styles/components.css`, `web/styles/entry.css`, `web/styles/base.css`):** mengganti warna fokus input nominal & catatan form catat dari `--brass` ke `--focus-ring`, menghapus `outline: none` pada `.amount-hero-input-row input` dan `.cat-search-bar input` dengan indikator fokus `--focus-ring`, serta mematikan animasi `livePulse` dan `freshHighlight` di dalam `@media (prefers-reduced-motion: reduce)` tanpa menambah baris `components.css`/`v4.css`/`categories.css`.
+- **Tes & pelunasan §10 (`web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan uji kontras WCAG AA seluruh brand dompet dan `--danger-bg-hover` gelap, uji selektor fokus serta *reduced motion*, menghapus 5 baris pelanggaran §10 yang telah lunas, dan memperbarui checklist tahap T2 pada blueprint.
+
 ## [Belum dirilis] — Blueprint pelunasan pelanggaran UI/UX §10 (#111)
 
 - **Blueprint multi-tahap (`docs/plans/lunasi-ui-ux-s10.md`):** menyusun rencana bersama T1–T10 Epic #110 lengkap dengan checklist status, peta breakpoint final keputusan PO (`630px`/`640px` → `440px`, `800px` → `768px`) beserta daftar blok yang berpotensi bertabrakan, urutan impor akhir `web/app/globals.css`, metode bukti `diff` pemecahan CSS, keputusan PO (`67 !important` di `v4.css`, izin ubah tes `test_phase7_ux_and_quick_input.py`, penundaan `lib/demo.ts` & `lib/domain.ts`), dan inventaris terverifikasi tes yang membaca CSS per nama file.

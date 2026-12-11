@@ -74,35 +74,37 @@ export type WalletBrand = {
     code: string;
     bg: string;
     fg: string;
+    darkBg: string;
+    darkFg: string;
     kindLabel: string;
 };
 
 export function resolveWalletBrand(name: string, kind?: string): WalletBrand {
     const n = (name || "").toLowerCase();
     if (kind === "gold" || /emas|antam|pegadaian/.test(n)) {
-        return { code: "AU", bg: "rgba(196, 154, 62, 0.18)", fg: "#8a681c", kindLabel: "Emas" };
+        return { code: "AU", bg: "rgba(196, 154, 62, 0.18)", fg: "#826117", darkBg: "rgba(233, 192, 102, 0.18)", darkFg: "#f0cb78", kindLabel: "Emas" };
     }
     if (kind === "investment" || kind === "deposit" || kind === "asset" || /bibit|saham|reksa|deposito|\brdn\b|invest/.test(n)) {
-        return { code: "INV", bg: "rgba(27, 122, 78, 0.13)", fg: "#176842", kindLabel: "Investasi" };
+        return { code: "INV", bg: "rgba(27, 122, 78, 0.13)", fg: "#176842", darkBg: "rgba(82, 196, 138, 0.18)", darkFg: "#7ee0ae", kindLabel: "Investasi" };
     }
-    if (/\bblu\b/.test(n)) return { code: "blu", bg: "rgba(33, 134, 154, 0.14)", fg: "#1b6f80", kindLabel: "Bank Digital" };
-    if (/bca/.test(n)) return { code: "BCA", bg: "rgba(30, 88, 152, 0.13)", fg: "#1b4e8a", kindLabel: "Bank" };
-    if (/mandiri|livin/.test(n)) return { code: "MDR", bg: "rgba(186, 142, 42, 0.16)", fg: "#8a6614", kindLabel: "Bank" };
-    if (/\bbri\b|brimo/.test(n)) return { code: "BRI", bg: "rgba(30, 92, 146, 0.13)", fg: "#1a5284", kindLabel: "Bank" };
-    if (/\bbni\b|wondr/.test(n)) return { code: "BNI", bg: "rgba(196, 102, 42, 0.14)", fg: "#9a4b19", kindLabel: "Bank" };
-    if (/jago/.test(n)) return { code: "JGO", bg: "rgba(196, 132, 34, 0.15)", fg: "#935f10", kindLabel: "Bank Digital" };
-    if (/seabank/.test(n)) return { code: "SEA", bg: "rgba(198, 94, 46, 0.14)", fg: "#9e441c", kindLabel: "Bank Digital" };
-    if (/\bbsi\b|syariah/.test(n)) return { code: "BSI", bg: "rgba(27, 122, 104, 0.14)", fg: "#166556", kindLabel: "Bank" };
-    if (/cimb|octo/.test(n)) return { code: "CMB", bg: "rgba(176, 56, 58, 0.13)", fg: "#932c2e", kindLabel: "Bank" };
-    if (/gopay|gojek/.test(n)) return { code: "GP", bg: "rgba(27, 136, 108, 0.14)", fg: "#156d56", kindLabel: "E-Wallet" };
-    if (/\bovo\b/.test(n)) return { code: "OVO", bg: "rgba(116, 74, 150, 0.14)", fg: "#623c82", kindLabel: "E-Wallet" };
-    if (/\bdana\b/.test(n)) return { code: "DNA", bg: "rgba(38, 126, 170, 0.14)", fg: "#1d658a", kindLabel: "E-Wallet" };
-    if (/shopee|spay/.test(n)) return { code: "SPY", bg: "rgba(198, 86, 48, 0.14)", fg: "#9d3e1e", kindLabel: "E-Wallet" };
+    if (/\bblu\b/.test(n)) return { code: "blu", bg: "rgba(33, 134, 154, 0.14)", fg: "#1b6f80", darkBg: "rgba(92, 196, 214, 0.18)", darkFg: "#86d7e6", kindLabel: "Bank Digital" };
+    if (/bca/.test(n)) return { code: "BCA", bg: "rgba(30, 88, 152, 0.13)", fg: "#1b4e8a", darkBg: "rgba(104, 168, 232, 0.18)", darkFg: "#94c6f7", kindLabel: "Bank" };
+    if (/mandiri|livin/.test(n)) return { code: "MDR", bg: "rgba(186, 142, 42, 0.16)", fg: "#8a6614", darkBg: "rgba(232, 190, 96, 0.18)", darkFg: "#f0ca72", kindLabel: "Bank" };
+    if (/\bbri\b|brimo/.test(n)) return { code: "BRI", bg: "rgba(30, 92, 146, 0.13)", fg: "#1a5284", darkBg: "rgba(102, 170, 224, 0.18)", darkFg: "#92c8f2", kindLabel: "Bank" };
+    if (/\bbni\b|wondr/.test(n)) return { code: "BNI", bg: "rgba(196, 102, 42, 0.14)", fg: "#9a4b19", darkBg: "rgba(238, 152, 94, 0.18)", darkFg: "#f5b282", kindLabel: "Bank" };
+    if (/jago/.test(n)) return { code: "JGO", bg: "rgba(196, 132, 34, 0.15)", fg: "#935f10", darkBg: "rgba(236, 178, 86, 0.18)", darkFg: "#f3c16e", kindLabel: "Bank Digital" };
+    if (/seabank/.test(n)) return { code: "SEA", bg: "rgba(198, 94, 46, 0.14)", fg: "#9e441c", darkBg: "rgba(240, 146, 98, 0.18)", darkFg: "#f6ae86", kindLabel: "Bank Digital" };
+    if (/\bbsi\b|syariah/.test(n)) return { code: "BSI", bg: "rgba(27, 122, 104, 0.14)", fg: "#166556", darkBg: "rgba(82, 198, 176, 0.18)", darkFg: "#7cdcc9", kindLabel: "Bank" };
+    if (/cimb|octo/.test(n)) return { code: "CMB", bg: "rgba(176, 56, 58, 0.13)", fg: "#932c2e", darkBg: "rgba(234, 118, 120, 0.18)", darkFg: "#f59ca0", kindLabel: "Bank" };
+    if (/gopay|gojek/.test(n)) return { code: "GP", bg: "rgba(27, 136, 108, 0.14)", fg: "#156d56", darkBg: "rgba(82, 204, 172, 0.18)", darkFg: "#7ce0c4", kindLabel: "E-Wallet" };
+    if (/\bovo\b/.test(n)) return { code: "OVO", bg: "rgba(116, 74, 150, 0.14)", fg: "#623c82", darkBg: "rgba(184, 142, 222, 0.18)", darkFg: "#d0aef0", kindLabel: "E-Wallet" };
+    if (/\bdana\b/.test(n)) return { code: "DNA", bg: "rgba(38, 126, 170, 0.14)", fg: "#1d658a", darkBg: "rgba(102, 188, 232, 0.18)", darkFg: "#8fd0f2", kindLabel: "E-Wallet" };
+    if (/shopee|spay/.test(n)) return { code: "SPY", bg: "rgba(198, 86, 48, 0.14)", fg: "#9d3e1e", darkBg: "rgba(240, 140, 102, 0.18)", darkFg: "#f6a98b", kindLabel: "E-Wallet" };
     if (kind === "cash" || /tunai|cash|dompet|\bkas\b/.test(n)) {
-        return { code: "RP", bg: "rgba(24, 61, 53, 0.12)", fg: "#183d35", kindLabel: "Tunai" };
+        return { code: "RP", bg: "rgba(24, 61, 53, 0.12)", fg: "#183d35", darkBg: "rgba(148, 198, 182, 0.18)", darkFg: "#a7d9c9", kindLabel: "Tunai" };
     }
     if (kind === "bank") {
-        return { code: "BNK", bg: "rgba(43, 100, 120, 0.13)", fg: "#24586a", kindLabel: "Bank" };
+        return { code: "BNK", bg: "rgba(43, 100, 120, 0.13)", fg: "#24586a", darkBg: "rgba(116, 186, 208, 0.18)", darkFg: "#94cee0", kindLabel: "Bank" };
     }
-    return { code: "EWL", bg: "rgba(200, 169, 110, 0.16)", fg: "#826227", kindLabel: "Dompet" };
+    return { code: "EWL", bg: "rgba(200, 169, 110, 0.16)", fg: "#826227", darkBg: "rgba(231, 208, 162, 0.18)", darkFg: "#ead5a9", kindLabel: "Dompet" };
 }

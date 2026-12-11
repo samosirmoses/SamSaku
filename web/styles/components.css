@@ -940,7 +940,7 @@ input[type="radio"] {
 }
 
 .amount-hero-box:focus-within {
-  border-color: var(--brass);
+  border-color: var(--focus-ring);
   background: var(--paper);
 }
 
@@ -1000,7 +1000,6 @@ input[type="radio"] {
   padding: 2px 0 !important;
   font: 700 clamp(24px, 3vw, 34px) / 1.1 var(--body) !important;
   letter-spacing: -1px;
-  outline: none !important;
 }
 
 .quick-nominal-row {
@@ -1235,7 +1234,6 @@ input[type="radio"] {
   background: transparent !important;
   min-height: 36px !important;
   padding: 6px 0 !important;
-  outline: none !important;
 }
 
 .cat-groups-scroll {
