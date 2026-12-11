@@ -76,6 +76,20 @@
   --hero-ratio-in-bg: #6ad39e;
   --surface-muted: rgba(148, 163, 184, 0.12);
   --surface-hover: rgba(148, 163, 184, 0.22);
+
+  /* Semantic Accent, Shadow & Backdrop Base Tokens (sama di mode terang dan gelap) */
+  --amber-accent: #d97706;
+  --amber-deep: #b45309;
+  --amber-deep-fg: #ffffff;
+  --amber-dot: #f59e0b;
+  --positive-accent: #15803d;
+  --brass-base: #c8a96e;
+  --shadow-ink: #14231f;
+  --shadow-pine: #183d35;
+  --shadow-black: #000000;
+  --shadow-dialog-ink: #0c1814;
+  --backdrop-base: #090d16;
+  --backdrop-deep: #0c1412;
 }
 
 [data-theme="dark"] {

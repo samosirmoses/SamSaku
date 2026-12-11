@@ -407,11 +407,11 @@
   border-radius: 24px !important;
   background: var(--paper) !important;
   color: var(--ink) !important;
-  box-shadow: 0 24px 64px rgba(12, 24, 20, 0.24) !important;
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--shadow-dialog-ink) 24%, transparent) !important;
 }
 
 .dialog::backdrop {
-  background: rgba(12, 20, 18, 0.48);
+  background: color-mix(in srgb, var(--backdrop-deep) 48%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -535,7 +535,7 @@
 .entry-v4-segments button.active {
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 8px rgba(20, 35, 31, 0.08);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
 }
 
 .entry-v4-segments button.active.expense { color: var(--expense-fg); }
@@ -715,7 +715,7 @@
   background: var(--paper);
   padding: 8px 0 2px;
   margin-top: 2px;
-  box-shadow: 0 -8px 16px -10px rgba(20, 35, 31, 0.14);
+  box-shadow: 0 -8px 16px -10px color-mix(in srgb, var(--shadow-ink) 14%, transparent);
 }
 
 .entry-v4-submit-btn {
@@ -910,7 +910,7 @@
   display: grid;
   place-items: center;
   padding: 28px 18px;
-  background: radial-gradient(circle at top center, rgba(200, 169, 110, 0.14), transparent 55%), var(--ivory);
+  background: radial-gradient(circle at top center, color-mix(in srgb, var(--brass-base) 14%, transparent), transparent 55%), var(--ivory);
 }
 
 .auth-screen-card {
@@ -918,7 +918,7 @@
   background: var(--paper);
   border-radius: 26px;
   padding: 32px 28px 26px;
-  box-shadow: 0 20px 56px rgba(20, 35, 31, 0.08);
+  box-shadow: 0 20px 56px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -936,7 +936,7 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  box-shadow: 0 8px 20px rgba(24, 61, 53, 0.22);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--shadow-pine) 22%, transparent);
 }
 
 .auth-brand-head h1 {
@@ -982,7 +982,7 @@
 .bottom-nav-add-circle {
   background: var(--pine) !important;
   color: var(--btn-fg) !important;
-  box-shadow: 0 6px 18px rgba(24, 61, 53, 0.28) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-pine) 28%, transparent) !important;
 }
 
 @media (max-width: 640px) {
