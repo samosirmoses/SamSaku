@@ -752,7 +752,43 @@
   gap: 8px;
 }
 
-/* 8. Analytics: Cashflow Bridge & Cumulative Spending Pace */
+/* 8. Analytics: Cycle Status, Cashflow Bridge & Cumulative Spending Pace */
+.cycle-status-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cycle-status-line strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-status-line span {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-status-line.tone-safe strong {
+  color: var(--income-fg);
+}
+
+.cycle-status-line.tone-warn strong {
+  color: var(--warn-fg);
+}
+
+.cycle-status-line.tone-danger strong {
+  color: var(--expense-fg);
+}
+
 .cashflow-bridge {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

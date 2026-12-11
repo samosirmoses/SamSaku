@@ -232,3 +232,58 @@ export const GRADE_LABEL: Record<HealthGrade, string> = {
     poor: "Waspada",
     unknown: "Belum cukup data",
 };
+
+export const COVERAGE_STATUS: Record<
+    HealthCoverage["status"],
+    { label: string; summary: string; tone: HealthGrade }
+> = {
+    covered: {
+        label: "Tertutup",
+        summary: "Pemasukan menutup seluruh tagihan, anggaran, dan setoran target.",
+        tone: "good",
+    },
+    tight: {
+        label: "Ketat",
+        summary: "Sisa rencana kurang dari 5% pemasukan. Sisakan ruang jaga-jaga untuk belanja tak terduga.",
+        tone: "fair",
+    },
+    deficit: {
+        label: "Defisit",
+        summary: "Total rencana melebihi pemasukan. Kecilkan anggaran atau tunda sebagian target.",
+        tone: "poor",
+    },
+    no_income: {
+        label: "Belum ada pemasukan",
+        summary: "Belum ada rencana atau riwayat pemasukan untuk membandingkan komitmen bulanan.",
+        tone: "unknown",
+    },
+};
+
+export const COVERAGE_INCOME_BASIS: Record<HealthCoverage["income_basis"], string> = {
+    expected: "Dari Rencana Bulan Ini",
+    actual: "Dari pemasukan aktual siklus ini",
+    average: "Dari rata-rata 3 siklus terakhir",
+    none: "Belum ada data pemasukan",
+};
+
+export type RecommendationGroupKey = "action" | "attention" | "positive";
+
+export type RecommendationGroup = {
+    key: RecommendationGroupKey;
+    label: "Perlu tindakan" | "Perhatikan" | "Kabar baik";
+    items: HealthInsight[];
+};
+
+export function groupHealthInsights(insights: HealthInsight[]): RecommendationGroup[] {
+    const groups: RecommendationGroup[] = [
+        { key: "action", label: "Perlu tindakan", items: [] },
+        { key: "attention", label: "Perhatikan", items: [] },
+        { key: "positive", label: "Kabar baik", items: [] },
+    ];
+    for (const item of insights) {
+        if (item.severity === "action") groups[0].items.push(item);
+        else if (item.severity === "positive") groups[2].items.push(item);
+        else groups[1].items.push(item);
+    }
+    return groups.filter(g => g.items.length > 0);
+}
