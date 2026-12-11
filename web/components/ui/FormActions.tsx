@@ -63,7 +63,7 @@ function buttonClass(variant: FormActionButton["variant"], extra?: string): stri
 }
 
 /**
- * Footer tombol standar sesuai UI_UX_RULES §10:
+ * Footer tombol standar sesuai UI_UX_RULES §6:
  * - Destruktif terpisah di kiri
  * - Sekunder di kiri tombol utama, utama paling kanan
  * - Label tetap saat busy (aria-busy="true", disabled, spinner)

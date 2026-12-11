@@ -24,7 +24,7 @@ const SLOT_RANK: Record<FormActionSlot, number> = {
 };
 
 /**
- * Urutkan aksi footer secara stabil sesuai UI_UX_RULES §10:
+ * Urutkan aksi footer secara stabil sesuai UI_UX_RULES §6:
  * destruktif di kiri → sekunder → aksi utama paling kanan.
  */
 export function orderFormActions<T extends { slot: FormActionSlot }>(actions: readonly T[]): T[] {
