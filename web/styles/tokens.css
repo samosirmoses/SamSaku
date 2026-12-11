@@ -59,6 +59,23 @@
   --tone-plum-fg: #724066;
   --tone-brass-bg: rgba(186, 148, 76, 0.15);
   --tone-brass-fg: #8c6a2b;
+
+  /* Pine Surface Hero Tokens (sama di mode terang dan gelap) */
+  --hero-bg: linear-gradient(140deg, #183d35 0%, #122f29 58%, #0e241f 100%);
+  --hero-shadow: 0 14px 36px rgba(16, 42, 36, 0.18);
+  --hero-fg: #f7f4ec;
+  --hero-fg-strong: #ffffff;
+  --hero-pill-fg: #f5e6c5;
+  --hero-icon-muted: #cbd5e1;
+  --hero-btn-primary-fg: #112923;
+  --hero-btn-primary-hover: #f2dfb7;
+  --hero-income-fg: #4ade80;
+  --hero-expense-fg: #f87171;
+  --hero-cf-in-fg: #8ee0b5;
+  --hero-cf-out-fg: #f6a59c;
+  --hero-ratio-in-bg: #6ad39e;
+  --surface-muted: rgba(148, 163, 184, 0.12);
+  --surface-hover: rgba(148, 163, 184, 0.22);
 }
 
 [data-theme="dark"] {

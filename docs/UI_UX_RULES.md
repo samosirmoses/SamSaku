@@ -190,10 +190,6 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §1.1 | `web/styles/components.css:233` | `#cbd5e1` (abu-biru Tailwind) |
-| §1.1 | `web/styles/components.css:310-314` | angka masuk dan keluar di Hero memakai `#4ade80` dan `#f87171` |
-| §1.1 | `web/styles/components.css:113-114`, `web/styles/v4.css:145-146` | gradien Hero ditulis literal di dua file |
-| §1.1 | `web/styles/components.css:151-281`, `web/styles/v4.css:165-223` | warna teks Hero literal, perlu token untuk permukaan pine |
 | §1.1 | `web/styles/pages.css:83-89`, `:165`, `:1238-1239`, `:1547-1548`; `web/styles/base.css:289` | warna amber, hijau, dan putih literal |
 | §1.1 | `base.css` (7), `components.css` (24), `entry.css` (1), `pages.css` (7), `planning.css` (2), `v4.css` (17) | 58 `rgba()` literal. Dahulukan `rgba(217, 119, 6, …)` dan `rgba(21, 128, 61, …)` |
 | §3.4 | `web/styles/*.css` | breakpoint `630px`, `640px`, `800px` |
