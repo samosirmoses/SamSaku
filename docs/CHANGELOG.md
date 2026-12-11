@@ -4,6 +4,10 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Blueprint pelunasan pelanggaran UI/UX §10 (#111)
+
+- **Blueprint multi-tahap (`docs/plans/lunasi-ui-ux-s10.md`):** menyusun rencana bersama T1–T10 Epic #110 lengkap dengan checklist status, peta breakpoint final keputusan PO (`630px`/`640px` → `440px`, `800px` → `768px`) beserta daftar blok yang berpotensi bertabrakan, urutan impor akhir `web/app/globals.css`, metode bukti `diff` pemecahan CSS, keputusan PO (`67 !important` di `v4.css`, izin ubah tes `test_phase7_ux_and_quick_input.py`, penundaan `lib/demo.ts` & `lib/domain.ts`), dan inventaris terverifikasi tes yang membaca CSS per nama file.
+
 ## [Belum dirilis] — Audit & revisi aturan UI/UX
 
 - **`docs/UI_UX_RULES.md` ditulis ulang lebih ringkas:** tiap bagian dibagi **Wajib** (bisa dicek dari kode, boleh jadi `[BLOCKER]` QA) dan **Panduan** (paling berat `[NIT]`). Bahasa dibuat lugas tanpa emoji, panah, maupun nama-nama jualan, tabel warna terang dan gelap digabung, dan kontradiksi diperbaiki (form catat kini tepat 6 bagian, bukan "maksimal 5" berisi 6 butir). Batas `< 400` baris disamakan dengan `AGENTS.md` untuk semua file `web/`. Aturan tombol dari SAM-72 sampai SAM-74 (urutan footer `FormActions`, label tetap saat memproses, hapus dua langkah, ruang untuk elemen muncul-hilang, target sentuh 44px) dipindah ke §6; komentar kode yang merujuk §10 ikut diperbarui.
