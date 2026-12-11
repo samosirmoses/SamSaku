@@ -24,7 +24,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 | Teks sekunder | `--muted` | `#5B6A65` | `#95A7A1` |
 | Garis | `--line` | `rgba(24, 61, 53, 0.08)` | `rgba(231, 208, 162, 0.09)` |
 | Tombol primer | `--pine` / teks `--btn-fg` | `#183D35` / `#F9F7F2` | `#E7D0A2` / `#112923` |
-| Tombol hapus | `--danger-bg` / hover `--danger-bg-hover` / teks `--danger-fg` | `#C24136` / `#A6342A` / `#FFFFFF` | `#C9463B` / `#DC5448` / `#FFFFFF` |
+| Tombol hapus | `--danger-bg` / hover `--danger-bg-hover` / teks `--danger-fg` | `#C24136` / `#A6342A` / `#FFFFFF` | `#C9463B` / `#B33A30` / `#FFFFFF` |
 | Emas | `--brass` | `#C8A96E` | `#E7D0A2` |
 | Fokus | `--focus-ring` | `#183D35` | `#E7D0A2` |
 | Pemasukan | `--income-fg` | `#1B7A4E` | `#52C48A` |
@@ -196,11 +196,6 @@ Aturan main:
 | §1.1 | `web/styles/components.css:151-281`, `web/styles/v4.css:165-223` | warna teks Hero literal, perlu token untuk permukaan pine |
 | §1.1 | `web/styles/pages.css:83-89`, `:165`, `:1238-1239`, `:1547-1548`; `web/styles/base.css:289` | warna amber, hijau, dan putih literal |
 | §1.1 | `base.css` (7), `components.css` (24), `entry.css` (1), `pages.css` (7), `planning.css` (2), `v4.css` (17) | 58 `rgba()` literal. Dahulukan `rgba(217, 119, 6, …)` dan `rgba(21, 128, 61, …)` |
-| §1.2 | `web/styles/tokens.css` `--danger-bg-hover` gelap | teks putih di atas `#DC5448` hanya 3,89:1 |
-| §1.3, §1.4 | `web/styles/v4.css:573-576` (nominal), `:639-641` (catatan) | fokus ditandai dengan `--brass`, hanya 2:1 di mode terang |
-| §1.4 | `web/styles/components.css:1003` (`.amount-hero-input-row input`), `:1238` (`.cat-search-bar input`) | `outline: none` tanpa pengganti |
-| §4.5 | `web/lib/iconCatalog.ts:80-108` | warna kode dompet hanya untuk mode terang, kontrasnya 1,4 sampai 3,3:1 di mode gelap |
-| §9.2 | `web/styles/base.css:302`, `web/styles/components.css:802` | animasi `livePulse` dan `freshHighlight` tidak dimatikan |
 | §3.4 | `web/styles/*.css` | breakpoint `630px`, `640px`, `800px` |
 | §9.3 | `components.css` (2335), `pages.css` (1785), `v4.css` (1100, 67 `!important`), `health.css` (515), `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |
 | §2.4 | `web/lib/format.ts` | `money()` menulis negatif dengan tanda hubung, `compactMoney()` dengan `−` |

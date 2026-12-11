@@ -572,7 +572,7 @@
 
 .entry-v4-amount-pill:focus-within {
   background: var(--paper-subtle);
-  border-color: var(--brass);
+  border-color: var(--focus-ring);
 }
 
 .entry-v4-currency {
@@ -638,7 +638,7 @@
 
 .quick-entry-form .entry-v4-note-input:focus {
   outline: none !important;
-  border-bottom-color: var(--brass) !important;
+  border-bottom-color: var(--focus-ring) !important;
 }
 
 .entry-v4-pills {

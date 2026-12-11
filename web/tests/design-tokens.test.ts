@@ -2,8 +2,57 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { resolveWalletBrand } from "../lib/iconCatalog";
 
 const STYLES_DIR = path.resolve(__dirname, "../../styles");
+const ICONS_TSX = path.resolve(__dirname, "../../components/ui/Icons.tsx");
+
+function srgbChannelToLinear(c: number): number {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+    return (
+        0.2126 * srgbChannelToLinear(r) +
+        0.7152 * srgbChannelToLinear(g) +
+        0.0722 * srgbChannelToLinear(b)
+    );
+}
+
+function contrastRatio(a: [number, number, number], b: [number, number, number]): number {
+    const l1 = relativeLuminance(a);
+    const l2 = relativeLuminance(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+    const clean = hex.trim().replace(/^#/, "");
+    assert.equal(clean.length, 6, `Hex warna tidak valid: ${hex}`);
+    return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+    ];
+}
+
+function compositeOverSurface(color: string, surface: [number, number, number]): [number, number, number] {
+    if (color.trim().startsWith("#")) return parseHexRgb(color);
+    const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    assert.ok(m, `Format warna tidak dikenali: ${color}`);
+    const alpha = m[4] === undefined ? 1 : Number(m[4]);
+    return [
+        Number(m[1]) * alpha + surface[0] * (1 - alpha),
+        Number(m[2]) * alpha + surface[1] * (1 - alpha),
+        Number(m[3]) * alpha + surface[2] * (1 - alpha),
+    ];
+}
+
+function readTokenValue(block: string, token: string): string {
+    const match = block.match(new RegExp(`${token}\\s*:\\s*([^;]+);`));
+    assert.ok(match, `Nilai token ${token} tidak ditemukan`);
+    return match[1].trim();
+}
 
 const FORBIDDEN_COLOR_PATTERNS: Array<{ label: string; regex: RegExp }> = [
     { label: "#dc2626", regex: /#dc2626\b/gi },
@@ -111,5 +160,107 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         const mobileBlock = mobileMediaMatch[1];
         assert.match(mobileBlock, /\.btn[\s\S]*?\.month-btn[\s\S]*?\{[^}]*min-height\s*:\s*44px\s*;/);
         assert.match(mobileBlock, /\.icon-btn\s*\{[^}]*min-width\s*:\s*44px\s*;[^}]*min-height\s*:\s*44px\s*;/);
+    });
+
+    it("memastikan kontras kode dompet >= 4.5:1 di mode terang dan gelap serta terpasang di [data-theme=dark]", () => {
+        const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
+        const lightSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, ":root"), "--bg-surface"));
+        const darkSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, '[data-theme="dark"]'), "--bg-surface"));
+
+        const samples: Array<[string, string?]> = [
+            ["Emas Antam", "gold"],
+            ["Bibit Reksadana", "investment"],
+            ["blu by BCA Digital", "bank"],
+            ["BCA Utama", "bank"],
+            ["Mandiri Livin", "bank"],
+            ["BRI BRImo", "bank"],
+            ["BNI Wondr", "bank"],
+            ["Bank Jago", "bank"],
+            ["SeaBank", "bank"],
+            ["BSI Syariah", "bank"],
+            ["CIMB Octo", "bank"],
+            ["GoPay", "ewallet"],
+            ["OVO", "ewallet"],
+            ["DANA", "ewallet"],
+            ["ShopeePay", "ewallet"],
+            ["Tunai Dompet", "cash"],
+            ["Bank Lain", "bank"],
+            ["LinkAja", "ewallet"],
+        ];
+
+        const seenCodes = new Set<string>();
+        for (const [name, kind] of samples) {
+            const brand = resolveWalletBrand(name, kind);
+            seenCodes.add(brand.code);
+            const lightBg = compositeOverSurface(brand.bg, lightSurface);
+            const lightRatio = contrastRatio(parseHexRgb(brand.fg), lightBg);
+            assert.ok(
+                lightRatio >= 4.5,
+                `Kontras mode terang brand ${brand.code} hanya ${lightRatio.toFixed(2)}:1 (< 4.5:1)`,
+            );
+            const darkBg = compositeOverSurface(brand.darkBg, darkSurface);
+            const darkRatio = contrastRatio(parseHexRgb(brand.darkFg), darkBg);
+            assert.ok(
+                darkRatio >= 4.5,
+                `Kontras mode gelap brand ${brand.code} hanya ${darkRatio.toFixed(2)}:1 (< 4.5:1)`,
+            );
+        }
+        assert.equal(seenCodes.size, 18, "Semua 18 kode dompet wajib teruji");
+
+        const iconsSource = fs.readFileSync(ICONS_TSX, "utf8");
+        assert.match(iconsSource, /"--wallet-dark-bg"\s*:\s*brand\.darkBg/);
+        assert.match(iconsSource, /"--wallet-dark-fg"\s*:\s*brand\.darkFg/);
+
+        const baseCss = fs.readFileSync(path.join(STYLES_DIR, "base.css"), "utf8");
+        const darkBadgeBlock = extractCssBlock(baseCss, '[data-theme="dark"] .wallet-brand-badge');
+        assert.match(darkBadgeBlock, /background-color\s*:\s*var\(--wallet-dark-bg\)\s*;/);
+        assert.match(darkBadgeBlock, /color\s*:\s*var\(--wallet-dark-fg\)\s*;/);
+    });
+
+    it("memastikan kontras --danger-bg-hover mode gelap terhadap --danger-fg >= 4.5:1", () => {
+        const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
+        const darkBlock = extractCssBlock(tokensCss, '[data-theme="dark"]');
+        const dangerHover = parseHexRgb(readTokenValue(darkBlock, "--danger-bg-hover"));
+        const dangerFg = parseHexRgb(readTokenValue(darkBlock, "--danger-fg"));
+        const ratio = contrastRatio(dangerFg, dangerHover);
+        assert.ok(
+            ratio >= 4.5,
+            `Kontras --danger-bg-hover mode gelap terhadap --danger-fg hanya ${ratio.toFixed(2)}:1 (< 4.5:1)`,
+        );
+    });
+
+    it("memastikan indikator fokus input nominal, catatan, amount-hero, dan cat-search memakai --focus-ring", () => {
+        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
+        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
+
+        const amountPillFocus = extractCssBlock(v4Css, ".entry-v4-amount-pill:focus-within");
+        assert.match(amountPillFocus, /border-color\s*:\s*var\(--focus-ring\)/);
+        assert.doesNotMatch(amountPillFocus, /var\(--brass\)/);
+
+        const noteFocus = extractCssBlock(v4Css, ".quick-entry-form .entry-v4-note-input:focus");
+        assert.match(noteFocus, /border-bottom-color\s*:\s*var\(--focus-ring\)/);
+        assert.doesNotMatch(noteFocus, /var\(--brass\)/);
+
+        const amountHeroInput = extractCssBlock(componentsCss, ".amount-hero-input-row input");
+        assert.doesNotMatch(amountHeroInput, /outline\s*:\s*none/i);
+
+        const catSearchInput = extractCssBlock(componentsCss, ".cat-search-bar input");
+        assert.doesNotMatch(catSearchInput, /outline\s*:\s*none/i);
+
+        assert.match(
+            entryCss,
+            /\.amount-hero-input-row\s+input:focus-visible[\s\S]*?\.cat-search-bar\s+input:focus-visible\s*\{[^}]*outline\s*:\s*2px\s+solid\s+var\(--focus-ring\)/,
+        );
+    });
+
+    it("mematikan animasi livePulse dan freshHighlight di dalam prefers-reduced-motion: reduce", () => {
+        const allCss = readCssFiles().map((f) => f.content).join("\n");
+        const reducedBlocks = [...allCss.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)]
+            .map((m) => m[1])
+            .join("\n");
+
+        assert.match(reducedBlocks, /\.dot\.live\s*\{[^}]*animation\s*:\s*none\b/);
+        assert.match(reducedBlocks, /\.pulse-new\s*\{[^}]*animation\s*:\s*none\b/);
     });
 });

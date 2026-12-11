@@ -360,3 +360,19 @@ button svg,
   color: var(--muted);
 }
 
+.wallet-brand-badge {
+  background-color: var(--wallet-bg);
+  color: var(--wallet-fg);
+}
+
+[data-theme="dark"] .wallet-brand-badge {
+  background-color: var(--wallet-dark-bg);
+  color: var(--wallet-dark-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.live {
+    animation: none;
+  }
+}
+
