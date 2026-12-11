@@ -1,0 +1,107 @@
+/* === Buttons & Controls === */
+.btn,
+.month-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: var(--shadow-control);
+}
+
+.btn:hover,
+.month-btn:hover {
+  background: var(--paper-subtle);
+  border-color: var(--muted);
+}
+
+.btn.primary {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+  box-shadow: var(--shadow-control);
+}
+
+.btn.primary:hover {
+  background: var(--pine-hover);
+  border-color: var(--pine-hover);
+}
+
+.btn.sm {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+
+.btn.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.btn.danger:hover {
+  background: var(--danger-bg-hover);
+  border-color: var(--danger-bg-hover);
+}
+
+.danger-text {
+  color: var(--expense-fg);
+  font-size: 12px;
+}
+
+.btn.danger-outline {
+  color: var(--expense-fg);
+  border-color: var(--expense-border);
+  background: transparent;
+}
+
+.btn.danger-outline:hover {
+  background: var(--expense-bg);
+}
+
+.month-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.month-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.month-btn input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+
+.cycle-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cycle-today-btn {
+  white-space: nowrap;
+}
+
+.cycle-today-btn.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+

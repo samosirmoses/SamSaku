@@ -1,0 +1,245 @@
+/* === Fase 7 (v3.5.0): Privacy, Sync Freshness, Quick Text, Custom Numpad, Empty State === */
+.sync-fresh-btn {
+  cursor: pointer;
+  border: 1px solid var(--line);
+}
+
+.sync-fresh-btn:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.entry-meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-text-toggle.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.quick-text-bar {
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.quick-text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.quick-text-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quick-text-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-text-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-text-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 12.5px;
+}
+
+.quick-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.quick-preview-chip.cat {
+  color: var(--transfer-fg);
+  border-color: var(--transfer-border);
+  background: var(--transfer-bg);
+}
+
+.amount-hero-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.amount-mode-btn:hover,
+.amount-mode-btn.active {
+  color: var(--ink);
+  border-color: var(--pine);
+}
+
+.amount-calc-expr {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  display: block;
+}
+
+.entry-numpad {
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  border-radius: 14px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.numpad-expr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.numpad-expr-text {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.numpad-key {
+  min-height: 48px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 18px/1 var(--body);
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.numpad-key:active {
+  transform: scale(0.97);
+  background: var(--pine-soft);
+}
+
+.numpad-key.op {
+  background: var(--pine-soft);
+  color: var(--ink);
+}
+
+.numpad-key.op.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.numpad-key.muted-key {
+  color: var(--expense-fg);
+  font-size: 15px;
+}
+
+.numpad-key.accent {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--paper-subtle);
+}
+
+.empty-state-box.compact {
+  padding: 14px 15px;
+  gap: 8px;
+}
+
+.empty-state-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.empty-state-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.empty-state-copy strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.empty-state-copy p {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.budget-transfer-preview {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper-subtle);
+  padding: 6px 12px;
+}
+
+.budget-transfer-preview .paper-line strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+

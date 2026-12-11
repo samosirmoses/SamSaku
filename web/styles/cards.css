@@ -1,0 +1,209 @@
+/* === Cards & Grids === */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.stack {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+.card,
+.report-paper {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  min-width: 0;
+  box-shadow: var(--card-shadow);
+}
+
+.card h2,
+.section-title h2,
+.dialog h2,
+.report-settings h2 {
+  font: 700 17.5px/1.25 var(--body);
+  letter-spacing: -0.35px;
+  color: var(--ink);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.section-title > svg {
+  color: var(--muted);
+}
+
+/* === Harmonious Visual Wallet Cards === */
+.wallet-cards-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.wallet-cards-grid.horizontal {
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 12px;
+}
+
+.wallet-visual-card.compact-wvc {
+  padding: 13px 15px;
+  gap: 8px;
+}
+
+.wvc-title-wrap strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wvc-default-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.wvc-quick-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.wvc-balance-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 0 0;
+  text-align: left;
+  width: 100%;
+}
+
+.wvc-balance-btn:hover .wvc-balance {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wallet-visual-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px 16px;
+  background: var(--paper-subtle);
+  display: grid;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.wallet-visual-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.wallet-visual-card.bank {
+  border-left: 3px solid var(--pine);
+}
+
+.wallet-visual-card.ewallet {
+  border-left: 3px solid var(--transfer-fg);
+}
+
+.wallet-visual-card.cash {
+  border-left: 3px solid var(--brass);
+}
+
+.wvc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wvc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wvc-brand strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wvc-brand small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.wvc-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.wvc-share {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.wvc-balance {
+  font: 700 20px/1.2 var(--body);
+  letter-spacing: -0.6px;
+  color: var(--ink);
+}
+
+.wvc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.wvc-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.wvc-action-btn:hover {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+

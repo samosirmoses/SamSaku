@@ -1,0 +1,140 @@
+/* Transaction detail: action bar stays pinned to the bottom of the sheet so "Ubah/Hapus"
+   is never pushed below the fold on short mobile viewports (Safari toolbar, safe-area). */
+.detail-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 18px -22px -24px;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+.detail-actions .btns {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .btn,
+  .btn.sm,
+  .month-btn {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .dialog.sheet-dialog:has(.detail-actions) {
+    padding-bottom: 0;
+  }
+
+  .dialog.sheet-dialog .detail-actions {
+    margin: 16px -18px -14px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .detail-actions .btns > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+/* Analisa → drilldown kategori: tombol "Atur/Ubah Anggaran" tidak boleh terdorong keluar
+   layar oleh nominal panjang di HP sempit (360px). */
+.drill-sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.drill-budget-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.drill-budget-status {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.drill-budget-value {
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-budget-value > span {
+  white-space: nowrap;
+}
+
+.drill-budget-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* === FormActions (UI_UX_RULES §10: urutan standar, sama lebar di mobile, hapus 2-langkah) === */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.form-actions-leading,
+.form-actions-trailing,
+.form-actions-confirm-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-actions-trailing {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.form-actions.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.form-actions-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--expense-fg);
+  line-height: 1.4;
+}
+
+.form-actions-confirm-btns {
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions-leading,
+  .form-actions-trailing,
+  .form-actions-confirm-btns {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .form-actions-leading > .btn,
+  .form-actions-trailing > .btn,
+  .form-actions-confirm-btns > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}

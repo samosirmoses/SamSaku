@@ -1,6 +1,16 @@
 @import "../styles/tokens.css";
 @import "../styles/base.css";
-@import "../styles/components.css";
+@import "../styles/controls.css";
+@import "../styles/hero.css";
+@import "../styles/cards.css";
+@import "../styles/tx-list.css";
+@import "../styles/forms.css";
+@import "../styles/selectors.css";
+@import "../styles/quick-entry.css";
+@import "../styles/modals.css";
+@import "../styles/numpad.css";
+@import "../styles/app-lock.css";
+@import "../styles/sheet-actions.css";
 @import "../styles/pages.css";
 @import "../styles/v4.css";
 @import "../styles/entry.css";
