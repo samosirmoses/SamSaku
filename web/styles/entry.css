@@ -247,7 +247,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 440px) {
   /* Satu baris kategori (3 favorit + Semua) supaya numpad & tombol Simpan muat tanpa scroll. */
   .quick-entry-form .entry-fav-cats {
     grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -985,7 +985,7 @@
   box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-pine) 28%, transparent) !important;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 440px) {
   .cashflow-bridge {
     grid-template-columns: 1fr;
   }
@@ -994,7 +994,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* Compact Transaksi toolbar for 360px-640px phones */
+  /* Compact Transaksi toolbar for <=440px phones */
   .tx-slim-card {
     padding: 14px !important;
   }

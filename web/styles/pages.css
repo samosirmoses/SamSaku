@@ -325,7 +325,7 @@
   gap: 8px;
 }
 
-@media (max-width: 630px) {
+@media (max-width: 440px) {
   .scheme-rule-row {
     grid-template-columns: 1fr 1fr;
   }
@@ -1163,7 +1163,7 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .sidebar {
     display: none;
   }
@@ -1247,7 +1247,7 @@
   }
 }
 
-@media (max-width: 630px) {
+@media (max-width: 440px) {
   .topbar {
     height: 58px;
     padding: 0 12px;

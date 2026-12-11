@@ -1,6 +1,6 @@
 # Blueprint Pelunasan Pelanggaran UI/UX §10 — SamSaku
 
-> **Status:** Aktif — T1–T4 selesai (#111, #112, #113, #114), lanjut T5–T10.
+> **Status:** Aktif — T1–T5 selesai (#111–#115), lanjut T6–T10.
 > **Epic:** #110 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -16,7 +16,7 @@ Tujuan: melunasi daftar pelanggaran lama pada tabel `docs/UI_UX_RULES.md` §10 s
 | T2 | #112 | Aksesibilitas: kontras kode dompet, hover hapus gelap, fokus input, dan *reduced-motion* | #111 | Selesai | PR ini |
 | T3 | #113 | Token permukaan pine untuk Hero | #112 | Selesai | PR ini |
 | T4 | #114 | Ganti `rgba()` dan warna literal sisa dengan token | #113 | Selesai | PR ini |
-| T5 | #115 | Perapian: breakpoint baku, tanda minus `money()`, hapus `WalletStrip` | #111 | Belum | — |
+| T5 | #115 | Perapian: breakpoint baku, tanda minus `money()`, hapus `WalletStrip` | #111 | Selesai | PR ini |
 | T6 | #116 | Pecah `components.css` ke file per domain | #112, #113, #114 | Belum | — |
 | T7 | #117 | Pecah `pages.css` ke file per domain | #115, #116 | Belum | — |
 | T8 | #118 | Lebur `v4.css` ke file per domain dan hapus `v4.css` | #115, #117 | Belum | — |
@@ -118,7 +118,7 @@ Pemecahan atau penghapusan file CSS pada T6–T10 akan memengaruhi tes berikut y
 
 ## Penyimpangan dari Rencana
 
-*(Belum ada — catat di sini bila tahap mana pun menyimpang dari rencana, lengkap dengan nomor tahap, apa yang berubah, dan alasannya.)*
+- **T5 (#115):** `backend/tests/test_phase0_ui_foundation.py` (baris 215) ternyata ikut meng-assert keberadaan `web/features/dashboard/WalletStrip.tsx` pada daftar pemeriksaan modularitas. Baris tersebut dihapus agar penghapusan komponen mati `WalletStrip.tsx` (KP-5) lulus `pytest`; tidak ada perubahan pada kode produksi backend.
 
 ---
 
