@@ -190,4 +190,4 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §9.3 | `health.css` (515), `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |
+| §9.3 | `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |

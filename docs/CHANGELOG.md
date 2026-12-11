@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pecah health.css (#119)
+
+- **Pemecahan CSS modular (`web/styles/{health-overview,health-forecast,analytics-tree}.css`, `web/app/globals.css`):** memecah `web/styles/health.css` (515 baris) secara mekanis tanpa mengubah aturan CSS maupun blok `@media (prefers-reduced-motion: reduce)` menjadi 3 file domain (314, 154, dan 47 baris) yang diimpor tepat di posisi `health.css` (setelah `entry.css`, sebelum `planning.css`), lalu menghapus `health.css`.
+- **Dokumentasi & blueprint (`docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `health.css` dari baris §9.3 di tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T9 selesai pada blueprint.
+
 ## [Belum dirilis] — Lebur v4.css ke file per domain dan hapus v4.css (#118)
 
 - **Peleburan CSS modular (`web/styles/{shell-hero,surfaces-sheets,entry-sheet,analytics-auth}.css`, `web/app/globals.css`):** memindahkan seluruh aturan `web/styles/v4.css` (1100 baris, 67 `!important`) secara mekanis tanpa mengubah cascade maupun jumlah total `!important` (tetap 110) ke 4 file per domain (masing-masing `< 350` baris) yang diimpor tepat di posisi `v4.css` (setelah `bills-trends.css`, sebelum `entry.css`), lalu menghapus `v4.css`.

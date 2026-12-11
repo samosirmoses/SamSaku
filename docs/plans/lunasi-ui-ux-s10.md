@@ -1,6 +1,6 @@
 # Blueprint Pelunasan Pelanggaran UI/UX §10 — SamSaku
 
-> **Status:** Aktif — T1–T8 selesai (#111–#118), lanjut T9–T10.
+> **Status:** Aktif — T1–T9 selesai (#111–#119), lanjut T10.
 > **Epic:** #110 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -20,7 +20,7 @@ Tujuan: melunasi daftar pelanggaran lama pada tabel `docs/UI_UX_RULES.md` §10 s
 | T6 | #116 | Pecah `components.css` ke file per domain | #112, #113, #114 | Selesai | PR ini |
 | T7 | #117 | Pecah `pages.css` ke file per domain | #115, #116 | Selesai | PR ini |
 | T8 | #118 | Lebur `v4.css` ke file per domain dan hapus `v4.css` | #115, #117 | Selesai | PR ini |
-| T9 | #119 | Pecah `health.css` | #118 | Belum | — |
+| T9 | #119 | Pecah `health.css` | #118 | Selesai | PR ini |
 | T10 | #120 | Rapikan `categories.css` di bawah 400 baris & tutup blueprint | #119 | Belum | — |
 
 ---
