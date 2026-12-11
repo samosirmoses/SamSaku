@@ -4,12 +4,13 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Audit & revisi konstitusi UI/UX
+## [Belum dirilis] — Audit & revisi aturan UI/UX
 
-- **`docs/UI_UX_RULES.md` ditulis ulang:** tiap aturan kini bertanda **WAJIB** (terukur, boleh jadi `[BLOCKER]` QA, sebagian disertai perintah cek) atau *Panduan* (hanya `[NIT]`). Kontradiksi diperbaiki (form input kini tepat 6 zona, bukan "maksimal 5" berisi 6 butir), batas `< 400` baris disamakan dengan `AGENTS.md` (semua file `web/`), dan aturan baru ditambahkan: warna hanya lewat token (termasuk `rgba()`), tombol destruktif, palet grafik, breakpoint baku, format Rupiah via `lib/format.ts`, fokus terlihat, *reduced motion*, semua dialog lewat `Modal.tsx`, serta larangan logo resmi bank/e-wallet.
-- **Daftar utang kepatuhan (§10):** pelanggaran lama hasil audit (warna Tailwind di CSS, 60 `rgba()` literal, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
-- **Aksesibilitas warna (`web/styles/tokens.css`, `base.css`):** cincin fokus pindah dari `--brass` (2,06:1, gagal WCAG) ke token baru `--focus-ring` (Pine terang 10,97:1 / Brass gelap 12,40:1; brass terang di atas Hero). `--muted` terang `#61706b` → `#5b6a65` dan `--warn-fg` terang `#a86214` → `#9e5b12` agar lolos AA 4,5:1. Font `Plus Jakarta Sans` yang tidak pernah dimuat dihapus dari `--body`; resmi hanya DM Sans.
-- **`SPEC.md` §4:** deskripsi Beranda dikoreksi sesuai kode (3 fokus: Hero → 1 pengingat → 5 aktivitas terakhir, tanpa strip dompet), dan detail isi Analisa (chip pos grafik laju, garis proyeksi, % porsi induk = 100%) dipindah dari `UI_UX_RULES.md` ke SPEC.
+- **`docs/UI_UX_RULES.md` ditulis ulang lebih ringkas:** tiap bagian dibagi **Wajib** (bisa dicek dari kode, boleh jadi `[BLOCKER]` QA) dan **Panduan** (paling berat `[NIT]`). Bahasa dibuat lugas tanpa emoji, panah, maupun nama-nama jualan, tabel warna terang dan gelap digabung, dan kontradiksi diperbaiki (form catat kini tepat 6 bagian, bukan "maksimal 5" berisi 6 butir). Batas `< 400` baris disamakan dengan `AGENTS.md` untuk semua file `web/`.
+- **Aturan baru:** warna literal (termasuk `rgba()`) hanya di `tokens.css`, ikon hanya dari `lucide-react` tanpa emoji di antarmuka, tombol destruktif, palet grafik, breakpoint baku, format Rupiah lewat `lib/format.ts`, indikator fokus, *reduced motion*, semua dialog lewat `Modal.tsx`, dan larangan logo resmi bank/e-wallet.
+- **Daftar pelanggaran lama (§9):** hasil audit (warna Tailwind di CSS, 60 `rgba()` literal, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
+- **Aksesibilitas warna (`web/styles/tokens.css`, `base.css`):** indikator fokus pindah dari `--brass` (2,06:1, gagal WCAG) ke token baru `--focus-ring` (pine di mode terang, emas di mode gelap, emas terang di atas Hero). `--muted` terang `#61706b` menjadi `#5b6a65` dan `--warn-fg` terang `#a86214` menjadi `#9e5b12` agar lolos AA 4,5:1. Font `Plus Jakarta Sans` yang tidak pernah dimuat dihapus dari `--body`.
+- **`SPEC.md` §4:** deskripsi Beranda dikoreksi sesuai kode (Hero, satu kartu pengingat, 5 transaksi terakhir, tanpa strip dompet), dan detail isi Analisa (chip pos grafik laju, garis proyeksi, porsi induk = 100%) dipindah dari `UI_UX_RULES.md` ke SPEC.
 
 ---
 
