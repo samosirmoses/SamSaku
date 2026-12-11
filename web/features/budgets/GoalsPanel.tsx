@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { del, patch, post } from "../../lib/api";
 import { type Data, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
 import { GoalActionModal } from "./GoalActionModal";
@@ -110,7 +110,7 @@ export function GoalsPanel({
                 </div>
             </div>
 
-            <ErrorNote message={!formModal ? error : ""} />
+            <ErrorNote message={!formModal ? error : ""} reserveSpace />
 
             {goals.length ? (
                 <div className="flat-list">
@@ -219,15 +219,12 @@ export function GoalsPanel({
                         <Field label="Tanggal target (opsional)">
                             <input type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} />
                         </Field>
-                        <ErrorNote message={error} />
-                        <div className="btns" style={{ justifyContent: "flex-end" }}>
-                            <button type="button" className="btn" onClick={() => setFormModal(null)} disabled={busy}>
-                                Batal
-                            </button>
-                            <button type="submit" className="btn primary" disabled={busy}>
-                                {busy ? "Menyimpan…" : "Simpan Target"}
-                            </button>
-                        </div>
+                        <ErrorNote message={error} reserveSpace />
+                        <FormActions
+                            busy={busy}
+                            secondary={{ label: "Batal", onClick: () => setFormModal(null) }}
+                            primary={{ label: "Simpan Target", type: "submit" }}
+                        />
                     </form>
                 </Modal>
             )}

@@ -214,6 +214,10 @@ export function PageContent({
                     onSelectCategory(c);
                     onOpenDialog("edit-category");
                 }}
+                onOpenTx={t => {
+                    onSelectTx(t);
+                    onOpenDialog("detail");
+                }}
                 onDone={done}
             />
         );

@@ -53,7 +53,7 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
    - di `backend/`: `python -m pytest` (pakai Python dari virtualenv proyek, mis. `..\.venv\Scripts\python.exe -m pytest` di Windows)
    - di `backend/`: `alembic upgrade head` bila ada migrasi baru
    - di `web/`: `npm run typecheck`, `npm test`, lalu `npm run build`
-   - di root: `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+   - di root: `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
    - Pengecualian yang diketahui: di Windows lokal tanpa Pango, `tests/test_http_journey.py::test_capture_to_report` gagal dengan 503 (PDF). Kegagalan **itu saja** boleh diabaikan; CI yang menentukan. Kegagalan lain wajib diperbaiki.
    - Setelah `npm run build`, kembalikan `web/next-env.d.ts` bila ikut berubah (`git restore web/next-env.d.ts`).
 6. Commit: pesan `<jenis>(<area>): <ringkasan>` dengan baris `SAM-<n>` di badan pesan. Jangan meng-commit file rahasia, `.env`, atau hasil build.

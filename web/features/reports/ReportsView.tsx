@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, Download, FileText } from "lucide-react";
+import { ArrowDownToLine, Download, FileText, Loader2 } from "lucide-react";
 import { ErrorNote, Field } from "../../components/ui";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { download, get, saveBlob } from "../../lib/api";
@@ -181,7 +181,7 @@ export function ReportsView({
                     )}
                 </div>
             ) : (
-                <div className="card" role="status">
+                <div className="card report-preview-status" role="status">
                     {invalid
                         ? "Periksa tanggal mulai dan akhir laporan."
                         : pending
@@ -233,15 +233,29 @@ export function ReportsView({
                     <input type="checkbox" checked={details} onChange={e => setDetails(e.target.checked)} />
                     Sertakan rincian transaksi di PDF
                 </label>
-                <button className="btn primary" disabled={!!busy || !summary || invalid} onClick={() => run("pdf")}>
-                    <Download size={16} />
-                    {busy === "pdf" ? "Menyiapkan…" : demoMode ? "Cetak / simpan PDF" : "Unduh PDF"}
+                <button
+                    className="btn primary"
+                    disabled={!!busy || !summary || invalid}
+                    aria-busy={busy === "pdf" || undefined}
+                    onClick={() => run("pdf")}
+                >
+                    {busy === "pdf" ? <Loader2 size={16} className="spin-icon" aria-hidden="true" /> : <Download size={16} />}
+                    {demoMode ? "Cetak / simpan PDF" : "Unduh PDF"}
                 </button>
-                <button className="btn" disabled={!!busy || !summary || invalid} onClick={() => run("csv")}>
-                    <ArrowDownToLine size={16} />
-                    {busy === "csv" ? "Menyiapkan…" : "Ekspor CSV"}
+                <button
+                    className="btn"
+                    disabled={!!busy || !summary || invalid}
+                    aria-busy={busy === "csv" || undefined}
+                    onClick={() => run("csv")}
+                >
+                    {busy === "csv" ? (
+                        <Loader2 size={16} className="spin-icon" aria-hidden="true" />
+                    ) : (
+                        <ArrowDownToLine size={16} />
+                    )}
+                    Ekspor CSV
                 </button>
-                <ErrorNote message={error} />
+                <ErrorNote message={error} reserveSpace />
             </div>
         </div>
     );

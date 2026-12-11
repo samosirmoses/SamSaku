@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { CategoryOptions } from "../categories/CategoryOptions";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { patch, post } from "../../lib/api";
 import {
     type Account,
@@ -271,14 +271,11 @@ export function BillFormModal({
                 </Field>
 
                 <ErrorNote message={error} />
-                <div className="btns">
-                    <button type="submit" className="btn primary" disabled={busy}>
-                        {busy ? "Menyimpan…" : isEdit ? "Simpan Perubahan" : "Simpan Jadwal"}
-                    </button>
-                    <button type="button" className="btn" onClick={onClose}>
-                        Batal
-                    </button>
-                </div>
+                <FormActions
+                    busy={busy}
+                    secondary={{ label: "Batal", onClick: onClose }}
+                    primary={{ label: isEdit ? "Simpan Perubahan" : "Simpan Jadwal", type: "submit" }}
+                />
             </form>
         </Modal>
     );

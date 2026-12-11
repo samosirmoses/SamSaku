@@ -133,6 +133,8 @@ web/
 │   ├── charts.ts            # Agregasi kalender per tanggal (aggregateCalendarByDate) serta helper harian/mingguan/partisi legacy untuk kompatibilitas tes
 │   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
 │   ├── analyticsCycle.ts    # Agregasi pengeluaran per pohon kategori & opsi kurva laju untuk Analisa → Siklus Ini
+│   ├── cycleStatus.ts       # Fungsi murni buildCycleStatus untuk ringkasan status siklus aktif/lampau pada tab Siklus Ini
+│   ├── trendHighlights.ts   # Fungsi murni buildTrendHighlights & isRunningCycle untuk sorotan naratif & penanda siklus berjalan pada tab Tren
 │   ├── health.ts            # Tipe data & label tingkat Kesehatan Keuangan
 │   ├── planTypes.ts         # Tipe MonthPlan, BillsOverview, BudgetSuggestion, label sifat kategori
 │   ├── demoPlan.ts          # Emulasi Sandbox untuk anggaran efektif, rencana bulan, ringkasan tagihan & urutan kategori
@@ -142,6 +144,7 @@ web/
 │   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
 │   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
+│   ├── formActions.ts       # Logika murni urutan slot footer tombol (destruktif → sekunder → utama) & atribut busy stabil
 │   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
 │   ├── offlineMerge.ts      # Penggabungan transaksi Pending ke siklus aktif dengan deduplikasi source_ref
 │   ├── privacy.ts           # Kontrak semantik MoneyScope ("balance" | "activity") & helper formatScopedMoney untuk Hide Balance khusus saldo dompet
@@ -165,18 +168,18 @@ web/
 │   ├── useLiveSelection.ts  # Detail transaksi yang sedang terbuka ikut data terbaru (termasuk re-fetch lintas siklus via GET /v1/transactions/{id} saat event realtime); tutup otomatis bila terhapus (404) di perangkat lain
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
 │   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryFormFooter (urutan tombol standar, busy stabil, hapus 2-langkah), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
 │   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
-│   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
-│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (SVG 6-12 siklus + garis rata-rata + scrub NW + pohon kategori), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 4 kartu diagnostik: HealthScoreCard + breakdown & CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
+│   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryTreeRow (bar progres & selisih siklus), CategoryDetailSheet (sheet rincian di tempat), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
+│   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), CycleBridge (baris ringkasan status siklus + Cashflow Bridge), CategoryRowsCard (pohon pengeluaran & anggaran), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (KPI kontekstual + pohon kategori), TrendCashflowCard (daftar datar sorotan naratif + grafik SVG arus kas 6-12 siklus + garis rata-rata + batang tersamar & label berjalan pada siklus aktif), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 6 kartu: HealthScoreCard skor & 4 rasio, CoverageCard rencana vs pemasukan, RecommendationsCard daftar datar bersekat semua insight + CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
@@ -186,7 +189,9 @@ web/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
     ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
-    └── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    ├── form-actions.test.ts # Unit test urutan aksi & atribut busy FormActions (node --test)
+    ├── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    └── trend-highlights.test.ts # Unit test buildTrendHighlights, isRunningCycle, urutan sorotan & penanda siklus berjalan (node --test)
 ```
 
 ---
@@ -215,3 +220,10 @@ sequenceDiagram
    - Tanpa `tesseract-ocr` (~120 MB+ lebih hemat di image Docker & tidak ada lonjakan CPU/RAM OCR lokal).
    - WeasyPrint PDF dirender di subprocess `spawn` terpisah dengan timeout 30 detik agar memori Pango/Cairo langsung kembali ke sistem operasi.
    - Frontend tidak memuat Tailwind CSS v4 maupun font Instrument Serif yang tidak dipakai, serta melakukan code-splitting (`next/dynamic`) per halaman & modal.
+
+---
+
+## 5. Versi & Changelog
+
+- **`VERSION` (root) adalah satu-satunya sumber versi SemVer.** `ops/version.py set|bump` menyalinnya ke `backend/app/main.py` (FastAPI → `/health` & `info.version` OpenAPI), `web/package.json` (dibaca `web/lib/serverHealth.ts` → baris versi di Profil), `docs/openapi.json`, dan `android/app/build.gradle.kts` (`versionName`, `versionCode = MAJOR×10000 + MINOR×100 + PATCH`). `backend/tests/test_versioning.py` gagal bila salah satunya berbeda dari `VERSION`.
+- **Changelog:** setiap perubahan menambah bagian `## [Belum dirilis] — <judul>`. Saat rilis, `ops/changelog.py release <versi>` menggabungkan semuanya menjadi satu bagian `## [<versi>] — <tanggal>` (judul entri turun menjadi `###`), dan `ops/changelog.py notes <versi>` mencetak isinya untuk catatan rilis.

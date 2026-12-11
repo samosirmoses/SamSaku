@@ -24,9 +24,13 @@
   --serif: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --card-shadow: 0 2px 14px rgba(20, 35, 31, 0.04);
   --card-hover-shadow: 0 8px 24px rgba(20, 35, 31, 0.07);
+  --shadow-control: 0 1px 2px rgba(20, 35, 31, 0.05);
   --radius-card: 22px;
   --radius-control: 13px;
   --radius-squircle: 14px;
+  --danger-bg: #c24136;
+  --danger-bg-hover: #a6342a;
+  --danger-fg: #ffffff;
 
   /* Harmonious Botanical Financial Semantics */
   --income-fg: #1b7a4e;
@@ -82,6 +86,10 @@
   --focus-ring: #e7d0a2;
   --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   --card-hover-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-control: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --danger-bg: #c9463b;
+  --danger-bg-hover: #dc5448;
+  --danger-fg: #ffffff;
 
   --income-fg: #52c48a;
   --income-bg: rgba(82, 196, 138, 0.13);

@@ -6,192 +6,305 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ## [Belum dirilis] — Audit & revisi aturan UI/UX
 
-- **`docs/UI_UX_RULES.md` ditulis ulang lebih ringkas:** tiap bagian dibagi **Wajib** (bisa dicek dari kode, boleh jadi `[BLOCKER]` QA) dan **Panduan** (paling berat `[NIT]`). Bahasa dibuat lugas tanpa emoji, panah, maupun nama-nama jualan, tabel warna terang dan gelap digabung, dan kontradiksi diperbaiki (form catat kini tepat 6 bagian, bukan "maksimal 5" berisi 6 butir). Batas `< 400` baris disamakan dengan `AGENTS.md` untuk semua file `web/`.
-- **Aturan baru:** warna literal (termasuk `rgba()`) hanya di `tokens.css`, ikon hanya dari `lucide-react` tanpa emoji di antarmuka, tombol destruktif, palet grafik, breakpoint baku, format Rupiah lewat `lib/format.ts`, indikator fokus, *reduced motion*, semua dialog lewat `Modal.tsx`, dan larangan logo resmi bank/e-wallet.
-- **Daftar pelanggaran lama (§9):** hasil audit (warna Tailwind di CSS, 60 `rgba()` literal, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
+- **`docs/UI_UX_RULES.md` ditulis ulang lebih ringkas:** tiap bagian dibagi **Wajib** (bisa dicek dari kode, boleh jadi `[BLOCKER]` QA) dan **Panduan** (paling berat `[NIT]`). Bahasa dibuat lugas tanpa emoji, panah, maupun nama-nama jualan, tabel warna terang dan gelap digabung, dan kontradiksi diperbaiki (form catat kini tepat 6 bagian, bukan "maksimal 5" berisi 6 butir). Batas `< 400` baris disamakan dengan `AGENTS.md` untuk semua file `web/`. Aturan tombol dari SAM-72 sampai SAM-74 (urutan footer `FormActions`, label tetap saat memproses, hapus dua langkah, ruang untuk elemen muncul-hilang, target sentuh 44px) dipindah ke §6; komentar kode yang merujuk §10 ikut diperbarui.
+- **Aturan baru:** warna literal (termasuk `rgba()`) hanya di `tokens.css`, ikon hanya dari `lucide-react` tanpa emoji di antarmuka, tombol destruktif lewat `.btn.danger`, palet grafik, breakpoint baku, format Rupiah lewat `lib/format.ts`, indikator fokus, *reduced motion*, semua dialog lewat `Modal.tsx`, dan larangan logo resmi bank/e-wallet.
+- **Daftar pelanggaran lama (§10):** hasil audit (warna Tailwind di CSS, 58 `rgba()` literal, hover tombol hapus mode gelap 3,89:1, fokus input nominal/catatan memakai `--brass`, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
 - **Aksesibilitas warna (`web/styles/tokens.css`, `base.css`):** indikator fokus pindah dari `--brass` (2,06:1, gagal WCAG) ke token baru `--focus-ring` (pine di mode terang, emas di mode gelap, emas terang di atas Hero). `--muted` terang `#61706b` menjadi `#5b6a65` dan `--warn-fg` terang `#a86214` menjadi `#9e5b12` agar lolos AA 4,5:1. Font `Plus Jakarta Sans` yang tidak pernah dimuat dihapus dari `--body`.
 - **`SPEC.md` §4:** deskripsi Beranda dikoreksi sesuai kode (Hero, satu kartu pengingat, 5 transaksi terakhir, tanpa strip dompet), dan detail isi Analisa (chip pos grafik laju, garis proyeksi, porsi induk = 100%) dipindah dari `UI_UX_RULES.md` ke SPEC.
 
 ---
 
-## [Belum dirilis] — Pesan agen tim AI lebih rapi & mudah dibaca
+## [Belum dirilis] — Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi (#97)
+
+- **Kartu Rencana vs Pemasukan (`web/features/analytics/health/CoverageCard.tsx`, `web/lib/health.ts`):** menampilkan `coverage.income_planned` beserta sumber dasarnya, rincian `bills_fixed`, `bills_installments`, `budgets_flexible`, `goals_monthly`, dan `leftover`, serta teks status sesuai `coverage.status` (`Tertutup`, `Ketat`, `Defisit`, `Belum ada pemasukan`) dengan tautan cepat ke halaman Anggaran (tanpa CRUD di tab Kesehatan).
+- **Daftar Rekomendasi datar bersekat (`web/features/analytics/health/RecommendationsCard.tsx`, `web/lib/health.ts`):** menampilkan seluruh `health.insights` dalam satu daftar datar bersekat (tanpa kartu bersarang) dengan subjudul `Perlu tindakan`, `Perhatikan`, dan `Kabar baik`, serta menjaga baris ber-`action_page` tetap dapat diketuk.
+- **Penataan `HealthScoreCard` & `HealthPanel` (`web/features/analytics/health/HealthScoreCard.tsx`, `HealthPanel.tsx`, `web/styles/health.css`):** mengeluarkan daftar insight dari `HealthScoreCard` (kini fokus pada skor + 4 rasio dengan `fmtBalance` untuk saldo) dan menata urutan `HealthPanel` menjadi *Skor → Rencana vs Pemasukan → Rekomendasi → 50/30/20 → Proyeksi 30 hari → Pola Belanja*.
+- **Tes & penutupan blueprint (`web/tests/health-panel-cards.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji urutan `HealthPanel`, teks status coverage, pengelompokan insight, serta larangan kartu bersarang, dan menandai blueprint Analisa v2 `Status: Selesai` (T1–T9).
+
+## [Belum dirilis] — Kesehatan: insight baru yang menjaga kesehatan keuangan (#96)
+
+- **Insight Kesehatan proaktif (`backend/app/services/health.py`, `web/lib/demoHealth.ts`):** menambahkan 5 insight baru pada `build_health_insights` (`projected-over-income` [warning], `no-income-yet` [info], `emergency-no-goal` [info], `saving-rate-good` [positive], dan `category-rising` [info] untuk kategori root ≥ 130% rata-rata siklus lengkap terakhir dengan selisih ≥ Rp100.000) tanpa menambah query SQL pada `GET /v1/analytics/health` maupun mengubah teks insight lama, disertai paritas mock sandbox.
+- **Batas & urutan insight (`backend/app/services/health.py`):** daftar akhir `insights` kini dibatasi maksimal 8 butir berurutan `action > warning > info > positive` dengan maksimal 2 butir `positive`.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/plans/analisa-v2.md`):** menambahkan uji positif & negatif untuk kelima insight baru serta uji batas 8 insight / urutan severity, dan menandai tahap T8 selesai pada blueprint.
+
+## [Belum dirilis] — Tren: sorotan naratif & penanda siklus berjalan (#95)
+
+- **Sorotan naratif tab Tren (`web/lib/trendHighlights.ts`, `web/features/analytics/TrendCashflowCard.tsx`, `web/features/analytics/TrendsPanel.tsx`, `web/styles/pages.css`):** menambahkan fungsi murni `buildTrendHighlights(trends)` yang menghasilkan maksimal 3 kalimat siap baca (pengeluaran siklus lengkap terakhir vs `averages.expense` atau `Belum ada siklus lengkap untuk dibandingkan` bila `cycles_counted = 0`, kategori akar dengan `change_percent` naik terbesar `≥ 15%`, dan delta kekayaan bersih menghormati mode privasi `fmtBalance`) dan menampilkannya sebagai daftar datar bersekat garis halus tanpa kartu bersarang di atas grafik Arus Kas.
+- **Penanda siklus berjalan & modularisasi (`web/features/analytics/TrendCashflowCard.tsx`, `TrendsPanel.tsx`, `web/styles/pages.css`):** memecah kartu Arus Kas dari `TrendsPanel.tsx` agar setiap file tetap `< 400` baris, serta membedakan kolom siklus berjalan pada grafik SVG Arus Kas dengan batang tersamar (`.is-running`) dan sub-label `berjalan` di bawah nama bulannya.
+- **Tes & dokumentasi (`web/tests/trend-highlights.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk `buildTrendHighlights`, `isRunningCycle`, posisi sorotan, penanda `berjalan`, serta batas panjang file `< 400` baris, dan menandai tahap T7 selesai pada blueprint.
+
+## [Belum dirilis] — Siklus Ini: ringkasan status siklus & pemecahan AnalyticsView (#94)
+
+- **Ringkasan status siklus (`web/lib/cycleStatus.ts`, `web/features/analytics/CycleBridge.tsx`, `web/styles/v4.css`):** menambahkan fungsi murni `buildCycleStatus(summary, todayIso)` dan menampilkannya sebagai satu baris teks + nominal yang tenang di atas *Cashflow Bridge* (tanpa kartu bersarang maupun badge tambahan): menampilkan status laju & sisa aman harian pada siklus aktif (`on_track`, `ahead`, `over`, `no_budget`, `income = 0`) serta rangkuman surplus/defisit hasil siklus saat melihat siklus lampau.
+- **Modularisasi `AnalyticsView` (`web/features/analytics/AnalyticsView.tsx`, `CycleBridge.tsx`, `CategoryRowsCard.tsx`):** memecah `AnalyticsView.tsx` menjadi komponen terfokus `< 400` baris tanpa mengubah perilaku `SpendingPaceChart`, `CategoryDrillSheet`, maupun `IncomeBreakdownSheet`.
+- **Tes & dokumentasi (`web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk seluruh kondisi `buildCycleStatus` dan menandai tahap T6 selesai pada blueprint.
+
+## [Belum dirilis] — Siklus Ini: bandingkan dengan periode yang sama di siklus lalu (#93)
+
+- **Pembanding periode sama di backend (`backend/app/services/summary.py`):** `summary.previous` (pada `/v1/bootstrap` dan `/v1/summary`) kini menyertakan field additive `income_same_period`, `expense_same_period`, dan `by_category_id_same_period` yang dihitung dari hari ke-1 s.d. `min(N, panjang siklus lalu)` (WIB) saat siklus aktif — tanpa menambah query SQL (`test_performance.py` tetap `≤ 17` query) — dan sama dengan total penuh di luar siklus aktif.
+- **Tab Siklus Ini & sandbox demo (`web/features/analytics/AnalyticsView.tsx`, `web/lib/analyticsCycle.ts`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** label pembanding pada *Cashflow Bridge* menjadi `Lalu (s.d. hari ke-N): RpX`, delta kategori `vs lalu` memakai `by_category_id_same_period` lewat `rollupPreviousSamePeriod` saat siklus aktif, `Rasio ditabung` menampilkan `Belum ada pemasukan` bila `income = 0`, dan mode sandbox demo ikut mengirimkan field periode sama.
+- **Tes & dokumentasi (`backend/tests/test_analytics_tahap2.py`, `web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus lalu lebih pendek (Feb) saat `N` melebihi panjangnya, uji rollup periode sama di web, dan menandai tahap T5 selesai pada blueprint.
+
+## [Belum dirilis] — Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca (#92)
+
+- **Proyeksi kas 30 hari (`backend/app/services/health.py`, `backend/app/services/health_patterns.py`):** `forecast.avg_daily_spend` kini membagi belanja non-tagihan pada jendela 3 siklus lengkap dengan `min(hari penuh jendela, max(14, hari sejak transaksi pertama di jendela))` agar pengguna dengan riwayat singkat mendapat laju harian yang realistis, dan `cash_forecast` memicu `payday_day` yang melebihi panjang bulan (mis. tanggal 29–31) pada hari terakhir bulan tersebut.
+- **Format tanggal insight Bahasa Indonesia (`backend/app/services/health.py`):** judul insight `forecast-negative` dan `budget-overrun-soon` kini menampilkan tanggal terbaca manusia (`15 Des`, atau `15 Des 2027` bila tahunnya berbeda dari hari ini) tanpa menambah query SQL pada `GET /v1/analytics/health`.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk pengguna berriwayat 20 hari dan 5 hari, gajian tanggal 31 pada bulan 30 hari dan Februari (biasa & kabisat), serta format tanggal insight lintas Des→Jan, dan menandai tahap T4 selesai pada blueprint.
+
+## [Belum dirilis] — Kesehatan: skor, rasio cicilan, dan status target yang konsisten (#91)
+
+- **Konsistensi diagnosis Kesehatan (`backend/app/services/health.py`):** `GET /v1/analytics/health` kini mengembalikan `score = null` bila rasio ber-grade valid (selain `unknown`) kurang dari 2, mengecualikan cicilan lunas (`remaining_installments == 0`) dari `bills.monthly_installments` dan `bills.monthly_total` agar selaras dengan `coverage`, serta menetapkan status target tabungan `on_track` hanya bila rata-rata sisa bersih `≥` total `monthly_suggestion` semua target yang belum tercapai (`remaining > 0`) tanpa menambah query SQL.
+- **Tampilan cincin skor kosong & sandbox demo (`web/features/analytics/health/HealthScoreCard.tsx`, `web/styles/health.css`, `web/lib/demoHealth.ts`):** menampilkan teks `Data belum cukup` di dalam cincin skor saat `score` bernilai `null` dan menyelaraskan perhitungan skor, cicilan lunas, serta status target pada mode demo.
+- **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `web/tests/health-score-consistency.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk 0/1/2 rasio valid, cicilan lunas, dan 2 target tabungan, serta memperbarui spesifikasi dan checklist blueprint T3.
+
+## [Belum dirilis] — Tren: rata-rata & perubahan kategori hanya dari siklus lengkap (#90)
+
+- **Rata-rata siklus lengkap & rasio tabungan tertimbang (`backend/app/services/analytics.py`):** `GET /v1/analytics/trends` kini menghitung `averages.income`, `averages.expense`, dan `averages.saving_rate` (tertimbang `round(100 × sum(income − expense) / sum(income))` atas siklus lengkap berpemasukan `> 0`) hanya dari siklus lengkap (`end < hari ini WIB` dan berisi transaksi), menambahkan field `averages.cycles_counted` (`0` bila belum ada siklus lengkap), serta mengeluarkan siklus berjalan dari perbandingan `change_percent` pada seluruh node `category_trends`.
+- **Label siklus lengkap di tab Tren & sandbox demo (`web/features/analytics/TrendsPanel.tsx`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** kartu rata-rata menampilkan `Rata-rata N siklus lengkap` (atau `Belum ada siklus lengkap` bila `cycles_counted = 0`), dan mode demo menyertakan `cycles_counted` serta perhitungan tertimbang yang selaras.
+- **Tes & dokumentasi (`backend/tests/test_trends_averages.py`, `web/tests/trends-averages.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus berjalan/masa depan, rasio tabungan tertimbang, kondisi nol siklus lengkap, dan `change_percent` kategori, serta memperbarui spesifikasi dan checklist blueprint T2.
+
+## [Belum dirilis] — Blueprint Analisa v2: definisi kanonik perhitungan & rencana UI (#89)
+
+- **Blueprint Analisa v2 (`docs/plans/analisa-v2.md`):** menambahkan blueprint multi-tahap T1–T9 untuk Epic #88 berisi Checklist Status, Penyimpangan dari Rencana, Asumsi Belum Terverifikasi, Keputusan Terbuka (termasuk inkonsistensi `source="reconcile"` antara `health.py` dan `summary.py`/`analytics.py`), invarian performa VPS (`0` migrasi, `0` lock `GET`, `/v1/bootstrap <= 17` query, field API additive, halaman selain Analisa tetap), serta definisi kanonik siklus lengkap, rasio tabungan tertimbang, dan perbandingan periode sama.
+
+## [4.3.0] — 2026-12-10
+
+### Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (#74)
+
+- **Migrasi footer `FormActions` (`web/features/reviews/{ReviewModal,ReviewsView}.tsx`, `web/features/transactions/{TransactionDetailModal,CategoryPicker}.tsx`, `web/features/dashboard/SmartInsightStrip.tsx`, `web/features/budgets/{BillsPanel,BudgetsView}.tsx`, `web/styles/components.css`):** menyeragamkan sisa footer dan baris tombol ke komponen `FormActions` (urutan standar, tombol sama lebar di mobile, konfirmasi hapus dua langkah, label stabil saat `busy` tanpa `'Menyimpan…'` / `'Menghapus…'` / `'Mengirim…'`, dan menghapus inline style `marginTop` pada baris tombol) tanpa mengubah handler maupun pemanggilan API.
+- **Tes & penutupan blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T10 (#74), melengkapi Checklist Status T1–T10, dan menutup blueprint `ui-konsistensi.md` (`Status: Selesai`).
+
+### Migrasi FormActions: Master, Kategori, Pengaturan, Profil (#73)
+
+- **Migrasi footer `FormActions` (`web/features/masters/{CategoryEdit,MasterForm,MerchantRulesPanel,ReconcileAccountModal}.tsx`, `web/features/categories/{AddCategoryModal,CategoryDetailSheet}.tsx`, `web/features/settings/{AppLockSection,BackupCard,BackupRestoreSection,DangerZone,SettingsView}.tsx`, `web/features/profile/UserAccessPanel.tsx`):** menyeragamkan seluruh footer tombol form/sheet ke komponen `FormActions` dengan urutan standar, tombol sama lebar di mobile, label stabil saat `busy` (`aria-busy="true"` + *spinner*, tanpa `'Menyimpan…'` / `'Menyesuaikan…'` / `'Memverifikasi…'` / `'Memulihkan…'`), serta menghapus inline style `justifyContent`/`margin` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & blueprint (`web/tests/form-actions.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T9 (#73) untuk memverifikasi pemakaian `FormActions`, ketiadaan label busy lama maupun inline `justifyContent`, dan menandai Tahap T9 selesai.
+
+### Catat Transaksi: target sentuh 44px & anti-geser pesan error (#72)
+
+- **Target sentuh & stabilitas form Catat Transaksi (`web/styles/entry.css`, `web/features/transactions/EntryForm.tsx`):** menaikkan tinggi minimal `.entry-v4-segments button`, `.entry-v4-pill`, dan `.icon-btn` di form Catat ke `44px` pada layar mobile (`<= 768px`) dengan menghapus override `34px`, mempertahankan pengecualian tombol numpad `40px` pada tinggi layar `<= 780px`, memindahkan tampilan pesan error ke `.entry-v4-status-line` bertinggi tetap (`36px`, muat 2 baris penuh dan dapat digulir tanpa elipsis, `role="alert"`) sehingga tidak menggeser numpad maupun tombol `Simpan`, serta memosisikan `EntryQuickTextBar` mengambang di bawah topbar agar tidak mendorong tata letak form.
+- **Tes & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit T8 (#72), menandai Tahap T8 dan baris *Form Catat Transaksi* pada tabel *Audit Layout Shift* selesai, serta mencatat perilaku viewport sangat pendek `360x640` di bagian *Penyimpangan dari Rencana*.
+
+### Catat Transaksi: footer tombol konsisten & label stabil (#71)
+
+- **Footer form Catat Transaksi (`web/features/transactions/EntryFormFooter.tsx`, `EntryForm.tsx`, `web/styles/entry.css`):** menulis ulang `EntryFormFooter` menggunakan logika `web/lib/formActions.ts` (`orderFormActions`, `getBusyButtonState`) untuk menata urutan tombol `Hapus` (kiri, mode edit) → `+ Simpan & Lagi` (mode tambah baru) → `Simpan`/`Simpan Perubahan` (paling kanan), menjaga label tombol tetap stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*, tanpa `'Menyimpan…'`), serta menampilkan konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri di atas tombol `Batal` dan `Ya, hapus` tanpa mengubah alur submit/hapus maupun `keepOpenAfterSubmit`.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit untuk `EntryFormFooter` & `EntryForm`, memperbarui ringkasan modul `transactions/`, dan menandai Tahap T7 (#71) selesai.
+
+### Komponen FormActions + migrasi footer Anggaran, Tagihan, Aset (#70)
+
+- **Komponen & logika `FormActions` (`web/components/ui/FormActions.tsx`, `web/components/ui/index.ts`, `web/lib/formActions.ts`, `web/styles/components.css`):** menambahkan komponen footer tombol standar sesuai `docs/UI_UX_RULES.md` §10 dengan urutan destruktif di kiri → sekunder → utama paling kanan, tombol sama lebar pada layar mobile (`<= 768px`), label stabil saat `busy` (`aria-busy="true"`, `disabled`, *spinner*), serta konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri.
+- **Migrasi footer Anggaran, Tagihan, dan Aset (`web/features/budgets/{BudgetFormModal,BillFormModal,BillPayModal,BudgetTransferModal,GoalActionModal,GoalsPanel,MonthPlanCard,SchemeWizardModal,SchemeManageTab}.tsx`, `web/features/bills/BillDetailSheet.tsx`, `web/features/assets/ValuationModal.tsx`):** menyeragamkan seluruh footer form/sheet ke `FormActions`, menghapus label `'Menyimpan…'` / `'Yakin hapus?'` serta inline style `justifyContent` pada baris tombol tanpa mengubah handler maupun pemanggilan API.
+- **Tes & dokumentasi (`web/tests/form-actions.test.ts`, `web/tests/layout-stability.test.ts`, `docs/ARCHITECTURE.md`, `docs/plans/ui-konsistensi.md`):** menambahkan tes unit logika `formActions` + pemindaian label lama, memperbarui struktur modul di arsitektur, dan menandai Tahap T6 (#70) selesai.
+
+### Perbaiki pergeseran tata letak: Rencana, Harta, Kategori, Profil, Login (#69)
+
+- **Anggaran, Tagihan, Tabungan & Kategori (`MonthPlanCard.tsx`, `BillsPage.tsx`, `GoalsPanel.tsx`, `SchemeWizardModal.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`, `components.css`):** memesan ruang pesan error via `<ErrorNote reserveSpace />`, mempertahankan label tombol saat `busy` (`Simpan`, `Lunas`, `Simpan Target`) dengan *spinner* + `aria-busy`, memberi `min-height: 180px` pada `.scheme-loading-state`, serta menetapkan `min-width: 82px` pada tombol `Atur`/`Selesai` (`.cat-manage-btn`).
+- **Profil — Laporan, Impor, Backup, Pengaturan & Kelola User (`ReportsView.tsx`, `ImporterView.tsx`, `BackupCard.tsx`, `SettingsView.tsx`, `AppLockSection.tsx`, `DangerZone.tsx`, `UserAccessPanel.tsx`, `web/styles/pages.css`, `components.css`):** menyelaraskan tinggi status pratinjau laporan (`.report-preview-status` `min-height: 360px`), menyatukan pesan sukses/error/busy ke slot bertinggi tetap (`.status-feedback-slot` `min-height: 44px` & `.success.is-empty`), mempertahankan slot kode tautan Telegram (`.tg-code-box` `min-height: 76px` + `.is-empty`), dan menjaga label tombol tetap stabil saat `busy`.
+- **Login & Kunci PIN (`AuthScreen.tsx`, `AppLockOverlay.tsx`, `web/styles/components.css`):** memesan ruang `<ErrorNote reserveSpace />` pada form autentikasi dan `.app-lock-error` (`min-height: 20px` + `.is-empty`) di atas keypad PIN, serta menjaga label tombol submit tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T5 (#69) dan menandai seluruh baris T5 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Perbaiki pergeseran tata letak: Beranda, Transaksi, Analisa (#68)
+
+- **Beranda (`web/features/dashboard/DashboardView.tsx`, `SmartInsightStrip.tsx`, `web/styles/components.css`, `v4.css`):** mempertahankan slot `.hero-safe-pill` (`.is-hidden` dengan `visibility: hidden` + `pointer-events: none`) dan `.hero-ratio-track` (`.is-empty` dengan `visibility: hidden`) agar tinggi kartu Hero tetap stabil saat berpindah siklus, serta menjaga label tombol `Simpan 1-Klik` tetap stabil saat `busy` dengan *spinner* + `aria-busy`.
+- **Transaksi (`web/features/transactions/TransactionsToolbar.tsx`, `TransactionsView.tsx`, `web/styles/pages.css`):** mempertahankan tab `Kalender` & `Mingguan` dalam keadaan `disabled` saat `scope === "all"` agar tab `Tinjauan` tidak bergeser, memesan ruang tombol clear `X` (`.tx-search-clear.is-hidden`), menetapkan `min-width: 156px` pada `.tx-summary-count`, serta memesan ruang pesan error lintas siklus (`.tx-global-error` dengan `min-height: 20px` + `.is-empty`).
+- **Analisa (`web/features/analytics/TrendsPanel.tsx`, `health/HealthPanel.tsx`, `SpendingPaceChart.tsx`, `web/styles/health.css`):** menyelaraskan tinggi status memuat tab Tren & Kesehatan lewat `.card.loading.analytics-panel-loading` (`min-height: 420px`), mempertahankan slot `.health-live-notice` (`min-height: 56px` + `.is-hidden`), serta memesan ruang baris `.pace-status` (`min-height: 19px` + `.is-empty`).
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian anti layout shift T4 (#68) dan menandai seluruh baris T4 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Hilangkan pergeseran tata letak global (gutter, Bulan Ini, pil sinkron, kartu memuat) (#67)
+
+- **Anti layout shift global (`web/styles/base.css`, `web/styles/components.css`, `web/components/layout/AppChrome.tsx`, `web/components/ui/FormControls.tsx`):** menetapkan `scrollbar-gutter: stable` pada `html` saja agar pembukaan `Modal` tidak menggeser lebar layar desktop, mempertahankan slot tombol `Bulan Ini` di `CyclePickerControl` dengan `.cycle-today-btn.is-hidden` (`visibility: hidden` + `pointer-events: none`, `aria-hidden="true"`, `tabIndex={-1}`), memberi `min-width: 104px` pada `.syncing-pill`, menetapkan `min-height: 240px` pada `.card.loading`, serta menambahkan prop opsional `reserveSpace` pada `ErrorNote`.
+- **Tes unit & blueprint (`web/tests/layout-stability.test.ts`, `docs/plans/ui-konsistensi.md`):** menambahkan pengujian statis untuk seluruh aturan anti layout shift global dan menandai seluruh baris T3 pada tabel *Audit Layout Shift* serta Checklist Status selesai.
+
+### Token kontrol: radius, target sentuh 44px, warna tanpa hardcode (#66)
+
+- **Token kontrol & tema (`web/styles/tokens.css`, `components.css`, `base.css`, `pages.css`):** menambahkan token `--danger-bg`, `--danger-bg-hover`, `--danger-fg`, dan `--shadow-control` pada tema terang dan gelap; menyelaraskan radius `.btn`/`.month-btn` ke `var(--radius-control)`, `.btn.sm` ke `12px`, judul `.page-heading h1` ke `clamp(20px, 2.2vw, 24px)`, target sentuh mobile (`<= 768px`) minimal `44px` untuk `.btn`/`.btn.sm`/`.month-btn`/`.icon-btn`, serta mengganti warna/bayangan hardcode Tailwind Slate (`#dc2626`, `#b91c1c`, `rgba(15, 23, 42, ...)`).
+- **Tes pemindai token CSS (`web/tests/design-tokens.test.ts`):** menambahkan tes unit yang memindai seluruh `web/styles/*.css` terhadap warna hardcode terlarang serta memverifikasi ketersediaan token di tema terang/gelap dan aturan kontrol utama.
+- **Blueprint (`docs/plans/ui-konsistensi.md`):** memperbarui status Tahap T2 (#66) pada Checklist Status.
+
+### Konvensi Pola Tombol, Anti Layout Shift, blueprint & audit semua halaman (#65)
+
+- **Konstitusi UI/UX (`docs/UI_UX_RULES.md`):** menambahkan §10 *Pola Tombol & Anti Layout Shift* (urutan footer aksi destruktif di kiri, `Batal` lalu aksi utama paling kanan, tombol sama lebar di `<= 768px`, label stabil saat `busy` dengan *spinner* + `aria-busy`, konfirmasi hapus dua langkah dengan teks peringatan di baris sendiri, elemen kondisional wajib memesan ruang), menegaskan token radius `var(--radius-control)` / `.btn.sm` `12px`, target sentuh `44px` di `<= 768px` untuk `.btn`/`.icon-btn`/`.month-btn`, judul halaman `h1` `clamp(20px, 2.2vw, 24px)`, serta menyelaraskan §8 Catat Transaksi (urutan submit bar `Hapus` · `+ Simpan & Lagi` · `Simpan`, label `Simpan` tetap saat `busy`, segmen/kapsul `>= 44px`, dan pengecualian numpad `40px` di tinggi `<= 780px`).
+- **Blueprint & Audit (`docs/plans/ui-konsistensi.md`):** membuat blueprint tahap T1–T10 beserta Checklist Status, tabel *Audit Layout Shift* terverifikasi untuk seluruh halaman dan form Catat Transaksi, bagian *Penyimpangan dari Rencana*, dan *Asumsi Belum Terverifikasi*.
+
+---
+
+## [4.2.0] — 2026-12-10
+
+### Sheet rincian kategori di halaman Kategori (#58)
+
+- **Sheet rincian di tempat (`web/features/categories/CategoryDetailSheet.tsx`, `CategoriesPage.tsx`, `web/styles/categories.css`):** mengetuk baris kategori kini membuka sheet rincian berbasis `Modal` (`variant="sheet"`, dimuat dengan `next/dynamic`) yang menampilkan ikon *squircle* + nama kategori, total siklus ini termasuk seluruh subkategori (`rollupStat`), selisih vs siklus lalu (`categoryCycleDelta`), ringkasan anggaran/terpakai/sisa bila ada, sifat (`NATURE_LABELS`), tombol `Ubah kategori` dan `Tambah subkategori`, serta daftar transaksi siklus ini memakai `TxList` tanpa request HTTP baru.
+- **Penerusan detail transaksi (`web/components/layout/PageContent.tsx`):** meneruskan prop `onOpenTx` ke `CategoriesPage` agar mengetuk transaksi di sheet rincian langsung membuka detail transaksi yang sudah ada.
+- **Helper filter & tes unit (`web/features/categories/categoryStats.ts`, `web/tests/categories-stats.test.ts`):** menambahkan helper murni `categoryTransactions` (mencakup turunan & split non-fee, mengabaikan `transfer` dan `pending`) beserta pengujian konsistensi nominal terhadap `rollupStat`.
+
+### Header ringkasan siklus dan empty state halaman Kategori (#57)
+
+- **Header ringkasan siklus (`web/features/categories/CategoriesPage.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** mengganti teks kecil `Bulan ini <total>` menjadi blok ringkasan tanpa box-in-a-box berisi total siklus ini (`tabular-nums`), selisih vs siklus lalu memakai `categoryCycleDelta` (disembunyikan bila data siklus lalu belum ada), serta hitungan `N kategori aktif` dari helper murni `activeCategoryCount`.
+- **Empty state & target sentuh mobile (`CategoriesPage.tsx`, `categories.css`):** bila jenis aktif belum punya kategori non-arsip, pohon diganti empty state ber-CTA `Tambah kategori` yang membuka `AddCategoryModal` tanpa tertukar dengan pesan pencarian kosong; kontrol header dan toolbar memenuhi `min-height`/`min-width` ≥ 44px pada layar ≤ 768px.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian `activeCategoryCount` untuk kategori induk, subkategori, kategori arsip, dan jenis kosong.
+
+### Baris pohon kategori: bar progres anggaran/porsi dan selisih vs siklus lalu (#56)
+
+- **Bar progres & selisih siklus (`web/features/categories/CategoryTreeRow.tsx`, `categoryStats.ts`, `web/styles/categories.css`):** baris kategori dengan nominal > 0 kini menampilkan bar progres tipis di bawah nama (memakai persen & status anggaran bila beranggaran, atau porsi terhadap total jenis dengan warna netral bila tidak beranggaran) serta teks selisih dibanding siklus lalu (`▲`/`▼` + nominal ringkas atau `baru`, otomatis tersembunyi bila data siklus lalu belum tersedia, dengan warna semantik terbalik untuk pengeluaran vs pemasukan).
+- **Modularisasi & performa (`web/features/categories/CategoriesPage.tsx`):** render baris pohon dipindah ke `CategoryTreeRow.tsx` dan rollup siklus lalu (`rollupPreviousByCategory`) dihitung sekali per render lewat `useMemo` tanpa request HTTP baru.
+- **Tes unit (`web/tests/categories-stats.test.ts`):** menambahkan pengujian untuk porsi persen, batas persen anggaran, deteksi siklus lalu kosong/undefined, rollup induk + subkategori, dan arah warna `expense` vs `income`.
+
+### Penutup Tahap 2B: alur rilis disederhanakan setelah uji v4.1.0
+
+- **`.github/workflows/release.yml`:** pemicu CI manual (`workflow_dispatch` `verify.yml`) dan izin `actions: write` dihapus. Uji v4.1.0 menunjukkan PR buatan bot tetap memicu CI `pull_request` dalam status *menunggu persetujuan*, dan run itu menutupi run pemicu manual sehingga PR terblokir meski cek sudah hijau. Kini PO cukup menekan **Approve and run workflows**.
+- **Teks PR rilis & PR balik (`.github/scripts/rilis.cjs`)**, **README** (*Merilis `develop → main`*), dan **AGENTS.md §5** menyebut langkah *Approve and run workflows* serta syarat pengaturan repo *Allow GitHub Actions to create and approve pull requests*.
+- **Blueprint `docs/plans/ai-team-pipeline.md`:** Tahap 2B ditandai selesai; hasil uji A10–A12 dicatat.
+
+---
+
+## [4.1.0] — 2026-12-09
+
+### Perbaikan workflow Release: dasar "sejak rilis terakhir"
+
+- **`.github/workflows/release.yml`:** tiket untuk level `auto` kini dihitung sejak tag versi yang sedang berlaku (`v<VERSION>`), dengan `main` sebagai cadangan sebelum ada tag. Tombol Release tidak lagi gagal *"develop tidak punya commit baru"* setelah rilis manual memasukkan `develop` ke `main`; ada-tidaknya yang dirilis kini hanya ditentukan oleh entri `[Belum dirilis]` di CHANGELOG.
+
+### Workflow rilis `develop → main` dengan tag & GitHub Release (Tahap 2B-2)
+
+- **`.github/workflows/release.yml`:** tombol *Run workflow* (dari `develop`, level `auto`/`patch`/`minor`/`major`) menaikkan `VERSION`, mengompilasi CHANGELOG, mendorong branch `release/vX.Y.Z`, membuka PR ke `main`, dan memicu CI-nya lewat `workflow_dispatch` (PR buatan `GITHUB_TOKEN` tidak memicu CI sendiri). Setelah PO merge: tag `vX.Y.Z` + GitHub Release dari catatan CHANGELOG, lalu PR balik `main → develop`.
+- **Level `auto`:** dihitung dari label `release:*` tiket yang ditautkan (`Closes #n`) PR yang masuk `develop` sejak rilis terakhir (major > minor > patch; tanpa label = patch).
+- **Pengaman:** ditolak bila tidak dijalankan dari `develop`, tidak ada commit/entri `[Belum dirilis]` baru, tag atau branch rilis sudah ada (PR balik sebelumnya belum di-merge), atau nama branch rilis tidak cocok dengan `VERSION` saat penerbitan.
+- **`.github/scripts/rilis.cjs` (+ `rilis.test.cjs`):** aturan level dan teks PR dites tanpa memanggil GitHub; ditambahkan ke daftar tes Node (CI, AGENTS.md §4, README, `docs/agents/dev.md`).
+- **Dokumen:** panduan PO *Merilis `develop → main`* di README, aturan branch rilis di AGENTS.md §5, dan cek `VERSION`/`/health` di `docs/VPS_DEPLOYMENT.md`.
+
+### Versi tunggal `VERSION` & penyusun CHANGELOG rilis (Tahap 2B-1)
+
+- **`VERSION` = 4.0.6:** versi kini bersumber dari satu file di root dan disamakan dengan rilis terakhir di CHANGELOG. Sebelumnya backend/web/OpenAPI masih `4.0.0` dan Android `0.1`; kini semuanya `4.0.6` (Android `versionCode` 1 → 40006, tetap bisa upgrade dari APK lama).
+- **`ops/version.py`:** `show`, `check`, `set <versi>`, `bump major|minor|patch`, `next <level>`; menyalin versi ke `backend/app/main.py`, `web/package.json`, `docs/openapi.json`, dan `android/app/build.gradle.kts`.
+- **`ops/changelog.py`:** `pending`, `release <versi>` (menggabungkan semua `[Belum dirilis]` menjadi satu bagian `[<versi>] — <tanggal>`), dan `notes <versi>` (isi catatan rilis).
+- **Tes `backend/tests/test_versioning.py`:** gagal bila versi di file mana pun berbeda dari `VERSION`; menguji kenaikan versi, `versionCode`, dan penggabungan CHANGELOG (termasuk CHANGELOG asli).
+- **AGENTS.md §1.8:** versi dan judul `[Belum dirilis]` tidak boleh diubah manual; hanya lewat rilis.
+
+### Pesan agen tim AI lebih rapi & mudah dibaca
 
 - **Format seragam untuk PO:** komentar QA, CI gagal, rencana Planner, tiket dibuat, klaim/QA macet, dan penutupan tiket kini dimulai dengan judul status (✅/❌/🛑/⚠️) dan kutipan **Langkah Anda**, lalu tabel pemeriksaan dan temuan bernomor (*Masalah* / *Perbaikan* terpisah); saran opsional (NIT), rincian tiket, dan catatan BA dilipat.
 - **`.github/scripts/pesan.cjs` (+ `pesan.test.cjs`):** penyusun komentar QA/CI dipindah dari `verify.yml` ke modul yang dites. Skema output QA dipecah (`kp`, `non_goals`, `dokumen`, `cek_po`, `tidak_dicek`, temuan `masalah` + `perbaikan`); `docs/agents/qa.md` diperbarui.
 - **Penanda mesin tersembunyi:** `QA-VERDICT`, `CI-GAGAL`, `KLAIM-MACET`, `PLANNER-RENCANA`, dan lainnya dipindah ke komentar HTML; pemicu Dev, penghitung putaran revisi, dan gerbang Planner tetap membacanya.
 - **Dev (`docs/agents/dev.md`):** template deskripsi PR (ringkasan, tabel bukti KP, checklist verifikasi) dan komentar revisi berbentuk tabel.
 
----
-
-## [Belum dirilis] — Blueprint memakai nama label baru & nama CI profesional
+### Blueprint memakai nama label baru & nama CI profesional
 
 - **`docs/plans/ai-team-pipeline.md`:** diagram alur, tabel label, serta kontrak Dev/QA, zona merah, dan pelepas klaim macet (§2–§11 dan seterusnya) kini memakai taksonomi label `ops/sync-labels.cjs` (`status:*`, `plan:*`, `type:epic`, `size:*`, `release:*`, `risk:high`, `review:visual`, `ops:quota-limit`). Catatan sejarah di *Penyimpangan dari Rencana* dan *Asumsi* tetap memakai nama lama sesuai kondisi saat itu.
 - **Nama workflow & job CI (`.github/workflows/*.yml`):** `Verify SamSaku` → `CI`, `Klaim Macet` → `Stale Claims`, dan setiap job diberi nama tampilan berbahasa Inggris (mis. `Backend & Web`, `Android Build`, `QA Review`, `QA Verdict`). ID job tidak berubah; cek wajib ruleset `main`/`develop` kini `Backend & Web` + `Android Build`.
 
----
-
-## [Belum dirilis] — Pemicu Dev: perbaikan pembaca dependensi & fail-closed
+### Pemicu Dev: perbaikan pembaca dependensi & fail-closed
 
 - **Dependensi tiket (`ops/dev-trigger.cjs`):** bagian `## Dependensi` kini dipotong per judul, bukan dengan regex `\z` (di JavaScript `\z` berarti huruf "z"), sehingga dependensi di baris yang memuat huruf "z" tidak lagi terlewat.
 - **Fail-closed:** bila status sesi Dev di `ConversationService` tidak bisa diverifikasi (variabel Antigravity kosong atau layanan gagal), pemicu melewatkan poll itu alih-alih membuka sesi baru; dites dengan `fetch` tiruan.
 
----
-
-## [Belum dirilis] — Kepala & toolbar halaman Kategori ringkas, Kamus Merchant dilipat (#36)
+### Kepala & toolbar halaman Kategori ringkas, Kamus Merchant dilipat (#36)
 
 - **Kepala, Toolbar, & Kamus Merchant Terlipat (`web/features/categories/CategoriesPage.tsx`, `web/styles/categories.css`):** Memindahkan ringkasan `Bulan ini <total>` ke baris `section-title` dan memindahkan catatan kedalaman ke 1 baris kaki ringkas di bawah daftar; mengunci `.cat-tree-toolbar` tetap 1 baris (`flex-wrap: nowrap`) dengan pencarian fleksibel (`flex: 1; min-width: 0`) dan mengganti checkbox arsip menjadi tombol ikon `aria-label="Tampilkan arsip"` (`aria-pressed`); menampilkan pesan `'Tidak ada kategori yang cocok'` saat pencarian kosong hasil; serta melipat `<MerchantRulesPanel>` di dalam `<details>` bertajuk `'Kamus Merchant · N aturan'` dengan gaya terpadu tanpa kartu di dalam kartu.
 
----
-
-## [Belum dirilis] — Baris pohon kategori ringkas + mode 'Atur' (#35)
+### Baris pohon kategori ringkas + mode 'Atur' (#35)
 
 - **Baris Pohon Kategori Ringkas & Mode Atur (`web/features/categories/CategoriesPage.tsx`, `web/features/categories/categoryStats.ts`, `web/styles/categories.css`, `web/tests/categories-row-meta.test.ts`):** Menghapus tombol pensil redundan di tiap baris (ketuk baris langsung membuka ubah kategori), memindahkan tombol tambah subkategori dan naik/turun ke mode lokal **Atur** / **Selesai** (tampil juga di mobile tanpa disembunyikan media query), mengekstrak helper murni `categoryRowMeta` tanpa teks `"Belum ada transaksi"`, memadatkan tinggi baris (`48px`) & indentasi (`6 + depth*16`), serta menambahkan elipsis pada nama kategori agar bebas scroll horizontal di layar `360px`.
 
----
-
-## [Belum dirilis] — Penguatan Pipeline Tim AI, Taksonomi Label Profesional, & Pemicu Otomatis Dev
+### Penguatan Pipeline Tim AI, Taksonomi Label Profesional, & Pemicu Otomatis Dev
 
 - **Taksonomi Label Ber-namespace (`ops/sync-labels.cjs`, `.github/**`, `AGENTS.md` §5, `README.md`):** Menyeragamkan seluruh 20 label pipeline menjadi format profesional ber-namespace Bahasa Inggris (`type:epic`, `plan:review|approved`, `status:ready|in-progress|in-review|changes-requested|approved|awaiting-merge|blocked|on-hold`, `ops:quota-limit`, `risk:high`, `review:visual`, `size:S|M|L`, `release:major|minor|patch`) lengkap dengan skrip migrasi in-place ber-unit test.
 - **Pemicu Otomatis Dev Bebas-Kuota (`ops/dev-trigger.cjs`, `docs/agents/dev.md`):** Menambahkan skrip gatekeeper Node.js tanpa LLM untuk sidecar `SamSaku Dev` yang memantau `ConversationService` lokal dan antrean GitHub secara berkala, sehingga agen Dev otomatis mengambil revisi PR atau tiket `status:ready` begitu siap tanpa klik manual dan tanpa membakar kuota saat idle, disertai pemulihan otomatis working tree kotor via `git stash push -u`.
 - **Penutupan Celah CI & QA (`.github/workflows/pr-lifecycle.yml`, `verify.yml`, `planner.yml`, `stale-claims.yml`, `docs/agents/qa.md`):** Menutup otomatis issue `Closes #<n>` saat PR Zona Merah di-merge manual ke `develop` (`pr-lifecycle.yml`), memperluas Zona Merah & `risk:high` ke `services/users.py`, `core/rate_limit.py`, dan `Dockerfile`, mewajibkan `Closes #<n>` pada branch `SAM-<n>`, menerima rujukan `Non-Goals`/`SPEC.md` pada `BLOCKER` QA, memasang `review:visual` otomatis dari output QA, mengaktifkan pemicu ulang `labeled` + `concurrency` + cache `pip`, serta menyertakan `npm test` di SOP verifikasi wajib.
 
----
-
-## [Belum dirilis] — Perbaikan allowlist tiket buatan Planner
+### Perbaikan allowlist tiket buatan Planner
 
 - **Pipeline (`.github/workflows/verify.yml`, `.github/workflows/planner.yml`, `docs/agents/dev.md`):** penulis tiket buatan Planner kini dikenali dengan benar (`gh --json` menulis `app/github-actions` untuk penulis issue, bukan `github-actions`). Sebelumnya QA mereview PR tiket Planner tanpa membaca KP dan tidak menutup issue setelah merge, sehingga tiket berikutnya terblokir dependensi.
 
----
-
-## [Belum dirilis] — Pindahkan gaya pohon kategori ke web/styles/categories.css (#34)
+### Pindahkan gaya pohon kategori ke web/styles/categories.css (#34)
 
 - **Modularisasi CSS Kategori (`web/styles/categories.css`, `web/styles/planning.css`, `web/app/globals.css`, `docs/ARCHITECTURE.md`):** Memindahkan seluruh aturan `.cat-tree*` (termasuk aturan `@media (max-width: 768px)` untuk `.cat-tree-actions`) dari `planning.css` ke file baru `web/styles/categories.css` dan mengimpornya tepat setelah `planning.css` di `globals.css` tanpa perubahan nilai properti atau tampilan.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 2A: Planner + BA
+### Pipeline Tim AI Tahap 2A: Planner + BA
 
 - **Planner otomatis (`.github/workflows/planner.yml`, `AGENTS.md` §5):** issue berlabel `kebutuhan` (template baru *Kebutuhan*) disusun Claude Opus menjadi rencana Epic berisi tiket ber-KP, setelah dikritik subagen BA (Sonnet, `.claude/agents/ba.md`). Keduanya hanya membaca repo; skrip tanpa LLM (`.github/scripts/planner.cjs`, dites di CI) memvalidasi rencana dan menulis komentar `PLANNER-RENCANA v<n>`.
 - **Gerbang PO:** `/revisi <masukan>` meminta rencana baru; label `disetujui` membuat tiket `siap-dev` (+ `ukuran:*`, `rilis:*`, `sensitif`) persis dari rencana tersimpan dan menautkannya sebagai sub-issue Epic.
 - **Allowlist:** Dev dan QA kini juga menerima tiket buatan `github-actions[bot]` (skrip Planner).
 - **Blueprint:** Tahap 1C ditutup sebagian (KP-1 terbukti lewat #28 dan #30; KP-2–KP-4 ditunda PO) beserta data kuota Dev pertama.
 
----
-
-## [Belum dirilis] — Profil menampilkan versi web & server (#29)
+### Profil menampilkan versi web & server (#29)
 
 - **Versi Web & Server di Profil (`web/lib/serverHealth.ts`, `web/features/profile/ProfileView.tsx`, `web/styles/pages.css`):** Tab **Akun & Preferensi** pada halaman Profil kini menampilkan satu baris teks sekunder `SamSaku Web v<versi web> · Server v<versi server>` di bagian paling bawah. Versi web diambil langsung dari `web/package.json` saat build dan versi server diambil sekali dari `GET /health` tanpa header autentikasi (menampilkan status khusus `mode contoh`, `…`, atau `tidak terhubung` tanpa toast/error), dilengkapi unit test `web/tests/server-health.test.ts`.
 
----
-
-## [Belum dirilis] — /health menampilkan versi API (#27)
+### /health menampilkan versi API (#27)
 
 - **Endpoint kesehatan (`backend/app/main.py`, `docs/API.md`):** `GET /health` kini menyertakan field `version` dari `app.version` FastAPI (`{"status": "ok", "version": "<versi>"}`), dilengkapi tes `backend/tests/test_health.py`.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
+### Pipeline Tim AI Tahap 1C: Dev Lokal Tanpa Isolasi Kredensial
 
 - **Keputusan PO (`AGENTS.md` §5 butir 8, `docs/plans/ai-team-pipeline.md` §8):** Kewajiban token *fine-grained* untuk Dev lokal dicabut karena Antigravity lokal tidak menyediakan environment variable per project. Dev lokal memakai akun Windows dan kredensial GitHub pemilik di clone `SamSaku-bot`; risiko sisa dicatat sebagai risiko yang diterima sampai Fase 3.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 1C: Hasil Uji Antigravity & Pagar Dev Lokal
+### Pipeline Tim AI Tahap 1C: Hasil Uji Antigravity & Pagar Dev Lokal
 
 - **Hasil uji kering (`docs/plans/ai-team-pipeline.md`):** Automation Antigravity terbukti bisa branch, commit, push, dan membuat PR tanpa campur tangan (A1, A7) bila project automation memakai preset Turbo; dengan sandbox Windows, git diblokir. Effort Dev ikut ID model; model Dev menjadi `gemini-4-neon-medium`.
 - **Pagar Dev lokal tanpa sandbox (`docs/agents/dev.md` §0, `AGENTS.md` §5):** Larangan GitHub diperluas (`gh repo/secret/variable/ruleset/workflow/auth/release`), batas mesin lokal (hanya folder repo, tanpa membaca kredensial, tanpa instalasi global/skrip internet, tanpa perintah perusak massal), dan kewajiban token *fine-grained* khusus repo tanpa hak Administration.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 1C: SOP Agen Dev
+### Pipeline Tim AI Tahap 1C: SOP Agen Dev
 
 - **SOP Dev (`docs/agents/dev.md`, `AGENTS.md` §5):** Langkah per run untuk agen Dev (Antigravity): aturan keamanan, pemilihan pekerjaan dengan WIP limit, klaim tiket, implementasi dan verifikasi, format PR, serta mode revisi (ganti label sebelum push, hanya BLOCKER). Blueprint mencatat rilis pertama `develop → main` (#23) dan aktifnya `stale-claims.yml`.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
+### Pipeline Tim AI: Penutup Tahap 1B (Hasil Uji Siklus Penuh)
 
 - **Perbaikan dari uji siklus penuh (`AGENTS.md`, `docs/agents/qa.md`, `.github/workflows/verify.yml`):** Dev mengganti label ke `review-qa` sebelum push revisi agar QA tidak terlewat; QA wajib memakai nomor baris file asli; `qa-putusan` menghapus branch tiket setelah merge karena pengaturan hapus-branch-otomatis tidak berlaku untuk merge oleh GitHub Actions.
 - **Blueprint (`docs/plans/ai-team-pipeline.md`):** Tahap 1B ditandai selesai beserta bukti KP-1 sampai KP-4 dari PR #19 dan #21.
 
----
-
-## [Belum dirilis] — Panduan PO "Bekerja dengan Tim AI" di README (#20)
+### Panduan PO "Bekerja dengan Tim AI" di README (#20)
 
 - **Panduan PO (`README.md`, `backend/tests/test_readme_tim_ai.py`):** Bagian baru *Bekerja dengan Tim AI* berisi langkah menulis tiket dari template dan tindakan PO untuk label `qa-revisi`, `menunggu-merge-po`, dan `butuh-po`, dijaga oleh tes otomatis.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 1B: QA Claude & Pelepas Klaim Macet
+### Pipeline Tim AI Tahap 1B: QA Claude & Pelepas Klaim Macet
 
 - **QA otomatis di CI (`.github/workflows/verify.yml`, `docs/agents/qa.md`):** Untuk PR ke `develop` berlabel `review-qa`, job `qa-review` menjalankan Claude (Sonnet; Opus untuk label `sensitif` atau diff migrasi/auth/backup/inti pembukuan) dengan akses GitHub hanya-baca dan hasil berupa structured output. Job `qa-putusan` (tanpa LLM) menegakkan kontrak `[BLOCKER]`/`[NIT]`, menulis komentar `QA-VERDICT`, memasang label, me-merge squash ke `develop` yang terkunci ke commit yang direview, lalu menutup issue tiket; PR zona merah diberi `menunggu-merge-po`. Job `ci-gagal` memasang `qa-revisi` saat CI merah tanpa memanggil Claude. Batas 3 putaran revisi, putaran ke-4 → `butuh-po`.
 - **Pelepas klaim macet (`.github/workflows/stale-claims.yml`):** Workflow tiap jam tanpa LLM yang mengembalikan klaim `dev-dikerjakan` > 3 jam tanpa PR ke `siap-dev` (kedua kalinya → `butuh-po`) dan menandai PR `review-qa` tanpa verdict > 3 jam.
 - **Aturan agen (`AGENTS.md` §5):** Alur label Dev saat membuat PR & revisi, mekanisme QA, klaim macet, dan `docs/agents/**` masuk zona merah.
 
----
-
-## [Belum dirilis] — Pipeline Tim AI Tahap 1A: Fondasi Branch, CI & Aturan Agen
+### Pipeline Tim AI Tahap 1A: Fondasi Branch, CI & Aturan Agen
 
 - **CI untuk `develop` + filter Android (`.github/workflows/verify.yml`):** Workflow kini berjalan pada `push`/`pull_request` ke `main` dan `develop`. Job baru `changes` membuat build APK dilewati (status *skipped*, tetap dihitung lulus) pada PR ke `develop` yang tidak menyentuh `android/` atau `verify.yml`; push dan PR ke `main` selalu membangun APK.
 - **Template tiket (`.github/ISSUE_TEMPLATE/tiket.md`):** Format baku Tujuan, Kriteria Penerimaan (KP), Non-Goals, Konteks, dan Dependensi untuk tiket agen Dev.
 - **Aturan agen (`AGENTS.md` §4 & §5):** Pengecualian `git push` khusus agen Dev ke branch tiketnya sendiri, catatan tes SQLite vs PostgreSQL di CI, serta §5 baru *Peran & Alur Tim AI* (strategi branch, allowlist akun, label, kontrak Dev & QA, zona merah).
 - **Pengaturan repo GitHub:** Branch `develop` dibuat dari `main`; 11 label pipeline dibuat; ruleset `lindungi-main` & `lindungi-develop` aktif (wajib PR, wajib cek `application` + `android`, blokir force-push & hapus branch, tanpa approval wajib); hapus branch otomatis setelah merge dinyalakan.
 
----
-
-## [Belum dirilis] — Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA)
+### Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA)
 
 - **Blueprint `docs/plans/ai-team-pipeline.md`:** Rencana bertahap pipeline pengembangan otomatis berbasis GitHub (issue, label, PR) dengan Claude sebagai Planner/BA/QA dan Antigravity sebagai Dev: strategi branch `main`/`develop`, mesin status label, kontrak tiket (KP + Non-Goals), kontrak QA `[BLOCKER]`/`[NIT]` dengan batas 3 revisi, WIP limit 1, zona merah tanpa merge otomatis (pipeline, migrasi, auth, backup/deploy), model & effort per peran, serta versioning. Belum ada perubahan perilaku aplikasi maupun pengaturan repo.
 
----
-
-## [Belum dirilis] — Penyempurnaan `Tren 6–12 Bulan` (4 Catatan Review Tahap 3)
+### Penyempurnaan `Tren 6–12 Bulan` (4 Catatan Review Tahap 3)
 
 - **Pohon `category_trends` Tahan Refund (`services/analytics.py`, `demoAnalytics.ts`):** Mempertahankan kategori/subkategori yang memiliki aktivitas non-nol di seri meskipun total bersih `≤ 0` (mis. refund lebih besar dari belanja) agar total induk tetap 100% akurat.
 - **History Back Stack di `CategoryTrendSheet` (`CategoryTrendSheet.tsx`):** Menambahkan integrasi `window.history.pushState`/`popstate` saat masuk ke subkategori sehingga tombol Back Android naik satu level terlebih dahulu sebelum menutup sheet.
 - **Petunjuk Klik Kolom & Privasi Persentase Kekayaan Bersih (`TrendsPanel.tsx`, `NetWorthTrendCard.tsx`):** Mengembalikan petunjuk *"Klik kolom untuk buka siklus"* pada grafik Arus Kas dan menyamarkan persentase pertumbuhan Kekayaan Bersih (`••%`) saat mode privasi saldo aktif.
 
----
-
-## [Belum dirilis] — Enhancement Analisa Tahap 4: Interaktivitas & Transparansi Tab `Kesehatan`
+### Enhancement Analisa Tahap 4: Interaktivitas & Transparansi Tab `Kesehatan`
 
 - **Endpoint Tunggal & Live Selection Lintas Siklus (`services/transactions.py`, `routers/transactions.py`, `useLiveSelection.ts`, `demo.ts`):** Menambahkan `GET /v1/transactions/{key}` (read-only, bebas lock, 1 PK lookup) sehingga transaksi dari siklus lampau yang dibuka dari tab Kesehatan (*Langganan*, *Anomali*, *Belanja Kecil*) tetap tersinkronisasi saat ada pembaruan realtime dan menutup rapi pada 404.
 - **Transparansi Rasio, CTA Aksi, Scrub Proyeksi 30 Hari & `SmallLeaksSheet` (`services/health.py`, `services/health_patterns.py`, `HealthScoreCard.tsx`, `NeedsWantsCard.tsx`, `ForecastCard.tsx`, `PatternsCard.tsx`, `SmallLeaksSheet.tsx`, `demoHealth.ts`):** Menambahkan `ratios[].breakdown` (patuh privasi saldo `fmtBalance` untuk Dana Darurat), `insights[].action_page`/`action_label` sebagai baris CTA yang dapat diketuk, tautan `Atur sifat di Kategori →` di kartu 50/30/20, *scrubbing* sentuh `pan-y` pada grafik proyeksi saldo 30 hari, serta *in-place drawer* `SmallLeaksSheet` untuk rincian belanja kecil 4 siklus terakhir (top merchant, top kategori, dan daftar transaksi terbaru).
 
----
-
-## [Belum dirilis] — Enhancement Analisa Tahap 3: Pohon Kategori & Kekayaan Bersih di `Tren 6–12 Bulan`
+### Enhancement Analisa Tahap 3: Pohon Kategori & Kekayaan Bersih di `Tren 6–12 Bulan`
 
 - **Pohon Bersarang `category_trends` (`services/analytics.py`, `demoAnalytics.ts`):** `category_trends` kini mengembalikan seluruh kategori akar ter-rollup (termasuk kategori `archived` yang punya histori belanja `> 0`, bebas hitung ganda) dengan `children` bersarang serta node sintetis `${cat.id}:own` (`"(umum)"`) agar jumlah anak cocok 100% dengan total induk di setiap siklus.
 - **Grafik Rata-rata, Scrub Kekayaan Bersih & `CategoryTrendSheet` (`TrendsPanel.tsx`, `CategoryTrendSheet.tsx`):** Menambahkan garis putus-putus rata-rata pengeluaran (`--brass`) pada grafik Arus Kas, delta pertumbuhan periode & *scrubbing* sentuh `pan-y` pada grafik Kekayaan Bersih (*Kas Likuid vs Nilai Pasar Aset*, patuh `fmtBalance`), serta daftar pohon tren kategori berikon yang dapat diketuk untuk melihat grafik batang 6–12 siklus kategori maupun subkategorinya.
 
----
-
-## [Belum dirilis] — Enhancement Analisa Tahap 2: Kedalaman `Siklus Ini` & Pensiun 2 Kartu Sisa
+### Enhancement Analisa Tahap 2: Kedalaman `Siklus Ini` & Pensiun 2 Kartu Sisa
 
 - **Proyeksi Laju Bebas Distorsi Tagihan & Kurva Aktual Siklus Lalu (`SpendingPaceChart.tsx`, `analyticsCycle.ts`, `summary.py`):** Menambahkan `previous.daily_expense`, `previous.by_category_id`, dan `previous.income_by_category_id` pada `summary.previous` tanpa tambahan SQL query; `SpendingPaceChart` kini memisahkan tagihan rutin dari laju harian fleksibel, menampilkan kurva kumulatif aktual siklus lalu, dan mendukung *scrubbing* sentuh `touch-action: pan-y`.
 - **Sinyal `habis ±tgl X` & Riwayat 3 Siklus On-Demand (`health_budgets.py`, `budgets.py`, `routers/budgets.py`, `CategoryDrillSheet.tsx`):** Menyatukan logika `compute_budget_overrun` (field baru `overrun_date`, `overrun_state`, `flexible_projected` di `list_budgets` tanpa mengubah arti field lama), menambahkan endpoint `GET /v1/budgets/{category_id}/history`, serta menghadirkan chip filter **Top Merchant & frekuensi** di dalam `CategoryDrillSheet`.
 - **Rincian `Uang Masuk` & Tab `Kesehatan` Resmi 4 Kartu (`IncomeBreakdownSheet.tsx`, `AnalyticsView.tsx`, `HealthPanel.tsx`):** Mengetuk `Uang Masuk` pada *Cashflow Bridge* membuka *In-Place Sheet* pohon kategori pemasukan & `vs lalu`; memensiunkan `BudgetWatchCard` dan `CategoryGroupsCard` sehingga tab Kesehatan resmi menjadi 4 kartu diagnostik murni.
 
----
-
-## [Belum dirilis] — Enhancement Analisa Tahap 1: Cleanup Kode Mati, Perampingan Kartu Kesehatan & Guard Proyeksi Siklus
+### Enhancement Analisa Tahap 1: Cleanup Kode Mati, Perampingan Kartu Kesehatan & Guard Proyeksi Siklus
 
 - **Relokasi Modul & Pembersihan Dead Code (`web/features/analytics/TrendsPanel.tsx`, `web/features/assets/ValuationModal.tsx`):** Memindahkan `TrendsPanel` ke `features/analytics/` dan `ValuationModal` ke `features/assets/`, menghapus 4 komponen warisan mati di `features/statistics/` (`StatisticsView`, `DonutChart`, `CashflowChartCard`, `NetWorthPanel`), serta menghapus 3 kartu pasif duplikat di `HealthPanel` yang sudah memiliki halaman penuh (`CoverageCard`, `BillsOverviewCard`, `GoalsHealthCard`).
 - **Dukungan Override Bulanan dari Analisa (`AnalyticsView.tsx`):** Meneruskan `cycleStart` dan `cycleEnd` ke `BudgetFormModal` serta `BudgetTransferModal` di halaman Analisa sehingga opsi anggaran *"Hanya bulan ini"* dan geser pos khusus bulan aktif berfungsi penuh.
 - **Guard `is_current_cycle` pada Proyeksi Tren (`services/analytics.py`, `web/lib/demoAnalytics.ts`, `TrendsPanel.tsx`):** Memperbaiki bug di mana siklus lampau dan siklus masa depan tetap menempelkan `unpaid_bills_cycle` hari ini ke `projected_expense`; kini backend melewati query `list_recurring_bills` di luar siklus berjalan (`is_current_cycle = false`, hemat 1 SQL query) dan UI menampilkan realisasi pengeluaran & perbandingan rata-rata yang jujur.
 - **Penanda Kontekstual Posisi Hari Ini di Tab Kesehatan (`HealthPanel.tsx`, `PageContent.tsx`):** Menambahkan strip tenang beserta tombol cepat **`Ke Siklus Ini`** ketika header `< Bulan >` berada di luar siklus aktif.
 
----
-
-## [Belum dirilis] — Blueprint Multi-Tahap & Rencana Enhancement Analisa
+### Blueprint Multi-Tahap & Rencana Enhancement Analisa
 
 - **Aturan baru `AGENTS.md` §1 — Blueprint Multi-Tahap:** pekerjaan multi-tahap/multi-PR (atau lintas AI agent) wajib punya blueprint di `docs/plans/`, dengan checklist status dan catatan penyimpangan yang diperbarui di setiap PR; blueprint bukan spec kedua (`SPEC.md` tetap acuan perilaku), dan klaim tentang kode wajib terverifikasi.
 - **`docs/plans/analytics-enhancement.md`:** blueprint v3 enhancement Analisa (`Siklus Ini · Tren · Kesehatan`) dalam 4 tahap; belum ada perubahan kode.
 
----
-
-## [Belum dirilis] — Analisa Kesehatan Keuangan Fase B: Anggaran per Kategori, Kelompok Kategori & 50/30/20
+### Analisa Kesehatan Keuangan Fase B: Anggaran per Kategori, Kelompok Kategori & 50/30/20
 
 - **Jaga anggaran per kategori (`services/health_budgets.py`, `BudgetWatchCard.tsx`):** Perkiraan tanggal tiap anggaran habis dengan laju siklus ini (tagihan terjadwal tidak ikut diekstrapolasi), status lewat/berisiko/aman, dan riwayat berapa kali terlewati di 3 siklus terakhir. Insight baru: anggaran terlewati, diperkirakan habis, dan sering terlewati.
 - **Pengeluaran per kelompok kategori (`CategoryGroupsCard.tsx`):** Belanja di-rollup ke kategori induk teratas, dibanding rata-rata 3 siklus, dan bisa dibuka untuk melihat subkategori.
@@ -199,18 +312,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Tab `Siklus Ini` (`SpendingPaceChart.tsx`, `AnalyticsView.tsx`, `lib/analyticsCycle.ts`):** Grafik laju kini bisa dipilih per pos anggaran (atau semua pos beranggaran / semua belanja vs siklus lalu), garis berhenti di hari ini dengan proyeksi akhir siklus dan kalimat status. Daftar *Pos Pengeluaran & Anggaran* kini bertingkat sesuai pohon kategori: induk memuat rollup subkategorinya, % porsi tidak lagi dobel (total 100%), dan nominal subkategori sebasis dengan % anggarannya.
 - **Selaras dengan Rencana Bulan Ini:** Cakupan pemasukan kini memakai rencana pemasukan `month_plans` bila ada, `top_level_budgets`, `monthly_equivalent`, dan tagihan di dalam pohon anggaran tidak dihitung dua kali. Belanja per kategori kini dihitung per split (sebelumnya per transaksi).
 
----
-
-## [Belum dirilis] — Review Ulang Feedback: Perbaikan Kecil
+### Review Ulang Feedback: Perbaikan Kecil
 
 - **Jatah aman harian tidak lagi dobel memotong tagihan (`services/summary.py`, `services/bills.py`, `web/lib/demo.ts`):** Saat ada anggaran kategori, `pacing.safe_daily_allowance` kini = (sisa anggaran − tagihan belum dibayar **yang kategorinya termasuk pohon beranggaran**) / sisa hari. Sebelumnya semua tagihan (internet, cicilan, dll.) ikut memotong sisa anggaran kategori, padahal tagihan sudah disisihkan terpisah di Rencana Bulan Ini, sehingga angka "Aman Rp…/hari" di Beranda & Anggaran jauh terlalu kecil. Field baru `pacing.unpaid_bills_in_budget`.
 - **Tagihan:** tombol cepat `Lunas` hanya muncul untuk tagihan terlambat/jatuh tempo siklus ini (tagihan bulan depan & seterusnya dibayar lewat sheet detail agar tidak tercatat tidak sengaja); label progres kini "x% dibayar bulan ini" agar tidak tertukar dengan sisa utang cicilan.
 - **Input transaksi:** baris kalkulator tidak lagi menampilkan "=" menggantung sebelum angka kedua diketik; kolom cari di sheet kategori tidak lagi memunculkan keyboard otomatis di HP.
 - **Tes:** `test_safe_daily_allowance_only_reserves_bills_inside_budgets`.
 
----
-
-## [Belum dirilis] — Menu Fokus, Rencana Bulanan, Laju Anggaran per Kategori & Pohon Kategori
+### Menu Fokus, Rencana Bulanan, Laju Anggaran per Kategori & Pohon Kategori
 
 - **Menu terpisah per pekerjaan uang (`navigation.ts`, `AppChrome.tsx`, `MobileNav.tsx`, `PageContent.tsx`):** Anggaran, Tagihan, Tabungan, Dompet, Aset & Investasi, dan Kategori kini punya halaman sendiri. Sidebar desktop berkelompok (Rencana · Harta · Wawasan) dengan badge tagihan jatuh tempo; mobile memakai `Beranda · Transaksi · [+] · Anggaran · Menu`. Tombol `[+]` membuka aksi cepat termasuk **Beli aset / investasi**, Bayar tagihan, dan Sisihkan tabungan. Rute lama dialihkan otomatis.
 - **Template anggaran + "hanya bulan ini" + rollover (Migrasi `0013`, `services/budgets.py`):** Anggaran berlaku otomatis tiap bulan; override per siklus di tabel `budget_months` (`PUT /v1/budgets/month`, `0` = jeda), `PATCH /v1/budgets/{key}`, opsi `rollover` sisa bulan lalu, `Geser Pos` bisa khusus bulan ini, dan saran batas dari rata-rata 3 bulan (`GET /v1/budgets/suggestions`). Hapus anggaran tersedia di form.
@@ -220,9 +329,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Kategori pohon 3 tingkat:** Kolom `sort_order` & `nature` (Kebutuhan/Keinginan/Tabungan), `GET /v1/categories/tree`, `POST /v1/categories/reorder`; roll-up induk dipakai di anggaran, filter transaksi, statistik, dan Telegram. Halaman Kategori baru menggantikan tab di Profil; picker kategori berindentasi.
 - **Tes:** `backend/tests/test_v36_budget_plan_tree.py` (override/rollover/pace, rencana bulan, pohon & reorder kategori).
 
----
-
-## [Belum dirilis] — Analisa Kesehatan Keuangan (Fase A)
+### Analisa Kesehatan Keuangan (Fase A)
 
 - **Endpoint baru `GET /v1/analytics/health` (`services/health.py`, `services/health_patterns.py`):** menghitung apakah pemasukan menutup tagihan, cicilan, anggaran, dan setoran target; 4 rasio kesehatan (tabungan, cicilan, biaya tetap, dana darurat) + skor 0–100; ringkasan tagihan (total bulanan, sisa utang cicilan & tanggal lunas, jatuh tempo 30 hari); status target tabungan; proyeksi saldo 30 hari; pola belanja (belanja kecil, akhir pekan, setelah gajian, kenaikan gaya hidup, langganan yang belum jadi tagihan, transaksi tidak biasa); dan daftar insight terurut. Read-only tanpa lock dengan jumlah query tetap.
 - **Tab `Analisa → Kesehatan` (`web/features/analytics/health/*`, `web/lib/health.ts`, `web/styles/health.css`):** dimuat lazy, ikut ter-update live lewat `useRealtimeTopics` (transaksi, dompet, anggaran, tagihan, target, skema, kategori, pengaturan), mengikuti token *Warm Quiet Luxury*, saldo proyeksi tunduk pada mode privasi, plus versi sandbox demo (`web/lib/demoHealth.ts`).

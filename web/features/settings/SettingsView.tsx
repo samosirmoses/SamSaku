@@ -12,7 +12,7 @@ import {
     Wifi,
 } from "lucide-react";
 import type { SettingsTab } from "../../components/layout/navigation";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import type { ThemeMode } from "../../hooks/useTheme";
 import { put } from "../../lib/api";
 import {
@@ -238,16 +238,25 @@ export function SettingsView({
                                 </select>
                             </Field>
 
-                            {saved && (
-                                <div className="success">
-                                    <CheckCircle2 size={17} />
-                                    <span>Pengaturan berhasil disimpan dan diterapkan.</span>
-                                </div>
-                            )}
-                            <ErrorNote message={error} />
-                            <button type="submit" className="btn primary" disabled={busy}>
-                                {busy ? "Menyimpan…" : "Simpan pengaturan"}
-                            </button>
+                            <div className="status-feedback-slot" aria-live="polite">
+                                {error ? (
+                                    <ErrorNote message={error} />
+                                ) : saved ? (
+                                    <div className="success">
+                                        <CheckCircle2 size={17} />
+                                        <span>Pengaturan berhasil disimpan dan diterapkan.</span>
+                                    </div>
+                                ) : (
+                                    <ErrorNote message="" reserveSpace />
+                                )}
+                            </div>
+                            <FormActions
+                                busy={busy}
+                                primary={{
+                                    label: "Simpan pengaturan",
+                                    type: "submit",
+                                }}
+                            />
                         </form>
                     </section>
 

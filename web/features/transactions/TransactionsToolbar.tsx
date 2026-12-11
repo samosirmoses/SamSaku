@@ -98,28 +98,30 @@ export function TransactionsToolbar({
                     >
                         <List size={15} /> Harian
                     </button>
-                    {scope === "cycle" && (
-                        <>
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={view === "calendar"}
-                                className={view === "calendar" ? "active" : ""}
-                                onClick={() => setView("calendar")}
-                            >
-                                <CalendarIcon size={15} /> Kalender
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={view === "monthly"}
-                                className={view === "monthly" ? "active" : ""}
-                                onClick={() => setView("monthly")}
-                            >
-                                <Layers size={15} /> Mingguan
-                            </button>
-                        </>
-                    )}
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === "calendar"}
+                        aria-disabled={scope !== "cycle" || undefined}
+                        className={view === "calendar" ? "active" : ""}
+                        disabled={scope !== "cycle"}
+                        title={scope !== "cycle" ? "Hanya tersedia pada cakupan Siklus Ini" : undefined}
+                        onClick={() => setView("calendar")}
+                    >
+                        <CalendarIcon size={15} /> Kalender
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === "monthly"}
+                        aria-disabled={scope !== "cycle" || undefined}
+                        className={view === "monthly" ? "active" : ""}
+                        disabled={scope !== "cycle"}
+                        title={scope !== "cycle" ? "Hanya tersedia pada cakupan Siklus Ini" : undefined}
+                        onClick={() => setView("monthly")}
+                    >
+                        <Layers size={15} /> Mingguan
+                    </button>
                     <button
                         type="button"
                         role="tab"
@@ -157,16 +159,17 @@ export function TransactionsToolbar({
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                             />
-                            {search && (
-                                <button
-                                    type="button"
-                                    className="icon-btn sm-icon"
-                                    aria-label="Bersihkan pencarian"
-                                    onClick={() => setSearch("")}
-                                >
-                                    <X size={14} />
-                                </button>
-                            )}
+                            <button
+                                type="button"
+                                className={`icon-btn sm-icon tx-search-clear${search ? "" : " is-hidden"}`}
+                                aria-label="Bersihkan pencarian"
+                                aria-hidden={!search ? "true" : undefined}
+                                tabIndex={!search ? -1 : undefined}
+                                disabled={!search}
+                                onClick={() => setSearch("")}
+                            >
+                                <X size={14} />
+                            </button>
                         </label>
 
                         <div className="segmented-pills scope-toggle" role="group" aria-label="Cakupan pencarian">
@@ -332,7 +335,7 @@ export function TransactionsToolbar({
                     )}
 
                     <div className="tx-summary-compact">
-                        <span>
+                        <span className="tx-summary-count">
                             {searchingAll ? (
                                 "Mencari lintas siklus…"
                             ) : (

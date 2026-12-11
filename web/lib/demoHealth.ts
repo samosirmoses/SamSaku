@@ -162,6 +162,7 @@ export function computeDemoHealth(input: {
     let sinking = 0;
     let outstanding = 0;
     for (const b of active) {
+        if (b.remaining_installments === 0) continue;
         const [num, den] = MONTHLY[b.frequency] || [1, 1];
         const monthly = Math.ceil((b.amount * num) / den);
         if (b.kind === "installment") {
@@ -203,7 +204,8 @@ export function computeDemoHealth(input: {
     ];
     const pts: Record<string, number> = { good: 25, fair: 15, poor: 5 };
     const graded = ratios.filter(r => r.grade in pts);
-    const score = graded.length ? Math.round((graded.reduce((s, r) => s + pts[r.grade], 0) * 4) / graded.length) : null;
+    const score =
+        graded.length >= 2 ? Math.round((graded.reduce((s, r) => s + pts[r.grade], 0) * 4) / graded.length) : null;
 
     const upcoming = occurrences(active, todayIso, addDays(todayIso, 30));
     const ahead = occurrences(active, addDays(todayIso, 1), addDays(todayIso, 30));
@@ -224,25 +226,35 @@ export function computeDemoHealth(input: {
     });
 
     const avgNet = Math.max(0, avgIncome - avgExpense);
-    const insights: HealthInsight[] = [
+    const totalGoalsMonthly = goals.reduce(
+        (s, g) => s + ((g.remaining_target ?? Math.max(0, g.target - g.reserved)) > 0 ? g.monthly_suggestion || 0 : 0),
+        0,
+    );
+    const dayNum = (iso: string) => Math.round(new Date(iso + "T12:00:00").getTime() / 86400000);
+    const daysTotal = Math.max(1, dayNum(current.end) - dayNum(current.start) + 1);
+    const daysElapsed = Math.max(1, Math.min(daysTotal, dayNum(todayIso) - dayNum(current.start) + 1));
+    const projectedExp = current.expense > 0 ? Math.floor((current.expense * daysTotal) / daysElapsed) : 0;
+    const rawInsights: HealthInsight[] = [
         status === "deficit"
-            ? {
-                  id: "coverage-deficit",
-                  severity: "action",
-                  title: "Rencana bulan ini melebihi pemasukan",
-                  detail: "Kecilkan anggaran atau tunda target.",
-                  action_page: "budgets",
-                  action_label: "Atur di Anggaran",
-              }
-            : {
-                  id: "coverage-ok",
-                  severity: "positive",
-                  title: "Pemasukan menutup semua rencana",
-                  detail: "Sisa bisa dialokasikan ke target atau dana darurat.",
-                  action_page: "goals",
-                  action_label: "Lihat Tabungan",
-              },
+            ? { id: "coverage-deficit", severity: "action", title: "Rencana bulan ini melebihi pemasukan", detail: "Kecilkan anggaran atau tunda target.", action_page: "budgets", action_label: "Atur di Anggaran" }
+            : { id: "coverage-ok", severity: "positive", title: "Pemasukan menutup semua rencana", detail: "Sisa bisa dialokasikan ke target atau dana darurat.", action_page: "goals", action_label: "Lihat Tabungan" },
     ];
+    if (planned > 0 && projectedExp > planned)
+        rawInsights.push({ id: "projected-over-income", severity: "warning", title: "Proyeksi belanja siklus ini melebihi pemasukan", detail: "Kurangi ritme belanja agar tidak melampaui rencana pemasukan.", action_page: "budgets", action_label: "Cek Anggaran" });
+    if (current.income === 0 && daysElapsed > 10)
+        rawInsights.push({ id: "no-income-yet", severity: "info", title: "Belum ada pemasukan tercatat di siklus ini", detail: `Sudah hari ke-${daysElapsed} siklus berjalan. Catat pemasukan jika sudah masuk.`, action_page: "transactions", action_label: "Catat Pemasukan" });
+    const hasDaruratGoal = goals.some(g => (g.remaining_target ?? Math.max(0, g.target - g.reserved)) > 0 && /darurat/i.test(g.name));
+    if ((ratios[3].grade === "poor" || ratios[3].grade === "fair") && !hasDaruratGoal)
+        rawInsights.push({ id: "emergency-no-goal", severity: "info", title: "Belum ada target khusus dana darurat", detail: "Buat target dana darurat di Tabungan agar penyisihan bulanan lebih terukur.", action_page: "savings", action_label: "Buat Target" });
+    if (ratios[0].grade === "good")
+        rawInsights.push({ id: "saving-rate-good", severity: "positive", title: `Rasio tabungan sehat (${savingRate}%)`, detail: "Rata-rata tabungan 3 siklus terakhir sudah memenuhi target minimal 20% pemasukan.", action_page: "savings", action_label: "Ke Tabungan" });
+    const sevOrder: Record<HealthInsight["severity"], number> = { action: 0, warning: 1, info: 2, positive: 3 };
+    rawInsights.sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity]);
+    const insights: HealthInsight[] = [];
+    for (let pos = 0, i = 0; i < rawInsights.length && insights.length < 8; i++) {
+        if (rawInsights[i].severity === "positive" && ++pos > 2) continue;
+        insights.push(rawInsights[i]);
+    }
     const leakStart = series[Math.max(0, series.length - 4)].start;
     const leakEnd = current.end;
     const leakCycles = Math.min(4, series.length);
@@ -313,11 +325,13 @@ export function computeDemoHealth(input: {
                 status:
                     remaining === 0
                         ? "achieved"
-                        : !g.target_date
-                          ? "no_deadline"
-                          : avgNet >= (g.monthly_suggestion || 0)
-                            ? "on_track"
-                            : "behind",
+                        : g.target_date && g.target_date < todayIso
+                          ? "overdue"
+                          : !g.target_date
+                            ? "no_deadline"
+                            : g.monthly_suggestion && avgNet >= totalGoalsMonthly
+                              ? "on_track"
+                              : "behind",
                 eta_months: remaining > 0 && avgNet > 0 ? Math.ceil(remaining / avgNet) : null,
             };
         }),

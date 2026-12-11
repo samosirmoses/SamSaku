@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Eye, EyeOff, RotateCcw, ShieldCheck, Upload } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { request } from "../../lib/api";
 
 type VerifySnapshotResult = {
@@ -147,29 +147,42 @@ export function BackupRestoreSection({
                     </Field>
                 </div>
 
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button
-                        type="submit"
-                        className="btn"
-                        disabled={demoMode || busyVerify || busyRestore || !file || passphrase.length < 8}
-                    >
-                        <ShieldCheck size={14} /> {busyVerify ? "Memverifikasi…" : "Uji Dekripsi (Verifikasi)"}
-                    </button>
-                    {verified && (
-                        <button
-                            type="button"
-                            className="btn danger"
-                            disabled={demoMode || busyRestore}
-                            onClick={() => {
-                                setConfirmPhrase("");
-                                setError("");
-                                setConfirmOpen(true);
-                            }}
-                        >
-                            <RotateCcw size={14} /> Pulihkan Buku Kas…
-                        </button>
-                    )}
-                </div>
+                <FormActions
+                    secondary={
+                        verified
+                            ? {
+                                  label: "Uji Dekripsi (Verifikasi)",
+                                  type: "submit",
+                                  variant: "default",
+                                  icon: <ShieldCheck size={14} />,
+                                  busy: busyVerify,
+                                  disabled: demoMode || busyVerify || busyRestore || !file || passphrase.length < 8,
+                              }
+                            : null
+                    }
+                    primary={
+                        verified
+                            ? {
+                                  label: "Pulihkan Buku Kas…",
+                                  variant: "danger",
+                                  icon: <RotateCcw size={14} />,
+                                  disabled: demoMode || busyRestore,
+                                  onClick: () => {
+                                      setConfirmPhrase("");
+                                      setError("");
+                                      setConfirmOpen(true);
+                                  },
+                              }
+                            : {
+                                  label: "Uji Dekripsi (Verifikasi)",
+                                  type: "submit",
+                                  variant: "default",
+                                  icon: <ShieldCheck size={14} />,
+                                  busy: busyVerify,
+                                  disabled: demoMode || busyVerify || busyRestore || !file || passphrase.length < 8,
+                              }
+                    }
+                />
             </form>
 
             {verified && (
@@ -217,18 +230,20 @@ export function BackupRestoreSection({
                             />
                         </Field>
                         <ErrorNote message={error} />
-                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                            <button type="button" className="btn" disabled={busyRestore} onClick={() => setConfirmOpen(false)}>
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                className="btn danger"
-                                disabled={busyRestore || confirmPhrase.trim() !== RESTORE_PHRASE}
-                            >
-                                <RotateCcw size={14} /> {busyRestore ? "Memulihkan…" : "Timpa & Pulihkan Sekarang"}
-                            </button>
-                        </div>
+                        <FormActions
+                            busy={busyRestore}
+                            secondary={{
+                                label: "Batal",
+                                onClick: () => setConfirmOpen(false),
+                            }}
+                            primary={{
+                                label: "Timpa & Pulihkan Sekarang",
+                                type: "submit",
+                                variant: "danger",
+                                icon: <RotateCcw size={14} />,
+                                disabled: confirmPhrase.trim() !== RESTORE_PHRASE,
+                            }}
+                        />
                     </form>
                 </Modal>
             )}

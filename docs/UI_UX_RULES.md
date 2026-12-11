@@ -7,7 +7,7 @@ Setiap bagian punya dua daftar:
 - **Wajib**: bisa dicek dari kode. Pelanggarannya boleh menjadi `[BLOCKER]` dengan rujukan `UI_UX_RULES.md §n`.
 - **Panduan**: soal rasa desain. Pelanggarannya paling berat `[NIT]`.
 
-Pelanggaran lama yang sudah diketahui dicatat di §9.
+Pelanggaran lama yang sudah diketahui dicatat di §10.
 
 ---
 
@@ -24,6 +24,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 | Teks sekunder | `--muted` | `#5B6A65` | `#95A7A1` |
 | Garis | `--line` | `rgba(24, 61, 53, 0.08)` | `rgba(231, 208, 162, 0.09)` |
 | Tombol primer | `--pine` / teks `--btn-fg` | `#183D35` / `#F9F7F2` | `#E7D0A2` / `#112923` |
+| Tombol hapus | `--danger-bg` / hover `--danger-bg-hover` / teks `--danger-fg` | `#C24136` / `#A6342A` / `#FFFFFF` | `#C9463B` / `#DC5448` / `#FFFFFF` |
 | Emas | `--brass` | `#C8A96E` | `#E7D0A2` |
 | Fokus | `--focus-ring` | `#183D35` | `#E7D0A2` |
 | Pemasukan | `--income-fg` | `#1B7A4E` | `#52C48A` |
@@ -33,12 +34,12 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Warna literal (hex, `rgb()`, `rgba()`, `hsl()`) hanya boleh ditulis di `tokens.css`. Transparansi memakai `color-mix(in srgb, var(--token) N%, transparent)`. Pengecualian: `resolveWalletBrand()` di `web/lib/iconCatalog.ts` dan blok `@media print`.
-   Cek: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" web/styles --include=*.css | grep -v tokens.css` dan `grep -rnE "#[0-9a-fA-F]{6}\b|rgba?\(" web/app web/components web/features web/hooks`. Tidak boleh ada temuan di luar §9.
+1. Warna literal (hex, `rgb()`, `rgba()`, `hsl()`) hanya boleh ditulis di `tokens.css`. Transparansi memakai `color-mix(in srgb, var(--token) N%, transparent)`. Pengecualian: `resolveWalletBrand()` di `web/lib/iconCatalog.ts`, `themeColor` di `web/app/layout.tsx`, dan blok `@media print`.
+   Cek: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" web/styles --include=*.css | grep -v tokens.css` dan `grep -rnE "#[0-9a-fA-F]{6}\b|rgba?\(" web/app web/components web/features web/hooks`. Tidak boleh ada temuan di luar §10.
 2. Teks kecil wajib kontras minimal 4,5:1 (WCAG AA). Semua token teks di tabel lolos di atas `--bg-canvas` dan `--bg-surface`. Di atas `--paper-subtle` mode terang, teks kecil hanya boleh `--ink` atau `--muted`. Kombinasi warna baru wajib dihitung kontrasnya di PR.
-3. `--brass` tidak dipakai untuk teks atau penanda tunggal di mode terang, karena kontrasnya hanya 2:1.
-4. Indikator fokus memakai `outline: 2px solid var(--focus-ring)`. Di dalam `.hero` memakai `--brass-bright`. `outline: none` hanya boleh bila diganti border atau `box-shadow` berwarna `--focus-ring` pada selektor yang sama.
-5. Tombol destruktif (hapus, reset) memakai latar `var(--expense-fg)` dan teks `var(--btn-fg)`.
+3. `--brass` tidak dipakai untuk teks, garis fokus, atau penanda tunggal di mode terang, karena kontrasnya hanya 2:1.
+4. Indikator fokus memakai `outline: 2px solid var(--focus-ring)`. Di dalam `.hero` memakai `--brass-bright`. `outline: none` hanya boleh bila diganti border atau `box-shadow` berwarna `--focus-ring` pada selektor yang sama atau pada `:focus-within` wadahnya.
+5. Tombol destruktif (hapus, reset) memakai kelas `.btn.danger`, yang membaca token `--danger-*`.
 6. `themeColor` di `web/app/layout.tsx` mengikuti kanvas tiap mode. Di `web/public/manifest.webmanifest`, `background_color` sama dengan kanvas terang dan `theme_color` sama dengan `--pine` terang. Bila token itu berubah, ketiga nilai ini ikut diubah.
 
 **Panduan**
@@ -57,13 +58,14 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
 5. Nominal di Hero dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx`).
-6. Keterangan di bawah item daftar maksimal satu baris, warna `--muted`, dipisah titik tengah. Contoh: `BCA · Makan · 6 Des`.
-7. Mode privasi menyamarkan saldo (`MoneyScope` `balance`: saldo dompet, kas bebas, kekayaan bersih, proyeksi kas) menjadi `Rp ••••••`. Transaksi, arus kas, anggaran, dan grafik (`activity`) tetap terbaca.
+6. Judul halaman (`h1`) memakai `clamp(20px, 2.2vw, 24px)`, tebal 700.
+7. Keterangan di bawah item daftar maksimal satu baris, warna `--muted`, dipisah titik tengah. Contoh: `BCA · Makan · 6 Des`.
+8. Mode privasi menyamarkan saldo (`MoneyScope` `balance`: saldo dompet, kas bebas, kekayaan bersih, proyeksi kas) menjadi `Rp ••••••`. Transaksi, arus kas, anggaran, dan grafik (`activity`) tetap terbaca.
 
 **Panduan**
 
 - Nominal Hero adalah teks terbesar di layar, tebal 700, paling besar sekitar 48px.
-- Judul halaman 20 sampai 24px, judul seksi 15 sampai 16px, item daftar sekitar 14,5px, keterangan sekitar 12,5px.
+- Judul seksi 15 sampai 16px, item daftar sekitar 14,5px, keterangan sekitar 12,5px.
 
 ---
 
@@ -72,11 +74,12 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah.
-2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control`, wadah ikon `--radius-squircle`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
+2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control` (tombol kecil `.btn.sm` memakai `12px`), wadah ikon `--radius-squircle`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
 3. Tidak ada kotak bergaris di dalam kotak bergaris. Item di dalam kartu dipisah jarak, latar `--paper-subtle`, atau satu garis `1px solid var(--line)`.
 4. Breakpoint yang dipakai: `440px`, `768px` (dan `769px` untuk `min-width`), `1080px`. Media query `max-height` boleh, dengan komentar alasannya.
 5. Semua dialog memakai `web/components/ui/Modal.tsx`. Di layar `768px` ke bawah, varian `sheet` tampil dari bawah layar dengan pegangan di atas dan jarak `env(safe-area-inset-bottom)`. Di layar lebih lebar tampil di tengah atau sebagai panel kanan. Jangan membuat overlay sendiri.
-6. Paling banyak satu kartu pengingat per layar. Bila tidak ada yang mendesak (tagihan dekat jatuh tempo atau bukti menunggu tinjauan), kartu itu tidak dirender.
+6. Membuka dialog tidak boleh menggeser lebar halaman di desktop. `html` memakai `scrollbar-gutter: stable`.
+7. Paling banyak satu kartu pengingat per layar. Bila tidak ada yang mendesak (tagihan dekat jatuh tempo atau bukti menunggu tinjauan), kartu itu tidak dirender.
 
 **Panduan**
 
@@ -101,7 +104,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Satu pekerjaan, satu halaman. Urutannya: Beranda, Transaksi, Rencana (Anggaran, Tagihan, Tabungan), Harta (Dompet, Aset & Investasi), Wawasan (Analisa, Kategori).
-2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.6), dan 5 transaksi terakhir.
+2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir.
 3. Desktop memakai sidebar berkelompok dengan badge jumlah tagihan jatuh tempo dan satu tombol utama `+ Catat`.
 4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. `Catat` membuka pilihan aksi cepat. `Menu` membuka grid halaman lainnya dengan badge tagihan.
 5. Mobile tidak memakai menu hamburger. Halaman turunan seperti Profil menampilkan tombol `Kembali` dengan ikon `ArrowLeft` di kiri atas.
@@ -113,7 +116,19 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 ---
 
-## 6. Grafik dan Analisa
+## 6. Tombol dan Elemen yang Muncul-Hilang
+
+**Wajib**
+
+1. Footer form dan sheet memakai `web/components/ui/FormActions.tsx` (form catat transaksi memakai `EntryFormFooter.tsx`). Urutannya: tombol hapus terpisah di kiri, tombol sekunder (`Batal`), lalu tombol utama paling kanan. Di layar `768px` ke bawah, tombol footer sama lebar.
+2. Label tombol tidak berubah saat memproses. Jangan mengganti teks menjadi `Menyimpan…` atau sejenisnya. Tombol diberi `disabled`, `aria-busy="true"`, dan spinner kecil.
+3. Menghapus selalu dua langkah. `Hapus` membuka baris konfirmasi berisi teks peringatan di baris sendiri, lalu tombol batal dan tombol konfirmasi.
+4. Elemen yang bisa muncul atau hilang memesan ruangnya sendiri (`visibility: hidden`, `min-height`, atau slot bertinggi tetap) supaya konten lain tidak bergeser. Ini berlaku untuk pesan error (`ErrorNote`), status tersimpan, tombol kondisional (`Bulan Ini`, tombol hapus isian), pil sinkronisasi, dan kartu memuat (`.card.loading`).
+5. Di layar `768px` ke bawah, `.btn`, `.icon-btn`, dan `.month-btn` minimal `44 × 44px`, dengan jarak antar area sentuh minimal `8px`.
+
+---
+
+## 7. Grafik dan Analisa
 
 **Wajib**
 
@@ -130,7 +145,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 ---
 
-## 7. Form Catat Transaksi
+## 8. Form Catat Transaksi
 
 **Wajib**
 
@@ -140,7 +155,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    3. tombol dompet, tanggal, dan opsi lain;
    4. satu baris kategori yang sering dipakai ditambah tombol `Semua` (5 ikon di desktop, 3 di HP);
    5. sisa saldo yang disamarkan, dengan tombol `Eye` untuk melihat sebentar;
-   6. tombol angka (numpad), tombol `Simpan`, dan `Simpan & Lagi`.
+   6. tombol angka (numpad) dan baris tombol: `Hapus` di kiri (hanya saat mengubah), `Simpan & Lagi` (hanya saat mencatat baru), lalu `Simpan` paling kanan.
 
    Fitur baru masuk ke opsi lain, bukan menjadi bagian ketujuh.
 2. Tombol `Semua` membuka sheet berisi pencarian dan grid kategori 4 kolom yang sama lebar, dengan ikon di atas dan nama di bawah.
@@ -150,22 +165,22 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - ekspresi kalkulator, pesan tersimpan, dan status scan tampil di satu baris bertinggi tetap di bawah nominal;
    - ukuran grid kategori tidak berubah saat numpad dibuka atau ditutup;
    - di HP, mengetuk nominal membuka numpad (bukan keyboard sistem), dan mengetuk catatan menutup numpad.
-5. Tombol dompet hanya menampilkan nama. Sisa saldo tampil `Rp ••••••` sampai `Eye` diketuk, dan tidak diingat setelahnya. Kartu dompet di form transfer mengikuti aturan yang sama. Peringatan `Saldo tidak cukup` tetap muncul tanpa membuka angkanya.
+5. Di layar `768px` ke bawah, pilihan jenis dan tombol dompet, tanggal, opsi minimal setinggi `44px`. Satu-satunya pengecualian: tombol numpad boleh `40px` bila tinggi layar `780px` ke bawah.
+6. Tombol dompet hanya menampilkan nama. Sisa saldo tampil `Rp ••••••` sampai `Eye` diketuk, dan tidak diingat setelahnya. Kartu dompet di form transfer mengikuti aturan yang sama. Peringatan `Saldo tidak cukup` tetap muncul tanpa membuka angkanya.
 
 ---
 
-## 8. Login, Aksesibilitas, dan Struktur File
+## 9. Login, Aksesibilitas, dan Struktur File
 
 **Wajib**
 
 1. Pengguna yang belum login melihat halaman login dengan logo SamSaku dan tautan kecil `Lihat Simulasi Demo` di bawah. Jangan langsung membuka dashboard berisi data contoh. Alur akun diatur `SPEC.md` §5.
-2. Area sentuh di mobile minimal `44 × 44px`, dengan jarak antar area minimal `8px`.
-3. Animasi yang berulang terus, yang lebih dari 1 detik, dan animasi muncul sheet dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Spinner pemuatan boleh tetap berputar.
-4. Setiap file di `web/app`, `web/components`, `web/features`, `web/hooks`, `web/lib`, dan `web/styles` kurang dari 400 baris (sama dengan `AGENTS.md` §2). CSS ditaruh di file per domain, bukan file penimpa bernama versi.
+2. Animasi yang berulang terus, yang lebih dari 1 detik, dan animasi muncul sheet dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Spinner pemuatan boleh tetap berputar.
+3. Setiap file di `web/app`, `web/components`, `web/features`, `web/hooks`, `web/lib`, dan `web/styles` kurang dari 400 baris (sama dengan `AGENTS.md` §2). CSS ditaruh di file per domain, bukan file penimpa bernama versi.
 
 ---
 
-## 9. Pelanggaran Lama (audit 11 Desember 2026)
+## 10. Pelanggaran Lama (audit 11 Desember 2026)
 
 Aturan main:
 
@@ -175,17 +190,18 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §1.1, §1.5 | `web/styles/components.css:45-52` | tombol bahaya memakai `#dc2626` dan `#b91c1c` |
-| §1.1 | `web/styles/components.css:224` | `#cbd5e1` (abu-biru Tailwind) |
-| §1.1 | `web/styles/components.css:296-300` | angka masuk dan keluar di Hero memakai `#4ade80` dan `#f87171` |
-| §1.1 | `web/styles/components.css:104-105`, `web/styles/v4.css:145-146` | gradien Hero ditulis literal di dua file |
-| §1.1 | `web/styles/components.css:142-272`, `web/styles/v4.css:165-219` | warna teks Hero literal, perlu token untuk permukaan pine |
-| §1.1 | `web/styles/pages.css:83-89`, `:165`, `:1198`, `:1507-1508`; `web/styles/base.css:277` | warna amber, hijau, dan putih literal |
-| §1.1 | `base.css` (7), `components.css` (26), `pages.css` (8), `planning.css` (2), `v4.css` (17) | 60 `rgba()` literal. Dahulukan `rgba(217, 119, 6, …)` dan `rgba(21, 128, 61, …)` |
+| §1.1 | `web/styles/components.css:233` | `#cbd5e1` (abu-biru Tailwind) |
+| §1.1 | `web/styles/components.css:310-314` | angka masuk dan keluar di Hero memakai `#4ade80` dan `#f87171` |
+| §1.1 | `web/styles/components.css:113-114`, `web/styles/v4.css:145-146` | gradien Hero ditulis literal di dua file |
+| §1.1 | `web/styles/components.css:151-281`, `web/styles/v4.css:165-223` | warna teks Hero literal, perlu token untuk permukaan pine |
+| §1.1 | `web/styles/pages.css:83-89`, `:165`, `:1238-1239`, `:1547-1548`; `web/styles/base.css:289` | warna amber, hijau, dan putih literal |
+| §1.1 | `base.css` (7), `components.css` (24), `entry.css` (1), `pages.css` (7), `planning.css` (2), `v4.css` (17) | 58 `rgba()` literal. Dahulukan `rgba(217, 119, 6, …)` dan `rgba(21, 128, 61, …)` |
+| §1.2 | `web/styles/tokens.css` `--danger-bg-hover` gelap | teks putih di atas `#DC5448` hanya 3,89:1 |
+| §1.3, §1.4 | `web/styles/v4.css:573-576` (nominal), `:639-641` (catatan) | fokus ditandai dengan `--brass`, hanya 2:1 di mode terang |
+| §1.4 | `web/styles/components.css:1003` (`.amount-hero-input-row input`), `:1238` (`.cat-search-bar input`) | `outline: none` tanpa pengganti |
 | §4.5 | `web/lib/iconCatalog.ts:80-108` | warna kode dompet hanya untuk mode terang, kontrasnya 1,4 sampai 3,3:1 di mode gelap |
-| §1.4 | `web/styles/v4.css:602`, `web/styles/components.css:982` | input nominal memakai `outline: none` tanpa pengganti |
-| §8.3 | `web/styles/base.css:290`, `web/styles/components.css:788` | animasi `livePulse` dan `freshHighlight` tidak dimatikan |
+| §9.2 | `web/styles/base.css:302`, `web/styles/components.css:802` | animasi `livePulse` dan `freshHighlight` tidak dimatikan |
 | §3.4 | `web/styles/*.css` | breakpoint `630px`, `640px`, `800px` |
-| §8.4 | `components.css` (2159), `pages.css` (1687), `v4.css` (1060, 67 `!important`), `health.css` (453), `lib/demo.ts` (2006), `lib/domain.ts` (716), `lib/analyticsCycle.ts` (400) | melebihi 400 baris |
+| §9.3 | `components.css` (2335), `pages.css` (1785), `v4.css` (1100, 67 `!important`), `health.css` (515), `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |
 | §2.4 | `web/lib/format.ts` | `money()` menulis negatif dengan tanda hubung, `compactMoney()` dengan `−` |
 | | `web/features/dashboard/WalletStrip.tsx` | tidak dipakai lagi |

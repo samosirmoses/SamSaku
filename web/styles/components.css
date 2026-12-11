@@ -8,12 +8,12 @@
   min-height: 40px;
   padding: 8px 15px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--paper);
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: var(--shadow-control);
 }
 
 .btn:hover,
@@ -26,7 +26,7 @@
   background: var(--pine);
   border-color: var(--pine);
   color: var(--btn-fg);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--shadow-control);
 }
 
 .btn.primary:hover {
@@ -38,18 +38,18 @@
   min-height: 32px;
   padding: 5px 11px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .btn.danger {
-  background: #dc2626;
-  border-color: #dc2626;
-  color: #fff;
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-fg);
 }
 
 .btn.danger:hover {
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--danger-bg-hover);
+  border-color: var(--danger-bg-hover);
 }
 
 .danger-text {
@@ -94,6 +94,15 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.cycle-today-btn {
+  white-space: nowrap;
+}
+
+.cycle-today-btn.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* === Signature Pine & Brass Hero Wealth Card === */
@@ -274,6 +283,11 @@
 
 .hero-safe-pill:hover {
   background: rgba(231, 208, 162, 0.22);
+}
+
+.hero-safe-pill.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .hero-mini {
@@ -808,6 +822,13 @@
 .info,
 .loading {
   color: var(--muted);
+}
+
+.card.loading {
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .empty {
@@ -1613,6 +1634,72 @@ input[type="radio"] {
   font-size: 13px;
 }
 
+.error-note.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.success.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.status-feedback-slot {
+  min-height: 44px;
+}
+
+.status-slot-spaced {
+  margin-top: 12px;
+}
+
+.status-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--paper-subtle);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.danger-status-slot {
+  margin-bottom: 12px;
+}
+
+.tg-code-box {
+  background: var(--paper-subtle);
+  padding: 12px 14px;
+  border-radius: 14px;
+  min-height: 76px;
+}
+
+.tg-code-box.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tg-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.tg-code-row code {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scheme-loading-state {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .success {
   background: var(--income-bg);
   color: var(--income-fg);
@@ -1978,6 +2065,10 @@ input[type="radio"] {
   margin-bottom: 5px;
 }
 
+.pending-detail-actions {
+  margin-top: 10px;
+}
+
 .app-lock-overlay {
   position: fixed;
   inset: 0;
@@ -2055,6 +2146,16 @@ input[type="radio"] {
   transform: scale(1.1);
 }
 
+.app-lock-error {
+  min-height: 20px;
+  margin: 0;
+}
+
+.app-lock-error.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .pin-keypad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2109,6 +2210,17 @@ input[type="radio"] {
 }
 
 @media (max-width: 768px) {
+  .btn,
+  .btn.sm,
+  .month-btn {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .dialog.sheet-dialog:has(.detail-actions) {
     padding-bottom: 0;
   }
@@ -2156,4 +2268,68 @@ input[type="radio"] {
 .drill-budget-btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* === FormActions (UI_UX_RULES §10: urutan standar, sama lebar di mobile, hapus 2-langkah) === */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.form-actions-leading,
+.form-actions-trailing,
+.form-actions-confirm-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-actions-trailing {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.form-actions.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.form-actions-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--expense-fg);
+  line-height: 1.4;
+}
+
+.form-actions-confirm-btns {
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions-leading,
+  .form-actions-trailing,
+  .form-actions-confirm-btns {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .form-actions-leading > .btn,
+  .form-actions-trailing > .btn,
+  .form-actions-confirm-btns > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }

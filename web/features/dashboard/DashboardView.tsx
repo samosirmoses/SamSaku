@@ -41,6 +41,7 @@ export function DashboardView({
               : "";
 
     const showSafeDaily = !!pacing && pacing.allowance_basis !== "none";
+    const hasFlow = s.income > 0 || s.expense > 0;
     const totalFlow = Math.max(1, Math.max(0, s.income) + Math.max(0, s.expense));
     const inPct = Math.round((Math.max(0, s.income) / totalFlow) * 100);
     const outPct = 100 - inPct;
@@ -81,17 +82,24 @@ export function DashboardView({
                             </div>
                         )}
                     </div>
-                    {showSafeDaily && pacing && (
-                        <button
-                            type="button"
-                            className="hero-safe-pill"
-                            onClick={() => onNavigate("budgets")}
-                            title={`Sisa aman harian (${pacing.days_remaining} hari tersisa)`}
-                        >
-                            <Sparkles size={13} />
-                            <span>Aman {money(pacing.safe_daily_allowance)} / hr</span>
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        className={`hero-safe-pill${showSafeDaily && pacing ? "" : " is-hidden"}`}
+                        onClick={showSafeDaily && pacing ? () => onNavigate("budgets") : undefined}
+                        title={
+                            showSafeDaily && pacing
+                                ? `Sisa aman harian (${pacing.days_remaining} hari tersisa)`
+                                : undefined
+                        }
+                        aria-hidden={showSafeDaily && pacing ? undefined : "true"}
+                        tabIndex={showSafeDaily && pacing ? undefined : -1}
+                        disabled={!(showSafeDaily && pacing)}
+                    >
+                        <Sparkles size={13} />
+                        <span>
+                            {showSafeDaily && pacing ? `Aman ${money(pacing.safe_daily_allowance)} / hr` : "Aman Rp0 / hr"}
+                        </span>
+                    </button>
                 </div>
 
                 <div className="hero-cashflow-bar">
@@ -112,12 +120,10 @@ export function DashboardView({
                     </div>
                 </div>
 
-                {(s.income > 0 || s.expense > 0) && (
-                    <div className="hero-ratio-track" aria-hidden="true">
-                        <span className="hero-ratio-in" style={{ width: `${inPct}%` }} />
-                        <span className="hero-ratio-out" style={{ width: `${outPct}%` }} />
-                    </div>
-                )}
+                <div className={`hero-ratio-track${hasFlow ? "" : " is-empty"}`} aria-hidden="true">
+                    <span className="hero-ratio-in" style={{ width: `${hasFlow ? inPct : 0}%` }} />
+                    <span className="hero-ratio-out" style={{ width: `${hasFlow ? outPct : 0}%` }} />
+                </div>
             </section>
 
             {/* FOKUS 2: 1 Contextual Reminder (0px hidden when nothing urgent) */}

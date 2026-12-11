@@ -14,7 +14,8 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 4. **`docs/ARCHITECTURE.md`**: Wajib diperbarui jika menambah modul, mengubah alur data, atau mengubah struktur folder.
 5. **`docs/VPS_DEPLOYMENT.md`**: Wajib diperbarui jika mengubah environment variable, `compose.prod.yaml`, `Caddyfile`, atau prosedur backup/deploy.
 6. **`docs/UI_UX_RULES.md`**: Konstitusi wajib sistem desain, palet warna *Warm Quiet Luxury*, navigasi 4 pilar, *Bottom Sheet*, dan aturan anti-AI aesthetic pada frontend; wajib dipatuhi dan dijaga sinkron bila ada perubahan standar UI/UX.
-7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna.
+7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna, dengan judul `## [Belum dirilis] — <judul>`.
+8. **Versi**: file `VERSION` di root adalah satu-satunya sumber versi. **Jangan** mengubah versi secara manual di `backend/app/main.py`, `web/package.json`, `docs/openapi.json`, atau `android/app/build.gradle.kts`, dan jangan mengganti `[Belum dirilis]` menjadi nomor versi; keduanya hanya dilakukan saat rilis lewat `ops/version.py` dan `ops/changelog.py` (lihat `docs/ARCHITECTURE.md` §5).
 
 ### Blueprint Multi-Tahap (`docs/plans/`)
 
@@ -66,7 +67,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
   1. `python -m pytest` di `backend/` (termasuk `test_performance.py` dan `test_docs_sync.py`)
   2. `alembic upgrade head` (jika ada migrasi baru)
   3. `npm run typecheck && npm test && npm run build` di `web/`
-  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
 - Tes backend lokal memakai SQLite secara default; tes PostgreSQL 16 sungguhan (`test_postgres.py`, `test_http_journey.py`) dan uji backup/restore hanya berjalan di CI. Untuk perubahan migrasi atau SQL khusus PostgreSQL, hasil CI adalah penentu.
 
 ---
@@ -76,7 +77,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
 Rencana lengkap dan status tahapannya ada di [`docs/plans/ai-team-pipeline.md`](docs/plans/ai-team-pipeline.md). Bagian ini memuat aturan yang **sudah berlaku**.
 
 ### Branch
-- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO).
+- `main` = rilis; hanya diperbarui lewat PR yang di-merge pemilik (PO). Rilis memakai workflow `release.yml` (tombol *Run workflow* dari `develop`): menaikkan `VERSION` menurut label `release:*` (atau pilihan PO), mengompilasi CHANGELOG, membuka PR `release/vX.Y.Z → main`; PO menyetujui run CI-nya (*Approve and run workflows*, karena PR dibuat bot) lalu merge (merge commit); workflow membuat tag + GitHub Release dan PR balik `main → develop` yang diperlakukan sama. Agen tidak menjalankan rilis, tidak membuat tag, dan tidak menyentuh branch `release/*`.
 - `develop` = integrasi; target semua PR tiket.
 - Branch tiket: `<jenis>/SAM-<nomor-issue>-<slug>` dari `develop` terbaru (`<jenis>` ∈ `feat`, `fix`, `docs`, `refactor`, `chore`). Satu tiket = satu PR ke `develop`, judul `SAM-<n>: <judul>`, isi `Closes #<n>`.
 

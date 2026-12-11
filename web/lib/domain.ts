@@ -98,6 +98,7 @@ export type TrendsData = {
         income: number;
         expense: number;
         saving_rate: number;
+        cycles_counted: number;
     };
     projection: {
         month: string;
@@ -423,8 +424,11 @@ export type Summary = {
         income: number;
         expense: number;
         net: number;
+        income_same_period?: number;
+        expense_same_period?: number;
         daily_expense?: number[];
         by_category_id?: Record<string, number>;
+        by_category_id_same_period?: Record<string, number>;
         income_by_category_id?: Record<string, number>;
     } | null;
     accounts?: Account[];

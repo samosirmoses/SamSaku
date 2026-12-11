@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Download, Eye, EyeOff, FileSpreadsheet, Lock, ShieldCheck } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { download, postDownload } from "../../lib/api";
 import { today } from "../../lib/domain";
 import { BackupRestoreSection } from "./BackupRestoreSection";
@@ -117,9 +117,15 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
                         />
                         {passMismatch && <small className="danger-text">Passphrase tidak sama.</small>}
                     </Field>
-                    <button type="submit" className="btn primary" disabled={demoMode || busyEnc || !passReady}>
-                        <Lock size={14} /> {busyEnc ? "Mengenkripsi…" : "Unduh Snapshot Terenkripsi (.enc)"}
-                    </button>
+                    <FormActions
+                        busy={busyEnc}
+                        primary={{
+                            label: "Unduh Snapshot Terenkripsi (.enc)",
+                            type: "submit",
+                            icon: <Lock size={14} />,
+                            disabled: demoMode || !passReady,
+                        }}
+                    />
                 </form>
 
                 <div className="backup-xlsx-box">
@@ -128,20 +134,31 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
                         Berisi 9 sheet terpisah: Dompet, Kategori, Transaksi (termasuk label split), Anggaran, Tagihan
                         Rutin, Target Tabungan, Valuasi Aset, Rincian Split, dan Kamus Merchant.
                     </p>
-                    <button type="button" className="btn" disabled={demoMode || busyXlsx} onClick={downloadExcel}>
-                        <FileSpreadsheet size={14} />{" "}
-                        {busyXlsx ? "Menyiapkan arsip…" : "Unduh Arsip Buku Kas (.xlsx)"}
-                    </button>
+                    <FormActions
+                        busy={busyXlsx}
+                        primary={{
+                            label: "Unduh Arsip Buku Kas (.xlsx)",
+                            variant: "default",
+                            icon: <FileSpreadsheet size={14} />,
+                            disabled: demoMode,
+                            onClick: downloadExcel,
+                        }}
+                    />
                 </div>
             </div>
 
-            {success && (
-                <div className="success" style={{ marginTop: 12 }}>
-                    <Download size={16} />
-                    <span>{success}</span>
-                </div>
-            )}
-            <ErrorNote message={error} />
+            <div className="status-feedback-slot status-slot-spaced" aria-live="polite">
+                {error ? (
+                    <ErrorNote message={error} />
+                ) : success ? (
+                    <div className="success">
+                        <Download size={16} />
+                        <span>{success}</span>
+                    </div>
+                ) : (
+                    <ErrorNote message="" reserveSpace />
+                )}
+            </div>
 
             <BackupRestoreSection demoMode={demoMode} onRestored={onRestored} />
         </section>

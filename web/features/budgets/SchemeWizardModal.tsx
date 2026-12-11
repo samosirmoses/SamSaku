@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Check, Plus, Sparkles } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { get, post } from "../../lib/api";
 import {
     type Data,
@@ -132,7 +132,7 @@ export function SchemeWizardModal({
                 </div>
 
                 {loading ? (
-                    <p className="empty">Memuat skema…</p>
+                    <p className="empty scheme-loading-state">Memuat skema…</p>
                 ) : tab === "apply" ? (
                     schemes.length ? (
                         <div className="form">
@@ -223,21 +223,24 @@ export function SchemeWizardModal({
                             )}
 
                             <ErrorNote message={error} />
-                            <div className="btns" style={{ justifyContent: "flex-end" }}>
-                                <button
-                                    type="button"
-                                    className="btn"
-                                    onClick={runPreview}
-                                    disabled={busy || !selectedIncomes.length}
-                                >
-                                    Pratinjau
-                                </button>
-                                {preview && preview.applicable && (
-                                    <button type="button" className="btn primary" onClick={runApply} disabled={busy}>
-                                        <Check size={14} /> {busy ? "Menerapkan…" : "Terapkan Alokasi"}
-                                    </button>
-                                )}
-                            </div>
+                            <FormActions
+                                busy={busy}
+                                secondary={{
+                                    label: "Pratinjau",
+                                    onClick: runPreview,
+                                    disabled: !selectedIncomes.length,
+                                    busy: busy && !(preview && preview.applicable),
+                                }}
+                                primary={
+                                    preview && preview.applicable
+                                        ? {
+                                              label: "Terapkan Alokasi",
+                                              onClick: runApply,
+                                              icon: <Check size={14} />,
+                                          }
+                                        : null
+                                }
+                            />
                         </div>
                     ) : (
                         <p className="empty">Belum ada skema. Buat skema pembagian gaji di tab Kelola Skema.</p>
