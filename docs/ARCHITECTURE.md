@@ -115,15 +115,35 @@ web/
 ├── app/
 │   ├── layout.tsx           # Metadata PWA + Safari iOS (viewportFit cover, appleWebApp), anti-FOUC dark/privacy & font DM Sans
 │   ├── page.tsx             # Shell utama ringkas (< 400 baris) + PrivacyProvider pengatur state global & navigasi
-│   └── globals.css          # Entry import 4 file CSS modular
+│   └── globals.css          # Entry import file CSS modular sesuai urutan cascade
 ├── styles/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
-│   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
-│   ├── pages.css            # Dashboard, kalender, tren analitik, anggaran, pacing, alert banner, laporan, impor, media print
-│   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
+│   ├── controls.css         # Tombol, icon-btn, pemilih bulan/siklus
+│   ├── hero.css             # Kartu Hero kekayaan (permukaan pine & brass)
+│   ├── cards.css            # Kartu, grid dashboard & kartu dompet visual
+│   ├── tx-list.css          # Rincian kategori, baris transaksi & kartu tinjauan
+│   ├── forms.css            # Form dasar, field & input nominal Rupiah Hero
+│   ├── selectors.css        # Pemilih chip dompet & kategori 1-klik
+│   ├── quick-entry.css      # Meta strip catat cepat, footer menempel, simulator transfer & pratinjau struk
+│   ├── modals.css           # Dialog/modal, slot status umpan balik, kode Telegram & kotak bahaya
+│   ├── numpad.css           # Kesegaran sinkronisasi, bilah ketik cepat, numpad kustom, empty state & transfer anggaran
+│   ├── app-lock.css         # Banner status offline/iOS, lencana Pending & overlay kunci PIN App Lock
+│   ├── sheet-actions.css    # Aksi detail menempel, target sentuh mobile 44px, drilldown kategori & FormActions
+│   ├── dashboard.css        # Subtab, Smart Insight Strip, ringkasan dompet, daftar datar, alokasi & kind-tabs
+│   ├── budgets-stats.css    # Kartu anggaran, jatah harian aman, KPI statistik & lencana transaksi split
+│   ├── transactions.css     # Kartu tinjauan, toolbar transaksi ramping, filter lipat, ringkasan harian/mingguan/bulanan
+│   ├── calendar-reports.css # Grid kalender, halaman laporan, pemetaan impor, daftar master, toast & chip
+│   ├── responsive.css       # Breakpoint responsif (1080px, 768px, 440px), @media print utuh & baris delta kategori
+│   ├── bills-trends.css     # Tagihan rutin/cicilan, grafik tren 6-12 siklus, kotak backup Excel & baris versi profil
+│   ├── shell-hero.css       # Lapisan kanvas editorial terpusat, topbar/avatar profil & kartu Hero pine-brass
+│   ├── surfaces-sheets.css  # Ikon kategori squircle, lencana dompet, baris transaksi bersih & bottom sheet / slide-over drawer
+│   ├── entry-sheet.css      # Clean Calculator Sheet, pil dompet/tanggal & grid ikon kategori 4 kolom
+│   ├── analytics-auth.css   # Ringkasan siklus/bridge/laju Analisa, layar auth tenang, polish bottom-nav & override <= 440px
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
-│   ├── health.css           # Gaya visual tab Analisa → Kesehatan & baris pohon kategori Analisa
+│   ├── health-overview.css  # Tab Analisa → Kesehatan: skor, 4 rasio, rekomendasi, cakupan & waterfall
+│   ├── health-forecast.css  # Tab Analisa → Kesehatan: proyeksi saldo 30 hari, progres target & grup akordeon
+│   ├── analytics-tree.css   # Tab Analisa → Siklus Ini: chip laju anggaran & baris pohon kategori bersarang
 │   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
 │   └── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
 ├── lib/
@@ -172,7 +192,7 @@ web/
 │   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
-│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
+│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, AccountsSection, CategoriesBreakdown
 │   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryFormFooter (urutan tombol standar, busy stabil, hapus 2-langkah), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
 │   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions

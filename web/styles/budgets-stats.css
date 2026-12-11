@@ -1,0 +1,179 @@
+/* === Budgets & Safe Daily Allowance === */
+.budget-mini-list,
+.budget-list {
+  display: grid;
+  gap: 14px;
+}
+
+.budget-mini-row {
+  display: grid;
+  gap: 5px;
+}
+
+.budget-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.budget-hero-grid h2 {
+  font-size: clamp(22px, 2.2vw, 30px);
+  margin-top: 4px;
+}
+
+.safe-daily-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.budget-card-row {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 15px 16px;
+  display: grid;
+  gap: 10px;
+  background: var(--paper-subtle);
+}
+
+.budget-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.budget-cat-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.budget-cat-title strong {
+  display: block;
+  font-size: 14px;
+}
+
+.budget-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  margin-top: 3px;
+}
+
+.budget-badge.safe {
+  background: var(--income-bg);
+  color: var(--income-fg);
+}
+
+.budget-badge.warning {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.budget-badge.over {
+  background: var(--expense-bg);
+  color: var(--expense-fg);
+}
+
+.budget-row-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* === Interactive Statistics Charts === */
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stats-kpi {
+  display: grid;
+  gap: 6px;
+}
+
+.stats-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stats-kpi strong {
+  font-size: clamp(22px, 2.2vw, 30px);
+  letter-spacing: -0.8px;
+}
+
+.segmented-pills {
+  display: inline-flex;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 9px;
+  gap: 3px;
+}
+
+.segmented-pills button {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.segmented-pills button.active {
+  background: var(--pine);
+  color: var(--btn-fg);
+}
+
+.tx-split-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.tx-split-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.split-detail-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+}
+
+.split-detail-box > strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+

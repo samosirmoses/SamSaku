@@ -1,0 +1,367 @@
+/* === Slim Unified Transactions Toolbar & Collapsible Filter === */
+.dashboard-clean-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.review-cards-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.review-item-card {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--paper-subtle);
+  padding: 15px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.review-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-source-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.review-source-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--pine);
+  color: var(--btn-fg);
+}
+
+.review-item-text {
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-parsed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tx-slim-card {
+  padding: 16px 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.tx-unified-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tx-search-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tx-search-filter-row .search-box {
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+.filter-toggle-btn.active {
+  border-color: var(--pine);
+  background: var(--pine-soft);
+}
+
+.active-filters-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-drawer {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-subtle);
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.filter-drawer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.filter-drawer-group {
+  display: grid;
+  gap: 6px;
+}
+
+.filter-drawer-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.quick-filter-pills.wrap {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+
+.tx-summary-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tx-summary-compact b,
+.tx-summary-compact strong {
+  color: var(--ink);
+}
+
+.tx-summary-count {
+  display: inline-block;
+  min-width: 156px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-global-error {
+  margin: -8px 0;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--expense-fg);
+}
+
+.tx-global-error.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.summary-dot {
+  color: var(--line);
+}
+
+.empty-state-card {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.tx-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.view-switcher {
+  display: inline-flex;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 11px;
+  gap: 4px;
+}
+
+.view-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.view-switcher button.active {
+  background: var(--pine);
+  color: var(--btn-fg);
+}
+
+.view-switcher button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.filter-stack {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.filter-bar select {
+  max-width: 200px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-subtle);
+}
+
+.search input {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.tx-search-clear {
+  flex-shrink: 0;
+}
+
+.tx-search-clear.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.quick-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.filter-pill:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.filter-pill.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.pill-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.tx-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.daily-header,
+.weekly-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+
+.daily-header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.daily-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+}
+
+.weekly-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+}
+
+.monthly-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.monthly-kpi-row strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 2px;
+}
+

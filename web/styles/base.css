@@ -45,8 +45,13 @@ button:disabled {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Di atas Hero berlatar Pine, cincin fokus memakai brass terang (7,93:1). */
+.hero :focus-visible {
+  outline-color: var(--brass-bright);
 }
 
 h1,
@@ -97,7 +102,7 @@ button svg,
   border-radius: 10px;
   width: 34px;
   height: 34px;
-  box-shadow: 0 2px 8px rgba(20, 35, 31, 0.14);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-ink) 14%, transparent);
 }
 
 .side-links {
@@ -150,7 +155,7 @@ button svg,
   place-items: center;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  border: 1px solid color-mix(in srgb, var(--amber-accent) 35%, transparent);
 }
 
 .side-links button.active .nav-badge {
@@ -257,7 +262,7 @@ button svg,
   font-weight: 700;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  border: 1px solid color-mix(in srgb, var(--amber-accent) 35%, transparent);
 }
 
 .review-top-pill:hover {
@@ -281,7 +286,7 @@ button svg,
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f59e0b;
+  background: var(--amber-dot);
 }
 
 .dot.online {
@@ -293,19 +298,19 @@ button svg,
 }
 
 .dot.live {
-  box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive-accent) 55%, transparent);
   animation: livePulse 2.2s infinite;
 }
 
 @keyframes livePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive-accent) 55%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(21, 128, 61, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--positive-accent) 0%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive-accent) 0%, transparent);
   }
 }
 
@@ -353,5 +358,21 @@ button svg,
   margin-top: 4px;
   font-size: 13px;
   color: var(--muted);
+}
+
+.wallet-brand-badge {
+  background-color: var(--wallet-bg);
+  color: var(--wallet-fg);
+}
+
+[data-theme="dark"] .wallet-brand-badge {
+  background-color: var(--wallet-dark-bg);
+  color: var(--wallet-dark-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.live {
+    animation: none;
+  }
 }
 

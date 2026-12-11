@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import {
     Armchair,
     Baby,
@@ -133,7 +134,14 @@ export function WalletIcon({
         return (
             <span
                 className="wallet-brand-badge"
-                style={{ backgroundColor: brand.bg, color: brand.fg }}
+                style={
+                    {
+                        "--wallet-bg": brand.bg,
+                        "--wallet-fg": brand.fg,
+                        "--wallet-dark-bg": brand.darkBg,
+                        "--wallet-dark-fg": brand.darkFg,
+                    } as CSSProperties
+                }
                 aria-hidden="true"
             >
                 {brand.code}

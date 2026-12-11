@@ -1,0 +1,148 @@
+/* === Modals === */
+.dialog {
+  border: 1px solid var(--line);
+  padding: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  margin: auto;
+  width: min(480px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--shadow-black) 28%, transparent);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--backdrop-base) 55%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.wide-dialog {
+  width: min(620px, calc(100vw - 24px));
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+}
+
+.dialog-body {
+  padding: 20px 22px 24px;
+}
+
+.detail-amount {
+  font: 700 32px/1.1 var(--body);
+  letter-spacing: -1.2px;
+  margin-bottom: 6px;
+}
+
+.detail h3 {
+  margin-bottom: 16px;
+}
+
+.error-note,
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--expense-bg);
+  color: var(--expense-fg);
+  border: 1px solid var(--expense-border);
+  font-size: 13px;
+}
+
+.error-note.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.success.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.status-feedback-slot {
+  min-height: 44px;
+}
+
+.status-slot-spaced {
+  margin-top: 12px;
+}
+
+.status-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--paper-subtle);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.danger-status-slot {
+  margin-bottom: 12px;
+}
+
+.tg-code-box {
+  background: var(--paper-subtle);
+  padding: 12px 14px;
+  border-radius: 14px;
+  min-height: 76px;
+}
+
+.tg-code-box.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tg-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.tg-code-row code {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scheme-loading-state {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success {
+  background: var(--income-bg);
+  color: var(--income-fg);
+  border-color: var(--income-border);
+}
+
+.danger-box {
+  border: 1px solid var(--expense-border);
+  background: var(--expense-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.danger-box strong {
+  color: var(--expense-fg);
+}
+

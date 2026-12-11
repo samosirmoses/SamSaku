@@ -23,7 +23,7 @@ export interface EntryFormFooterProps {
 type FooterActionId = "delete" | "save-again" | "save";
 
 /**
- * Footer submit bar EntryForm sesuai UI_UX_RULES §8 & §10:
+ * Footer submit bar EntryForm sesuai UI_UX_RULES §6 & §8:
  * - Urutan: Hapus (kiri, hanya edit) → + Simpan & Lagi (hanya tambah baru) → Simpan/Simpan Perubahan (paling kanan)
  * - Label tombol tetap stabil saat busy (aria-busy="true", disabled, spinner) via web/lib/formActions.ts
  * - Konfirmasi hapus dua langkah dengan teks peringatan di baris tersendiri di atas baris tombol (Batal & Ya, hapus)

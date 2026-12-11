@@ -1,0 +1,242 @@
+/* Calendar Grid (Clean Neutral Surface so Green/Red Numbers Pop Without Clash) */
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+
+.calendar-cell {
+  min-height: 76px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper-subtle);
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.calendar-cell.blank {
+  background: transparent;
+  border-color: transparent;
+}
+
+.calendar-cell:not(.blank):hover {
+  border-color: var(--brass);
+  background: var(--paper);
+}
+
+.calendar-cell.today {
+  border-color: var(--brass);
+}
+
+.calendar-cell.selected {
+  border: 2px solid var(--pine);
+  background: var(--paper);
+  box-shadow: var(--shadow-control);
+}
+
+.cal-day-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cal-amounts {
+  display: grid;
+  gap: 2px;
+}
+
+.cal-inc {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--income-fg);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-exp {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--expense-fg);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* === Reports, Importer & Master Lists === */
+.master-group {
+  margin: 14px 0;
+}
+
+.master-group h3,
+.report-paper h3 {
+  font-size: 13.5px;
+  margin: 15px 0 8px;
+}
+
+.master-cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 8px;
+  border-top: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.wallet-edit-icon {
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.report-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.48fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.report-paper {
+  padding: clamp(22px, 3.5vw, 44px);
+}
+
+.report-preview-status {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.paper-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 14px;
+  color: var(--ink);
+}
+
+.paper-top span {
+  font: 700 24px/1 var(--body);
+}
+
+.paper-totals {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  margin-top: 16px;
+}
+
+.paper-totals > div,
+.paper-line {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.paper-line {
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.mapping {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.mapping-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.preview-row {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-preview {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.evidence {
+  white-space: pre-wrap;
+  background: var(--paper-subtle);
+  padding: 12px;
+  border-radius: 9px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--pine);
+  color: var(--btn-fg);
+  padding: 10px 18px;
+  border-radius: 99px;
+  font-weight: 600;
+  z-index: 20;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-black) 25%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+}
+
+.toast-action-btn {
+  border: 0;
+  background: var(--btn-fg);
+  color: var(--pine);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.chip {
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chip.active {
+  background: var(--pine);
+  color: var(--btn-fg);
+  border-color: var(--pine);
+}
+

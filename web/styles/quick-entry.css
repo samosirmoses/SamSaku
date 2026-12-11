@@ -1,0 +1,280 @@
+/* Quick Entry Meta Strip, Sticky Footer & Collapsible Advanced */
+.quick-entry-form {
+  gap: 13px;
+}
+
+.entry-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-date-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.date-chip {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.date-chip.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.date-chip.picker input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.date-chip.picker input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+
+.scan-compact-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.scan-compact-btn input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wallet-after-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.fee-inline-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fee-inline-row > .field {
+  flex: 1 1 160px;
+}
+
+.fee-presets {
+  padding-bottom: 4px;
+}
+
+.refund-mode-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: var(--income-bg);
+  border: 1px solid var(--income-border);
+  color: var(--income-fg);
+  font-size: 13px;
+}
+
+.refund-mode-banner > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.advanced-toggle-box {
+  display: grid;
+  gap: 10px;
+}
+
+.advanced-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.advanced-toggle-btn:hover {
+  color: var(--ink);
+}
+
+.advanced-panel {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+}
+
+.entry-sticky-footer {
+  position: sticky;
+  bottom: -24px;
+  margin: 4px -22px -24px;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 2;
+}
+
+.entry-submit-main {
+  flex: 1 1 200px;
+}
+
+/* Transfer Visual Simulator */
+.transfer-box {
+  display: grid;
+  gap: 14px;
+}
+
+.transfer-wallets-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.swap-wallets-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  margin-top: 18px;
+}
+
+.swap-wallets-btn:hover {
+  transform: rotate(180deg);
+  background: var(--pine);
+  color: var(--btn-fg);
+}
+
+.transfer-sim-card {
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.transfer-sim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.transfer-sim-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Receipt Scanner Thumbnail (Neutral Slate Surface) */
+.receipt-autofill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px dashed var(--brass);
+  background: var(--paper-subtle);
+}
+
+.receipt-autofill.highlighted {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--pine);
+}
+
+.receipt-thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.receipt-autofill-text {
+  flex: 1;
+}
+
+.receipt-autofill-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.receipt-autofill-text small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.receipt-upload-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: var(--pine);
+  color: var(--btn-fg);
+  border-color: var(--pine);
+}
+
+.receipt-upload-btn input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+

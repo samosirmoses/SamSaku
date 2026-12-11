@@ -4,6 +4,70 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [4.4.1] — 2026-12-11
+
+### Rapikan categories.css di bawah 400 baris (#120)
+
+- **Perapian CSS (`web/styles/categories.css`):** menurunkan panjang `categories.css` dari 404 menjadi 397 baris (`< 400`) dengan hanya menghapus 4 baris kosong dan 3 komentar pemisah bagian tanpa mengubah selektor, nilai, maupun blok `@media (prefers-reduced-motion: reduce)`.
+- **Penutupan pelunasan §10 & blueprint (`docs/UI_UX_RULES.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `categories.css` dari tabel §10 (kini hanya menyisakan `lib/demo.ts` dan `lib/domain.ts` dengan catatan *ditunda ke Epic berikutnya*), melengkapi checklist T10, dan mengubah header blueprint menjadi `Status: Selesai`.
+
+### Pecah health.css (#119)
+
+- **Pemecahan CSS modular (`web/styles/{health-overview,health-forecast,analytics-tree}.css`, `web/app/globals.css`):** memecah `web/styles/health.css` (515 baris) secara mekanis tanpa mengubah aturan CSS maupun blok `@media (prefers-reduced-motion: reduce)` menjadi 3 file domain (314, 154, dan 47 baris) yang diimpor tepat di posisi `health.css` (setelah `entry.css`, sebelum `planning.css`), lalu menghapus `health.css`.
+- **Dokumentasi & blueprint (`docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `health.css` dari baris §9.3 di tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T9 selesai pada blueprint.
+
+### Lebur v4.css ke file per domain dan hapus v4.css (#118)
+
+- **Peleburan CSS modular (`web/styles/{shell-hero,surfaces-sheets,entry-sheet,analytics-auth}.css`, `web/app/globals.css`):** memindahkan seluruh aturan `web/styles/v4.css` (1100 baris, 67 `!important`) secara mekanis tanpa mengubah cascade maupun jumlah total `!important` (tetap 110) ke 4 file per domain (masing-masing `< 350` baris) yang diimpor tepat di posisi `v4.css` (setelah `bills-trends.css`, sebelum `entry.css`), lalu menghapus `v4.css`.
+- **Dokumentasi & blueprint (`docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `v4.css` dari baris §9.3 di tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T8 selesai pada blueprint.
+
+### Pecah pages.css ke file per domain (#117)
+
+- **Pemecahan CSS modular (`web/styles/{dashboard,budgets-stats,transactions,calendar-reports,responsive,bills-trends}.css`, `web/app/globals.css`):** memecah `web/styles/pages.css` (1785 baris) secara mekanis tanpa mengubah aturan CSS maupun blok `@media print` menjadi 6 file domain (masing-masing `< 370` baris) yang diimpor tepat di posisi `pages.css` pada `globals.css`, lalu menghapus `pages.css`.
+- **Dokumentasi & blueprint (`docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `pages.css` dari tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T7 selesai pada blueprint.
+
+### Pecah components.css ke file per domain (#116)
+
+- **Pemecahan CSS modular (`web/styles/{controls,hero,cards,tx-list,forms,selectors,quick-entry,modals,numpad,app-lock,sheet-actions}.css`, `web/app/globals.css`):** memecah `web/styles/components.css` (2333 baris) secara mekanis tanpa mengubah aturan CSS menjadi 11 file domain (masing-masing `< 335` baris) yang diimpor tepat di posisi `components.css` pada `globals.css`, lalu menghapus `components.css`.
+- **Helper tes CSS & dokumentasi (`web/tests/cssTestHelper.ts`, `web/tests/design-tokens.test.ts`, `web/tests/layout-stability.test.ts`, `docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan helper bersama `readOrderedCssFiles()` / `readCombinedStylesCss()` sesuai urutan impor `globals.css`, memigrasikan seluruh pembacaan `components.css`/`pages.css`/`v4.css`/`health.css`/`categories.css` di kedua file tes ke helper tersebut, menghapus `components.css` dari tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T6 selesai pada blueprint.
+
+### Perapian: breakpoint baku, tanda minus money(), hapus WalletStrip (#115)
+
+- **Breakpoint baku (`web/styles/pages.css`, `web/styles/v4.css`, `web/styles/entry.css`):** mengganti seluruh media query non-baku (`630px` dan `640px` → `440px`, `800px` → `768px`) sesuai `UI_UX_RULES.md` §3.4 dan peta keputusan PO tanpa menambah jumlah baris `pages.css` maupun `v4.css` serta menjaga urutan cascade terhadap blok `440px`/`768px` yang sudah ada.
+- **Tanda minus `money()` (`web/lib/format.ts`, `web/tests/core-utils.test.ts`):** mengubah `money()` agar memformat nilai negatif dengan tanda minus tipografi U+2212 (`−Rp5.000`) selaras dengan `compactMoney()`, lengkap dengan uji unit nilai negatif, nol, dan positif.
+- **Hapus komponen mati & pelunasan §10 (`web/features/dashboard/WalletStrip.tsx`, `backend/tests/test_phase0_ui_foundation.py`, `docs/ARCHITECTURE.md`, `docs/UI_UX_RULES.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `WalletStrip.tsx` yang tidak terpakai beserta entri tes/arsitekturnya, menghapus 3 baris pelanggaran §10 (§3.4, §2.4, `WalletStrip`), dan menandai tahap T5 selesai pada blueprint.
+
+### Ganti rgba() dan warna literal sisa dengan token (#114)
+
+- **Token aksen, bayangan, & backdrop (`web/styles/tokens.css`, `base.css`, `components.css`, `entry.css`, `pages.css`, `planning.css`, `v4.css`):** menambahkan token dasar `--amber-accent` (`#d97706`), `--amber-deep` (`#b45309`), `--amber-deep-fg` (`#ffffff`), `--amber-dot` (`#f59e0b`), `--positive-accent` (`#15803d`), `--brass-base` (`#c8a96e`), `--shadow-ink`, `--shadow-pine`, `--shadow-black`, `--shadow-dialog-ink`, `--backdrop-base`, dan `--backdrop-deep` dengan nilai identik di mode terang dan gelap, lalu mengganti seluruh warna literal dan `rgba()` sisa memakai token atau `color-mix(in srgb, var(--token) N%, transparent)` tanpa menambah baris pada file CSS `>= 400` baris maupun `planning.css`.
+- **Tes & pelunasan §10 (`backend/tests/test_phase7_ux_and_quick_input.py`, `web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** memperbarui tes fase 7 agar membaca gabungan seluruh `web/styles/*.css` dan memeriksa token `--amber-deep`, menambahkan uji regresi larangan warna literal di luar `tokens.css` dan `@media print`, menghapus 2 baris pelanggaran §10 terkait warna literal/`rgba()`, dan menandai tahap T4 selesai pada blueprint.
+
+### Token permukaan pine untuk Hero (#113)
+
+- **Token permukaan pine Hero (`web/styles/tokens.css`, `web/styles/components.css`, `web/styles/v4.css`):** memindahkan gradien Hero (`--hero-bg`), bayangan (`--hero-shadow`), warna teks/ikon/pil/tombol Hero (`--hero-fg`, `--hero-fg-strong`, `--hero-pill-fg`, `--hero-icon-muted`, `--hero-btn-primary-fg`, `--hero-btn-primary-hover`), angka arus kas & rasio Hero (`--hero-income-fg`, `--hero-expense-fg`, `--hero-cf-in-fg`, `--hero-cf-out-fg`, `--hero-ratio-in-bg`), serta fallback permukaan tombol privasi (`--surface-muted`, `--surface-hover`) ke `tokens.css` dengan nilai identik, dan mengganti seluruh `rgba()` di blok Hero `components.css:109-315` dan `v4.css:142-225` memakai `color-mix()` tanpa menambah jumlah baris kedua file.
+- **Tes & pelunasan §10 (`web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan uji token Hero serta larangan warna literal di blok Hero, menghapus 4 baris pelanggaran §10 terkait Hero, dan menandai tahap T3 selesai pada blueprint.
+
+### Aksesibilitas: kontras kode dompet, hover hapus gelap, fokus input, dan reduced-motion (#112)
+
+- **Kontras kode dompet mode terang & gelap (`web/lib/iconCatalog.ts`, `web/components/ui/Icons.tsx`, `web/styles/base.css`):** menambahkan pasangan warna `darkBg`/`darkFg` untuk seluruh 18 kode dompet agar otomatis berganti saat `[data-theme="dark"]` lewat variabel CSS `--wallet-*`, serta menyesuaikan `AU` mode terang (`#826117`) sehingga seluruh brand lolos kontras WCAG AA ≥ 4,5:1 di kedua mode.
+- **Hover tombol hapus mode gelap (`web/styles/tokens.css`, `docs/UI_UX_RULES.md` §1):** mengubah `--danger-bg-hover` mode gelap dari `#DC5448` (3,89:1) menjadi `#B33A30` (5,89:1 terhadap `#FFFFFF`).
+- **Indikator fokus & *reduced motion* (`web/styles/v4.css`, `web/styles/components.css`, `web/styles/entry.css`, `web/styles/base.css`):** mengganti warna fokus input nominal & catatan form catat dari `--brass` ke `--focus-ring`, menghapus `outline: none` pada `.amount-hero-input-row input` dan `.cat-search-bar input` dengan indikator fokus `--focus-ring`, serta mematikan animasi `livePulse` dan `freshHighlight` di dalam `@media (prefers-reduced-motion: reduce)` tanpa menambah baris `components.css`/`v4.css`/`categories.css`.
+- **Tes & pelunasan §10 (`web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan uji kontras WCAG AA seluruh brand dompet dan `--danger-bg-hover` gelap, uji selektor fokus serta *reduced motion*, menghapus 5 baris pelanggaran §10 yang telah lunas, dan memperbarui checklist tahap T2 pada blueprint.
+
+### Blueprint pelunasan pelanggaran UI/UX §10 (#111)
+
+- **Blueprint multi-tahap (`docs/plans/lunasi-ui-ux-s10.md`):** menyusun rencana bersama T1–T10 Epic #110 lengkap dengan checklist status, peta breakpoint final keputusan PO (`630px`/`640px` → `440px`, `800px` → `768px`) beserta daftar blok yang berpotensi bertabrakan, urutan impor akhir `web/app/globals.css`, metode bukti `diff` pemecahan CSS, keputusan PO (`67 !important` di `v4.css`, izin ubah tes `test_phase7_ux_and_quick_input.py`, penundaan `lib/demo.ts` & `lib/domain.ts`), dan inventaris terverifikasi tes yang membaca CSS per nama file.
+
+### Audit & revisi aturan UI/UX
+
+- **`docs/UI_UX_RULES.md` ditulis ulang lebih ringkas:** tiap bagian dibagi **Wajib** (bisa dicek dari kode, boleh jadi `[BLOCKER]` QA) dan **Panduan** (paling berat `[NIT]`). Bahasa dibuat lugas tanpa emoji, panah, maupun nama-nama jualan, tabel warna terang dan gelap digabung, dan kontradiksi diperbaiki (form catat kini tepat 6 bagian, bukan "maksimal 5" berisi 6 butir). Batas `< 400` baris disamakan dengan `AGENTS.md` untuk semua file `web/`. Aturan tombol dari SAM-72 sampai SAM-74 (urutan footer `FormActions`, label tetap saat memproses, hapus dua langkah, ruang untuk elemen muncul-hilang, target sentuh 44px) dipindah ke §6; komentar kode yang merujuk §10 ikut diperbarui.
+- **Aturan baru:** warna literal (termasuk `rgba()`) hanya di `tokens.css`, ikon hanya dari `lucide-react` tanpa emoji di antarmuka, tombol destruktif lewat `.btn.danger`, palet grafik, breakpoint baku, format Rupiah lewat `lib/format.ts`, indikator fokus, *reduced motion*, semua dialog lewat `Modal.tsx`, dan larangan logo resmi bank/e-wallet.
+- **Daftar pelanggaran lama (§10):** hasil audit (warna Tailwind di CSS, 58 `rgba()` literal, hover tombol hapus mode gelap 3,89:1, fokus input nominal/catatan memakai `--brass`, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
+- **Aksesibilitas warna (`web/styles/tokens.css`, `base.css`):** indikator fokus pindah dari `--brass` (2,06:1, gagal WCAG) ke token baru `--focus-ring` (pine di mode terang, emas di mode gelap, emas terang di atas Hero). `--muted` terang `#61706b` menjadi `#5b6a65` dan `--warn-fg` terang `#a86214` menjadi `#9e5b12` agar lolos AA 4,5:1. Font `Plus Jakarta Sans` yang tidak pernah dimuat dihapus dari `--body`.
+- **`SPEC.md` §4:** deskripsi Beranda dikoreksi sesuai kode (Hero, satu kartu pengingat, 5 transaksi terakhir, tanpa strip dompet), dan detail isi Analisa (chip pos grafik laju, garis proyeksi, porsi induk = 100%) dipindah dari `UI_UX_RULES.md` ke SPEC.
+
+---
+
 ## [4.4.0] — 2026-12-11
 
 ### Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi (#97)
