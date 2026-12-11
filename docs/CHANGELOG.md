@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pecah components.css ke file per domain (#116)
+
+- **Pemecahan CSS modular (`web/styles/{controls,hero,cards,tx-list,forms,selectors,quick-entry,modals,numpad,app-lock,sheet-actions}.css`, `web/app/globals.css`):** memecah `web/styles/components.css` (2333 baris) secara mekanis tanpa mengubah aturan CSS menjadi 11 file domain (masing-masing `< 335` baris) yang diimpor tepat di posisi `components.css` pada `globals.css`, lalu menghapus `components.css`.
+- **Helper tes CSS & dokumentasi (`web/tests/cssTestHelper.ts`, `web/tests/design-tokens.test.ts`, `web/tests/layout-stability.test.ts`, `docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan helper bersama `readOrderedCssFiles()` / `readCombinedStylesCss()` sesuai urutan impor `globals.css`, memigrasikan seluruh pembacaan `components.css`/`pages.css`/`v4.css`/`health.css`/`categories.css` di kedua file tes ke helper tersebut, menghapus `components.css` dari tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T6 selesai pada blueprint.
+
 ## [Belum dirilis] — Perapian: breakpoint baku, tanda minus money(), hapus WalletStrip (#115)
 
 - **Breakpoint baku (`web/styles/pages.css`, `web/styles/v4.css`, `web/styles/entry.css`):** mengganti seluruh media query non-baku (`630px` dan `640px` → `440px`, `800px` → `768px`) sesuai `UI_UX_RULES.md` §3.4 dan peta keputusan PO tanpa menambah jumlah baris `pages.css` maupun `v4.css` serta menjaga urutan cascade terhadap blok `440px`/`768px` yang sudah ada.

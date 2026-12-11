@@ -1,0 +1,209 @@
+/* === Signature Pine & Brass Hero Wealth Card === */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--hero-bg);
+  color: var(--hero-fg);
+  padding: 26px 30px 22px;
+  box-shadow: var(--hero-shadow);
+  border: 1px solid color-mix(in srgb, var(--brass-bright) 16%, transparent);
+}
+
+.hero:before {
+  content: "";
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brass-bright) 12%, transparent) 0%, transparent 70%);
+  position: absolute;
+  right: -120px;
+  top: -180px;
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.hero-eyebrow {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: color-mix(in srgb, var(--brass-bright) 85%, transparent);
+  font-weight: 600;
+}
+
+.hero-top h2 {
+  font: 700 clamp(32px, 3.2vw, 48px) / 1.15 var(--body);
+  letter-spacing: -1.6px;
+  margin-top: 6px;
+  color: var(--hero-fg-strong);
+}
+
+.hero-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--hero-fg-strong) 18%, transparent);
+  background: color-mix(in srgb, var(--hero-fg-strong) 8%, transparent);
+  color: var(--hero-fg);
+}
+
+.hero-btn:hover {
+  background: color-mix(in srgb, var(--hero-fg-strong) 16%, transparent);
+}
+
+.hero-btn.primary {
+  background: var(--brass-bright);
+  border-color: var(--brass-bright);
+  color: var(--hero-btn-primary-fg);
+}
+
+.hero-btn.primary:hover {
+  background: var(--hero-btn-primary-hover);
+}
+
+.hero-bottom {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  border-top: 1px solid color-mix(in srgb, var(--hero-fg-strong) 12%, transparent);
+  margin-top: 22px;
+  padding-top: 16px;
+}
+
+.hero-bottom.three-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.clean-hero {
+  padding: 22px 26px 20px;
+}
+
+.clean-hero-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hero-balance-col {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hero-eyebrow-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.privacy-toggle-inline {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--hero-fg-strong) 16%, transparent);
+  background: color-mix(in srgb, var(--hero-fg-strong) 8%, transparent);
+  color: var(--hero-icon-muted);
+  padding: 0;
+}
+
+.privacy-toggle-inline:hover {
+  background: color-mix(in srgb, var(--hero-fg-strong) 18%, transparent);
+  color: var(--hero-fg-strong);
+}
+
+.privacy-toggle-inline.card-tone {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.privacy-toggle-inline.card-tone:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.clean-hero-main h2 {
+  font: 700 clamp(26px, 3vw, 42px) / 1.15 var(--body);
+  letter-spacing: -1.4px;
+  margin-top: 5px;
+  color: var(--hero-fg-strong);
+  white-space: nowrap;
+}
+
+.clean-hero-main h2.hero-amt-md {
+  font-size: clamp(23px, 2.7vw, 38px);
+  letter-spacing: -1.1px;
+}
+
+.clean-hero-main h2.hero-amt-sm {
+  font-size: clamp(19px, 2.3vw, 33px);
+  letter-spacing: -0.8px;
+}
+
+.hero-safe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--brass-bright) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brass-bright) 28%, transparent);
+  color: var(--hero-pill-fg);
+}
+
+.hero-safe-pill:hover {
+  background: color-mix(in srgb, var(--brass-bright) 22%, transparent);
+}
+
+.hero-safe-pill.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hero-mini {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--hero-fg) 72%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hero-bottom strong {
+  font-size: clamp(16px, 1.4vw, 21px);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  display: block;
+  margin-top: 4px;
+}
+
+.hero-income {
+  color: var(--hero-income-fg) !important;
+}
+
+.hero-expense {
+  color: var(--hero-expense-fg) !important;
+}
+

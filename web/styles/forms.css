@@ -1,0 +1,173 @@
+/* === Forms, Hero Rupiah Input & 1-Click Visual Selectors (Neutral Surface, Semantic Text) === */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.form h3,
+.master-group h3,
+.report-paper h3 {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 13px;
+  min-height: 42px;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus {
+  background: var(--paper);
+  border-color: var(--brass);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--pine);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.form-pair,
+.two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.two-cols {
+  align-items: start;
+  gap: 20px;
+}
+
+/* Hero Live Formatted Rupiah Input: Clean Neutral Box, Semantic Amount Text Only */
+.amount-hero-box {
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.amount-hero-box:focus-within {
+  border-color: var(--focus-ring);
+  background: var(--paper);
+}
+
+.amount-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.amount-hero-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.amount-clear-btn {
+  border: 0;
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.amount-hero-input-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.currency-prefix {
+  font: 700 22px/1 var(--body);
+  color: var(--ink);
+}
+
+.amount-hero-box.expense .currency-prefix,
+.amount-hero-box.expense input {
+  color: var(--expense-fg);
+}
+
+.amount-hero-box.income .currency-prefix,
+.amount-hero-box.income input,
+.amount-hero-box.refund .currency-prefix,
+.amount-hero-box.refund input {
+  color: var(--income-fg);
+}
+
+.amount-hero-box.transfer .currency-prefix,
+.amount-hero-box.transfer input {
+  color: var(--transfer-fg);
+}
+
+.amount-hero-input-row input {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 2px 0 !important;
+  font: 700 clamp(24px, 3vw, 34px) / 1.1 var(--body) !important;
+  letter-spacing: -1px;
+}
+
+.quick-nominal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nominal-chip {
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nominal-chip:hover,
+.nominal-chip.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--btn-fg);
+}
+
+.nominal-chip.accent {
+  border-color: var(--brass);
+  background: var(--pine-soft);
+}
+

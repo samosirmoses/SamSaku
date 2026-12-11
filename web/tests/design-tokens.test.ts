@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { resolveWalletBrand } from "../lib/iconCatalog";
+import { readCombinedStylesCss, readOrderedCssFiles, STYLES_DIR } from "./cssTestHelper";
 
-const STYLES_DIR = path.resolve(__dirname, "../../styles");
 const ICONS_TSX = path.resolve(__dirname, "../../components/ui/Icons.tsx");
 
 function srgbChannelToLinear(c: number): number {
@@ -73,12 +73,7 @@ const REQUIRED_TOKENS = [
 ];
 
 function readCssFiles(): Array<{ name: string; content: string }> {
-    const entries = fs.readdirSync(STYLES_DIR).filter((file) => file.endsWith(".css")).sort();
-    assert.ok(entries.length > 0, "Tidak ada file CSS di web/styles/");
-    return entries.map((name) => ({
-        name,
-        content: fs.readFileSync(path.join(STYLES_DIR, name), "utf8"),
-    }));
+    return readOrderedCssFiles();
 }
 
 function extractCssBlock(css: string, selector: string): string {
@@ -122,7 +117,7 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
 
     it("menyeragamkan radius tombol, token danger/shadow, judul h1, dan target sentuh 44px di <=768px", () => {
         const files = readCssFiles();
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        const allStylesCss = readCombinedStylesCss();
         const baseCss = fs.readFileSync(path.join(STYLES_DIR, "base.css"), "utf8");
 
         const btnBaseMatches = files.flatMap(({ name, content }) => {
@@ -137,29 +132,30 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         assert.match(btnBaseMatches[0].block, /border-radius\s*:\s*var\(--radius-control\)\s*;/);
         assert.match(btnBaseMatches[0].block, /box-shadow\s*:\s*var\(--shadow-control\)\s*;/);
 
-        const btnPrimaryBlock = extractCssBlock(componentsCss, ".btn.primary");
+        const btnPrimaryBlock = extractCssBlock(allStylesCss, ".btn.primary");
         assert.match(btnPrimaryBlock, /box-shadow\s*:\s*var\(--shadow-control\)\s*;/);
 
-        const btnSmBlock = extractCssBlock(componentsCss, ".btn.sm");
+        const btnSmBlock = extractCssBlock(allStylesCss, ".btn.sm");
         assert.match(btnSmBlock, /border-radius\s*:\s*12px\s*;/);
 
-        const btnDangerBlock = extractCssBlock(componentsCss, ".btn.danger");
+        const btnDangerBlock = extractCssBlock(allStylesCss, ".btn.danger");
         assert.match(btnDangerBlock, /background\s*:\s*var\(--danger-bg\)\s*;/);
         assert.match(btnDangerBlock, /border-color\s*:\s*var\(--danger-bg\)\s*;/);
         assert.match(btnDangerBlock, /color\s*:\s*var\(--danger-fg\)\s*;/);
 
-        const btnDangerHoverBlock = extractCssBlock(componentsCss, ".btn.danger:hover");
+        const btnDangerHoverBlock = extractCssBlock(allStylesCss, ".btn.danger:hover");
         assert.match(btnDangerHoverBlock, /background\s*:\s*var\(--danger-bg-hover\)\s*;/);
         assert.match(btnDangerHoverBlock, /border-color\s*:\s*var\(--danger-bg-hover\)\s*;/);
 
         const headingBlock = extractCssBlock(baseCss, ".page-heading h1");
         assert.match(headingBlock, /clamp\(20px,\s*2\.2vw,\s*24px\)/);
 
-        const mobileMediaMatch = componentsCss.match(/@media\s*\(max-width:\s*768px\)\s*\{([\s\S]*?)\n\}/);
-        assert.ok(mobileMediaMatch, "Blok @media (max-width: 768px) tidak ditemukan di components.css");
-        const mobileBlock = mobileMediaMatch[1];
-        assert.match(mobileBlock, /\.btn[\s\S]*?\.month-btn[\s\S]*?\{[^}]*min-height\s*:\s*44px\s*;/);
-        assert.match(mobileBlock, /\.icon-btn\s*\{[^}]*min-width\s*:\s*44px\s*;[^}]*min-height\s*:\s*44px\s*;/);
+        const mobileBlocks = [...allStylesCss.matchAll(/@media\s*\(max-width:\s*768px\)\s*\{([\s\S]*?)\n\}/g)]
+            .map((m) => m[1])
+            .join("\n");
+        assert.ok(mobileBlocks.length > 0, "Blok @media (max-width: 768px) tidak ditemukan di web/styles/*.css");
+        assert.match(mobileBlocks, /\.btn[\s\S]*?\.month-btn[\s\S]*?\{[^}]*min-height\s*:\s*44px\s*;/);
+        assert.match(mobileBlocks, /\.icon-btn\s*\{[^}]*min-width\s*:\s*44px\s*;[^}]*min-height\s*:\s*44px\s*;/);
     });
 
     it("memastikan kontras kode dompet >= 4.5:1 di mode terang dan gelap serta terpasang di [data-theme=dark]", () => {
@@ -230,22 +226,21 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
     });
 
     it("memastikan indikator fokus input nominal, catatan, amount-hero, dan cat-search memakai --focus-ring", () => {
-        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        const allStylesCss = readCombinedStylesCss();
         const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
 
-        const amountPillFocus = extractCssBlock(v4Css, ".entry-v4-amount-pill:focus-within");
+        const amountPillFocus = extractCssBlock(allStylesCss, ".entry-v4-amount-pill:focus-within");
         assert.match(amountPillFocus, /border-color\s*:\s*var\(--focus-ring\)/);
         assert.doesNotMatch(amountPillFocus, /var\(--brass\)/);
 
-        const noteFocus = extractCssBlock(v4Css, ".quick-entry-form .entry-v4-note-input:focus");
+        const noteFocus = extractCssBlock(allStylesCss, ".quick-entry-form .entry-v4-note-input:focus");
         assert.match(noteFocus, /border-bottom-color\s*:\s*var\(--focus-ring\)/);
         assert.doesNotMatch(noteFocus, /var\(--brass\)/);
 
-        const amountHeroInput = extractCssBlock(componentsCss, ".amount-hero-input-row input");
+        const amountHeroInput = extractCssBlock(allStylesCss, ".amount-hero-input-row input");
         assert.doesNotMatch(amountHeroInput, /outline\s*:\s*none/i);
 
-        const catSearchInput = extractCssBlock(componentsCss, ".cat-search-bar input");
+        const catSearchInput = extractCssBlock(allStylesCss, ".cat-search-bar input");
         assert.doesNotMatch(catSearchInput, /outline\s*:\s*none/i);
 
         assert.match(
@@ -255,7 +250,7 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
     });
 
     it("mematikan animasi livePulse dan freshHighlight di dalam prefers-reduced-motion: reduce", () => {
-        const allCss = readCssFiles().map((f) => f.content).join("\n");
+        const allCss = readCombinedStylesCss();
         const reducedBlocks = [...allCss.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)]
             .map((m) => m[1])
             .join("\n");
@@ -289,15 +284,12 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         }
 
         const literalColorRe = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/;
-        const componentsLines = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8").split(/\r?\n/);
-        const compHeroSection = componentsLines.slice(108, 315).join("\n");
-        assert.match(compHeroSection, /background\s*:\s*var\(--hero-bg\)\s*;/);
-        assert.doesNotMatch(compHeroSection, literalColorRe, "Blok Hero components.css tidak boleh mengandung warna literal");
-
-        const v4Lines = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8").split(/\r?\n/);
-        const v4HeroSection = v4Lines.slice(141, 225).join("\n");
-        assert.match(v4HeroSection, /background\s*:\s*var\(--hero-bg\)\s*!important\s*;/);
-        assert.doesNotMatch(v4HeroSection, literalColorRe, "Blok Hero v4.css tidak boleh mengandung warna literal");
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(allStylesCss, /\.hero\s*\{[^}]*background\s*:\s*var\(--hero-bg\)\s*;/);
+        assert.match(allStylesCss, /\.hero[^{]*\{[^}]*background\s*:\s*var\(--hero-bg\)\s*!important\s*;/);
+        const heroBlocks = [...allStylesCss.matchAll(/\.hero[^{]*\{[^}]*\}/g)].map((m) => m[0]).join("\n");
+        assert.ok(heroBlocks.length > 0, "Blok Hero tidak ditemukan di web/styles/*.css");
+        assert.doesNotMatch(heroBlocks, literalColorRe, "Blok Hero tidak boleh mengandung warna literal");
     });
 
     it("bebas warna literal dan rgba() di seluruh web/styles/*.css di luar tokens.css dan @media print (UI_UX_RULES.md §1.1)", () => {

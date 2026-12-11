@@ -1,0 +1,229 @@
+/* === Fase 8 (v3.6.0): Offline/iOS Status Banners, Pending Tx & App Lock === */
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--card-shadow);
+}
+
+.status-banner.offline,
+.status-banner.pending {
+  border-color: color-mix(in srgb, var(--amber-deep) 35%, transparent);
+  background: var(--warn-bg);
+}
+
+.status-banner.ios-guide {
+  border-color: var(--transfer-border);
+  background: var(--transfer-bg);
+}
+
+.status-banner-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.status-banner-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--paper);
+  color: var(--warn-fg);
+  border: 1px solid var(--line);
+}
+
+.status-banner.ios-guide .status-banner-icon {
+  color: var(--transfer-fg);
+}
+
+.status-banner-copy strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.status-banner-copy small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.tx.tx-pending {
+  border: 1px dashed color-mix(in srgb, var(--amber-deep) 45%, transparent);
+  background: var(--warn-bg);
+}
+
+.tx-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+  background: var(--paper);
+  color: var(--warn-fg);
+  border: 1px solid color-mix(in srgb, var(--amber-deep) 35%, transparent);
+}
+
+.pending-detail-box {
+  margin-top: 16px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--amber-deep) 45%, transparent);
+  background: var(--warn-bg);
+}
+
+.pending-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--warn-fg);
+  font-size: 13.5px;
+  margin-bottom: 5px;
+}
+
+.pending-detail-actions {
+  margin-top: 10px;
+}
+
+.app-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--ivory);
+  display: grid;
+  place-items: center;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.app-lock-card {
+  width: min(360px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px 22px 22px;
+  box-shadow: var(--card-hover-shadow);
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+
+.app-lock-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-lock-brand img {
+  border-radius: 12px;
+}
+
+.app-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--pine-soft);
+  color: var(--ink);
+}
+
+.app-lock-card h2 {
+  font: 700 20px/1.2 var(--body);
+  letter-spacing: -0.4px;
+}
+
+.app-lock-card > p.muted {
+  font-size: 13px;
+}
+
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: transparent;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.pin-dot.filled {
+  background: var(--pine);
+  border-color: var(--pine);
+  transform: scale(1.1);
+}
+
+.app-lock-error {
+  min-height: 20px;
+  margin: 0;
+}
+
+.app-lock-error.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pin-key {
+  min-height: 54px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font: 700 20px/1 var(--body);
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pin-key:active {
+  transform: scale(0.96);
+  background: var(--pine-soft);
+}
+
+.pin-key.bio-key {
+  color: var(--transfer-fg);
+  background: var(--transfer-bg);
+  border-color: var(--transfer-border);
+}
+
+.pin-key.op-key {
+  color: var(--muted);
+}
+
+

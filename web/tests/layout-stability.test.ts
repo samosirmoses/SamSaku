@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-
-const WEB_DIR = path.resolve(__dirname, "../..");
-const STYLES_DIR = path.join(WEB_DIR, "styles");
+import { readCombinedStylesCss, STYLES_DIR, WEB_DIR } from "./cssTestHelper";
 
 function extractCssBlock(css: string, selector: string): string {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -41,16 +39,16 @@ describe("Anti layout shift global (T3 / #67)", () => {
     });
 
     it("menetapkan min-height tetap pada .card.loading serta visibility:hidden pada .cycle-today-btn.is-hidden dan .error-note.is-empty", () => {
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
+        const allStylesCss = readCombinedStylesCss();
 
-        const loadingBlock = extractCssBlock(componentsCss, ".card.loading");
+        const loadingBlock = extractCssBlock(allStylesCss, ".card.loading");
         assert.match(loadingBlock, /min-height\s*:\s*240px\s*;/);
 
-        const hiddenTodayBlock = extractCssBlock(componentsCss, ".cycle-today-btn.is-hidden");
+        const hiddenTodayBlock = extractCssBlock(allStylesCss, ".cycle-today-btn.is-hidden");
         assert.match(hiddenTodayBlock, /visibility\s*:\s*hidden\s*;/);
         assert.match(hiddenTodayBlock, /pointer-events\s*:\s*none\s*;/);
 
-        const emptyErrorBlock = extractCssBlock(componentsCss, ".error-note.is-empty");
+        const emptyErrorBlock = extractCssBlock(allStylesCss, ".error-note.is-empty");
         assert.match(emptyErrorBlock, /visibility\s*:\s*hidden\s*;/);
         assert.match(emptyErrorBlock, /pointer-events\s*:\s*none\s*;/);
     });
@@ -84,12 +82,11 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
         assert.match(stripTsx, /<FormActions[\s\S]*busy=\{busy\}/);
         assert.match(stripTsx, /Simpan 1-Klik/);
 
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
-        const hiddenPill = extractCssBlock(componentsCss, ".hero-safe-pill.is-hidden");
+        const allStylesCss = readCombinedStylesCss();
+        const hiddenPill = extractCssBlock(allStylesCss, ".hero-safe-pill.is-hidden");
         assert.match(hiddenPill, /visibility\s*:\s*hidden\s*;/);
 
-        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
-        const emptyTrack = extractCssBlock(v4Css, ".hero-ratio-track.is-empty");
+        const emptyTrack = extractCssBlock(allStylesCss, ".hero-ratio-track.is-empty");
         assert.match(emptyTrack, /visibility\s*:\s*hidden\s*;/);
     });
 
@@ -105,11 +102,11 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
         assert.doesNotMatch(txViewTsx, /\{scope === "all" && globalError &&/);
         assert.match(txViewTsx, /tx-global-error\$\{scope === "all" && globalError \? "" : " is-empty"\}/);
 
-        const pagesCss = fs.readFileSync(path.join(STYLES_DIR, "pages.css"), "utf8");
-        assert.match(extractCssBlock(pagesCss, ".tx-search-clear.is-hidden"), /visibility\s*:\s*hidden\s*;/);
-        assert.match(extractCssBlock(pagesCss, ".tx-summary-count"), /min-width\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(pagesCss, ".tx-global-error"), /min-height\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(pagesCss, ".tx-global-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".tx-search-clear.is-hidden"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".tx-summary-count"), /min-width\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".tx-global-error"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".tx-global-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
     });
 
     it("menjaga tinggi loading analitik, strip health-live-notice, dan baris .pace-status di Analisa", () => {
@@ -125,12 +122,12 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
         assert.doesNotMatch(paceTsx, /\{status\s*&&\s*\(\s*<small/);
         assert.match(paceTsx, /className=\{`pace-status /);
 
-        const healthCss = fs.readFileSync(path.join(STYLES_DIR, "health.css"), "utf8");
-        assert.match(extractCssBlock(healthCss, ".card.loading.analytics-panel-loading"), /min-height\s*:\s*420px\s*;/);
-        assert.match(extractCssBlock(healthCss, ".health-live-notice"), /min-height\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(healthCss, ".health-live-notice.is-hidden"), /visibility\s*:\s*hidden\s*;/);
-        assert.match(extractCssBlock(healthCss, ".pace-status"), /min-height\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(healthCss, ".pace-status.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".card.loading.analytics-panel-loading"), /min-height\s*:\s*420px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".health-live-notice"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".health-live-notice.is-hidden"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".pace-status"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".pace-status.is-empty"), /visibility\s*:\s*hidden\s*;/);
     });
 });
 
@@ -158,8 +155,8 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.match(catTsx, /cat-manage-btn/);
         assert.match(catTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
 
-        const catCss = fs.readFileSync(path.join(STYLES_DIR, "categories.css"), "utf8");
-        assert.match(extractCssBlock(catCss, ".cat-manage-btn"), /min-width\s*:\s*\d+px\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".cat-manage-btn"), /min-width\s*:\s*\d+px\s*;/);
     });
 
     it("menjaga slot status, pratinjau laporan, dan label busy di Profil (Laporan, Impor, Backup, Pengaturan, User)", () => {
@@ -193,15 +190,13 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.match(userTsx, /tg-code-box\$\{tgCode \? "" : " is-empty"\}/);
         assert.match(userTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
 
-        const pagesCss = fs.readFileSync(path.join(STYLES_DIR, "pages.css"), "utf8");
-        assert.match(extractCssBlock(pagesCss, ".report-preview-status"), /min-height\s*:\s*360px\s*;/);
-
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
-        assert.match(extractCssBlock(componentsCss, ".status-feedback-slot"), /min-height\s*:\s*44px\s*;/);
-        assert.match(extractCssBlock(componentsCss, ".success.is-empty"), /visibility\s*:\s*hidden\s*;/);
-        assert.match(extractCssBlock(componentsCss, ".tg-code-box"), /min-height\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(componentsCss, ".tg-code-box.is-empty"), /visibility\s*:\s*hidden\s*;/);
-        assert.match(extractCssBlock(componentsCss, ".scheme-loading-state"), /min-height\s*:\s*\d+px\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".report-preview-status"), /min-height\s*:\s*360px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".status-feedback-slot"), /min-height\s*:\s*44px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".success.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".tg-code-box"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".tg-code-box.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".scheme-loading-state"), /min-height\s*:\s*\d+px\s*;/);
     });
 
     it("menjaga slot error dan label busy di AuthScreen serta AppLockOverlay", () => {
@@ -213,9 +208,9 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         const lockTsx = fs.readFileSync(path.join(WEB_DIR, "features/auth/AppLockOverlay.tsx"), "utf8");
         assert.match(lockTsx, /app-lock-error\$\{lockMessage \? "" : " is-empty"\}/);
 
-        const componentsCss = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8");
-        assert.match(extractCssBlock(componentsCss, ".app-lock-error"), /min-height\s*:\s*\d+px\s*;/);
-        assert.match(extractCssBlock(componentsCss, ".app-lock-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".app-lock-error"), /min-height\s*:\s*\d+px\s*;/);
+        assert.match(extractCssBlock(allStylesCss, ".app-lock-error.is-empty"), /visibility\s*:\s*hidden\s*;/);
     });
 });
 
@@ -236,8 +231,8 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
         assert.ok(shortMatch, "Blok @media (max-width: 768px) and (max-height: 780px) tidak ditemukan di entry.css");
         assert.match(shortMatch[1], /\.quick-entry-form\.numpad-open\s+\.numpad-key\s*\{[^}]*min-height\s*:\s*40px\s*;/);
 
-        const v4Css = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8");
-        assert.match(extractCssBlock(v4Css, ".quick-entry-form.numpad-open .numpad-key"), /min-height\s*:\s*44px\s*;/);
+        const allStylesCss = readCombinedStylesCss();
+        assert.match(extractCssBlock(allStylesCss, ".quick-entry-form.numpad-open .numpad-key"), /min-height\s*:\s*44px\s*;/);
     });
 
     it("menampilkan pesan error di baris status tetap, membuat quick-text-bar mengambang, dan menjaga EntryForm < 400 baris", () => {

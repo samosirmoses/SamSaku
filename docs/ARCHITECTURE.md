@@ -115,11 +115,21 @@ web/
 ├── app/
 │   ├── layout.tsx           # Metadata PWA + Safari iOS (viewportFit cover, appleWebApp), anti-FOUC dark/privacy & font DM Sans
 │   ├── page.tsx             # Shell utama ringkas (< 400 baris) + PrivacyProvider pengatur state global & navigasi
-│   └── globals.css          # Entry import 4 file CSS modular
+│   └── globals.css          # Entry import file CSS modular sesuai urutan cascade
 ├── styles/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
-│   ├── components.css       # Card, button, modal, form, chip, tx-list, numpad, quick-text-bar, empty-state
+│   ├── controls.css         # Tombol, icon-btn, pemilih bulan/siklus
+│   ├── hero.css             # Kartu Hero kekayaan (permukaan pine & brass)
+│   ├── cards.css            # Kartu, grid dashboard & kartu dompet visual
+│   ├── tx-list.css          # Rincian kategori, baris transaksi & kartu tinjauan
+│   ├── forms.css            # Form dasar, field & input nominal Rupiah Hero
+│   ├── selectors.css        # Pemilih chip dompet & kategori 1-klik
+│   ├── quick-entry.css      # Meta strip catat cepat, footer menempel, simulator transfer & pratinjau struk
+│   ├── modals.css           # Dialog/modal, slot status umpan balik, kode Telegram & kotak bahaya
+│   ├── numpad.css           # Kesegaran sinkronisasi, bilah ketik cepat, numpad kustom, empty state & transfer anggaran
+│   ├── app-lock.css         # Banner status offline/iOS, lencana Pending & overlay kunci PIN App Lock
+│   ├── sheet-actions.css    # Aksi detail menempel, target sentuh mobile 44px, drilldown kategori & FormActions
 │   ├── pages.css            # Dashboard, kalender, tren analitik, anggaran, pacing, alert banner, laporan, impor, media print
 │   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
