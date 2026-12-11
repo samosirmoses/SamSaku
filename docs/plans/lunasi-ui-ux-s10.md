@@ -1,6 +1,6 @@
 # Blueprint Pelunasan Pelanggaran UI/UX §10 — SamSaku
 
-> **Status:** Aktif — T1–T6 selesai (#111–#116), lanjut T7–T10.
+> **Status:** Aktif — T1–T7 selesai (#111–#117), lanjut T8–T10.
 > **Epic:** #110 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -18,7 +18,7 @@ Tujuan: melunasi daftar pelanggaran lama pada tabel `docs/UI_UX_RULES.md` §10 s
 | T4 | #114 | Ganti `rgba()` dan warna literal sisa dengan token | #113 | Selesai | PR ini |
 | T5 | #115 | Perapian: breakpoint baku, tanda minus `money()`, hapus `WalletStrip` | #111 | Selesai | PR ini |
 | T6 | #116 | Pecah `components.css` ke file per domain | #112, #113, #114 | Selesai | PR ini |
-| T7 | #117 | Pecah `pages.css` ke file per domain | #115, #116 | Belum | — |
+| T7 | #117 | Pecah `pages.css` ke file per domain | #115, #116 | Selesai | PR ini |
 | T8 | #118 | Lebur `v4.css` ke file per domain dan hapus `v4.css` | #115, #117 | Belum | — |
 | T9 | #119 | Pecah `health.css` | #118 | Belum | — |
 | T10 | #120 | Rapikan `categories.css` di bawah 400 baris & tutup blueprint | #119 | Belum | — |

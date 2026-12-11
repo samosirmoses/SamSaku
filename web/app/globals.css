@@ -11,7 +11,12 @@
 @import "../styles/numpad.css";
 @import "../styles/app-lock.css";
 @import "../styles/sheet-actions.css";
-@import "../styles/pages.css";
+@import "../styles/dashboard.css";
+@import "../styles/budgets-stats.css";
+@import "../styles/transactions.css";
+@import "../styles/calendar-reports.css";
+@import "../styles/responsive.css";
+@import "../styles/bills-trends.css";
 @import "../styles/v4.css";
 @import "../styles/entry.css";
 @import "../styles/health.css";
