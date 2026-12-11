@@ -14,58 +14,62 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi (#97)
+## [4.4.0] — 2026-12-11
+
+### Kesehatan: kartu Rencana vs Pemasukan & daftar Rekomendasi (#97)
 
 - **Kartu Rencana vs Pemasukan (`web/features/analytics/health/CoverageCard.tsx`, `web/lib/health.ts`):** menampilkan `coverage.income_planned` beserta sumber dasarnya, rincian `bills_fixed`, `bills_installments`, `budgets_flexible`, `goals_monthly`, dan `leftover`, serta teks status sesuai `coverage.status` (`Tertutup`, `Ketat`, `Defisit`, `Belum ada pemasukan`) dengan tautan cepat ke halaman Anggaran (tanpa CRUD di tab Kesehatan).
 - **Daftar Rekomendasi datar bersekat (`web/features/analytics/health/RecommendationsCard.tsx`, `web/lib/health.ts`):** menampilkan seluruh `health.insights` dalam satu daftar datar bersekat (tanpa kartu bersarang) dengan subjudul `Perlu tindakan`, `Perhatikan`, dan `Kabar baik`, serta menjaga baris ber-`action_page` tetap dapat diketuk.
 - **Penataan `HealthScoreCard` & `HealthPanel` (`web/features/analytics/health/HealthScoreCard.tsx`, `HealthPanel.tsx`, `web/styles/health.css`):** mengeluarkan daftar insight dari `HealthScoreCard` (kini fokus pada skor + 4 rasio dengan `fmtBalance` untuk saldo) dan menata urutan `HealthPanel` menjadi *Skor → Rencana vs Pemasukan → Rekomendasi → 50/30/20 → Proyeksi 30 hari → Pola Belanja*.
 - **Tes & penutupan blueprint (`web/tests/health-panel-cards.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji urutan `HealthPanel`, teks status coverage, pengelompokan insight, serta larangan kartu bersarang, dan menandai blueprint Analisa v2 `Status: Selesai` (T1–T9).
 
-## [Belum dirilis] — Kesehatan: insight baru yang menjaga kesehatan keuangan (#96)
+### Kesehatan: insight baru yang menjaga kesehatan keuangan (#96)
 
 - **Insight Kesehatan proaktif (`backend/app/services/health.py`, `web/lib/demoHealth.ts`):** menambahkan 5 insight baru pada `build_health_insights` (`projected-over-income` [warning], `no-income-yet` [info], `emergency-no-goal` [info], `saving-rate-good` [positive], dan `category-rising` [info] untuk kategori root ≥ 130% rata-rata siklus lengkap terakhir dengan selisih ≥ Rp100.000) tanpa menambah query SQL pada `GET /v1/analytics/health` maupun mengubah teks insight lama, disertai paritas mock sandbox.
 - **Batas & urutan insight (`backend/app/services/health.py`):** daftar akhir `insights` kini dibatasi maksimal 8 butir berurutan `action > warning > info > positive` dengan maksimal 2 butir `positive`.
 - **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/plans/analisa-v2.md`):** menambahkan uji positif & negatif untuk kelima insight baru serta uji batas 8 insight / urutan severity, dan menandai tahap T8 selesai pada blueprint.
 
-## [Belum dirilis] — Tren: sorotan naratif & penanda siklus berjalan (#95)
+### Tren: sorotan naratif & penanda siklus berjalan (#95)
 
 - **Sorotan naratif tab Tren (`web/lib/trendHighlights.ts`, `web/features/analytics/TrendCashflowCard.tsx`, `web/features/analytics/TrendsPanel.tsx`, `web/styles/pages.css`):** menambahkan fungsi murni `buildTrendHighlights(trends)` yang menghasilkan maksimal 3 kalimat siap baca (pengeluaran siklus lengkap terakhir vs `averages.expense` atau `Belum ada siklus lengkap untuk dibandingkan` bila `cycles_counted = 0`, kategori akar dengan `change_percent` naik terbesar `≥ 15%`, dan delta kekayaan bersih menghormati mode privasi `fmtBalance`) dan menampilkannya sebagai daftar datar bersekat garis halus tanpa kartu bersarang di atas grafik Arus Kas.
 - **Penanda siklus berjalan & modularisasi (`web/features/analytics/TrendCashflowCard.tsx`, `TrendsPanel.tsx`, `web/styles/pages.css`):** memecah kartu Arus Kas dari `TrendsPanel.tsx` agar setiap file tetap `< 400` baris, serta membedakan kolom siklus berjalan pada grafik SVG Arus Kas dengan batang tersamar (`.is-running`) dan sub-label `berjalan` di bawah nama bulannya.
 - **Tes & dokumentasi (`web/tests/trend-highlights.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk `buildTrendHighlights`, `isRunningCycle`, posisi sorotan, penanda `berjalan`, serta batas panjang file `< 400` baris, dan menandai tahap T7 selesai pada blueprint.
 
-## [Belum dirilis] — Siklus Ini: ringkasan status siklus & pemecahan AnalyticsView (#94)
+### Siklus Ini: ringkasan status siklus & pemecahan AnalyticsView (#94)
 
 - **Ringkasan status siklus (`web/lib/cycleStatus.ts`, `web/features/analytics/CycleBridge.tsx`, `web/styles/v4.css`):** menambahkan fungsi murni `buildCycleStatus(summary, todayIso)` dan menampilkannya sebagai satu baris teks + nominal yang tenang di atas *Cashflow Bridge* (tanpa kartu bersarang maupun badge tambahan): menampilkan status laju & sisa aman harian pada siklus aktif (`on_track`, `ahead`, `over`, `no_budget`, `income = 0`) serta rangkuman surplus/defisit hasil siklus saat melihat siklus lampau.
 - **Modularisasi `AnalyticsView` (`web/features/analytics/AnalyticsView.tsx`, `CycleBridge.tsx`, `CategoryRowsCard.tsx`):** memecah `AnalyticsView.tsx` menjadi komponen terfokus `< 400` baris tanpa mengubah perilaku `SpendingPaceChart`, `CategoryDrillSheet`, maupun `IncomeBreakdownSheet`.
 - **Tes & dokumentasi (`web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/ARCHITECTURE.md`, `docs/plans/analisa-v2.md`):** menambahkan uji unit untuk seluruh kondisi `buildCycleStatus` dan menandai tahap T6 selesai pada blueprint.
 
-## [Belum dirilis] — Siklus Ini: bandingkan dengan periode yang sama di siklus lalu (#93)
+### Siklus Ini: bandingkan dengan periode yang sama di siklus lalu (#93)
 
 - **Pembanding periode sama di backend (`backend/app/services/summary.py`):** `summary.previous` (pada `/v1/bootstrap` dan `/v1/summary`) kini menyertakan field additive `income_same_period`, `expense_same_period`, dan `by_category_id_same_period` yang dihitung dari hari ke-1 s.d. `min(N, panjang siklus lalu)` (WIB) saat siklus aktif — tanpa menambah query SQL (`test_performance.py` tetap `≤ 17` query) — dan sama dengan total penuh di luar siklus aktif.
 - **Tab Siklus Ini & sandbox demo (`web/features/analytics/AnalyticsView.tsx`, `web/lib/analyticsCycle.ts`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** label pembanding pada *Cashflow Bridge* menjadi `Lalu (s.d. hari ke-N): RpX`, delta kategori `vs lalu` memakai `by_category_id_same_period` lewat `rollupPreviousSamePeriod` saat siklus aktif, `Rasio ditabung` menampilkan `Belum ada pemasukan` bila `income = 0`, dan mode sandbox demo ikut mengirimkan field periode sama.
 - **Tes & dokumentasi (`backend/tests/test_analytics_tahap2.py`, `web/tests/analytics-cycle.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus lalu lebih pendek (Feb) saat `N` melebihi panjangnya, uji rollup periode sama di web, dan menandai tahap T5 selesai pada blueprint.
 
-## [Belum dirilis] — Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca (#92)
+### Kesehatan: proyeksi 30 hari realistis & tanggal insight terbaca (#92)
 
 - **Proyeksi kas 30 hari (`backend/app/services/health.py`, `backend/app/services/health_patterns.py`):** `forecast.avg_daily_spend` kini membagi belanja non-tagihan pada jendela 3 siklus lengkap dengan `min(hari penuh jendela, max(14, hari sejak transaksi pertama di jendela))` agar pengguna dengan riwayat singkat mendapat laju harian yang realistis, dan `cash_forecast` memicu `payday_day` yang melebihi panjang bulan (mis. tanggal 29–31) pada hari terakhir bulan tersebut.
 - **Format tanggal insight Bahasa Indonesia (`backend/app/services/health.py`):** judul insight `forecast-negative` dan `budget-overrun-soon` kini menampilkan tanggal terbaca manusia (`15 Des`, atau `15 Des 2027` bila tahunnya berbeda dari hari ini) tanpa menambah query SQL pada `GET /v1/analytics/health`.
 - **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk pengguna berriwayat 20 hari dan 5 hari, gajian tanggal 31 pada bulan 30 hari dan Februari (biasa & kabisat), serta format tanggal insight lintas Des→Jan, dan menandai tahap T4 selesai pada blueprint.
 
-## [Belum dirilis] — Kesehatan: skor, rasio cicilan, dan status target yang konsisten (#91)
+### Kesehatan: skor, rasio cicilan, dan status target yang konsisten (#91)
 
 - **Konsistensi diagnosis Kesehatan (`backend/app/services/health.py`):** `GET /v1/analytics/health` kini mengembalikan `score = null` bila rasio ber-grade valid (selain `unknown`) kurang dari 2, mengecualikan cicilan lunas (`remaining_installments == 0`) dari `bills.monthly_installments` dan `bills.monthly_total` agar selaras dengan `coverage`, serta menetapkan status target tabungan `on_track` hanya bila rata-rata sisa bersih `≥` total `monthly_suggestion` semua target yang belum tercapai (`remaining > 0`) tanpa menambah query SQL.
 - **Tampilan cincin skor kosong & sandbox demo (`web/features/analytics/health/HealthScoreCard.tsx`, `web/styles/health.css`, `web/lib/demoHealth.ts`):** menampilkan teks `Data belum cukup` di dalam cincin skor saat `score` bernilai `null` dan menyelaraskan perhitungan skor, cicilan lunas, serta status target pada mode demo.
 - **Tes & dokumentasi (`backend/tests/test_financial_health.py`, `web/tests/health-score-consistency.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi untuk 0/1/2 rasio valid, cicilan lunas, dan 2 target tabungan, serta memperbarui spesifikasi dan checklist blueprint T3.
 
-## [Belum dirilis] — Tren: rata-rata & perubahan kategori hanya dari siklus lengkap (#90)
+### Tren: rata-rata & perubahan kategori hanya dari siklus lengkap (#90)
 
 - **Rata-rata siklus lengkap & rasio tabungan tertimbang (`backend/app/services/analytics.py`):** `GET /v1/analytics/trends` kini menghitung `averages.income`, `averages.expense`, dan `averages.saving_rate` (tertimbang `round(100 × sum(income − expense) / sum(income))` atas siklus lengkap berpemasukan `> 0`) hanya dari siklus lengkap (`end < hari ini WIB` dan berisi transaksi), menambahkan field `averages.cycles_counted` (`0` bila belum ada siklus lengkap), serta mengeluarkan siklus berjalan dari perbandingan `change_percent` pada seluruh node `category_trends`.
 - **Label siklus lengkap di tab Tren & sandbox demo (`web/features/analytics/TrendsPanel.tsx`, `web/lib/domain.ts`, `web/lib/demoAnalytics.ts`, `web/lib/demo.ts`):** kartu rata-rata menampilkan `Rata-rata N siklus lengkap` (atau `Belum ada siklus lengkap` bila `cycles_counted = 0`), dan mode demo menyertakan `cycles_counted` serta perhitungan tertimbang yang selaras.
 - **Tes & dokumentasi (`backend/tests/test_trends_averages.py`, `web/tests/trends-averages.test.ts`, `SPEC.md`, `docs/API.md`, `docs/plans/analisa-v2.md`):** menambahkan uji regresi siklus berjalan/masa depan, rasio tabungan tertimbang, kondisi nol siklus lengkap, dan `change_percent` kategori, serta memperbarui spesifikasi dan checklist blueprint T2.
 
-## [Belum dirilis] — Blueprint Analisa v2: definisi kanonik perhitungan & rencana UI (#89)
+### Blueprint Analisa v2: definisi kanonik perhitungan & rencana UI (#89)
 
 - **Blueprint Analisa v2 (`docs/plans/analisa-v2.md`):** menambahkan blueprint multi-tahap T1–T9 untuk Epic #88 berisi Checklist Status, Penyimpangan dari Rencana, Asumsi Belum Terverifikasi, Keputusan Terbuka (termasuk inkonsistensi `source="reconcile"` antara `health.py` dan `summary.py`/`analytics.py`), invarian performa VPS (`0` migrasi, `0` lock `GET`, `/v1/bootstrap <= 17` query, field API additive, halaman selain Analisa tetap), serta definisi kanonik siklus lengkap, rasio tabungan tertimbang, dan perbandingan periode sama.
+
+---
 
 ## [4.3.0] — 2026-12-10
 
