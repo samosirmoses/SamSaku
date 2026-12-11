@@ -41,8 +41,13 @@ button:disabled {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Di atas Hero berlatar Pine, cincin fokus memakai brass terang (7,93:1). */
+.hero :focus-visible {
+  outline-color: var(--brass-bright);
 }
 
 h1,

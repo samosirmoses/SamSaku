@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Audit & revisi konstitusi UI/UX
+
+- **`docs/UI_UX_RULES.md` ditulis ulang:** tiap aturan kini bertanda **WAJIB** (terukur, boleh jadi `[BLOCKER]` QA, sebagian disertai perintah cek) atau *Panduan* (hanya `[NIT]`). Kontradiksi diperbaiki (form input kini tepat 6 zona, bukan "maksimal 5" berisi 6 butir), batas `< 400` baris disamakan dengan `AGENTS.md` (semua file `web/`), dan aturan baru ditambahkan: warna hanya lewat token (termasuk `rgba()`), tombol destruktif, palet grafik, breakpoint baku, format Rupiah via `lib/format.ts`, fokus terlihat, *reduced motion*, semua dialog lewat `Modal.tsx`, serta larangan logo resmi bank/e-wallet.
+- **Daftar utang kepatuhan (§10):** pelanggaran lama hasil audit (warna Tailwind di CSS, 60 `rgba()` literal, kode dompet tak terbaca di mode gelap, `outline: none` di input nominal, animasi tanpa *reduced motion*, file CSS/lib > 400 baris, `WalletStrip.tsx` tak terpakai) dicatat per lokasi agar tidak memblokir PR yang tidak menyentuhnya.
+- **Aksesibilitas warna (`web/styles/tokens.css`, `base.css`):** cincin fokus pindah dari `--brass` (2,06:1, gagal WCAG) ke token baru `--focus-ring` (Pine terang 10,97:1 / Brass gelap 12,40:1; brass terang di atas Hero). `--muted` terang `#61706b` → `#5b6a65` dan `--warn-fg` terang `#a86214` → `#9e5b12` agar lolos AA 4,5:1. Font `Plus Jakarta Sans` yang tidak pernah dimuat dihapus dari `--body`; resmi hanya DM Sans.
+- **`SPEC.md` §4:** deskripsi Beranda dikoreksi sesuai kode (3 fokus: Hero → 1 pengingat → 5 aktivitas terakhir, tanpa strip dompet), dan detail isi Analisa (chip pos grafik laju, garis proyeksi, % porsi induk = 100%) dipindah dari `UI_UX_RULES.md` ke SPEC.
+
+---
+
 ## [Belum dirilis] — Pesan agen tim AI lebih rapi & mudah dibaca
 
 - **Format seragam untuk PO:** komentar QA, CI gagal, rencana Planner, tiket dibuat, klaim/QA macet, dan penutupan tiket kini dimulai dengan judul status (✅/❌/🛑/⚠️) dan kutipan **Langkah Anda**, lalu tabel pemeriksaan dan temuan bernomor (*Masalah* / *Perbaikan* terpisah); saran opsional (NIT), rincian tiket, dan catatan BA dilipat.

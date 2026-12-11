@@ -13,14 +13,15 @@
   --pine-hover: #214f45;
   --pine-soft: rgba(24, 61, 53, 0.08);
   --btn-fg: #f9f7f2;
-  --muted: #61706b;
+  --muted: #5b6a65;
   --line: rgba(24, 61, 53, 0.08);
   --track-bg: #e7e3d9;
   --brass: #c8a96e;
   --brass-bright: #e7d0a2;
   --brass-soft: rgba(200, 169, 110, 0.16);
-  --body: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --serif: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --focus-ring: #183d35;
+  --body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --card-shadow: 0 2px 14px rgba(20, 35, 31, 0.04);
   --card-hover-shadow: 0 8px 24px rgba(20, 35, 31, 0.07);
   --radius-card: 22px;
@@ -37,7 +38,7 @@
   --transfer-fg: #2b6478;
   --transfer-bg: rgba(43, 100, 120, 0.1);
   --transfer-border: rgba(43, 100, 120, 0.22);
-  --warn-fg: #a86214;
+  --warn-fg: #9e5b12;
   --warn-bg: rgba(168, 98, 20, 0.1);
   --warn-border: rgba(168, 98, 20, 0.24);
 
@@ -78,6 +79,7 @@
   --brass: #e7d0a2;
   --brass-bright: #e7d0a2;
   --brass-soft: rgba(231, 208, 162, 0.14);
+  --focus-ring: #e7d0a2;
   --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
   --card-hover-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
 
