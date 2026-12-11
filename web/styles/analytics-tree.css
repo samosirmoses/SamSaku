@@ -1,0 +1,47 @@
+/* Analisa → Siklus Ini: per-budget pace chips and nested category rows */
+.pace-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.pace-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.pace-chip-row .chip {
+  flex-shrink: 0;
+  min-height: 36px;
+}
+
+.pace-status {
+  display: block;
+  margin-top: 6px;
+  min-height: 19px;
+  line-height: 1.5;
+  font-size: 12.5px;
+}
+
+.pace-status.is-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.analytics-cat-row.depth-1 {
+  padding-left: 30px;
+  min-height: 56px;
+}
+
+.analytics-cat-row.depth-2 {
+  padding-left: 56px;
+  min-height: 56px;
+}
+
+.analytics-cat-row.depth-1 strong,
+.analytics-cat-row.depth-2 strong {
+  font-weight: 550;
+  font-size: 13.5px;
+}
