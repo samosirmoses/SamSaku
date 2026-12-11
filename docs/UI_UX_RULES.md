@@ -190,7 +190,4 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §3.4 | `web/styles/*.css` | breakpoint `630px`, `640px`, `800px` |
 | §9.3 | `components.css` (2335), `pages.css` (1785), `v4.css` (1100, 67 `!important`), `health.css` (515), `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |
-| §2.4 | `web/lib/format.ts` | `money()` menulis negatif dengan tanda hubung, `compactMoney()` dengan `−` |
-| | `web/features/dashboard/WalletStrip.tsx` | tidak dipakai lagi |

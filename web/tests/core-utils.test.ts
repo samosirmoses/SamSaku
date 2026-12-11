@@ -35,8 +35,10 @@ import {
 import { buildPendingPreviewTransaction, mergePendingTransactions } from "../lib/offlineMerge";
 import { detectIosSafariNonStandalone } from "../lib/pwaDetect";
 import {
+    compactMoney,
     formatRelativeSync,
     formatSignedDots,
+    money,
     parseSignedDigits,
     parseSignedDigitsOrNull,
 } from "../lib/format";
@@ -356,6 +358,21 @@ describe("Phase 7 wallet-balance-only privacy masking, relative sync & donut top
         assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: false }), "Rp12.500.000");
         assert.equal(formatScopedMoney(45_000, "activity", { hideBalances: true }), "Rp45.000");
         assert.equal(formatScopedMoney(2_500_000, "activity", { hideBalances: true }, true), "Rp2.5jt");
+    });
+
+    it("formats negative money() and compactMoney() with U+2212 minus sign", () => {
+        assert.equal(money(5000), "Rp5.000");
+        assert.equal(money(0), "Rp0");
+        assert.equal(money(-0), "Rp0");
+        assert.equal(money(-5000), "\u2212Rp5.000");
+        assert.equal(money(-1_250_000), "\u2212Rp1.250.000");
+
+        assert.equal(compactMoney(500), "Rp500");
+        assert.equal(compactMoney(5000), "Rp5rb");
+        assert.equal(compactMoney(-500), "\u2212Rp500");
+        assert.equal(compactMoney(-5000), "\u2212Rp5rb");
+        assert.equal(compactMoney(-1_500_000), "\u2212Rp1.5jt");
+        assert.equal(compactMoney(-2_000_000_000), "\u2212Rp2M");
     });
 
     it("formats relative sync timestamps accurately", () => {

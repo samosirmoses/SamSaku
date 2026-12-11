@@ -4,6 +4,12 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perapian: breakpoint baku, tanda minus money(), hapus WalletStrip (#115)
+
+- **Breakpoint baku (`web/styles/pages.css`, `web/styles/v4.css`, `web/styles/entry.css`):** mengganti seluruh media query non-baku (`630px` dan `640px` → `440px`, `800px` → `768px`) sesuai `UI_UX_RULES.md` §3.4 dan peta keputusan PO tanpa menambah jumlah baris `pages.css` maupun `v4.css` serta menjaga urutan cascade terhadap blok `440px`/`768px` yang sudah ada.
+- **Tanda minus `money()` (`web/lib/format.ts`, `web/tests/core-utils.test.ts`):** mengubah `money()` agar memformat nilai negatif dengan tanda minus tipografi U+2212 (`−Rp5.000`) selaras dengan `compactMoney()`, lengkap dengan uji unit nilai negatif, nol, dan positif.
+- **Hapus komponen mati & pelunasan §10 (`web/features/dashboard/WalletStrip.tsx`, `backend/tests/test_phase0_ui_foundation.py`, `docs/ARCHITECTURE.md`, `docs/UI_UX_RULES.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `WalletStrip.tsx` yang tidak terpakai beserta entri tes/arsitekturnya, menghapus 3 baris pelanggaran §10 (§3.4, §2.4, `WalletStrip`), dan menandai tahap T5 selesai pada blueprint.
+
 ## [Belum dirilis] — Ganti rgba() dan warna literal sisa dengan token (#114)
 
 - **Token aksen, bayangan, & backdrop (`web/styles/tokens.css`, `base.css`, `components.css`, `entry.css`, `pages.css`, `planning.css`, `v4.css`):** menambahkan token dasar `--amber-accent` (`#d97706`), `--amber-deep` (`#b45309`), `--amber-deep-fg` (`#ffffff`), `--amber-dot` (`#f59e0b`), `--positive-accent` (`#15803d`), `--brass-base` (`#c8a96e`), `--shadow-ink`, `--shadow-pine`, `--shadow-black`, `--shadow-dialog-ink`, `--backdrop-base`, dan `--backdrop-deep` dengan nilai identik di mode terang dan gelap, lalu mengganti seluruh warna literal dan `rgba()` sisa memakai token atau `color-mix(in srgb, var(--token) N%, transparent)` tanpa menambah baris pada file CSS `>= 400` baris maupun `planning.css`.

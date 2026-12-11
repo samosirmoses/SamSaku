@@ -212,7 +212,6 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
         "web/components/layout/PageContent.tsx",
         "web/features/dashboard/DashboardView.tsx",
         "web/features/dashboard/SmartInsightStrip.tsx",
-        "web/features/dashboard/WalletStrip.tsx",
         "web/features/dashboard/AccountsSection.tsx",
         "web/features/transactions/TransactionsView.tsx",
         "web/features/transactions/TransactionsToolbar.tsx",

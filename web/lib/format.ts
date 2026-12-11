@@ -7,7 +7,9 @@ const idrFormatter = new Intl.NumberFormat("id-ID", {
 });
 
 export function money(v: number): string {
-    return idrFormatter.format(v).replace(/\s/g, "");
+    const abs = Math.abs(v);
+    const formatted = idrFormatter.format(abs).replace(/\s/g, "");
+    return v < 0 ? `−${formatted}` : formatted;
 }
 
 export function compactMoney(v: number): string {
