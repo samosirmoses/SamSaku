@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Token permukaan pine untuk Hero (#113)
+
+- **Token permukaan pine Hero (`web/styles/tokens.css`, `web/styles/components.css`, `web/styles/v4.css`):** memindahkan gradien Hero (`--hero-bg`), bayangan (`--hero-shadow`), warna teks/ikon/pil/tombol Hero (`--hero-fg`, `--hero-fg-strong`, `--hero-pill-fg`, `--hero-icon-muted`, `--hero-btn-primary-fg`, `--hero-btn-primary-hover`), angka arus kas & rasio Hero (`--hero-income-fg`, `--hero-expense-fg`, `--hero-cf-in-fg`, `--hero-cf-out-fg`, `--hero-ratio-in-bg`), serta fallback permukaan tombol privasi (`--surface-muted`, `--surface-hover`) ke `tokens.css` dengan nilai identik, dan mengganti seluruh `rgba()` di blok Hero `components.css:109-315` dan `v4.css:142-225` memakai `color-mix()` tanpa menambah jumlah baris kedua file.
+- **Tes & pelunasan §10 (`web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** menambahkan uji token Hero serta larangan warna literal di blok Hero, menghapus 4 baris pelanggaran §10 terkait Hero, dan menandai tahap T3 selesai pada blueprint.
+
 ## [Belum dirilis] — Aksesibilitas: kontras kode dompet, hover hapus gelap, fokus input, dan reduced-motion (#112)
 
 - **Kontras kode dompet mode terang & gelap (`web/lib/iconCatalog.ts`, `web/components/ui/Icons.tsx`, `web/styles/base.css`):** menambahkan pasangan warna `darkBg`/`darkFg` untuk seluruh 18 kode dompet agar otomatis berganti saat `[data-theme="dark"]` lewat variabel CSS `--wallet-*`, serta menyesuaikan `AU` mode terang (`#826117`) sehingga seluruh brand lolos kontras WCAG AA ≥ 4,5:1 di kedua mode.

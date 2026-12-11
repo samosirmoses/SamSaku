@@ -1,6 +1,6 @@
 # Blueprint Pelunasan Pelanggaran UI/UX §10 — SamSaku
 
-> **Status:** Aktif — T1–T2 selesai (#111, #112), lanjut T3–T10.
+> **Status:** Aktif — T1–T3 selesai (#111, #112, #113), lanjut T4–T10.
 > **Epic:** #110 (rencana Planner v2)
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
@@ -14,7 +14,7 @@ Tujuan: melunasi daftar pelanggaran lama pada tabel `docs/UI_UX_RULES.md` §10 s
 |---|---|---|---|---|---|
 | T1 | #111 | Blueprint pelunasan pelanggaran UI/UX §10 | — | Selesai | PR ini |
 | T2 | #112 | Aksesibilitas: kontras kode dompet, hover hapus gelap, fokus input, dan *reduced-motion* | #111 | Selesai | PR ini |
-| T3 | #113 | Token permukaan pine untuk Hero | #112 | Belum | — |
+| T3 | #113 | Token permukaan pine untuk Hero | #112 | Selesai | PR ini |
 | T4 | #114 | Ganti `rgba()` dan warna literal sisa dengan token | #113 | Belum | — |
 | T5 | #115 | Perapian: breakpoint baku, tanda minus `money()`, hapus `WalletStrip` | #111 | Belum | — |
 | T6 | #116 | Pecah `components.css` ke file per domain | #112, #113, #114 | Belum | — |

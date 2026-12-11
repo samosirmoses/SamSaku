@@ -263,4 +263,40 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         assert.match(reducedBlocks, /\.dot\.live\s*\{[^}]*animation\s*:\s*none\b/);
         assert.match(reducedBlocks, /\.pulse-new\s*\{[^}]*animation\s*:\s*none\b/);
     });
+
+    it("memakai token permukaan pine untuk gradien dan seluruh blok Hero tanpa warna literal", () => {
+        const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
+        const lightBlock = extractCssBlock(tokensCss, ":root");
+        const requiredHeroTokens = [
+            "--hero-bg",
+            "--hero-shadow",
+            "--hero-fg",
+            "--hero-fg-strong",
+            "--hero-pill-fg",
+            "--hero-icon-muted",
+            "--hero-btn-primary-fg",
+            "--hero-btn-primary-hover",
+            "--hero-income-fg",
+            "--hero-expense-fg",
+            "--hero-cf-in-fg",
+            "--hero-cf-out-fg",
+            "--hero-ratio-in-bg",
+            "--surface-muted",
+            "--surface-hover",
+        ];
+        for (const token of requiredHeroTokens) {
+            assert.match(lightBlock, new RegExp(`${token}\\s*:`), `Token ${token} wajib ada di :root`);
+        }
+
+        const literalColorRe = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/;
+        const componentsLines = fs.readFileSync(path.join(STYLES_DIR, "components.css"), "utf8").split(/\r?\n/);
+        const compHeroSection = componentsLines.slice(108, 315).join("\n");
+        assert.match(compHeroSection, /background\s*:\s*var\(--hero-bg\)\s*;/);
+        assert.doesNotMatch(compHeroSection, literalColorRe, "Blok Hero components.css tidak boleh mengandung warna literal");
+
+        const v4Lines = fs.readFileSync(path.join(STYLES_DIR, "v4.css"), "utf8").split(/\r?\n/);
+        const v4HeroSection = v4Lines.slice(141, 225).join("\n");
+        assert.match(v4HeroSection, /background\s*:\s*var\(--hero-bg\)\s*!important\s*;/);
+        assert.doesNotMatch(v4HeroSection, literalColorRe, "Blok Hero v4.css tidak boleh mengandung warna literal");
+    });
 });
