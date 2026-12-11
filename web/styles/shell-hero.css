@@ -1,0 +1,226 @@
+/* === SamSaku v4.0 — Warm Quiet Luxury Design System === */
+
+/* 1. Centered Editorial Canvas & Soft Surfaces */
+.page-body {
+  max-width: 920px !important;
+  margin: 0 auto !important;
+  padding: 20px clamp(18px, 3vw, 38px) 96px !important;
+}
+
+.card {
+  background: var(--paper);
+  border: 0 !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--card-shadow) !important;
+  padding: 20px 22px;
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--sidebar-bg);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-copy > span {
+  font: 700 20px/1.1 var(--body);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.brand-copy > small {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-add-btn {
+  width: 100%;
+  margin-bottom: 18px;
+  min-height: 44px;
+  border-radius: 14px !important;
+  font-weight: 700;
+}
+
+.side-links button,
+.sidebar-footer button {
+  border-radius: 13px;
+  min-height: 44px;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 2. Calm Topbar, Contextual Back Button, & Profile Avatar */
+.topbar {
+  border-bottom: 1px solid var(--line);
+  background: var(--topbar-bg);
+  height: 62px;
+}
+
+.mobile-brand-mini {
+  display: none;
+  align-items: center;
+  gap: 9px;
+}
+
+.mobile-brand-mini img {
+  border-radius: 7px;
+}
+
+.desktop-page-crumb {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.back-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.back-nav-btn:hover {
+  background: var(--paper-subtle);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.status-dot.online,
+.status-dot.live {
+  background: var(--income-fg);
+}
+
+.status-dot.offline {
+  background: var(--warn-fg);
+}
+
+.profile-avatar-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--pine);
+  color: var(--btn-fg);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-grid;
+  place-items: center;
+}
+
+.profile-avatar-btn.active {
+  box-shadow: 0 0 0 2.5px var(--brass);
+}
+
+/* 3. Signature Pine & Brass Hero Card */
+.hero,
+.hero.clean-hero {
+  border-radius: 24px !important;
+  background: var(--hero-bg) !important;
+  color: var(--hero-fg) !important;
+  border: 1px solid color-mix(in srgb, var(--brass-bright) 16%, transparent) !important;
+  box-shadow: var(--hero-shadow) !important;
+  padding: 24px 26px 22px !important;
+}
+
+.hero:before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--brass-bright) 14%, transparent) 0%, transparent 68%) !important;
+}
+
+.hero-eyebrow {
+  color: color-mix(in srgb, var(--brass-bright) 85%, transparent) !important;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+
+.hero-safe-pill {
+  background: color-mix(in srgb, var(--brass-bright) 14%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--brass-bright) 28%, transparent) !important;
+  color: var(--hero-pill-fg) !important;
+  border-radius: 99px;
+}
+
+.hero-cashflow-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--brass-bright) 14%, transparent);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hero-cf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-cf-item span {
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--hero-fg) 68%, transparent);
+}
+
+.hero-cf-item strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hero-cf-item strong.cf-in {
+  color: var(--hero-cf-in-fg);
+}
+
+.hero-cf-item strong.cf-out {
+  color: var(--hero-cf-out-fg);
+}
+
+.hero-ratio-track {
+  margin-top: 12px;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--hero-fg-strong) 12%, transparent);
+  overflow: hidden;
+  display: flex;
+}
+
+.hero-ratio-track.is-empty {
+  visibility: hidden;
+}
+
+.hero-ratio-in {
+  background: var(--hero-ratio-in-bg);
+  height: 100%;
+}
+
+.hero-ratio-out {
+  background: var(--brass-bright);
+  height: 100%;
+}
+

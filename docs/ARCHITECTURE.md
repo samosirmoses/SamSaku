@@ -136,7 +136,10 @@ web/
 │   ├── calendar-reports.css # Grid kalender, halaman laporan, pemetaan impor, daftar master, toast & chip
 │   ├── responsive.css       # Breakpoint responsif (1080px, 768px, 440px), @media print utuh & baris delta kategori
 │   ├── bills-trends.css     # Tagihan rutin/cicilan, grafik tren 6-12 siklus, kotak backup Excel & baris versi profil
-│   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
+│   ├── shell-hero.css       # Lapisan kanvas editorial terpusat, topbar/avatar profil & kartu Hero pine-brass
+│   ├── surfaces-sheets.css  # Ikon kategori squircle, lencana dompet, baris transaksi bersih & bottom sheet / slide-over drawer
+│   ├── entry-sheet.css      # Clean Calculator Sheet, pil dompet/tanggal & grid ikon kategori 4 kolom
+│   ├── analytics-auth.css   # Ringkasan siklus/bridge/laju Analisa, layar auth tenang, polish bottom-nav & override <= 440px
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
 │   ├── health.css           # Gaya visual tab Analisa → Kesehatan & baris pohon kategori Analisa
 │   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
