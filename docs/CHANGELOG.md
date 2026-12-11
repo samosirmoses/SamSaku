@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Pecah pages.css ke file per domain (#117)
+
+- **Pemecahan CSS modular (`web/styles/{dashboard,budgets-stats,transactions,calendar-reports,responsive,bills-trends}.css`, `web/app/globals.css`):** memecah `web/styles/pages.css` (1785 baris) secara mekanis tanpa mengubah aturan CSS maupun blok `@media print` menjadi 6 file domain (masing-masing `< 370` baris) yang diimpor tepat di posisi `pages.css` pada `globals.css`, lalu menghapus `pages.css`.
+- **Dokumentasi & blueprint (`docs/UI_UX_RULES.md`, `docs/ARCHITECTURE.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `pages.css` dari tabel §10, memperbarui daftar CSS di `ARCHITECTURE.md`, serta menandai tahap T7 selesai pada blueprint.
+
 ## [Belum dirilis] — Pecah components.css ke file per domain (#116)
 
 - **Pemecahan CSS modular (`web/styles/{controls,hero,cards,tx-list,forms,selectors,quick-entry,modals,numpad,app-lock,sheet-actions}.css`, `web/app/globals.css`):** memecah `web/styles/components.css` (2333 baris) secara mekanis tanpa mengubah aturan CSS menjadi 11 file domain (masing-masing `< 335` baris) yang diimpor tepat di posisi `components.css` pada `globals.css`, lalu menghapus `components.css`.

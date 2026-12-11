@@ -130,7 +130,12 @@ web/
 │   ├── numpad.css           # Kesegaran sinkronisasi, bilah ketik cepat, numpad kustom, empty state & transfer anggaran
 │   ├── app-lock.css         # Banner status offline/iOS, lencana Pending & overlay kunci PIN App Lock
 │   ├── sheet-actions.css    # Aksi detail menempel, target sentuh mobile 44px, drilldown kategori & FormActions
-│   ├── pages.css            # Dashboard, kalender, tren analitik, anggaran, pacing, alert banner, laporan, impor, media print
+│   ├── dashboard.css        # Subtab, Smart Insight Strip, ringkasan dompet, daftar datar, alokasi & kind-tabs
+│   ├── budgets-stats.css    # Kartu anggaran, jatah harian aman, KPI statistik & lencana transaksi split
+│   ├── transactions.css     # Kartu tinjauan, toolbar transaksi ramping, filter lipat, ringkasan harian/mingguan/bulanan
+│   ├── calendar-reports.css # Grid kalender, halaman laporan, pemetaan impor, daftar master, toast & chip
+│   ├── responsive.css       # Breakpoint responsif (1080px, 768px, 440px), @media print utuh & baris delta kategori
+│   ├── bills-trends.css     # Tagihan rutin/cicilan, grafik tren 6-12 siklus, kotak backup Excel & baris versi profil
 │   ├── v4.css               # Lapisan visual v4 (Warm Quiet Luxury, bottom sheet, Clean Calculator Sheet)
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
 │   ├── health.css           # Gaya visual tab Analisa → Kesehatan & baris pohon kategori Analisa
