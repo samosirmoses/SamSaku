@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Rapikan categories.css di bawah 400 baris (#120)
+
+- **Perapian CSS (`web/styles/categories.css`):** menurunkan panjang `categories.css` dari 404 menjadi 397 baris (`< 400`) dengan hanya menghapus 4 baris kosong dan 3 komentar pemisah bagian tanpa mengubah selektor, nilai, maupun blok `@media (prefers-reduced-motion: reduce)`.
+- **Penutupan pelunasan §10 & blueprint (`docs/UI_UX_RULES.md`, `docs/plans/lunasi-ui-ux-s10.md`):** menghapus `categories.css` dari tabel §10 (kini hanya menyisakan `lib/demo.ts` dan `lib/domain.ts` dengan catatan *ditunda ke Epic berikutnya*), melengkapi checklist T10, dan mengubah header blueprint menjadi `Status: Selesai`.
+
 ## [Belum dirilis] — Pecah health.css (#119)
 
 - **Pemecahan CSS modular (`web/styles/{health-overview,health-forecast,analytics-tree}.css`, `web/app/globals.css`):** memecah `web/styles/health.css` (515 baris) secara mekanis tanpa mengubah aturan CSS maupun blok `@media (prefers-reduced-motion: reduce)` menjadi 3 file domain (314, 154, dan 47 baris) yang diimpor tepat di posisi `health.css` (setelah `entry.css`, sebelum `planning.css`), lalu menghapus `health.css`.
