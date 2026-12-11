@@ -287,10 +287,13 @@ def test_phase7_frontend_modularity_and_ios_contract():
     assert 'viewportFit: "cover"' in layout_src
     assert "appleWebApp" in layout_src
 
-    pages_css = (REPO_ROOT / "web/styles/pages.css").read_text(encoding="utf-8")
-    v4_css = (REPO_ROOT / "web/styles/v4.css").read_text(encoding="utf-8")
-    assert "min-height: 44px;" in (pages_css + v4_css)
-    assert "#b45309" in pages_css
+    all_css = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in sorted((REPO_ROOT / "web/styles").glob("*.css"))
+    )
+    assert "min-height: 44px;" in all_css
+    assert "--amber-deep: #b45309;" in all_css
+    assert "var(--amber-deep)" in all_css
 
     phase7_files = [
         "web/app/page.tsx",

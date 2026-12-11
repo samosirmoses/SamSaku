@@ -841,7 +841,7 @@
   align-items: center;
   gap: 12px;
   background: var(--warn-bg);
-  border: 1px solid rgba(217, 119, 6, 0.3);
+  border: 1px solid color-mix(in srgb, var(--amber-accent) 30%, transparent);
   color: var(--warn-fg);
   text-align: left;
   border-radius: 14px;
@@ -1580,11 +1580,11 @@ input[type="radio"] {
   width: min(480px, calc(100vw - 24px));
   max-height: 90dvh;
   overflow: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--shadow-black) 28%, transparent);
 }
 
 .dialog::backdrop {
-  background: rgba(9, 13, 22, 0.55);
+  background: color-mix(in srgb, var(--backdrop-base) 55%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -1979,7 +1979,7 @@ input[type="radio"] {
 
 .status-banner.offline,
 .status-banner.pending {
-  border-color: rgba(180, 83, 9, 0.35);
+  border-color: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   background: var(--warn-bg);
 }
 
@@ -2027,7 +2027,7 @@ input[type="radio"] {
 }
 
 .tx.tx-pending {
-  border: 1px dashed rgba(180, 83, 9, 0.45);
+  border: 1px dashed color-mix(in srgb, var(--amber-deep) 45%, transparent);
   background: var(--warn-bg);
 }
 
@@ -2043,14 +2043,14 @@ input[type="radio"] {
   vertical-align: middle;
   background: var(--paper);
   color: var(--warn-fg);
-  border: 1px solid rgba(180, 83, 9, 0.35);
+  border: 1px solid color-mix(in srgb, var(--amber-deep) 35%, transparent);
 }
 
 .pending-detail-box {
   margin-top: 16px;
   padding: 13px 15px;
   border-radius: 12px;
-  border: 1px dashed rgba(180, 83, 9, 0.45);
+  border: 1px dashed color-mix(in srgb, var(--amber-deep) 45%, transparent);
   background: var(--warn-bg);
 }
 

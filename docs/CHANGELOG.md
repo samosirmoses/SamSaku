@@ -4,6 +4,11 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Ganti rgba() dan warna literal sisa dengan token (#114)
+
+- **Token aksen, bayangan, & backdrop (`web/styles/tokens.css`, `base.css`, `components.css`, `entry.css`, `pages.css`, `planning.css`, `v4.css`):** menambahkan token dasar `--amber-accent` (`#d97706`), `--amber-deep` (`#b45309`), `--amber-deep-fg` (`#ffffff`), `--amber-dot` (`#f59e0b`), `--positive-accent` (`#15803d`), `--brass-base` (`#c8a96e`), `--shadow-ink`, `--shadow-pine`, `--shadow-black`, `--shadow-dialog-ink`, `--backdrop-base`, dan `--backdrop-deep` dengan nilai identik di mode terang dan gelap, lalu mengganti seluruh warna literal dan `rgba()` sisa memakai token atau `color-mix(in srgb, var(--token) N%, transparent)` tanpa menambah baris pada file CSS `>= 400` baris maupun `planning.css`.
+- **Tes & pelunasan §10 (`backend/tests/test_phase7_ux_and_quick_input.py`, `web/tests/design-tokens.test.ts`, `docs/UI_UX_RULES.md` §10, `docs/plans/lunasi-ui-ux-s10.md`):** memperbarui tes fase 7 agar membaca gabungan seluruh `web/styles/*.css` dan memeriksa token `--amber-deep`, menambahkan uji regresi larangan warna literal di luar `tokens.css` dan `@media print`, menghapus 2 baris pelanggaran §10 terkait warna literal/`rgba()`, dan menandai tahap T4 selesai pada blueprint.
+
 ## [Belum dirilis] — Token permukaan pine untuk Hero (#113)
 
 - **Token permukaan pine Hero (`web/styles/tokens.css`, `web/styles/components.css`, `web/styles/v4.css`):** memindahkan gradien Hero (`--hero-bg`), bayangan (`--hero-shadow`), warna teks/ikon/pil/tombol Hero (`--hero-fg`, `--hero-fg-strong`, `--hero-pill-fg`, `--hero-icon-muted`, `--hero-btn-primary-fg`, `--hero-btn-primary-hover`), angka arus kas & rasio Hero (`--hero-income-fg`, `--hero-expense-fg`, `--hero-cf-in-fg`, `--hero-cf-out-fg`, `--hero-ratio-in-bg`), serta fallback permukaan tombol privasi (`--surface-muted`, `--surface-hover`) ke `tokens.css` dengan nilai identik, dan mengganti seluruh `rgba()` di blok Hero `components.css:109-315` dan `v4.css:142-225` memakai `color-mix()` tanpa menambah jumlah baris kedua file.

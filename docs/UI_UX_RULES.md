@@ -190,8 +190,6 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §1.1 | `web/styles/pages.css:83-89`, `:165`, `:1238-1239`, `:1547-1548`; `web/styles/base.css:289` | warna amber, hijau, dan putih literal |
-| §1.1 | `base.css` (7), `components.css` (24), `entry.css` (1), `pages.css` (7), `planning.css` (2), `v4.css` (17) | 58 `rgba()` literal. Dahulukan `rgba(217, 119, 6, …)` dan `rgba(21, 128, 61, …)` |
 | §3.4 | `web/styles/*.css` | breakpoint `630px`, `640px`, `800px` |
 | §9.3 | `components.css` (2335), `pages.css` (1785), `v4.css` (1100, 67 `!important`), `health.css` (515), `categories.css` (404), `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris |
 | §2.4 | `web/lib/format.ts` | `money()` menulis negatif dengan tanda hubung, `compactMoney()` dengan `−` |

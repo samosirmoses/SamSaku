@@ -299,4 +299,53 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         assert.match(v4HeroSection, /background\s*:\s*var\(--hero-bg\)\s*!important\s*;/);
         assert.doesNotMatch(v4HeroSection, literalColorRe, "Blok Hero v4.css tidak boleh mengandung warna literal");
     });
+
+    it("bebas warna literal dan rgba() di seluruh web/styles/*.css di luar tokens.css dan @media print (UI_UX_RULES.md §1.1)", () => {
+        const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
+        const lightBlock = extractCssBlock(tokensCss, ":root");
+        const requiredAccentTokens = [
+            "--amber-accent",
+            "--amber-deep",
+            "--amber-deep-fg",
+            "--amber-dot",
+            "--positive-accent",
+            "--brass-base",
+            "--shadow-ink",
+            "--shadow-pine",
+            "--shadow-black",
+            "--shadow-dialog-ink",
+            "--backdrop-base",
+            "--backdrop-deep",
+        ];
+        for (const token of requiredAccentTokens) {
+            assert.match(lightBlock, new RegExp(`${token}\\s*:`), `Token ${token} wajib ada di :root`);
+        }
+
+        const literalColorRe = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/;
+        const violations: string[] = [];
+        for (const file of readCssFiles()) {
+            if (file.name === "tokens.css") continue;
+            const lines = file.content.split(/\r?\n/);
+            let inPrint = false;
+            let printDepth = 0;
+            lines.forEach((line, idx) => {
+                if (!inPrint && /@media\s+print\b/.test(line)) {
+                    inPrint = true;
+                    printDepth = 0;
+                }
+                if (inPrint) {
+                    for (const ch of line) {
+                        if (ch === "{") printDepth += 1;
+                        else if (ch === "}") printDepth -= 1;
+                    }
+                    if (printDepth <= 0 && line.includes("}")) inPrint = false;
+                    return;
+                }
+                if (literalColorRe.test(line)) {
+                    violations.push(`${file.name}:${idx + 1}: ${line.trim()}`);
+                }
+            });
+        }
+        assert.deepEqual(violations, [], `Warna literal di luar tokens.css / @media print:\n${violations.join("\n")}`);
+    });
 });

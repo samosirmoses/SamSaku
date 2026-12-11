@@ -47,7 +47,7 @@
   place-items: center;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  border: 1px solid color-mix(in srgb, var(--amber-accent) 35%, transparent);
 }
 
 .view-switcher button.active .tab-count-badge {
@@ -76,17 +76,17 @@
 
 .smart-insight-strip.severity-action {
   background: var(--warn-bg);
-  border-color: rgba(217, 119, 6, 0.35);
+  border-color: color-mix(in srgb, var(--amber-accent) 35%, transparent);
 }
 
 .smart-insight-strip.severity-warning {
-  background: color-mix(in srgb, #d97706 7%, var(--paper));
-  border-color: color-mix(in srgb, #d97706 32%, var(--line));
+  background: color-mix(in srgb, var(--amber-accent) 7%, var(--paper));
+  border-color: color-mix(in srgb, var(--amber-accent) 32%, var(--line));
 }
 
 .smart-insight-strip.severity-positive {
-  background: color-mix(in srgb, #15803d 6%, var(--paper));
-  border-color: color-mix(in srgb, #15803d 25%, var(--line));
+  background: color-mix(in srgb, var(--positive-accent) 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--positive-accent) 25%, var(--line));
 }
 
 .sis-main {
@@ -156,13 +156,13 @@
   background: transparent;
   border: 0;
   padding: 0;
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--hero-fg-strong) 72%, transparent);
   font-size: 12px;
   font-weight: 500;
 }
 
 .hero-wealth-meta button:hover {
-  color: #ffffff;
+  color: var(--hero-fg-strong);
   text-decoration: underline;
 }
 
@@ -363,7 +363,7 @@
 .kind-tab.active {
   background: var(--pine);
   color: var(--btn-fg);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--shadow-black) 12%, transparent);
 }
 
 /* === Budgets & Safe Daily Allowance === */
@@ -1121,7 +1121,7 @@
   border-radius: 99px;
   font-weight: 600;
   z-index: 20;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-black) 25%, transparent);
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1220,7 +1220,7 @@
     color: var(--btn-fg);
     display: grid;
     place-items: center;
-    box-shadow: 0 6px 16px rgba(20, 35, 31, 0.22);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
   }
   .bottom-nav-icon-wrap {
     position: relative;
@@ -1235,8 +1235,8 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 99px;
-    background: #b45309;
-    color: #ffffff;
+    background: var(--amber-deep);
+    color: var(--amber-deep-fg);
     font-size: 10px;
     font-weight: 700;
     display: grid;
@@ -1544,8 +1544,8 @@
 }
 
 .bill-badge.due_soon {
-  background: var(--warn-bg, #fff7e6);
-  color: var(--warn-fg, #b45309);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
   border-color: transparent;
 }
 
