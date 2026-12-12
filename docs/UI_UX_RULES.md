@@ -104,7 +104,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Satu pekerjaan, satu halaman. Urutannya: Beranda, Transaksi, Rencana (Anggaran, Tagihan, Tabungan), Harta (Dompet, Aset & Investasi), Wawasan (Analisa, Kategori).
-2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir.
+2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Di HP (`440px` ke bawah) Hero memakai jarak ringkas dan baris tunggal terakhir arus kas (mis. `Sisa Kas Siklus`) tampil satu baris label-kiri nilai-kanan, supaya kartu berikutnya ikut terlihat di layar pertama.
 3. Desktop memakai sidebar berkelompok dengan badge jumlah tagihan jatuh tempo dan satu tombol utama `+ Catat`.
 4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. `Catat` membuka pilihan aksi cepat. `Menu` membuka grid halaman lainnya dengan badge tagihan.
 5. Mobile tidak memakai menu hamburger. Halaman turunan seperti Profil menampilkan tombol `Kembali` dengan ikon `ArrowLeft` di kiri atas.
@@ -161,7 +161,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 2. Tombol `Semua` membuka sheet berisi pencarian dan grid kategori 4 kolom yang sama lebar, dengan ikon di atas dan nama di bawah.
 3. Scan Struk, Ketik Cepat, Split Kategori, Refund, dan Jadikan Tagihan Rutin dibuka dari sheet atau menu opsi, tidak tampil di layar utama.
 4. Tata letak tidak boleh bergeser saat mengetik:
-   - di HP tinggi sheet tetap `92dvh`, numpad dan tombol simpan menempel di bawah;
+   - di HP tinggi sheet tetap `92dvh`, numpad dan tombol simpan menempel di bawah; di HP pendek (tinggi layar `700px` ke bawah, mis. 360×640 dan iPhone SE) sheet setinggi layar dikurangi `8px` dan jarak vertikal dipadatkan (`web/styles/entry-compact.css`) sehingga seluruh numpad dan tombol simpan tetap terlihat tanpa scroll;
    - ekspresi kalkulator, pesan tersimpan, dan status scan tampil di satu baris bertinggi tetap di bawah nominal;
    - ukuran grid kategori tidak berubah saat numpad dibuka atau ditutup;
    - di HP, mengetuk nominal membuka numpad (bukan keyboard sistem), dan mengetuk catatan menutup numpad.
