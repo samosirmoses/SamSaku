@@ -10,6 +10,15 @@ export type DailyGroup = {
     exp: number;
 };
 
+/** "Rabu, 30 Des" untuk header grup harian di layar sempit. */
+function compactDayDate(d: string): string {
+    return new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+    });
+}
+
 export function DailyLedgerView({
     groups,
     accounts,
@@ -55,8 +64,9 @@ export function DailyLedgerView({
             {groups.map(group => (
                 <section key={group.date} className="card daily-group-card">
                     <div className="daily-header">
-                        <div>
-                            <strong>{fullDate(group.date)}</strong>
+                        <div className="daily-header-title">
+                            <strong className="daily-date-long">{fullDate(group.date)}</strong>
+                            <strong className="daily-date-short">{compactDayDate(group.date)}</strong>
                             <small className="muted"> · {group.items.length} transaksi</small>
                         </div>
                         <div className="daily-header-right">
@@ -68,11 +78,12 @@ export function DailyLedgerView({
                             )}
                             <button
                                 type="button"
-                                className="btn sm"
-                                title={`Catat transaksi pada ${group.date}`}
+                                className="icon-btn daily-add-btn"
+                                title={`Catat transaksi pada ${fullDate(group.date)}`}
+                                aria-label={`Catat transaksi pada ${fullDate(group.date)}`}
                                 onClick={() => onAddAtDate(group.date)}
                             >
-                                <Plus size={14} /> Catat
+                                <Plus size={16} />
                             </button>
                         </div>
                     </div>

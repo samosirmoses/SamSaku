@@ -145,7 +145,8 @@ web/
 │   ├── health-forecast.css  # Tab Analisa → Kesehatan: proyeksi saldo 30 hari, progres target & grup akordeon
 │   ├── analytics-tree.css   # Tab Analisa → Siklus Ini: chip laju anggaran & baris pohon kategori bersarang
 │   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
-│   └── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
+│   ├── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
+│   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)

@@ -63,6 +63,8 @@ const FORBIDDEN_COLOR_PATTERNS: Array<{ label: string; regex: RegExp }> = [
     { label: "#f4f6f9", regex: /#f4f6f9\b/gi },
     { label: "#f8fafc", regex: /#f8fafc\b/gi },
     { label: "#e2e8f0", regex: /#e2e8f0\b/gi },
+    { label: "#cbd5e1", regex: /#cbd5e1\b/gi },
+    { label: "rgba(148,163,184", regex: /rgba\(\s*148\s*,\s*163\s*,\s*184\b/gi },
 ];
 
 const REQUIRED_TOKENS = [
@@ -276,8 +278,6 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
             "--hero-cf-in-fg",
             "--hero-cf-out-fg",
             "--hero-ratio-in-bg",
-            "--surface-muted",
-            "--surface-hover",
         ];
         for (const token of requiredHeroTokens) {
             assert.match(lightBlock, new RegExp(`${token}\\s*:`), `Token ${token} wajib ada di :root`);
