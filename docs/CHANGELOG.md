@@ -4,7 +4,9 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Hapus APK Android dan konektor Gmail
+## [5.0.0] — 2026-12-13
+
+### Hapus APK Android dan konektor Gmail
 
 - **Hapus kode (`android/`, `connectors/gmail/`):** APK Android (notifikasi GoPay) dan Google Apps Script (email myBCA) dihapus karena belum bisa digunakan. Bot Telegram kini satu-satunya konektor.
 - **CI (`.github/workflows/verify.yml`):** job `Detect Changes` dan `Android Build` dihapus, sehingga APK tidak lagi dibangun; tes `connectors/gmail/tests/sync.test.cjs` dikeluarkan dari perintah `node --test`. `QA Review` dan `Report CI Failure` kini hanya menunggu `Backend & Web`. Selama ruleset `main`/`develop` masih mewajibkan `Android Build`, job pengganti `android-placeholder` bernama sama hanya melaporkan lulus; hapus job itu setelah cek wajibnya dikeluarkan dari ruleset.
@@ -13,18 +15,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Pengaturan:** keterangan *Status Konektor Otomatis* kini menyebut bot Telegram saja; mode contoh ikut disesuaikan.
 - **Dokumen:** `README.md`, `SPEC.md`, `AGENTS.md`, `ROADMAP.md`, `docs/{API,ARCHITECTURE,DATABASE,ROADMAP,VPS_DEPLOYMENT}.md`, `docs/agents/*`, `.claude/agents/ba.md`, `.env.example`, dan `ops/test-integrations.ps1` dibersihkan dari Android/Gmail.
 
----
-
-## [Belum dirilis] — Form Catat & Beranda ringkas di HP pendek
+### Form Catat & Beranda ringkas di HP pendek
 
 - **Form Catat muat di HP pendek (`web/styles/entry-compact.css`, `web/styles/entry.css`):** di layar setinggi `700px` ke bawah (mis. 360×640, iPhone SE 375×667) sheet dibuat setinggi layar dikurangi 8px dan jarak vertikal dipadatkan (nominal 46px, baris status 18px, catatan 34px, ikon kategori 28px, jarak numpad 4px), sehingga seluruh numpad dan tombol `Simpan` terlihat tanpa scroll (sebelumnya isi sheet harus digulir ±157px di 360×640). Target sentuh 44px dan tombol numpad 40px tetap; tinggi grid kategori tetap sama saat numpad dibuka/ditutup. Tinggi nominal kini lewat variabel `--entry-amount-h` sehingga tidak perlu `!important` baru.
 - **Label `Transfer` tidak terpotong** di HP selebar `380px` ke bawah (jarak tombol jenis dan ikon alat dirapatkan; `12px` di bawah `340px`).
 - **Hero lebih ringkas di HP (`web/styles/shell-hero.css`):** padding, jarak meta, pil `Aman`, dan arus kas dirapatkan; `Sisa Kas Siklus` menjadi satu baris label-kiri nilai-kanan. Tinggi Hero Beranda di 360×640 turun dari 386px ke 321px sehingga kartu pengingat ikut terlihat di layar pertama. Berlaku juga untuk Hero Tagihan, Dompet, Tabungan, dan Aset.
 - **Perapian `!important`:** `padding` Hero dan `max-height` sheet HP tidak lagi `!important` (baris `!important` di `web/styles` 109 → 107); aturan mati `.hero { padding: 18px 16px 16px }` di `responsive.css` yang selama ini kalah oleh `!important` dihapus.
 
----
-
-## [Belum dirilis] — Gerak halus & tampilan lebih bersih
+### Gerak halus & tampilan lebih bersih
 
 - **Sistem gerak (`web/styles/tokens.css`, `web/styles/motion.css`, `docs/UI_UX_RULES.md` §9.4):** token kurva (`--ease-out`, `--ease-in`, `--ease-standard`) dan durasi (`--dur-fast` 140ms, `--dur-base` 220ms, `--dur-slow` 320ms), lalu satu file `motion.css` untuk umpan balik tekan tombol (skala 0,97), konten halaman yang naik 6px saat pindah halaman (`.page-stage`), dialog tengah yang muncul dengan skala halus, sheet HP yang naik penuh dari bawah, drawer desktop dari kanan, toast dari bawah, serta bar progres yang terisi sekali saat tampil (bar rasio Hero bertemu di tengah). Semua dimatikan di `prefers-reduced-motion`.
 - **Animasi keluar dialog (`web/components/ui/Modal.tsx`):** tombol tutup, `Esc`, klik backdrop, dan tombol kembali kini menutup dialog dengan animasi 140ms (`MODAL_EXIT_MS` 160ms) sebelum unmount; bila pemanggil menolak menutup, dialog tampil kembali. `transition: all` pada `button` diganti daftar properti eksplisit.
