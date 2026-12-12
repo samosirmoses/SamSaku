@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Hapus APK Android dan konektor Gmail
+
+- **Hapus kode (`android/`, `connectors/gmail/`):** APK Android (notifikasi GoPay) dan Google Apps Script (email myBCA) dihapus karena belum bisa digunakan. Bot Telegram kini satu-satunya konektor.
+- **CI (`.github/workflows/verify.yml`):** job `Detect Changes` dan `Android Build` dihapus, sehingga APK tidak lagi dibangun; tes `connectors/gmail/tests/sync.test.cjs` dikeluarkan dari perintah `node --test`. `QA Review` dan `Report CI Failure` kini hanya menunggu `Backend & Web`. Cek wajib ruleset `main`/`develop` perlu disisakan `Backend & Web` saja.
+- **Versi (`ops/version.py`):** `android/app/build.gradle.kts` bukan lagi target sinkron versi; batas `MINOR`/`PATCH` ≤ 99 (khusus `versionCode` Android) dihapus.
+- **Backend:** pengingat mingguan kesehatan konektor BCA/GoPay di scheduler dan env `SAMSAKU_CONNECTOR_STALE_DAYS` dihapus; `GET /v1/connections` (dan `connections` di `/v1/bootstrap`) kini hanya melaporkan `telegram`. API intake generik `POST /v1/events/{source}` tetap ada tanpa klien resmi dan tertutup selama token sumbernya kosong; data bukti lama `bca`/`gopay` tidak disentuh.
+- **Pengaturan:** keterangan *Status Konektor Otomatis* kini menyebut bot Telegram saja; mode contoh ikut disesuaikan.
+- **Dokumen:** `README.md`, `SPEC.md`, `AGENTS.md`, `ROADMAP.md`, `docs/{API,ARCHITECTURE,DATABASE,ROADMAP,VPS_DEPLOYMENT}.md`, `docs/agents/*`, `.claude/agents/ba.md`, `.env.example`, dan `ops/test-integrations.ps1` dibersihkan dari Android/Gmail.
+
+---
+
 ## [Belum dirilis] — Gerak halus & tampilan lebih bersih
 
 - **Sistem gerak (`web/styles/tokens.css`, `web/styles/motion.css`, `docs/UI_UX_RULES.md` §9.4):** token kurva (`--ease-out`, `--ease-in`, `--ease-standard`) dan durasi (`--dur-fast` 140ms, `--dur-base` 220ms, `--dur-slow` 320ms), lalu satu file `motion.css` untuk umpan balik tekan tombol (skala 0,97), konten halaman yang naik 6px saat pindah halaman (`.page-stage`), dialog tengah yang muncul dengan skala halus, sheet HP yang naik penuh dari bawah, drawer desktop dari kanan, toast dari bawah, serta bar progres yang terisi sekali saat tampil (bar rasio Hero bertemu di tengah). Semua dimatikan di `prefers-reduced-motion`.

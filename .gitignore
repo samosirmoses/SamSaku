@@ -13,11 +13,6 @@ node_modules/
 .test-dist/
 out/
 *.tsbuildinfo
-.gradle/
-build/
-local.properties
 .idea/
-*.jks
-*.keystore
 *.eml
 private-data/

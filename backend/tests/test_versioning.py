@@ -42,10 +42,8 @@ def test_bump_levels(level, expected):
     assert version.bump("4.0.6", level) == expected
 
 
-def test_version_code_and_invalid_versions():
-    assert version.version_code("4.1.0") == 40100
-    assert version.version_code("4.0.6") == 40006
-    for bad in ("4.1", "v4.1.0", "04.1.0", "4.100.0"):
+def test_invalid_versions():
+    for bad in ("4.1", "v4.1.0", "04.1.0", "4.1.0-rc1"):
         with pytest.raises(ValueError):
             version.parse(bad)
     with pytest.raises(ValueError):
@@ -61,8 +59,6 @@ def test_sync_rewrites_every_target(tmp_path):
 
     assert version.read_version(tmp_path) == "4.1.0"
     assert version.mismatches(tmp_path) == []
-    gradle = (tmp_path / "android/app/build.gradle.kts").read_text(encoding="utf-8")
-    assert 'versionName = "4.1.0"' in gradle and "versionCode = 40100" in gradle
 
 
 CHANGELOG_SAMPLE = """# Changelog SamSaku

@@ -321,14 +321,6 @@ def telegram_backup_interval_days() -> int:
         return 7
 
 
-def connector_stale_days() -> int:
-    raw = (os.environ.get("SAMSAKU_CONNECTOR_STALE_DAYS") or "7").strip()
-    try:
-        return max(0, min(60, int(raw)))
-    except ValueError:
-        return 7
-
-
 def maybe_send_scheduled_backup(
     db: Session,
     owner_id: str,
@@ -403,90 +395,6 @@ def maybe_send_scheduled_backup(
     return {"sent": True, "date": day.isoformat(), "size_bytes": len(blob)}
 
 
-def maybe_send_connector_health_alert(
-    db: Session,
-    owner_id: str,
-    *,
-    now_dt: datetime | None = None,
-    sender=None,
-) -> dict:
-    """Alert owner at most once per ISO week if a previously active BCA/GoPay connector goes silent."""
-    stale_limit = connector_stale_days()
-    if stale_limit <= 0:
-        return {"sent": False, "reason": "disabled"}
-
-    current = now_dt or datetime.now(JAKARTA)
-    if current.tzinfo is None:
-        current = current.replace(tzinfo=JAKARTA)
-    now_wib = current.astimezone(JAKARTA)
-    now_utc = now_wib.astimezone(timezone.utc)
-    iso_year, iso_week, _ = now_wib.date().isocalendar()
-    marker_id = f"health:{iso_year}-W{iso_week:02d}"
-
-    latest = dict(
-        db.execute(
-            select(Evidence.source, func.max(Evidence.received_at))
-            .where(Evidence.owner_id == owner_id, Evidence.source.in_(["bca", "gopay"]))
-            .group_by(Evidence.source)
-        ).all()
-    )
-    stale_sources: list[tuple[str, int]] = []
-    for src, ts in latest.items():
-        if ts is None:
-            continue
-        ts_utc = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts.astimezone(timezone.utc)
-        age_days = int((now_utc - ts_utc).total_seconds() // 86400)
-        if age_days >= stale_limit:
-            stale_sources.append((src.upper(), age_days))
-    if not stale_sources:
-        return {"sent": False, "reason": "healthy"}
-
-    lock_owner(db, owner_id)
-    already = db.scalar(
-        select(Evidence.id).where(
-            Evidence.owner_id == owner_id,
-            Evidence.source == "telegram_health",
-            Evidence.external_id == marker_id,
-        )
-    )
-    db.rollback()
-    if already:
-        return {"sent": False, "reason": "already_alerted"}
-
-    details = " · ".join(f"{name} ({days} hari pasif)" for name, days in sorted(stale_sources))
-    text = f"🩺 Pantauan Konektor SamSaku\n{details}\nPeriksa skrip Gmail / aplikasi Android jika Anda mengharapkan mutasi otomatis."
-    chat_id = resolve_owner_telegram_chat_id(db, owner_id, os.environ.get("TELEGRAM_USER_ID") or "")
-    if sender is not None:
-        sender(chat_id or "0", text, None)
-    else:
-        if not send_telegram_message(chat_id, text, None):
-            return {"sent": False, "reason": "not_configured"}
-
-    lock_owner(db, owner_id)
-    again = db.scalar(
-        select(Evidence.id).where(
-            Evidence.owner_id == owner_id,
-            Evidence.source == "telegram_health",
-            Evidence.external_id == marker_id,
-        )
-    )
-    if not again:
-        db.add(
-            Evidence(
-                owner_id=owner_id,
-                source="telegram_health",
-                external_id=marker_id,
-                digest=hashlib.sha256(marker_id.encode()).hexdigest(),
-                occurred_at=now_utc,
-                text=text,
-                status="posted",
-                parsed={"stale": [{"source": s, "days": d} for s, d in stale_sources]},
-            )
-        )
-    db.commit()
-    return {"sent": True, "stale": [s for s, _ in stale_sources]}
-
-
 def run_scheduled_cycle(
     db: Session,
     owner_id: str,
@@ -495,7 +403,7 @@ def run_scheduled_cycle(
     sender=None,
     document_sender=None,
 ) -> dict:
-    """Single idempotent scheduler pass: auto-post bills, Telegram reminders, daily recap, backups, health alert, file cleanup."""
+    """Single idempotent scheduler pass: auto-post bills, Telegram reminders, daily recap, backups, file cleanup."""
     bills_result = process_recurring_bills_tick(db, owner_id, now_dt=now_dt, sender=sender)
 
     recap_result: dict = {"sent": False, "reason": "disabled"}
@@ -519,14 +427,6 @@ def run_scheduled_cycle(
             logger.warning("Scheduled Telegram backup failed: %s", redact_secret_text(exc))
             backup_result = {"sent": False, "reason": "error"}
 
-    health_result: dict = {"sent": False, "reason": "skipped"}
-    try:
-        health_result = maybe_send_connector_health_alert(db, owner_id, now_dt=now_dt, sender=sender)
-    except Exception as exc:
-        db.rollback()
-        logger.warning("Scheduled connector health check failed: %s", redact_secret_text(exc))
-        health_result = {"sent": False, "reason": "error"}
-
     purged = 0
     try:
         purged = purge_expired_file_jobs(db, owner_id)
@@ -539,7 +439,6 @@ def run_scheduled_cycle(
         "reminded": bills_result["reminded"],
         "recap": recap_result,
         "backup": backup_result,
-        "connector_health": health_result,
         "purged_jobs": purged,
     }
 

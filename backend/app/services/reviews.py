@@ -23,15 +23,18 @@ def list_reviews(db: Session, owner_id: str) -> list[dict]:
     ]
 
 
+CONNECTOR_SOURCES = ("telegram",)
+
+
 def list_connections(db: Session, owner_id: str) -> list[dict]:
     latest = dict(
         db.execute(
             select(Evidence.source, func.max(Evidence.received_at))
-            .where(Evidence.owner_id == owner_id)
+            .where(Evidence.owner_id == owner_id, Evidence.source.in_(CONNECTOR_SOURCES))
             .group_by(Evidence.source)
         ).all()
     )
-    return [{"source": source, "last_received_at": latest.get(source)} for source in ("bca", "gopay", "telegram")]
+    return [{"source": source, "last_received_at": latest.get(source)} for source in CONNECTOR_SOURCES]
 
 
 def resolve_review(db: Session, owner_id: str, key: str, data: ResolveIn) -> tuple[dict, bool]:

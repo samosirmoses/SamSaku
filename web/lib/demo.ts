@@ -1116,8 +1116,6 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             category_hints: buildDemoCategoryHints(store.categories, computeDemoMerchants(store)),
             summary: compactSummary,
             connections: [
-                { source: "bca", last_received_at: null },
-                { source: "gopay", last_received_at: null },
                 { source: "telegram", last_received_at: null },
             ],
         };
@@ -1996,8 +1994,6 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
     }
     if (pathname === "/connections")
         return [
-            { source: "bca", last_received_at: null },
-            { source: "gopay", last_received_at: null },
             { source: "telegram", last_received_at: null },
         ];
 

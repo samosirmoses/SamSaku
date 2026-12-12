@@ -13,7 +13,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | **Pemilik (Supabase JWT)** | `Authorization: Bearer <access_token>` | PWA produksi dengan Supabase Auth (`OWNER_ID` terisi) |
 | **Pemilik (Self-Hosted Session Cookie)** | Cookie `samsaku_session` (`HttpOnly`, `SameSite=Strict`, `Path=/v1`, bertanda HMAC-SHA256) | PWA produksi VPS mandiri (diterbitkan oleh `POST /v1/auth/session`) |
 | **Pemilik (Self-Hosted Token)** | `X-Dev-Token: <SAMSAKU_DEV_TOKEN>` | Skrip otomasi, CLI, tes, atau klien API langsung tanpa cookie |
-| **Konektor Eksternal** | `Authorization: Bearer <BCA_TOKEN \| GOPAY_TOKEN \| TELEGRAM_TOKEN>` | Gmail Apps Script & Android APK |
+| **Intake Generik** | `Authorization: Bearer <BCA_TOKEN \| GOPAY_TOKEN \| TELEGRAM_TOKEN>` | Tanpa klien resmi saat ini; tertutup bila token kosong |
 | **Webhook Telegram** | `X-Telegram-Bot-Api-Secret-Token: <secret>` | Server Telegram |
 | **Job Runner** | `X-Job-Token: <JOB_RUNNER_TOKEN>` | Cron / pemicu berkala `POST /v1/jobs/tick` |
 
@@ -71,8 +71,8 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | --- | --- | --- |
 | `GET` | `/v1/reviews` | Daftar bukti berstatus `review` |
 | `POST` | `/v1/reviews/{key}/resolve` | Selesaikan bukti: `link`, `post`, atau `ignore` (`409 Conflict` jika replay berbeda setelah selesai) |
-| `GET` | `/v1/connections` | Waktu terakhir menerima bukti dari `bca`, `gopay`, `telegram` |
-| `POST` | `/v1/events/{source}` | Terima mutasi dari konektor (`bca`, `gopay`, `telegram`) |
+| `GET` | `/v1/connections` | Waktu terakhir menerima bukti dari `telegram` |
+| `POST` | `/v1/events/{source}` | API intake generik untuk bukti mentah (`bca`, `gopay`, `telegram`); konektor Gmail & Android sudah dihapus sehingga saat ini tanpa klien resmi |
 | `POST` | `/v1/webhooks/telegram` | Terima update pesan/foto/callback tombol inline Telegram (instant auto-save tunggal & **batch multi-baris** `{update_id}:{line_no}`, tombol `[Ganti Kategori]` yang otomatis melatih kamus merchant / `[Ganti Dompet]` / `[Hapus]`, tombol pengingat tagihan `[✓ Tandai Lunas]` `bpay|...` & `[Lewati]` `bskip|...`, dedup `update_id` & SHA-256 foto, atau antrean `review` bila ambigu/duplikat) |
 
 ### Impor Excel, Scan Struk AI & Laporan

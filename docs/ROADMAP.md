@@ -10,7 +10,7 @@
 2. **Satu Kebenaran di Backend (*Compute Once in WIB*)** — seluruh metrik keuangan dihitung 1 kali di backend dalam zona waktu `Asia/Jakarta` (WIB) menggunakan integer Rupiah bulat (`BigInteger`) dan query batch O(1) bebas `lock_owner` pada endpoint baca. Komponen React murni merender data tanpa rumus *fallback* lokal; simulasi mode Sandbox terisolasi penuh di `web/lib/demo.ts`.
 3. **Satu Rumah per Informasi (*Zero UI Overlap*)** — tidak ada widget kembar lintas halaman, tidak ada tumpukan banner peringatan di atas layar, dan tidak ada duplikasi tombol aksi utama.
 4. **Mode Baca Tenang & Gaya *Flat-Clean*** — halaman menampilkan progres, *insight* tajam, dan aksi 1-klik tanpa form permanen yang memenuhi layar (form pembuatan/pengaturan dibuka *on-demand* lewat Modal), menghindari *kotak-dalam-kotak* ber-border berlapis, serta menjaga setiap file modular `< 400` baris.
-5. **Kompatibilitas `/v1/*`** — kontrak untuk APK Android (`android/`), Gmail Apps Script (`connectors/gmail/`), laporan (`GET /v1/summary`), dan webhook Telegram tetap terjaga.
+5. **Kompatibilitas `/v1/*`** — kontrak untuk laporan (`GET /v1/summary`), dan webhook Telegram tetap terjaga.
 
 ---
 
