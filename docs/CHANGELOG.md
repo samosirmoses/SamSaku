@@ -15,6 +15,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Form Catat & Beranda ringkas di HP pendek
+
+- **Form Catat muat di HP pendek (`web/styles/entry-compact.css`, `web/styles/entry.css`):** di layar setinggi `700px` ke bawah (mis. 360×640, iPhone SE 375×667) sheet dibuat setinggi layar dikurangi 8px dan jarak vertikal dipadatkan (nominal 46px, baris status 18px, catatan 34px, ikon kategori 28px, jarak numpad 4px), sehingga seluruh numpad dan tombol `Simpan` terlihat tanpa scroll (sebelumnya isi sheet harus digulir ±157px di 360×640). Target sentuh 44px dan tombol numpad 40px tetap; tinggi grid kategori tetap sama saat numpad dibuka/ditutup. Tinggi nominal kini lewat variabel `--entry-amount-h` sehingga tidak perlu `!important` baru.
+- **Label `Transfer` tidak terpotong** di HP selebar `380px` ke bawah (jarak tombol jenis dan ikon alat dirapatkan; `12px` di bawah `340px`).
+- **Hero lebih ringkas di HP (`web/styles/shell-hero.css`):** padding, jarak meta, pil `Aman`, dan arus kas dirapatkan; `Sisa Kas Siklus` menjadi satu baris label-kiri nilai-kanan. Tinggi Hero Beranda di 360×640 turun dari 386px ke 321px sehingga kartu pengingat ikut terlihat di layar pertama. Berlaku juga untuk Hero Tagihan, Dompet, Tabungan, dan Aset.
+- **Perapian `!important`:** `padding` Hero dan `max-height` sheet HP tidak lagi `!important` (baris `!important` di `web/styles` 109 → 107); aturan mati `.hero { padding: 18px 16px 16px }` di `responsive.css` yang selama ini kalah oleh `!important` dihapus.
+
+---
+
 ## [Belum dirilis] — Gerak halus & tampilan lebih bersih
 
 - **Sistem gerak (`web/styles/tokens.css`, `web/styles/motion.css`, `docs/UI_UX_RULES.md` §9.4):** token kurva (`--ease-out`, `--ease-in`, `--ease-standard`) dan durasi (`--dur-fast` 140ms, `--dur-base` 220ms, `--dur-slow` 320ms), lalu satu file `motion.css` untuk umpan balik tekan tombol (skala 0,97), konten halaman yang naik 6px saat pindah halaman (`.page-stage`), dialog tengah yang muncul dengan skala halus, sheet HP yang naik penuh dari bawah, drawer desktop dari kanan, toast dari bawah, serta bar progres yang terisi sekali saat tampil (bar rasio Hero bertemu di tengah). Semua dimatikan di `prefers-reduced-motion`.
