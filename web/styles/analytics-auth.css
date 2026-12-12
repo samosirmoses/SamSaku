@@ -337,10 +337,3 @@
     letter-spacing: -0.015em;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .dialog.sheet-dialog,
-  .dialog.drawer-dialog {
-    animation: none !important;
-  }
-}

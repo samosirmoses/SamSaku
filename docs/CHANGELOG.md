@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Gerak halus & tampilan lebih bersih
+
+- **Sistem gerak (`web/styles/tokens.css`, `web/styles/motion.css`, `docs/UI_UX_RULES.md` §9.4):** token kurva (`--ease-out`, `--ease-in`, `--ease-standard`) dan durasi (`--dur-fast` 140ms, `--dur-base` 220ms, `--dur-slow` 320ms), lalu satu file `motion.css` untuk umpan balik tekan tombol (skala 0,97), konten halaman yang naik 6px saat pindah halaman (`.page-stage`), dialog tengah yang muncul dengan skala halus, sheet HP yang naik penuh dari bawah, drawer desktop dari kanan, toast dari bawah, serta bar progres yang terisi sekali saat tampil (bar rasio Hero bertemu di tengah). Semua dimatikan di `prefers-reduced-motion`.
+- **Animasi keluar dialog (`web/components/ui/Modal.tsx`):** tombol tutup, `Esc`, klik backdrop, dan tombol kembali kini menutup dialog dengan animasi 140ms (`MODAL_EXIT_MS` 160ms) sebelum unmount; bila pemanggil menolak menutup, dialog tampil kembali. `transition: all` pada `button` diganti daftar properti eksplisit.
+- **Topbar tenang:** judul halaman di topbar desktop dan garis bawah topbar baru muncul setelah halaman digulir (*scroll-driven animation*, peningkatan progresif), sehingga judul tidak tampil dua kali di atas halaman.
+- **Transaksi → Harian lebih bersih (`DailyLedgerView.tsx`, `transactions.css`):** header grup harian satu baris; total harian tanpa pil, tombol `+ Catat` per hari menjadi tombol ikon `+` berlabel aksesibel, dan di HP tanggal dipendekkan (`Rabu, 30 Des`) tanpa jumlah transaksi.
+- **Form Catat di HP (`entry.css`):** jarak vertikal sheet dirapatkan sehingga baris terakhir numpad (`C`, `0`, `000`, `✓`) tidak lagi tertutup tombol `Simpan` di layar setinggi ±810px ke atas, tanpa mengubah tinggi sheet 92dvh maupun target sentuh 44px.
+- **Perapian:** label pemilih bulan tidak lagi patah dua baris di HP; token bernuansa Tailwind Slate (`--surface-muted`, `--surface-hover`, `#cbd5e1`) diganti token hangat dan dijaga tes; `var(--border)` yang tidak pernah didefinisikan diganti `var(--line)`.
+
+---
+
 ## [4.4.1] — 2026-12-11
 
 ### Rapikan categories.css di bawah 400 baris (#120)

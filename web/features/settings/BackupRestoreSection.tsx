@@ -97,7 +97,7 @@ export function BackupRestoreSection({
     }
 
     return (
-        <div className="backup-restore-box" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+        <div className="backup-restore-box" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
             <div style={{ marginBottom: 10 }}>
                 <strong>Uji Dekripsi &amp; Pulihkan Snapshot (.samsaku.enc)</strong>
                 <p className="muted" style={{ fontSize: 13, margin: "4px 0 0" }}>

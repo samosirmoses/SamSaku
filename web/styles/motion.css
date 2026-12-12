@@ -1,0 +1,226 @@
+/* === Gerak (UI_UX_RULES.md §9.4) ===
+ * Satu tempat untuk animasi antarmuka. Prinsipnya:
+ * - gerak menjawab aksi pengguna (buka, tutup, pindah halaman), bukan hiasan;
+ * - hanya transform & opacity yang dianimasikan, jadi tata letak tidak bergeser;
+ * - masuk memakai --ease-out, keluar lebih cepat memakai --ease-in;
+ * - tanpa pantulan, tanpa animasi berulang, semuanya mati di prefers-reduced-motion. */
+
+/* 1. Umpan balik tekan. Skala kecil, langsung kembali saat dilepas. */
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.month-btn:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
+.bottom-nav button:active .bottom-nav-add-circle {
+  transform: scale(0.94);
+}
+
+.bottom-nav-add-circle {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* 2. Pindah halaman: konten baru naik halus 6px. Header & sidebar tetap diam. */
+.page-stage {
+  animation: samsakuPageIn var(--dur-slow) var(--ease-out);
+}
+
+@keyframes samsakuPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* 3. Dialog, sheet, dan drawer. Masuk dengan --dur-base/--dur-slow, keluar --dur-fast
+ * (Modal.tsx menunda unmount selama MODAL_EXIT_MS). */
+.dialog[open] {
+  animation: samsakuDialogIn var(--dur-base) var(--ease-out);
+}
+
+.dialog[open]::backdrop {
+  animation: samsakuFadeIn var(--dur-base) var(--ease-out);
+}
+
+.dialog.is-closing {
+  animation: samsakuDialogOut var(--dur-fast) var(--ease-in) forwards;
+}
+
+.dialog.is-closing::backdrop {
+  animation: samsakuFadeOut var(--dur-fast) var(--ease-in) forwards;
+}
+
+@media (min-width: 769px) {
+  .dialog.drawer-dialog[open] {
+    animation: samsakuDrawerIn var(--dur-slow) var(--ease-out);
+  }
+
+  .dialog.drawer-dialog.is-closing {
+    animation: samsakuDrawerOut var(--dur-fast) var(--ease-in) forwards;
+  }
+}
+
+@media (max-width: 768px) {
+  .dialog.sheet-dialog[open],
+  .dialog.drawer-dialog[open] {
+    animation: samsakuSheetUp var(--dur-slow) var(--ease-out);
+  }
+
+  .dialog.sheet-dialog.is-closing,
+  .dialog.drawer-dialog.is-closing {
+    animation: samsakuSheetDown var(--dur-fast) var(--ease-in) forwards;
+  }
+}
+
+@keyframes samsakuDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes samsakuDialogOut {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+
+@keyframes samsakuDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes samsakuDrawerOut {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes samsakuSheetUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes samsakuSheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes samsakuFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes samsakuFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 4. Toast muncul dari bawah. transform ikut menyimpan translateX(-50%) milik .toast. */
+.toast {
+  animation: samsakuToastIn var(--dur-base) var(--ease-out);
+}
+
+@keyframes samsakuToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+/* 5. Bar progres terisi sekali saat tampil. Bar rasio Hero bertemu di tengah. */
+.bar-track > .bar,
+.hero-ratio-in {
+  transform-origin: left center;
+  animation: samsakuBarGrow 640ms var(--ease-out);
+}
+
+.hero-ratio-out {
+  transform-origin: right center;
+  animation: samsakuBarGrow 640ms var(--ease-out);
+}
+
+@keyframes samsakuBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 6. Baris daftar dan navigasi: warna latar berganti halus saat hover/aktif. */
+.tx-list .tx,
+.side-links button,
+.bottom-nav button {
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+/* 7. Topbar tenang: judul halaman di topbar desktop dan garis bawah topbar baru muncul
+ * setelah judul h1 tergulir keluar. Peningkatan progresif: browser tanpa scroll-driven
+ * animation tetap menampilkan keduanya seperti biasa. */
+@supports (animation-timeline: scroll()) {
+  .topbar {
+    animation: samsakuTopbarLine linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 24px;
+  }
+
+  @media (min-width: 769px) {
+    .desktop-page-crumb {
+      animation: samsakuCrumbIn linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 48px 104px;
+    }
+  }
+}
+
+@keyframes samsakuTopbarLine {
+  from {
+    border-bottom-color: transparent;
+  }
+}
+
+@keyframes samsakuCrumbIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .month-btn:active,
+  .chip:active,
+  .bottom-nav button:active .bottom-nav-add-circle {
+    transform: none;
+  }
+
+  .page-stage,
+  .topbar,
+  .desktop-page-crumb,
+  .toast,
+  .bar-track > .bar,
+  .hero-ratio-in,
+  .hero-ratio-out,
+  .dialog[open],
+  .dialog[open]::backdrop,
+  .dialog.is-closing,
+  .dialog.is-closing::backdrop,
+  .dialog.drawer-dialog[open],
+  .dialog.drawer-dialog.is-closing,
+  .dialog.sheet-dialog[open],
+  .dialog.sheet-dialog.is-closing {
+    animation: none;
+  }
+}

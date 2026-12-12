@@ -243,6 +243,7 @@ function SamSakuAppInner() {
                         onFlushOutbox={() => void flushOutbox()}
                     />
 
+                    <div className="page-stage" key={page}>
                     <PageHeader
                         page={page}
                         month={month}
@@ -310,6 +311,7 @@ function SamSakuAppInner() {
                             onSelectCategory={setSelectedCategory}
                         />
                     )}
+                    </div>
                 </div>
             </main>
 
