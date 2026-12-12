@@ -14,7 +14,8 @@ This roadmap defines the phased stabilization and product evolution plan for **S
 - **Nightly Check-In (Evening):** **Web PWA** → clean Daily / Calendar transaction log, wallet balances, budgets, and spending charts.
 - **Periodic Catch-Up:** **Excel `.xlsx` Importer** (bulk BCA/bank statements) + lightweight **CSV** export.
 - **Retained Accounting Primitives:** Expense, Income, Transfer, Splits, Refunds, Budgets, and Simple Goals/Envelopes.
-- **Frozen / Out-of-Scope for Active Investment:** Android APK (`android/`) and Gmail Apps Script (`connectors/gmail/`) are frozen (existing `/v1/*` contracts remain backward-compatible per [`AGENTS.md`](AGENTS.md)); WeasyPrint A4 PDF and `web/lib/demo.ts` Sandbox are candidates for retirement/slimming in Milestone 3.
+- **Removed:** Android APK and Gmail Apps Script connectors were removed from the repo (not usable yet); Telegram is the only connector.
+- **Out-of-Scope for Active Investment:** WeasyPrint A4 PDF and `web/lib/demo.ts` Sandbox are candidates for retirement/slimming in Milestone 3.
 
 ---
 
@@ -150,4 +151,4 @@ Before marking any milestone complete, all applicable checks from [`AGENTS.md`](
 2. `alembic upgrade head` (and `downgrade` round-trip whenever a migration is added)
 3. `python ops/export_openapi.py --check`
 4. `npm run typecheck && npm run build` in `web/`
-5. `node --test connectors/gmail/tests/sync.test.cjs`
+5. `node --test .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`

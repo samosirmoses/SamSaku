@@ -71,6 +71,7 @@
   position: relative;
   overflow: hidden;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .month-btn input {

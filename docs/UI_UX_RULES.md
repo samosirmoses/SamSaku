@@ -104,7 +104,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Satu pekerjaan, satu halaman. Urutannya: Beranda, Transaksi, Rencana (Anggaran, Tagihan, Tabungan), Harta (Dompet, Aset & Investasi), Wawasan (Analisa, Kategori).
-2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir.
+2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Di HP (`440px` ke bawah) Hero memakai jarak ringkas dan baris tunggal terakhir arus kas (mis. `Sisa Kas Siklus`) tampil satu baris label-kiri nilai-kanan, supaya kartu berikutnya ikut terlihat di layar pertama.
 3. Desktop memakai sidebar berkelompok dengan badge jumlah tagihan jatuh tempo dan satu tombol utama `+ Catat`.
 4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. `Catat` membuka pilihan aksi cepat. `Menu` membuka grid halaman lainnya dengan badge tagihan.
 5. Mobile tidak memakai menu hamburger. Halaman turunan seperti Profil menampilkan tombol `Kembali` dengan ikon `ArrowLeft` di kiri atas.
@@ -161,7 +161,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 2. Tombol `Semua` membuka sheet berisi pencarian dan grid kategori 4 kolom yang sama lebar, dengan ikon di atas dan nama di bawah.
 3. Scan Struk, Ketik Cepat, Split Kategori, Refund, dan Jadikan Tagihan Rutin dibuka dari sheet atau menu opsi, tidak tampil di layar utama.
 4. Tata letak tidak boleh bergeser saat mengetik:
-   - di HP tinggi sheet tetap `92dvh`, numpad dan tombol simpan menempel di bawah;
+   - di HP tinggi sheet tetap `92dvh`, numpad dan tombol simpan menempel di bawah; di HP pendek (tinggi layar `700px` ke bawah, mis. 360×640 dan iPhone SE) sheet setinggi layar dikurangi `8px` dan jarak vertikal dipadatkan (`web/styles/entry-compact.css`) sehingga seluruh numpad dan tombol simpan tetap terlihat tanpa scroll;
    - ekspresi kalkulator, pesan tersimpan, dan status scan tampil di satu baris bertinggi tetap di bawah nominal;
    - ukuran grid kategori tidak berubah saat numpad dibuka atau ditutup;
    - di HP, mengetuk nominal membuka numpad (bukan keyboard sistem), dan mengetuk catatan menutup numpad.
@@ -177,6 +177,17 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 1. Pengguna yang belum login melihat halaman login dengan logo SamSaku dan tautan kecil `Lihat Simulasi Demo` di bawah. Jangan langsung membuka dashboard berisi data contoh. Alur akun diatur `SPEC.md` §5.
 2. Animasi yang berulang terus, yang lebih dari 1 detik, dan animasi muncul sheet dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Spinner pemuatan boleh tetap berputar.
 3. Setiap file di `web/app`, `web/components`, `web/features`, `web/hooks`, `web/lib`, dan `web/styles` kurang dari 400 baris (sama dengan `AGENTS.md` §2). CSS ditaruh di file per domain, bukan file penimpa bernama versi.
+4. Gerak (animasi dan transisi) memakai token di `tokens.css`: kurva `--ease-out` (masuk), `--ease-in` (keluar), `--ease-standard` (perubahan warna), durasi `--dur-fast` (140ms), `--dur-base` (220ms), `--dur-slow` (320ms). Animasi masuk dan keluar dikumpulkan di `web/styles/motion.css`.
+   - Yang dianimasikan hanya `transform`, `opacity`, dan warna. Lebar bar progres boleh bertransisi. Jangan menganimasikan `height`, `margin`, `padding`, atau posisi yang menggeser konten lain (sejalan dengan §6.4).
+   - `transition: all` dilarang. Sebutkan propertinya satu per satu.
+   - Tanpa pantulan atau *overshoot*: kurva tidak boleh melewati nilai akhirnya. Respons UI paling lama `--dur-slow`; bar progres yang terisi saat tampil paling lama 700ms.
+   - Dialog dan sheet: masuk dengan `--dur-base` (dialog tengah) atau `--dur-slow` (sheet dari bawah, drawer dari kanan), keluar dengan `--dur-fast`. Animasi keluar dijalankan `Modal.tsx` untuk tombol tutup, `Esc`, klik backdrop, dan tombol kembali.
+   - Pindah halaman: konten halaman (`.page-stage`) naik 6px sambil muncul. Sidebar, topbar, dan bar bawah tidak ikut bergerak.
+
+**Panduan**
+
+- Gerak menjawab aksi pengguna, bukan hiasan. Satu hal bergerak dalam satu waktu. Angka nominal tidak dihitung naik (*count-up*).
+- Elemen yang tergulir boleh memakai *scroll-driven animation* sebagai peningkatan progresif, misalnya judul topbar desktop yang baru muncul setelah `h1` tergulir. Tanpa dukungan browser, tampilan tetap seperti biasa.
 
 ---
 

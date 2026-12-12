@@ -62,7 +62,7 @@ function bodyPrRilis({ versi, versiLama, level, alasan, prs, catatan }) {
     `## ✅ Rilis v${versi} siap di-merge ke \`main\``,
     '',
     '> **Langkah Anda**',
-    '> 1. PR ini dibuat bot, jadi CI-nya menunggu persetujuan: klik **Approve and run workflows** di bagian bawah PR, lalu tunggu cek **Backend & Web** dan **Android Build** hijau.',
+    '> 1. PR ini dibuat bot, jadi CI-nya menunggu persetujuan: klik **Approve and run workflows** di bagian bawah PR, lalu tunggu cek **Backend & Web** hijau.',
     '> 2. Merge dengan **Create a merge commit** (jangan *Squash*/*Rebase*, agar riwayat `main` dan `develop` tetap satu garis).',
     '> 3. Setelah merge, workflow membuat tag + GitHub Release dan PR balik `main → develop`; merge PR balik itu juga.',
     '> 4. Deploy ke VPS tetap manual (`docs/VPS_DEPLOYMENT.md`).',

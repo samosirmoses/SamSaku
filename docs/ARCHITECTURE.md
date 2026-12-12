@@ -9,7 +9,7 @@ Dokumen ini menjelaskan struktur kode, alur data utama, dan strategi efisiensi m
 ```mermaid
 flowchart LR
     User["Browser / PWA (HP & Desktop)"]
-    Ext["Konektor (Gmail / Android / Telegram)"]
+    Ext["Bot Telegram"]
 
     subgraph VPS["VPS Murah (Docker Compose: compose.prod.yaml)"]
         Caddy["caddy (128 MB)\nStatic /srv/web + HTTPS + zstd/gzip"]
@@ -21,7 +21,7 @@ flowchart LR
     Gemini["Gemini Vision API\n(Scan struk)"]
 
     User -->|"HTTPS + WS /v1/ws"| Caddy
-    Ext -->|"HTTPS /v1/events/* & webhook"| Caddy
+    Ext -->|"HTTPS webhook /v1/webhooks/telegram"| Caddy
     Caddy -->|"Static PWA (immutable cache)"| User
     Caddy -->|"/v1/* & /health"| API
     API -->|"Pool 4+2 koneksi"| DB
@@ -141,11 +141,13 @@ web/
 │   ├── entry-sheet.css      # Clean Calculator Sheet, pil dompet/tanggal & grid ikon kategori 4 kolom
 │   ├── analytics-auth.css   # Ringkasan siklus/bridge/laju Analisa, layar auth tenang, polish bottom-nav & override <= 440px
 │   ├── entry.css            # Form input transaksi: sheet mobile bertinggi tetap (anti layout shift) & baris saldo tersamar
+│   ├── entry-compact.css    # Form input transaksi di HP pendek (<= 700px) dan sempit (<= 380px): sheet hampir penuh layar, jarak dipadatkan
 │   ├── health-overview.css  # Tab Analisa → Kesehatan: skor, 4 rasio, rekomendasi, cakupan & waterfall
 │   ├── health-forecast.css  # Tab Analisa → Kesehatan: proyeksi saldo 30 hari, progres target & grup akordeon
 │   ├── analytics-tree.css   # Tab Analisa → Siklus Ini: chip laju anggaran & baris pohon kategori bersarang
 │   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
-│   └── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
+│   ├── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
+│   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
@@ -245,5 +247,5 @@ sequenceDiagram
 
 ## 5. Versi & Changelog
 
-- **`VERSION` (root) adalah satu-satunya sumber versi SemVer.** `ops/version.py set|bump` menyalinnya ke `backend/app/main.py` (FastAPI → `/health` & `info.version` OpenAPI), `web/package.json` (dibaca `web/lib/serverHealth.ts` → baris versi di Profil), `docs/openapi.json`, dan `android/app/build.gradle.kts` (`versionName`, `versionCode = MAJOR×10000 + MINOR×100 + PATCH`). `backend/tests/test_versioning.py` gagal bila salah satunya berbeda dari `VERSION`.
+- **`VERSION` (root) adalah satu-satunya sumber versi SemVer.** `ops/version.py set|bump` menyalinnya ke `backend/app/main.py` (FastAPI → `/health` & `info.version` OpenAPI), `web/package.json` (dibaca `web/lib/serverHealth.ts` → baris versi di Profil), dan `docs/openapi.json`. `backend/tests/test_versioning.py` gagal bila salah satunya berbeda dari `VERSION`.
 - **Changelog:** setiap perubahan menambah bagian `## [Belum dirilis] — <judul>`. Saat rilis, `ops/changelog.py release <versi>` menggabungkan semuanya menjadi satu bagian `## [<versi>] — <tanggal>` (judul entri turun menjadi `###`), dan `ops/changelog.py notes <versi>` mencetak isinya untuk catatan rilis.

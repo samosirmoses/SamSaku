@@ -1,10 +1,17 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useBackLayer } from "../../hooks/useBackStack";
 
 let openModalCount = 0;
 let savedBodyOverflow = "";
+
+/** Lama animasi keluar dialog/sheet; sama dengan `--dur-fast` + sedikit jeda di motion.css. */
+export const MODAL_EXIT_MS = 160;
+
+function prefersReducedMotion(): boolean {
+    return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
 
 export type ModalVariant = "default" | "sheet" | "drawer";
 
@@ -27,14 +34,38 @@ export function Modal({
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
     const titleId = useId();
+    const [closing, setClosing] = useState(false);
+    const closingRef = useRef(false);
+    const mountedRef = useRef(true);
+
+    // Tutup dari dalam dialog (X, Esc, backdrop, tombol kembali) diberi animasi keluar singkat.
+    // Bila pemanggil menolak menutup (mis. sedang memproses), dialog kembali tampil.
+    const requestClose = useCallback(() => {
+        if (closingRef.current) return;
+        if (prefersReducedMotion()) {
+            closeRef.current?.();
+            return;
+        }
+        closingRef.current = true;
+        setClosing(true);
+        window.setTimeout(() => {
+            closeRef.current?.();
+            window.setTimeout(() => {
+                if (!mountedRef.current) return;
+                closingRef.current = false;
+                setClosing(false);
+            }, 0);
+        }, MODAL_EXIT_MS);
+    }, []);
 
     const handleBack = useCallback(() => {
-        closeRef.current?.();
+        requestClose();
         return true;
-    }, []);
+    }, [requestClose]);
     useBackLayer(true, handleBack);
 
     useEffect(() => {
+        mountedRef.current = true;
         const d = ref.current;
         const origin = document.activeElement as HTMLElement | null;
         d?.showModal();
@@ -44,6 +75,7 @@ export function Modal({
         }
         openModalCount += 1;
         return () => {
+            mountedRef.current = false;
             openModalCount = Math.max(0, openModalCount - 1);
             if (openModalCount === 0) {
                 document.body.style.overflow = savedBodyOverflow;
@@ -58,18 +90,18 @@ export function Modal({
 
     return (
         <dialog
-            className={`dialog ${variantClass} ${wide ? "wide-dialog" : ""}`.trim()}
+            className={`dialog ${variantClass} ${wide ? "wide-dialog" : ""} ${closing ? "is-closing" : ""}`.replace(/\s+/g, " ").trim()}
             ref={ref}
             aria-labelledby={titleId}
             onCancel={e => {
                 e.preventDefault();
-                closeRef.current?.();
+                requestClose();
             }}
             onClick={e => {
                 if (e.target === e.currentTarget) {
                     const r = e.currentTarget.getBoundingClientRect();
                     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
-                        onClose();
+                        requestClose();
                     }
                 }
             }}
@@ -82,7 +114,7 @@ export function Modal({
                     <h2 id={titleId}>{title}</h2>
                     {subtitle && <small className="dialog-subtitle">{subtitle}</small>}
                 </div>
-                <button type="button" className="icon-btn dialog-close-btn" aria-label="Tutup" onClick={onClose}>
+                <button type="button" className="icon-btn dialog-close-btn" aria-label="Tutup" onClick={requestClose}>
                     <X size={19} />
                 </button>
             </div>

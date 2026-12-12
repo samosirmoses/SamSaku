@@ -42,7 +42,7 @@ docker compose up --build
 | **Backend API** | `backend/` — FastAPI berlapis (`core/`, `models/`, `schemas/`, `services/`, `routers/`), SQLAlchemy 2.0, Alembic, PostgreSQL 16. |
 | **Dokumen & AI** | `openpyxl` (Excel), Gemini Vision API (scan struk, tanpa Tesseract lokal), Jinja2 + WeasyPrint dalam subprocess terisolasi (PDF). |
 | **Edge & Proxy** | Caddy 2 (`ops/Caddyfile`) — HTTPS otomatis, kompresi `zstd`/`gzip`, melayani static PWA + reverse proxy `/v1/*`. |
-| **Konektor** | `connectors/gmail/` (Apps Script mutasi BCA), `android/` (APK notifikasi GoPay/Gojek), Webhook/Poller Telegram. |
+| **Konektor** | Bot Telegram (webhook HTTPS atau long-polling). |
 
 ---
 
@@ -53,11 +53,10 @@ backend/   python -m pytest
 repo/      python ops/export_openapi.py --check
 repo/      python ops/version.py check
 web/       npm run typecheck && npm test && npm run build
-repo/      node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
-android/   gradle :app:assembleDebug
+repo/      node --test .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs
 ```
 
-Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dan `develop` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, konektor Gmail, build PWA, dan build APK Android. Pada PR ke `develop`, build APK hanya dijalankan bila PR menyentuh `android/` (atau `verify.yml`); push dan PR ke `main` selalu membangun APK.
+Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dan `develop` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, tes skrip pipeline, dan build PWA.
 
 Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/`develop` dijelaskan di [AGENTS.md §5](AGENTS.md) dan [docs/plans/ai-team-pipeline.md](docs/plans/ai-team-pipeline.md).
 

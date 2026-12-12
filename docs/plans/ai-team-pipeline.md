@@ -23,6 +23,7 @@ Riwayat: disusun dari diskusi desain dengan Claude Code, lalu direview Antigravi
 
 ## Penyimpangan dari Rencana
 
+- **Pasca Tahap 2B — Android & Gmail dihapus (permintaan PO):** folder `android/` dan `connectors/gmail/` dihapus karena belum bisa digunakan; job CI `changes` (*Detect Changes*) dan `android` (*Android Build*) ikut dihapus, `qa-review` dan `ci-gagal` kini hanya bergantung pada `application`. Cek wajib ruleset `lindungi-main`/`lindungi-develop` harus disisakan `Backend & Web` saja; bila `Android Build` masih terdaftar, PR tidak bisa di-merge karena cek itu tidak pernah dilaporkan lagi.
 - **Tahap 1A (PR #17 + pengaturan repo):**
   - Ruleset dibuat via REST API dengan nama `lindungi-main` dan `lindungi-develop`, tanpa *bypass actor* (pemilik pun wajib lewat PR). Cek wajib: `application` + `android`; job `changes` sengaja tidak diwajibkan.
   - Pengaturan repo `delete_branch_on_merge` dinyalakan atas permintaan PO, sehingga branch tiket terhapus otomatis juga saat PO merge manual.
@@ -206,8 +207,8 @@ Fase 1 hanya memakai bagian dari `status:ready` ke bawah; tiket ditulis manual o
 
 | Ruleset | Target | Aturan |
 |---|---|---|
-| `main` | `main` | Wajib PR; wajib cek `Backend & Web` (job `application`) + `Android Build` (job `android`); blokir force-push & hapus branch; tanpa approval wajib (PO tidak bisa approve PR sendiri). |
-| `develop` | `develop` | Wajib PR; wajib cek `Backend & Web` (job `application`) + `Android Build` (job `android`); blokir force-push & hapus branch; tanpa approval wajib; *require up to date* **mati**. |
+| `main` | `main` | Wajib PR; wajib cek `Backend & Web` (job `application`); blokir force-push & hapus branch; tanpa approval wajib (PO tidak bisa approve PR sendiri). |
+| `develop` | `develop` | Wajib PR; wajib cek `Backend & Web` (job `application`); blokir force-push & hapus branch; tanpa approval wajib; *require up to date* **mati**. |
 
 Catatan: selama Fase 1–2, Dev memakai akun PO (lihat §8), sehingga ruleset **tidak** bisa mencegah Dev me-merge ke `main`. Pencegahnya baru instruksi + pengecekan QA. Ini risiko yang diterima sementara dan ditutup di Fase 3 dengan akun bot.
 
@@ -300,7 +301,7 @@ Workflow terjadwal tiap jam:
 ## 11. CI (`verify.yml`)
 
 - Tambah `develop` pada `push` dan `pull_request`.
-- Job `android` dijalankan hanya bila PR menyentuh `android/**` **atau** base-nya `main`. Filter dibuat **di tingkat job** (job pendeteksi perubahan + `if:`), **bukan** `paths:` di tingkat workflow: workflow yang dilewati karena `paths:` membuat cek wajib menggantung di status *Expected* sehingga PR tidak pernah bisa di-merge, sedangkan job yang dilewati via `if:` dihitung lulus.
+- ~~Job `android` dijalankan hanya bila PR menyentuh `android/**` **atau** base-nya `main`.~~ Job `android` dan job pendeteksi `changes` dihapus bersama folder `android/` (lihat *Penyimpangan dari Rencana*). Pelajaran yang tetap berlaku: jangan memakai `paths:` di tingkat workflow untuk job yang menjadi cek wajib, karena cek wajib akan menggantung di status *Expected*.
 - Postgres tidak ditambahkan ke lingkungan Dev; CI (Postgres 16) adalah penjaganya, dan QA baru berjalan setelah CI hijau (§7.1).
 
 ## 12. Model & Effort per Peran

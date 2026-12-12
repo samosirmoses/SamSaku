@@ -22,8 +22,10 @@
 @import "../styles/entry-sheet.css";
 @import "../styles/analytics-auth.css";
 @import "../styles/entry.css";
+@import "../styles/entry-compact.css";
 @import "../styles/health-overview.css";
 @import "../styles/health-forecast.css";
 @import "../styles/analytics-tree.css";
 @import "../styles/planning.css";
 @import "../styles/categories.css";
+@import "../styles/motion.css";

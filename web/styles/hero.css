@@ -133,13 +133,13 @@
 }
 
 .privacy-toggle-inline.card-tone {
-  border-color: var(--border);
-  background: var(--surface-muted);
+  border-color: var(--line);
+  background: var(--paper-subtle);
   color: var(--muted);
 }
 
 .privacy-toggle-inline.card-tone:hover {
-  background: var(--surface-hover);
+  background: var(--pine-soft);
   color: var(--ink);
 }
 

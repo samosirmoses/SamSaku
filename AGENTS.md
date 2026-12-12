@@ -15,7 +15,7 @@ Setiap perubahan fitur, endpoint API, skema database, perilaku UI, atau konfigur
 5. **`docs/VPS_DEPLOYMENT.md`**: Wajib diperbarui jika mengubah environment variable, `compose.prod.yaml`, `Caddyfile`, atau prosedur backup/deploy.
 6. **`docs/UI_UX_RULES.md`**: Konstitusi wajib sistem desain, palet warna *Warm Quiet Luxury*, navigasi 4 pilar, *Bottom Sheet*, dan aturan anti-AI aesthetic pada frontend; wajib dipatuhi dan dijaga sinkron bila ada perubahan standar UI/UX.
 7. **`docs/CHANGELOG.md`**: Tambahkan entri ringkas (Bahasa Indonesia) di bagian paling atas untuk setiap perubahan bermakna, dengan judul `## [Belum dirilis] — <judul>`.
-8. **Versi**: file `VERSION` di root adalah satu-satunya sumber versi. **Jangan** mengubah versi secara manual di `backend/app/main.py`, `web/package.json`, `docs/openapi.json`, atau `android/app/build.gradle.kts`, dan jangan mengganti `[Belum dirilis]` menjadi nomor versi; keduanya hanya dilakukan saat rilis lewat `ops/version.py` dan `ops/changelog.py` (lihat `docs/ARCHITECTURE.md` §5).
+8. **Versi**: file `VERSION` di root adalah satu-satunya sumber versi. **Jangan** mengubah versi secara manual di `backend/app/main.py`, `web/package.json`, atau `docs/openapi.json`, dan jangan mengganti `[Belum dirilis]` menjadi nomor versi; keduanya hanya dilakukan saat rilis lewat `ops/version.py` dan `ops/changelog.py` (lihat `docs/ARCHITECTURE.md` §5).
 
 ### Blueprint Multi-Tahap (`docs/plans/`)
 
@@ -35,7 +35,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
 - Pertahankan arsitektur berlapis: `core/`, `models/`, `schemas/`, `services/`, `routers/`.
 - **Dilarang** menaruh query database kompleks atau logika bisnis langsung di `routers/` atau `main.py` — letakkan di `services/`.
 - Gunakan SQLAlchemy 2.0 `Mapped` / `mapped_column` untuk semua model baru.
-- **Pertahankan kompatibilitas `/v1/*`** agar APK Android (`android/`), Google Apps Script (`connectors/gmail/`), dan webhook Telegram tidak rusak.
+- **Pertahankan kompatibilitas `/v1/*`** agar PWA dan webhook Telegram tidak rusak.
 
 ### Frontend (`web/`)
 - **WAJIB mematuhi penuh konstitusi desain di `@[docs/UI_UX_RULES.md](docs/UI_UX_RULES.md)`** (estetika *Warm Quiet Luxury* `#183D35` + `#E7D0A2` di atas `#F7F5F0` / `#0C1412`, larangan *Tailwind Slate* / *box-in-a-box* / badge redundan, kanvas tengah `max-width: 920px`, *Mobile Bottom Sheet*, *History Back Stack*, 40+ ikon *squircle* kurasi, analisa bebas grafik gepeng, dan *Clean Calculator Sheet* + *Grid Kategori 4 Kolom*).
@@ -67,7 +67,7 @@ Pekerjaan yang dipecah ke beberapa tahap/PR (atau dikerjakan bergantian oleh beb
   1. `python -m pytest` di `backend/` (termasuk `test_performance.py` dan `test_docs_sync.py`)
   2. `alembic upgrade head` (jika ada migrasi baru)
   3. `npm run typecheck && npm test && npm run build` di `web/`
-  4. `node --test connectors/gmail/tests/sync.test.cjs .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+  4. `node --test .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
 - Tes backend lokal memakai SQLite secara default; tes PostgreSQL 16 sungguhan (`test_postgres.py`, `test_http_journey.py`) dan uji backup/restore hanya berjalan di CI. Untuk perubahan migrasi atau SQL khusus PostgreSQL, hasil CI adalah penentu.
 
 ---

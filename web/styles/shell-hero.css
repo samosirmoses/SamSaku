@@ -146,7 +146,7 @@
   color: var(--hero-fg) !important;
   border: 1px solid color-mix(in srgb, var(--brass-bright) 16%, transparent) !important;
   box-shadow: var(--hero-shadow) !important;
-  padding: 24px 26px 22px !important;
+  padding: 24px 26px 22px;
 }
 
 .hero:before {
@@ -224,3 +224,42 @@
   height: 100%;
 }
 
+/* Hero di HP (<= 440px): lebih ringkas supaya kartu berikutnya di Beranda ikut terlihat
+ * di layar pertama. Susunan dan isi tetap sama; hanya jarak, dan baris tunggal terakhir
+ * di arus kas (mis. Sisa Kas Siklus) dibuat satu baris label-kiri nilai-kanan. */
+@media (max-width: 440px) {
+  .hero.clean-hero {
+    padding: 18px 18px 16px;
+  }
+
+  .clean-hero-main {
+    gap: 10px;
+  }
+
+  .hero-wealth-meta {
+    gap: 2px 12px;
+    margin-top: 6px;
+  }
+
+  .hero-safe-pill {
+    padding: 5px 11px;
+  }
+
+  .hero-cashflow-bar {
+    margin-top: 14px;
+    padding-top: 12px;
+    gap: 10px 14px;
+  }
+
+  .hero-cf-item:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hero-ratio-track {
+    margin-top: 10px;
+  }
+}

@@ -86,12 +86,12 @@ test('teks agen tidak bisa membuka tag HTML, kecuali di dalam code span', () => 
 
 test('CI gagal: tabel nama job, langkah Anda, dan penanda', () => {
   const { body, blocked } = m.komentarCiGagal([
-    { nama: 'Detect Changes', hasil: 'success' }, { nama: 'Backend & Web', hasil: 'failure' }, { nama: 'Android Build', hasil: 'skipped' },
+    { nama: 'Backend & Web', hasil: 'failure' }, { nama: 'QA Review', hasil: 'skipped' },
   ], { headSha: SHA, runUrl: 'https://example.invalid/run/9', runId: 9, gagal: 0 });
   assert.equal(blocked, false);
   assert.match(body, /^## ❌ CI gagal — Dev perlu memperbaiki/);
   assert.ok(body.includes('| Backend & Web | ❌ Gagal |'));
-  assert.ok(body.includes('| Android Build | ⏭️ Dilewati |'));
+  assert.ok(body.includes('| QA Review | ⏭️ Dilewati |'));
   assert.ok(body.includes('`gh run view 9 --log-failed`'));
   assert.equal(devTrigger.exec(body)[1], SHA);
   assert.ok(hitungGagal.test(body));

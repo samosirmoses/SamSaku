@@ -4,6 +4,35 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [5.0.0] — 2026-12-13
+
+### Hapus APK Android dan konektor Gmail
+
+- **Hapus kode (`android/`, `connectors/gmail/`):** APK Android (notifikasi GoPay) dan Google Apps Script (email myBCA) dihapus karena belum bisa digunakan. Bot Telegram kini satu-satunya konektor.
+- **CI (`.github/workflows/verify.yml`):** job `Detect Changes` dan `Android Build` dihapus, sehingga APK tidak lagi dibangun; tes `connectors/gmail/tests/sync.test.cjs` dikeluarkan dari perintah `node --test`. `QA Review` dan `Report CI Failure` kini hanya menunggu `Backend & Web`. Selama ruleset `main`/`develop` masih mewajibkan `Android Build`, job pengganti `android-placeholder` bernama sama hanya melaporkan lulus; hapus job itu setelah cek wajibnya dikeluarkan dari ruleset.
+- **Versi (`ops/version.py`):** `android/app/build.gradle.kts` bukan lagi target sinkron versi; batas `MINOR`/`PATCH` ≤ 99 (khusus `versionCode` Android) dihapus.
+- **Backend:** pengingat mingguan kesehatan konektor BCA/GoPay di scheduler dan env `SAMSAKU_CONNECTOR_STALE_DAYS` dihapus; `GET /v1/connections` (dan `connections` di `/v1/bootstrap`) kini hanya melaporkan `telegram`. API intake generik `POST /v1/events/{source}` tetap ada tanpa klien resmi dan tertutup selama token sumbernya kosong; data bukti lama `bca`/`gopay` tidak disentuh.
+- **Pengaturan:** keterangan *Status Konektor Otomatis* kini menyebut bot Telegram saja; mode contoh ikut disesuaikan.
+- **Dokumen:** `README.md`, `SPEC.md`, `AGENTS.md`, `ROADMAP.md`, `docs/{API,ARCHITECTURE,DATABASE,ROADMAP,VPS_DEPLOYMENT}.md`, `docs/agents/*`, `.claude/agents/ba.md`, `.env.example`, dan `ops/test-integrations.ps1` dibersihkan dari Android/Gmail.
+
+### Form Catat & Beranda ringkas di HP pendek
+
+- **Form Catat muat di HP pendek (`web/styles/entry-compact.css`, `web/styles/entry.css`):** di layar setinggi `700px` ke bawah (mis. 360×640, iPhone SE 375×667) sheet dibuat setinggi layar dikurangi 8px dan jarak vertikal dipadatkan (nominal 46px, baris status 18px, catatan 34px, ikon kategori 28px, jarak numpad 4px), sehingga seluruh numpad dan tombol `Simpan` terlihat tanpa scroll (sebelumnya isi sheet harus digulir ±157px di 360×640). Target sentuh 44px dan tombol numpad 40px tetap; tinggi grid kategori tetap sama saat numpad dibuka/ditutup. Tinggi nominal kini lewat variabel `--entry-amount-h` sehingga tidak perlu `!important` baru.
+- **Label `Transfer` tidak terpotong** di HP selebar `380px` ke bawah (jarak tombol jenis dan ikon alat dirapatkan; `12px` di bawah `340px`).
+- **Hero lebih ringkas di HP (`web/styles/shell-hero.css`):** padding, jarak meta, pil `Aman`, dan arus kas dirapatkan; `Sisa Kas Siklus` menjadi satu baris label-kiri nilai-kanan. Tinggi Hero Beranda di 360×640 turun dari 386px ke 321px sehingga kartu pengingat ikut terlihat di layar pertama. Berlaku juga untuk Hero Tagihan, Dompet, Tabungan, dan Aset.
+- **Perapian `!important`:** `padding` Hero dan `max-height` sheet HP tidak lagi `!important` (baris `!important` di `web/styles` 109 → 107); aturan mati `.hero { padding: 18px 16px 16px }` di `responsive.css` yang selama ini kalah oleh `!important` dihapus.
+
+### Gerak halus & tampilan lebih bersih
+
+- **Sistem gerak (`web/styles/tokens.css`, `web/styles/motion.css`, `docs/UI_UX_RULES.md` §9.4):** token kurva (`--ease-out`, `--ease-in`, `--ease-standard`) dan durasi (`--dur-fast` 140ms, `--dur-base` 220ms, `--dur-slow` 320ms), lalu satu file `motion.css` untuk umpan balik tekan tombol (skala 0,97), konten halaman yang naik 6px saat pindah halaman (`.page-stage`), dialog tengah yang muncul dengan skala halus, sheet HP yang naik penuh dari bawah, drawer desktop dari kanan, toast dari bawah, serta bar progres yang terisi sekali saat tampil (bar rasio Hero bertemu di tengah). Semua dimatikan di `prefers-reduced-motion`.
+- **Animasi keluar dialog (`web/components/ui/Modal.tsx`):** tombol tutup, `Esc`, klik backdrop, dan tombol kembali kini menutup dialog dengan animasi 140ms (`MODAL_EXIT_MS` 160ms) sebelum unmount; bila pemanggil menolak menutup, dialog tampil kembali. `transition: all` pada `button` diganti daftar properti eksplisit.
+- **Topbar tenang:** judul halaman di topbar desktop dan garis bawah topbar baru muncul setelah halaman digulir (*scroll-driven animation*, peningkatan progresif), sehingga judul tidak tampil dua kali di atas halaman.
+- **Transaksi → Harian lebih bersih (`DailyLedgerView.tsx`, `transactions.css`):** header grup harian satu baris; total harian tanpa pil, tombol `+ Catat` per hari menjadi tombol ikon `+` berlabel aksesibel, dan di HP tanggal dipendekkan (`Rabu, 30 Des`) tanpa jumlah transaksi.
+- **Form Catat di HP (`entry.css`):** jarak vertikal sheet dirapatkan sehingga baris terakhir numpad (`C`, `0`, `000`, `✓`) tidak lagi tertutup tombol `Simpan` di layar setinggi ±810px ke atas, tanpa mengubah tinggi sheet 92dvh maupun target sentuh 44px.
+- **Perapian:** label pemilih bulan tidak lagi patah dua baris di HP; token bernuansa Tailwind Slate (`--surface-muted`, `--surface-hover`, `#cbd5e1`) diganti token hangat dan dijaga tes; `var(--border)` yang tidak pernah didefinisikan diganti `var(--line)`.
+
+---
+
 ## [4.4.1] — 2026-12-11
 
 ### Rapikan categories.css di bawah 400 baris (#120)

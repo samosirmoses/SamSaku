@@ -28,6 +28,14 @@
   --radius-card: 22px;
   --radius-control: 13px;
   --radius-squircle: 14px;
+
+  /* Gerak (UI_UX_RULES.md §9.4): satu kurva, tiga durasi. Tanpa pantulan. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
   --danger-bg: #c24136;
   --danger-bg-hover: #a6342a;
   --danger-fg: #ffffff;
@@ -66,7 +74,7 @@
   --hero-fg: #f7f4ec;
   --hero-fg-strong: #ffffff;
   --hero-pill-fg: #f5e6c5;
-  --hero-icon-muted: #cbd5e1;
+  --hero-icon-muted: #d8d0bf;
   --hero-btn-primary-fg: #112923;
   --hero-btn-primary-hover: #f2dfb7;
   --hero-income-fg: #4ade80;
@@ -74,8 +82,6 @@
   --hero-cf-in-fg: #8ee0b5;
   --hero-cf-out-fg: #f6a59c;
   --hero-ratio-in-bg: #6ad39e;
-  --surface-muted: rgba(148, 163, 184, 0.12);
-  --surface-hover: rgba(148, 163, 184, 0.22);
 
   /* Semantic Accent, Shadow & Backdrop Base Tokens (sama di mode terang dan gelap) */
   --amber-accent: #d97706;

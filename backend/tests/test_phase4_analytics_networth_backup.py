@@ -1,5 +1,5 @@
 """Phase 4 (v3.2.0) regression tests: 6-12 cycle trends & projection, mark-to-market asset valuations & net worth, AES-256 encrypted backups, Excel archive, scheduled Telegram backup & connector health, and frontend modularity."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 
@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import JAKARTA
 from app.core.db import Base, get_db
 from app.main import app
-from app.models import Account, Category, Evidence, RecurringBill
+from app.models import Account, Category, RecurringBill
 from app.schemas import TransactionIn
 from app.services.analytics import build_trends_analytics
 from app.services.backup_export import BACKUP_MAGIC, decrypt_owner_snapshot
@@ -278,12 +278,11 @@ def test_trends_analytics_12_cycles_projection_and_query_budget(monkeypatch):
         engine.dispose()
 
 
-def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeypatch):
+def test_encrypted_backup_workbook_archive_and_scheduled_telegram_backup(monkeypatch):
     engine = _setup_client(monkeypatch)
     monkeypatch.setenv("SAMSAKU_TELEGRAM_BACKUP_ENABLED", "1")
     monkeypatch.setenv("SAMSAKU_BACKUP_PASSPHRASE", "rahasia-samsaku-2026")
     monkeypatch.setenv("SAMSAKU_TELEGRAM_BACKUP_DAYS", "7")
-    monkeypatch.setenv("SAMSAKU_CONNECTOR_STALE_DAYS", "7")
     try:
         with Session(engine) as db:
             post_transaction(
@@ -297,19 +296,6 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
                     amount=55_000,
                     description="=HYPERLINK(\"http://evil\",\"Kopi\")",
                 ),
-            )
-            # Stale BCA connector last seen 10 days before scheduler run
-            db.add(
-                Evidence(
-                    owner_id=OWNER,
-                    source="bca",
-                    external_id="bca-old-1",
-                    digest="c" * 64,
-                    text="Mutasi BCA lama",
-                    received_at=datetime(2026, 4, 1, 10, 0, tzinfo=timezone.utc),
-                    occurred_at=datetime(2026, 4, 1, 10, 0, tzinfo=timezone.utc),
-                    status="posted",
-                )
             )
             db.commit()
 
@@ -340,7 +326,7 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
             tx_rows = list(wb["Transaksi"].iter_rows(values_only=True))
             assert str(tx_rows[1][7]).startswith("'")  # Neutralized formula injection
 
-        # 3. Scheduler sends encrypted backup to Telegram + stale connector health alert (both idempotent!)
+        # 3. Scheduler sends encrypted backup to Telegram (idempotent!)
         docs_sent: list[tuple[str, str, bytes, str]] = []
         msgs_sent: list[tuple[str, str, list | None]] = []
 
@@ -359,11 +345,9 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
         decrypted = decrypt_owner_snapshot(docs_sent[0][2], "rahasia-samsaku-2026")
         assert len(decrypted["data"]["accounts"]) == 2
 
-        assert r1["connector_health"]["sent"] is True
-        assert "BCA" in r1["connector_health"]["stale"]
-        assert any("BCA" in m[1] for m in msgs_sent)
+        assert "connector_health" not in r1
 
-        # Second run 15 min later must NOT duplicate backup or health alert
+        # Second run 15 min later must NOT duplicate the backup
         docs_sent.clear()
         msgs_sent.clear()
         with Session(engine) as db:
@@ -376,8 +360,6 @@ def test_encrypted_backup_workbook_archive_and_scheduled_telegram_health(monkeyp
             )
         assert r2["backup"]["sent"] is False
         assert r2["backup"]["reason"] == "recent_backup"
-        assert r2["connector_health"]["sent"] is False
-        assert r2["connector_health"]["reason"] == "already_alerted"
         assert docs_sent == [] and msgs_sent == []
     finally:
         app.dependency_overrides.clear()
