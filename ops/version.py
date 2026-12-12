@@ -7,9 +7,8 @@ Usage:
     python ops/version.py bump minor      # major|minor|patch from VERSION, then sync
     python ops/version.py next minor      # print the bumped version without writing
 
-Synced targets: backend/app/main.py (FastAPI version), web/package.json,
-docs/openapi.json (info.version, same format as ops/export_openapi.py) and
-android/app/build.gradle.kts (versionName, versionCode = MAJOR*10000 + MINOR*100 + PATCH).
+Synced targets: backend/app/main.py (FastAPI version), web/package.json and
+docs/openapi.json (info.version, same format as ops/export_openapi.py).
 """
 from __future__ import annotations
 
@@ -31,8 +30,6 @@ def parse(version: str) -> tuple[int, int, int]:
     if not match:
         raise ValueError(f"Versi tidak valid (harus MAJOR.MINOR.PATCH): {version!r}")
     major, minor, patch = (int(part) for part in match.groups())
-    if minor > 99 or patch > 99:
-        raise ValueError(f"MINOR/PATCH maksimal 99 agar versionCode Android unik: {version!r}")
     return major, minor, patch
 
 
@@ -45,11 +42,6 @@ def bump(version: str, level: str) -> str:
     if level == "patch":
         return f"{major}.{minor}.{patch + 1}"
     raise ValueError(f"Level kenaikan harus salah satu dari {LEVELS}: {level!r}")
-
-
-def version_code(version: str) -> int:
-    major, minor, patch = parse(version)
-    return major * 10000 + minor * 100 + patch
 
 
 def read_version(root: Path = ROOT) -> str:
@@ -87,8 +79,6 @@ class Target:
 
 MAIN_PY = r'(FastAPI\([^)]*\bversion=")([^"]+)(")'
 PACKAGE_JSON = r'^(  "version": ")([^"]+)(")'
-GRADLE_NAME = r'^(\s*versionName = ")([^"]+)(")'
-GRADLE_CODE = r"^(\s*versionCode = )(\d+)()"
 
 
 def _regex_target(path: str, *patterns: str) -> Target:
@@ -101,8 +91,7 @@ def _regex_target(path: str, *patterns: str) -> Target:
 
     def write(text: str, version: str) -> str:
         for pattern in patterns:
-            value = str(version_code(version)) if pattern == GRADLE_CODE else version
-            text = _sub_once(pattern, lambda m, v=value: f"{m.group(1)}{v}{m.group(3)}", text, path)
+            text = _sub_once(pattern, lambda m, v=version: f"{m.group(1)}{v}{m.group(3)}", text, path)
         return text
 
     return Target(path, read, write)
@@ -122,14 +111,7 @@ TARGETS = [
     _regex_target("backend/app/main.py", MAIN_PY),
     _regex_target("web/package.json", PACKAGE_JSON),
     Target("docs/openapi.json", _openapi_read, _openapi_write),
-    _regex_target("android/app/build.gradle.kts", GRADLE_NAME, GRADLE_CODE),
 ]
-
-
-def expected_values(target: Target, version: str) -> list[str]:
-    if target.path == "android/app/build.gradle.kts":
-        return [version, str(version_code(version))]
-    return [version]
 
 
 def mismatches(root: Path = ROOT) -> list[str]:
@@ -137,7 +119,7 @@ def mismatches(root: Path = ROOT) -> list[str]:
     problems = []
     for target in TARGETS:
         found = target.read(_read(root / target.path))
-        expected = expected_values(target, version)
+        expected = [version]
         if found != expected:
             problems.append(f"{target.path}: {found} (seharusnya {expected})")
     return problems

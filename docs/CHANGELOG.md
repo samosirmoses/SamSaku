@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Hapus APK Android dan konektor Gmail
+
+- **Hapus kode (`android/`, `connectors/gmail/`):** APK Android (notifikasi GoPay) dan Google Apps Script (email myBCA) dihapus karena belum bisa digunakan. Bot Telegram kini satu-satunya konektor.
+- **CI (`.github/workflows/verify.yml`):** job `Detect Changes` dan `Android Build` dihapus, sehingga APK tidak lagi dibangun; tes `connectors/gmail/tests/sync.test.cjs` dikeluarkan dari perintah `node --test`. `QA Review` dan `Report CI Failure` kini hanya menunggu `Backend & Web`. Selama ruleset `main`/`develop` masih mewajibkan `Android Build`, job pengganti `android-placeholder` bernama sama hanya melaporkan lulus; hapus job itu setelah cek wajibnya dikeluarkan dari ruleset.
+- **Versi (`ops/version.py`):** `android/app/build.gradle.kts` bukan lagi target sinkron versi; batas `MINOR`/`PATCH` ≤ 99 (khusus `versionCode` Android) dihapus.
+- **Backend:** pengingat mingguan kesehatan konektor BCA/GoPay di scheduler dan env `SAMSAKU_CONNECTOR_STALE_DAYS` dihapus; `GET /v1/connections` (dan `connections` di `/v1/bootstrap`) kini hanya melaporkan `telegram`. API intake generik `POST /v1/events/{source}` tetap ada tanpa klien resmi dan tertutup selama token sumbernya kosong; data bukti lama `bca`/`gopay` tidak disentuh.
+- **Pengaturan:** keterangan *Status Konektor Otomatis* kini menyebut bot Telegram saja; mode contoh ikut disesuaikan.
+- **Dokumen:** `README.md`, `SPEC.md`, `AGENTS.md`, `ROADMAP.md`, `docs/{API,ARCHITECTURE,DATABASE,ROADMAP,VPS_DEPLOYMENT}.md`, `docs/agents/*`, `.claude/agents/ba.md`, `.env.example`, dan `ops/test-integrations.ps1` dibersihkan dari Android/Gmail.
+
+---
+
 ## [Belum dirilis] — Form Catat & Beranda ringkas di HP pendek
 
 - **Form Catat muat di HP pendek (`web/styles/entry-compact.css`, `web/styles/entry.css`):** di layar setinggi `700px` ke bawah (mis. 360×640, iPhone SE 375×667) sheet dibuat setinggi layar dikurangi 8px dan jarak vertikal dipadatkan (nominal 46px, baris status 18px, catatan 34px, ikon kategori 28px, jarak numpad 4px), sehingga seluruh numpad dan tombol `Simpan` terlihat tanpa scroll (sebelumnya isi sheet harus digulir ±157px di 360×640). Target sentuh 44px dan tombol numpad 40px tetap; tinggi grid kategori tetap sama saat numpad dibuka/ditutup. Tinggi nominal kini lewat variabel `--entry-amount-h` sehingga tidak perlu `!important` baru.

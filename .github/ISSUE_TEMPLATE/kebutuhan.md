@@ -23,4 +23,4 @@ Jangan menulis data keuangan/ledger asli; repo ini publik. Pakai contoh fiktif.
 
 ## Batasan
 
-<Opsional: yang tidak boleh berubah, prioritas, platform (web/Android/Telegram), tenggat>
+<Opsional: yang tidak boleh berubah, prioritas, platform (web/Telegram), tenggat>

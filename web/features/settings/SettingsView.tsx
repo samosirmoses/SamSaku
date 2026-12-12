@@ -267,7 +267,7 @@ export function SettingsView({
                                     <div>
                                         <h2>Status Konektor Otomatis</h2>
                                         <small className="muted">
-                                            Aktivitas terakhir pengiriman bukti dari Gmail, Android, dan Telegram.
+                                            Aktivitas terakhir bukti yang masuk lewat bot Telegram.
                                         </small>
                                     </div>
                                     <Wifi size={18} />

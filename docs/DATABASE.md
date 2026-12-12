@@ -56,7 +56,7 @@ erDiagram
 | `transactions` | `Transaction` | Header transaksi (`income`, `expense`, `transfer`, `refund`) | `(owner_id, source, source_ref)` |
 | `account_entries` | `Entry` | Baris mutasi saldo per dompet (`delta` bertanda +/-) | — |
 | `transaction_allocations` | `Split` | Rincian nominal pelaporan per kategori atau biaya admin (`role`: `income`/`expense`/`fee`) | — |
-| `source_events` | `Evidence` | Bukti mentah (teredaksi) dari Gmail, GoPay, Telegram, dan struk | `(owner_id, source, external_id, digest)` |
+| `source_events` | `Evidence` | Bukti mentah (teredaksi) dari Telegram dan struk (baris lama `bca`/`gopay` tetap tersimpan) | `(owner_id, source, external_id, digest)` |
 | `user_settings` | `UserSettings` | Pengaturan `monthly_start_day`, `weekly_start_day`, `default_account_id` | `(owner_id)` |
 | `budgets` | `Budget` | Template batas anggaran bulanan per kategori pengeluaran (berlaku tiap bulan) + opsi `rollover` sisa bulan lalu | `(owner_id, category_id)` |
 | `budget_months` | `BudgetMonth` | Override batas anggaran khusus 1 siklus (`cycle_start`, `amount >= 0`; `0` = pos dijeda bulan itu) — Migrasi `0013` | `(owner_id, category_id, cycle_start)` |

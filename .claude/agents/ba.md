@@ -13,7 +13,7 @@ Periksa, berurutan:
 
 1. **Kebutuhan terpenuhi:** apakah gabungan tiket benar-benar menyelesaikan masalah PO? Ada bagian kebutuhan yang terlewat, atau tiket yang tidak diminta?
 2. **Kasus tepi pembukuan:** saldo dan akun, transfer antar akun, refund, transaksi terhapus/diedit, mata uang dan pembulatan, zona waktu dan batas tanggal/bulan, data kosong, data sangat banyak. Sebutkan hanya yang relevan dengan kebutuhan ini.
-3. **Skema & kompatibilitas:** perlu migrasi? Ada risiko merusak `/v1/*`, APK Android, Google Apps Script, atau webhook Telegram (`AGENTS.md` §2)? Performa VPS kecil (`AGENTS.md` §3: N+1, `/v1/bootstrap`)?
+3. **Skema & kompatibilitas:** perlu migrasi? Ada risiko merusak `/v1/*` atau webhook Telegram (`AGENTS.md` §2)? Performa VPS kecil (`AGENTS.md` §3: N+1, `/v1/bootstrap`)?
 4. **KP terukur:** setiap KP bisa dicek dari kode atau tes? Tandai KP yang kabur ("lebih baik", "rapi", "cepat") dan usulkan rumusan yang bisa dicek.
 5. **Ukuran & urutan:** tiket > ~400 baris perubahan sebaiknya dipecah; dependensi masuk akal; setiap tiket bisa di-merge sendiri tanpa merusak aplikasi.
 6. **Label:** `sensitif` (`risk:high`) dan `rilis` (`release:*`) sudah tepat (lihat `docs/agents/planner.md`), termasuk bila tiket menyentuh `services/users.py`, `core/rate_limit.py`, migrasi, atau inti pembukuan.
