@@ -253,4 +253,39 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
         const lineCount = entryTsx.split(/\r?\n/).length;
         assert.ok(lineCount < 400, `EntryForm.tsx harus < 400 baris, ditemukan ${lineCount}`);
     });
+
+    it("memadatkan form Catat di HP pendek (<= 700px) tanpa !important baru dan dimuat setelah entry.css", () => {
+        const compactCss = fs.readFileSync(path.join(STYLES_DIR, "entry-compact.css"), "utf8");
+        assert.doesNotMatch(compactCss, /!important/);
+        const shortMatch = compactCss.match(/@media\s*\(max-width:\s*768px\)\s+and\s+\(max-height:\s*700px\)\s*\{([\s\S]*?)\n\}/);
+        assert.ok(shortMatch, "Blok @media (max-width: 768px) and (max-height: 700px) tidak ditemukan di entry-compact.css");
+        const block = shortMatch[1];
+        assert.match(block, /:has\(\.quick-entry-form\)\s*\{[^}]*height\s*:\s*calc\(100dvh - 8px\)\s*;/);
+        assert.match(block, /--entry-amount-h\s*:\s*46px\s*;/);
+        // Tinggi baris tetap: tidak boleh bergantung pada numpad terbuka/tertutup.
+        assert.match(block, /\.quick-entry-form\s+\.cat-grid-cell\s*\{[^}]*min-height\s*:\s*\d+px\s*;/);
+        assert.match(block, /\.quick-entry-form\s+\.entry-v4-status-line\s*\{[^}]*height\s*:\s*\d+px\s*;/);
+        // Target sentuh pilihan jenis, dompet/tanggal/opsi tidak diturunkan di bawah 44px.
+        assert.doesNotMatch(block, /entry-v4-segments button\s*\{[^}]*min-height/);
+        assert.doesNotMatch(block, /entry-v4-pill\s*\{[^}]*min-height/);
+
+        const entryCss = fs.readFileSync(path.join(STYLES_DIR, "entry.css"), "utf8");
+        assert.match(extractCssBlock(entryCss, ".entry-v4-amount-pill"), /height\s*:\s*var\(--entry-amount-h,\s*56px\)\s*;/);
+
+        const globalsCss = fs.readFileSync(path.join(WEB_DIR, "app", "globals.css"), "utf8");
+        assert.ok(
+            globalsCss.indexOf("entry-compact.css") > globalsCss.indexOf('styles/entry.css"'),
+            "entry-compact.css harus diimpor setelah entry.css",
+        );
+    });
+
+    it("meringkas Hero di HP (<= 440px) tanpa padding !important", () => {
+        const shellCss = fs.readFileSync(path.join(STYLES_DIR, "shell-hero.css"), "utf8");
+        const heroBlock = extractCssBlock(shellCss, ".hero,\n.hero.clean-hero");
+        assert.doesNotMatch(heroBlock, /padding\s*:[^;]*!important/);
+        const mobile = shellCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
+        assert.ok(mobile, "Blok Hero @media (max-width: 440px) tidak ditemukan di shell-hero.css");
+        assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*18px 18px 16px\s*;/);
+        assert.match(mobile[1], /\.hero-cf-item:nth-child\(odd\):last-child\s*\{[^}]*grid-column\s*:\s*1 \/ -1\s*;/);
+    });
 });

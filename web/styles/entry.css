@@ -20,13 +20,13 @@
 
 /* Nominal: tinggi tetap; perubahan ukuran font saat digit bertambah hanya horizontal. */
 .entry-v4-amount-pill {
-  height: 56px;
+  height: var(--entry-amount-h, 56px);
   align-items: center;
 }
 
 .quick-entry-form .entry-v4-amount-input {
-  line-height: 56px !important;
-  height: 56px;
+  line-height: var(--entry-amount-h, 56px) !important;
+  height: var(--entry-amount-h, 56px);
 }
 
 .entry-v4-status-line {
