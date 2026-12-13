@@ -1,7 +1,7 @@
 "use client";
 import { Pencil, PiggyBank } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { ErrorNote, FormActions, Modal } from "../../components/ui";
+import { ErrorNote, FormActions, Modal, RollingMoney } from "../../components/ui";
 import { put } from "../../lib/api";
 import { formatDots, money, parseDigits } from "../../lib/domain";
 import type { MonthPlan } from "../../lib/planTypes";
@@ -45,8 +45,8 @@ export function MonthPlanCard({
                               ? "Pemasukan diharapkan (dari bulan sebelumnya)"
                               : "Pemasukan diharapkan"}
                     </small>
-                    <strong key={basis} className="income figure-swap">
-                        {money(basis)}
+                    <strong className="income">
+                        <RollingMoney value={basis} />
                     </strong>
                 </span>
                 <span className="plan-income-actual">
@@ -88,8 +88,8 @@ export function MonthPlanCard({
                 ))}
                 <div className="paper-line plan-line plan-total">
                     <span>{plan.unallocated < 0 ? "Kurang" : "Belum dialokasikan"}</span>
-                    <strong key={plan.unallocated} className={(plan.unallocated < 0 ? "expense-amt" : "income") + " figure-swap"}>
-                        {money(Math.abs(plan.unallocated))}
+                    <strong className={plan.unallocated < 0 ? "expense-amt" : "income"}>
+                        <RollingMoney value={Math.abs(plan.unallocated)} />
                     </strong>
                 </div>
             </div>

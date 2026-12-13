@@ -58,7 +58,6 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
             ".dialog.sheet-dialog.is-closing",
             ".dialog.drawer-dialog[open]",
             ".dialog.drawer-dialog.is-closing",
-            ".figure-swap",
             ".dial-arc",
             ".cascade > *",
             ".plan-stack-bar",
@@ -78,6 +77,10 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
         for (const m of motionCss.matchAll(/(\d+)ms/g)) {
             assert.ok(Number(m[1]) <= 700, `durasi ${m[0]} melebihi 700ms`);
         }
+        const rolling = fs.readFileSync(path.join(WEB_DIR, "components/ui/RollingMoney.tsx"), "utf8");
+        assert.match(rolling, /duration: 640/);
+        assert.match(rolling, /cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+        assert.doesNotMatch(rolling, /respectMotionPreference=\{false\}/);
         const vt = fs.readFileSync(path.join(WEB_DIR, "lib/viewTransition.ts"), "utf8");
         assert.match(vt, /prefers-reduced-motion: reduce/);
         assert.match(vt, /startViewTransition/);

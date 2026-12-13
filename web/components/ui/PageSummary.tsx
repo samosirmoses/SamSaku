@@ -37,12 +37,7 @@ export function PageSummary({
                         <p className="ps-label">{label}</p>
                         {privacy && <BalancePrivacyToggle variant="card" />}
                     </div>
-                    <p className="ps-amount">
-                        {/* Kunci ikut nilai: saat bulan/saldo berganti, angka baru naik halus (motion.css §8). */}
-                        <span key={typeof amount === "string" ? amount : undefined} className="figure-swap">
-                            {amount}
-                        </span>
-                    </p>
+                    <p className="ps-amount">{amount}</p>
                 </div>
                 {action && <div className="ps-action">{action}</div>}
             </div>

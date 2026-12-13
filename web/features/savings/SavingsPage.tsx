@@ -1,6 +1,5 @@
 "use client";
-import { PageSummary } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
+import { PageSummary, RollingMoney } from "../../components/ui";
 import { type Data, money } from "../../lib/domain";
 import { GoalsPanel } from "../budgets/GoalsPanel";
 import { SavingsMedallion } from "./SavingsMedallion";
@@ -10,7 +9,6 @@ import { SavingsMedallion } from "./SavingsMedallion";
  * The guilloche medallion on the right is the page's one decorative moment: it doubles as the total progress.
  */
 export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: string) => void }) {
-    const { fmtBalance } = usePrivacy();
     const goals = data.goals || [];
     const reserved = goals.reduce((s, g) => s + g.reserved, 0);
     const target = goals.reduce((s, g) => s + g.target, 0);
@@ -25,7 +23,7 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
             <PageSummary
                 label="Terkumpul di amplop"
                 privacy
-                amount={fmtBalance(reserved)}
+                amount={<RollingMoney value={reserved} scope="balance" />}
                 action={target > 0 ? <SavingsMedallion pct={pct} /> : undefined}
                 items={[
                     { label: "Total target", value: money(target) },

@@ -1,5 +1,6 @@
 "use client";
 import { ChevronRight } from "lucide-react";
+import { RollingMoney } from "../../components/ui";
 import type { CycleStatus } from "../../lib/cycleStatus";
 import { compactMoney, money } from "../../lib/domain";
 
@@ -42,8 +43,8 @@ export function CycleBridge({
                     <span className="ledger-label">
                         Uang masuk <ChevronRight size={13} aria-hidden="true" />
                     </span>
-                    <strong key={income} className="income figure-swap">
-                        +{money(income)}
+                    <strong className="income">
+                        <RollingMoney value={income} signed />
                     </strong>
                     {hasPrevious && (
                         <small>
@@ -53,8 +54,8 @@ export function CycleBridge({
                 </button>
                 <div className="ledger-line">
                     <span className="ledger-label">Uang keluar</span>
-                    <strong key={expense} className="expense-amt figure-swap">
-                        −{money(expense)}
+                    <strong className="expense-amt">
+                        <RollingMoney value={-expense} />
                     </strong>
                     {hasPrevious && (
                         <small>
@@ -64,9 +65,8 @@ export function CycleBridge({
                 </div>
                 <div className="ledger-line ledger-total">
                     <span className="ledger-label">Sisa kas bersih</span>
-                    <strong key={net} className={(net >= 0 ? "income" : "expense-amt") + " figure-swap"}>
-                        {net > 0 ? "+" : net < 0 ? "−" : ""}
-                        {money(Math.abs(net))}
+                    <strong className={net >= 0 ? "income" : "expense-amt"}>
+                        <RollingMoney value={net} signed />
                     </strong>
                     <small>{income > 0 ? `Rasio ditabung ${savingsRate}%` : "Belum ada pemasukan"}</small>
                 </div>

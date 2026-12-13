@@ -210,18 +210,11 @@
   }
 }
 
-/* 8. Angka berganti: saat nilai ringkasan berubah (ganti bulan, setelah menyisihkan), angka baru naik 0,2em
- * sambil muncul. Bukan hitungan naik; angkanya langsung benar. Komponen memberi key = nilai. */
-.figure-swap {
-  display: inline-block;
-  animation: samsakuFigureIn var(--dur-base) var(--ease-out);
-}
-
-@keyframes samsakuFigureIn {
-  from {
-    opacity: 0;
-    transform: translateY(0.2em);
-  }
+/* 8. Angka bergulir: nominal utama memakai <RollingMoney> (NumberFlow). Digit bergulir 640ms dengan kurva
+ * --ease-out saat nilainya berubah; saat pertama tampil angka langsung benar. Kurva dan durasinya diatur
+ * di komponen karena NumberFlow memakai Web Animations, dan NumberFlow sendiri menghormati reduced motion. */
+.rolling-money {
+  font-variant-numeric: tabular-nums;
 }
 
 /* 9. Cincin dan medali progres tergambar sekali saat tampil, lalu bergeser halus saat nilainya berubah.
@@ -305,7 +298,6 @@
   .dialog.drawer-dialog.is-closing,
   .dialog.sheet-dialog[open],
   .dialog.sheet-dialog.is-closing,
-  .figure-swap,
   .dial-arc,
   .plan-stack-bar,
   .wallet-mix-bar,

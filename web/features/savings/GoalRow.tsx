@@ -1,6 +1,7 @@
 "use client";
 import { ArrowDownLeft, ArrowUpRight, Pencil } from "lucide-react";
 import type { CSSProperties } from "react";
+import { RollingMoney } from "../../components/ui";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import { type Goal, compactMoney, money } from "../../lib/domain";
 
@@ -60,7 +61,9 @@ export function GoalRow({
                     </small>
                 </div>
                 <div className="goal-row-amount">
-                    <strong>{money(goal.reserved)}</strong>
+                    <strong>
+                        <RollingMoney value={goal.reserved} />
+                    </strong>
                     {suggestion && <small>{suggestion}</small>}
                 </div>
             </div>

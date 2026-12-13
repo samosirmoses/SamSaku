@@ -191,13 +191,13 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - Dialog dan sheet: masuk dengan `--dur-base` (dialog tengah) atau `--dur-slow` (sheet dari bawah, drawer dari kanan), keluar dengan `--dur-fast`. Animasi keluar dijalankan `Modal.tsx` untuk tombol tutup, `Esc`, klik backdrop, dan tombol kembali.
    - Pindah halaman: konten halaman (`.page-stage`) naik 6px sambil muncul. Sidebar, topbar, dan bar bawah tidak ikut bergerak.
    - Cincin dan medali progres (`.dial-arc`) diperlakukan seperti bar progres: `stroke-dashoffset` boleh bertransisi, tergambar sekali saat tampil, paling lama 700ms.
-   - Angka yang berganti (ganti bulan, setelah menyisihkan) memakai `.figure-swap` dengan `key` = nilainya: angka baru langsung benar, hanya naik 0,2em sambil muncul selama `--dur-base`. Ini bukan hitungan naik.
+   - Nominal utama yang bisa berubah (angka besar `PageSummary`, Hero Beranda dan arus kasnya, arus kas Analisa, rencana bulan, nominal target tabungan) memakai `web/components/ui/RollingMoney.tsx` (NumberFlow): digit bergulir 640ms dengan kurva `--ease-out`, tanpa pantulan. Saat pertama tampil angka langsung benar; yang bergulir hanya perubahan nilai. Saldo di mode privasi tetap `Rp ••••••` statis.
    - Daftar buku besar boleh memakai `.cascade` (baris muncul berurutan, tunda 36ms per baris, paling banyak 7 langkah) sebagai satu-satunya gerak masuk di dalam halaman. Baris memberi indeks lewat `--i`.
    - Tab bergaya pil boleh meluncur lewat View Transition (`web/lib/viewTransition.ts` + `.seg-ink`, `--dur-base`). Label tab punya `view-transition-name` sendiri supaya tetap di atas tinta. Tanpa dukungan browser atau dengan `prefers-reduced-motion`, tab berganti langsung.
 
 **Panduan**
 
-- Gerak menjawab aksi pengguna, bukan hiasan. Satu hal bergerak dalam satu waktu. Angka nominal tidak dihitung naik (*count-up*).
+- Gerak menjawab aksi pengguna, bukan hiasan. Satu hal bergerak dalam satu waktu. Nominal tidak dihitung naik dari nol saat halaman dibuka (*count-up*); yang boleh bergerak adalah perubahan nilai lewat `RollingMoney`. Jangan memakai `RollingMoney` di baris daftar panjang (transaksi, kategori), cukup di angka utama.
 - Elemen yang tergulir boleh memakai *scroll-driven animation* sebagai peningkatan progresif, misalnya judul topbar desktop yang baru muncul setelah `h1` tergulir. Tanpa dukungan browser, tampilan tetap seperti biasa.
 
 ---
