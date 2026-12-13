@@ -152,7 +152,7 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.doesNotMatch(goalFormTsx, /Menyimpan…/);
         // Hapus target dua langkah lewat FormActions (UI_UX_RULES §6.3), bukan window.confirm.
         assert.match(goalFormTsx, /destructive=\{/);
-        const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/GoalsPanel.tsx"), "utf8");
+        const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/savings/GoalsBoard.tsx"), "utf8");
         assert.doesNotMatch(goalsTsx, /window\.confirm/);
 
         const schemeTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/SchemeWizardModal.tsx"), "utf8");

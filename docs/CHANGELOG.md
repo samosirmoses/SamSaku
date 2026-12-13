@@ -13,6 +13,19 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Rombak halaman Tabungan, Dompet, dan Anggaran
+
+- **Tabungan: satu kartu per target** (`GoalCard`, kisi 2 kolom di desktop) menggantikan baris bercincin. Tiap kartu menampilkan tenggat dan sisa bulannya (`Jun 2027 · 7 bln lagi`), nominal terkumpul dari target, bar progres, dan satu kalimat langkah berikutnya: saran setoran per bulan, `Kurang Rp…` untuk target tanpa tenggat, peringatan `lewat tenggat`, atau cap `Tercapai`. Target diurutkan dari tenggat terdekat; yang tercapai paling akhir dan tidak lagi menampilkan tombol `Sisihkan`.
+- **Dompet: bar komposisi kas likuid** di ringkasan memecah kas menjadi uang bebas, amplop tabungan, dan tagihan bulan ini, dengan penanda warna di tiap angka; angka amplop dan tagihan menjadi tautan ke Tabungan dan Tagihan.
+- **Dompet: satu kartu per dompet** (`WalletCard`) berisi saldo besar, porsi dompet terhadap kas likuid (bagian amplop berwarna emas), serta uang masuk dan keluar siklus ini. Ketuk kartu untuk melihat mutasi; `⋯` tetap membuka aksi dompet.
+- Judul seksi kedua halaman pindah ke kanvas dengan tombol aksi di kanan (di HP tetap satu baris); di desktop sel kosong diisi petak `Tambah target` / `Tambah dompet`.
+- **Anggaran dirombak:** dibuka ringkasan *Sisa anggaran bulan ini* dengan bar total, penanda hari ini, terpakai, total batas, dan jatah aman per hari. Judul *Batas per Kategori* pindah ke kanvas dengan ringkasan status (`n lewat batas · n perlu dijaga · n aman`).
+- **Perbaikan: bar total Anggaran di HP terjepit** jadi sekitar 20px karena teks di sebelahnya; kini keterangannya di bawah bar.
+- **Perbaikan: uang yang disisihkan ke tabungan tetap terlihat "belum dialokasikan".** *Rencana Bulan Ini* dulu hanya menghitung saran setoran target bertanggal, jadi target tanpa tanggal selalu Rp0, menyisihkan justru menurunkan saran setoran (sisa belum dialokasikan naik), dan setoran yang menuntaskan target hilang. Kini tiap target dihitung dari setoran siklus ini atau saran setoran sebelum setoran itu, mana yang lebih besar, dan barisnya menulis `Rp… sudah disisihkan bulan ini`. Butuh migrasi `0014` (`reserves.created_on`); `Tarik` kini mengambil dari setoran terbaru lebih dulu.
+- `GoalRow`, `GoalsPanel`, dan `ProgressRing` dihapus. Gaya di `web/styles/savings.css`, `web/styles/wallets.css` dan `web/styles/budgets.css` (baru), serta `web/styles/page-summary.css`.
+
+---
+
 ## [5.2.1] — 2026-12-13
 
 ### Enhance UI/UX gelombang D: koreografi gerak

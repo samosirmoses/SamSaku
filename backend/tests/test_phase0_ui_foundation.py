@@ -220,7 +220,7 @@ def test_phase0_frontend_modularity_dead_files_and_manifest_sync():
         "web/features/transactions/WeeklyLedgerView.tsx",
         "web/features/budgets/BudgetsView.tsx",
         "web/features/budgets/BudgetFormModal.tsx",
-        "web/features/budgets/GoalsPanel.tsx",
+        "web/features/savings/GoalsBoard.tsx",
         "web/features/analytics/AnalyticsView.tsx",
         "web/features/analytics/TrendsPanel.tsx",
         "web/features/analytics/SpendingPaceChart.tsx",

@@ -222,9 +222,12 @@
   }
 }
 
-/* Bar bertumpuk (rencana bulan, sebaran dompet, arus kas) terbuka dari kiri sebagai satu kesatuan. */
+/* Bar bertumpuk (rencana bulan, sebaran dompet, komposisi kas, porsi dompet, arus kas) terbuka dari kiri
+ * sebagai satu kesatuan. */
 .plan-stack-bar,
 .wallet-mix-bar,
+.ps-composition,
+.wallet-share,
 .cashflow-split {
   animation: samsakuStripReveal 640ms var(--ease-out);
 }
@@ -317,6 +320,8 @@
   .dial-arc,
   .plan-stack-bar,
   .wallet-mix-bar,
+  .ps-composition,
+  .wallet-share,
   .cashflow-split,
   .cascade > *,
   .stamp {
@@ -324,6 +329,7 @@
   }
 
   .dial-arc,
+  .wallet-share > span,
   .is-glide > button,
   .dialog.is-dragged-out {
     transition: none;

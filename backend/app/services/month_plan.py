@@ -21,5 +21,5 @@ def read_month_plan(db: Session, owner_id: str, start: date, end: date) -> dict:
         actual_expense=totals["expense"],
         budgets=list_budgets(db, owner_id, start, end, as_of=today_date),
         bills=list_recurring_bills(db, owner_id, today_date=today_date, period_start=start, period_end=end),
-        goals=list_goals_with_reserves(db, owner_id, today_date),
+        goals=list_goals_with_reserves(db, owner_id, today_date, cycle=(start, end)),
     )

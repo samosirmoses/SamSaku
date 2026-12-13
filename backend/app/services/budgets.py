@@ -640,7 +640,16 @@ def compute_month_plan(
         else:
             bills_total += planned
 
-    savings_total = sum(int(g.get("monthly_suggestion") or 0) for g in goals if int(g.get("remaining_target") or 0) > 0)
+    # Tabungan siklus ini: `cycle_plan` (setoran siklus ini, atau saran setoran bila lebih besar) bila tersedia;
+    # payload lama tanpa field itu jatuh ke saran setoran target yang belum tercapai.
+    savings_total = 0
+    savings_set_aside = 0
+    for g in goals:
+        if "cycle_plan" in g:
+            savings_total += int(g.get("cycle_plan") or 0)
+            savings_set_aside += int(g.get("set_aside_cycle") or 0)
+        elif int(g.get("remaining_target") or 0) > 0:
+            savings_total += int(g.get("monthly_suggestion") or 0)
     budgets_total = sum(int(b["amount"]) for b in budget_lines)
     budgets_spent = sum(int(b["spent"]) for b in budget_lines)
 
@@ -661,6 +670,7 @@ def compute_month_plan(
         "bills_total": bills_total,
         "bills_in_budget": bills_in_budget,
         "savings_total": savings_total,
+        "savings_set_aside": savings_set_aside,
         "budgets_total": budgets_total,
         "budgets_spent": budgets_spent,
         "committed_total": committed,

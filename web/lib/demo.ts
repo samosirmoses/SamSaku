@@ -1,5 +1,5 @@
 import { descendantIds } from "./categoryTree";
-import { computeDemoBillsOverview, computeDemoBudgets, computeDemoMonthPlan, handleDemoPlanRoute } from "./demoPlan";
+import { computeDemoBillsOverview, computeDemoBudgets, computeDemoMonthPlan, handleDemoPlanRoute, noteDemoGoalMove } from "./demoPlan";
 import {
     Account,
     AssetValuation,
@@ -1582,7 +1582,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             if (ex) ex.amount += amount;
             else allocs.push({ goal_id: id, account_id: acc.id, amount });
             store.goalAllocations = allocs;
-            saveStore(store);
+            saveStore(noteDemoGoalMove(store, id, amount));
             return computeDemoGoals(store).find(g => g.id === id);
         }
         if (rest.endsWith("/release") && method === "POST") {
@@ -1595,7 +1595,7 @@ export function handleDemoRequest(path: string, init: RequestInit = {}): unknown
             }
             ex.amount -= amount;
             store.goalAllocations = allocs.filter(a => a.amount > 0);
-            saveStore(store);
+            saveStore(noteDemoGoalMove(store, id, -amount));
             return computeDemoGoals(store).find(g => g.id === id);
         }
         const id = decodeURIComponent(rest);

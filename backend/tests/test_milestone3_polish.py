@@ -366,7 +366,7 @@ def test_frontend_modularity_and_service_worker_invalidation():
         "web/features/transactions/entryPayload.ts",
         "web/features/transactions/useReceiptAutoFill.ts",
         "web/features/budgets/BudgetsView.tsx",
-        "web/features/budgets/GoalsPanel.tsx",
+        "web/features/savings/GoalsBoard.tsx",
         "web/features/analytics/AnalyticsView.tsx",
         "web/features/dashboard/DashboardView.tsx",
     ):
