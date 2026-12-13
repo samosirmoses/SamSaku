@@ -251,27 +251,52 @@
   }
 }
 
-/* 11. Tab meluncur: tinta tab aktif (.seg-ink) berpindah ke tab baru lewat View Transition
- * (lib/viewTransition.ts). Isi lain hanya berganti cepat. Tanpa dukungan browser: berganti langsung. */
+/* 11. Tab meluncur: wadah `.is-glide` menggambar latar tab aktif dengan .seg-ink (SegInk.tsx),
+ * yang dipindah Motion (layoutId) ke tab baru dalam --dur-slow. Wadah jadi konteks tumpukan
+ * sehingga tinta selalu di bawah semua label, juga saat melintasi tab lain. */
+.is-glide {
+  isolation: isolate;
+}
+
+.is-glide > button {
+  position: relative;
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.is-glide > button.active {
+  background: transparent;
+  box-shadow: none;
+}
+
 .seg-ink {
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   background: var(--pine);
-  view-transition-name: seg-ink;
 }
 
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: var(--dur-base);
-  animation-timing-function: var(--ease-out);
+.entry-v4-segments .seg-ink {
+  background: var(--paper);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: var(--dur-fast);
+/* 12. Sheet yang diseret turun lalu dilepas: meluncur keluar dari posisi jarinya (Modal.tsx). */
+.dialog.is-dragged-out {
+  transition: transform var(--dur-fast) var(--ease-in);
+}
+
+.dialog.is-dragged-out::backdrop {
+  animation: samsakuFadeOut var(--dur-fast) var(--ease-in) forwards;
+}
+
+@media (max-width: 768px) {
+  .dialog.sheet-dialog .sheet-handle-wrap,
+  .dialog.drawer-dialog .sheet-handle-wrap,
+  .dialog.sheet-dialog .dialog-header,
+  .dialog.drawer-dialog .dialog-header {
+    touch-action: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -306,7 +331,9 @@
     animation: none;
   }
 
-  .dial-arc {
+  .dial-arc,
+  .is-glide > button,
+  .dialog.is-dragged-out {
     transition: none;
   }
 }

@@ -94,7 +94,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Ikon antarmuka dari `lucide-react`. Satu set ikon tambahan untuk peran tertentu (mis. ikon kategori berwarna) boleh dipakai bila tercatat di §11; satu peran memakai satu set saja. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
+1. Ikon antarmuka dari `lucide-react`. Satu set ikon tambahan untuk peran tertentu (mis. ikon kategori berwarna) boleh dipakai bila tercatat di §11; satu peran memakai satu set saja. Ikon kategori (`CatIcon`) memakai Phosphor bobot *duotone* yang disalin jadi teks SVG oleh `web/scripts/gen-category-glyphs.mjs` ke `web/components/ui/categoryGlyphs.ts`; lapisan latarnya ikut `currentColor` dengan opasitas 0,34. Ikon kategori baru ditambahkan lewat skrip itu, bukan dengan mengimpor Phosphor di kode aplikasi. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
 2. Katalog ikon kategori (`CATEGORY_ICON_CATALOG` di `web/lib/iconCatalog.ts`) berisi minimal 40 ikon yang sesuai kebutuhan sehari-hari di Indonesia. Ikon bisa dipilih per kategori (`category.icon`).
 3. Baris transaksi menampilkan ikon kategorinya di kiri, atau ikon transfer untuk transfer.
 4. Jangan menaruh label seperti "Pengeluaran" atau "Pemasukan" di setiap baris bila tanda, ikon, dan warna nominal sudah menjelaskannya. Label yang menambah informasi, misalnya `Pending`, boleh.
@@ -193,7 +193,10 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - Cincin dan medali progres (`.dial-arc`) diperlakukan seperti bar progres: `stroke-dashoffset` boleh bertransisi, tergambar sekali saat tampil, paling lama 700ms.
    - Nominal utama yang bisa berubah (angka besar `PageSummary`, Hero Beranda dan arus kasnya, arus kas Analisa, rencana bulan, nominal target tabungan) memakai `web/components/ui/RollingMoney.tsx` (NumberFlow): digit bergulir 640ms dengan kurva `--ease-out`, tanpa pantulan. Saat pertama tampil angka langsung benar; yang bergulir hanya perubahan nilai. Saldo di mode privasi tetap `Rp ••••••` statis.
    - Daftar buku besar boleh memakai `.cascade` (baris muncul berurutan, tunda 36ms per baris, paling banyak 7 langkah) sebagai satu-satunya gerak masuk di dalam halaman. Baris memberi indeks lewat `--i`.
-   - Tab bergaya pil boleh meluncur lewat View Transition (`web/lib/viewTransition.ts` + `.seg-ink`, `--dur-base`). Label tab punya `view-transition-name` sendiri supaya tetap di atas tinta. Tanpa dukungan browser atau dengan `prefers-reduced-motion`, tab berganti langsung.
+   - Gerak berbasis JS memakai Motion (`motion/react`) lewat `MotionProvider` (`LazyMotion` + `MotionConfig`): fitur dimuat lambat, hanya komponen `m.*`, transisi *tween* dengan kurva `--ease-out` (`MOTION_EASE_OUT`), tanpa pegas, paling lama 0,7 detik, dan gerak transform mati di `prefers-reduced-motion` (`reducedMotion="user"`).
+   - Tab bergaya pil dalam wadah `.is-glide` meluncur lewat `SegInk` (Motion `layoutId`, `--dur-slow`): tinta tab aktif pindah ke tab baru di semua browser. Wadah jadi konteks tumpukan supaya tinta selalu di bawah label. Dipakai di tab Analisa, mode tampilan Transaksi, jenis transaksi di form Catat, dan tab Masuk/Kode Undangan.
+   - `TxList`: transaksi baru masuk turun 6px sambil muncul, transaksi terhapus memudar (`--dur-fast`) lalu baris di bawahnya merapat lewat transform (`layout="position"`). Bila lebih dari 3 baris berubah sekaligus (ganti bulan, filter), daftar tampil langsung tanpa gerak per baris.
+   - Sheet dan drawer di layar ≤768px bisa diseret turun dari pegangan atau judulnya. Dilepas setelah 120px atau cukup cepat, sheet meluncur keluar dari posisi jari (`--dur-fast`); selain itu kembali ke tempatnya tanpa pantulan.
 
 **Panduan**
 
@@ -235,3 +238,5 @@ Aset (font, set ikon, ilustrasi, animasi) dan pustaka UI dari luar boleh dipakai
 | `lucide-react` | 0.562 | ISC | ikon antarmuka | per ikon |
 | `@fontsource/dm-sans` | 5.2 | OFL | font teks | awal |
 | `@number-flow/react` | 0.6 | MIT | angka bergulir (`RollingMoney`) | awal, ±6 KB |
+| `motion` | 15.0 | MIT | gerak JS: tab meluncur, baris keluar-masuk, sheet diseret (`MotionProvider`) | awal ±12 KB; fitur drag dan layout ±38 KB dimuat lambat |
+| `@phosphor-icons/react` | 2.1 | MIT | sumber ikon kategori duotone, hanya dipakai skrip saat pengembangan | ±9 KB glyph di `categoryGlyphs.ts` |

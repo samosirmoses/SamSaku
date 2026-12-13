@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhance UI/UX gelombang A: ikon kategori duotone dan gerak Motion
+
+- **Ikon kategori duotone:** 43 ikon kategori kini dari Phosphor bobot *duotone* (garis plus lapisan latar tipis), menggantikan ikon garis Lucide yang banyak berulang (mis. garpu-pisau untuk makan, kopi, dan jajan). Ikon disalin jadi teks SVG oleh `web/scripts/gen-category-glyphs.mjs` ke `web/components/ui/categoryGlyphs.ts` (±9 KB gzip), jadi Phosphor hanya dependensi pengembangan.
+- **Motion (`motion`, MIT):** dipasang lewat `MotionProvider` di `web/app/layout.tsx` dengan `LazyMotion` (fitur drag dan layout ±38 KB dimuat lambat) dan `reducedMotion="user"`. Tab meluncur kini memakai `SegInk` (Motion `layoutId`) sehingga jalan di semua browser, dan dipakai juga di mode tampilan Transaksi, jenis transaksi di form Catat, dan tab layar Masuk. `web/lib/viewTransition.ts` dihapus.
+- **Daftar transaksi:** transaksi baru masuk halus dan transaksi terhapus memudar lalu baris di bawahnya merapat. Ganti bulan atau filter tetap tampil langsung.
+- **Sheet bisa diseret turun** di layar ≤768px dari pegangan atau judulnya; dilepas cukup jauh atau cepat, sheet meluncur keluar dari posisi jari.
+- **Aturan:** `docs/UI_UX_RULES.md` §4.1 (sumber ikon kategori), §9.4 (aturan Motion, tab meluncur, `TxList`, sheet diseret), dan register §11 (`motion`, `@phosphor-icons/react`). Tes baru `web/tests/third-party-assets.test.ts`.
+
+---
+
 ## [Belum dirilis] — Enhance UI/UX: gerak halus dan wajah baru Tabungan, Anggaran, Analisa, Dompet
 
 - **Gerak (`web/styles/motion.css` §8–§11):** tab Analisa meluncur ke tab yang diketuk lewat View Transition (`web/lib/viewTransition.ts`); **angka bergulir per digit** saat nilainya berubah (ganti bulan, setelah mencatat atau menyisihkan) lewat `RollingMoney` (`@number-flow/react`, ±6 KB) di angka besar ringkasan, Hero Beranda, arus kas Analisa, rencana bulan, dan nominal target; saat pertama tampil angka langsung benar; cincin dan medali progres tergambar sekali saat tampil lalu bergeser halus saat nilainya berubah; baris daftar di Tabungan, Anggaran, Analisa, dan Dompet muncul berurutan (`.cascade`, selesai di bawah 600ms); bar bertumpuk terbuka dari kiri. Semua mati di `prefers-reduced-motion`.

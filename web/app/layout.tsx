@@ -4,6 +4,7 @@ import "@fontsource/dm-sans/500.css";
 import "@fontsource/dm-sans/600.css";
 import "@fontsource/dm-sans/700.css";
 import "./globals.css";
+import { MotionProvider } from "../components/ui/MotionProvider";
 
 export const metadata: Metadata = {
     title: "SamSaku – Keuangan pribadi",
@@ -42,7 +43,9 @@ export default function Layout({
             <head>
                 <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
             </head>
-            <body>{children}</body>
+            <body>
+                <MotionProvider>{children}</MotionProvider>
+            </body>
         </html>
     );
 }

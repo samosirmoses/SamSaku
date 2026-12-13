@@ -1,7 +1,29 @@
 "use client";
 import { ArrowLeftRight, Clock } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
+import { useRef } from "react";
 import { type Account, type Category, type Transaction, kindLabels, money, shortDate } from "../../lib/domain";
 import { CatIcon } from "./Icons";
+
+/** Perubahan lebih dari ini (ganti bulan, filter) dianggap daftar baru: tampil langsung tanpa gerak per baris. */
+const ROW_MOTION_MAX_DIFF = 3;
+
+/** Naik setiap kali isi daftar berganti besar, supaya daftar dipasang ulang tanpa animasi keluar-masuk massal. */
+function useListEpoch(ids: string[]): number {
+    const prev = useRef<{ ids: Set<string>; epoch: number } | null>(null);
+    const current = new Set(ids);
+    if (!prev.current) {
+        prev.current = { ids: current, epoch: 0 };
+        return 0;
+    }
+    let diff = 0;
+    for (const id of current) if (!prev.current.ids.has(id)) diff += 1;
+    for (const id of prev.current.ids) if (!current.has(id)) diff += 1;
+    if (diff > 0) {
+        prev.current = { ids: current, epoch: prev.current.epoch + (diff > ROW_MOTION_MAX_DIFF ? 1 : 0) };
+    }
+    return prev.current.epoch;
+}
 
 export function TxList({
     rows,
@@ -18,11 +40,14 @@ export function TxList({
     showDate?: boolean;
     highlightIds?: Set<string>;
 }) {
+    const epoch = useListEpoch(rows.map(t => t.id));
     if (!rows.length) return <p className="empty">Belum ada transaksi untuk pilihan ini.</p>;
     const catById = new Map(categories.map(c => [c.id, c]));
 
     return (
         <div className="tx-list">
+            {/* Baris baru masuk dari atas, baris terhapus memudar lalu tetangganya merapat (UI_UX_RULES §9.4). */}
+            <AnimatePresence key={epoch} initial={false} mode="popLayout">
             {rows.map(t => {
                 const isTransfer = t.kind === "transfer";
                 const positive = t.kind === "income" || t.kind === "refund";
@@ -47,9 +72,13 @@ export function TxList({
                 const isPending = Boolean(t.pending);
 
                 return (
-                    <button
+                    <m.button
                         type="button"
                         key={t.id}
+                        layout="position"
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14 } }}
                         className={"tx" + (isFresh ? " pulse-new" : "") + (isPending ? " tx-pending" : "")}
                         onClick={() => open(t)}
                     >
@@ -82,9 +111,10 @@ export function TxList({
                             {/* Date sits under the amount so a long wallet/category line never truncates it. */}
                             {showDate && <small className="tx-date">{shortDate(t.date)}</small>}
                         </span>
-                    </button>
+                    </m.button>
                 );
             })}
+            </AnimatePresence>
         </div>
     );
 }

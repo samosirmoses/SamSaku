@@ -1,100 +1,14 @@
 "use client";
 import type { CSSProperties } from "react";
-import {
-    Armchair,
-    Baby,
-    Banknote,
-    BookOpen,
-    Briefcase,
-    CarFront,
-    CircleDollarSign,
-    Clapperboard,
-    Coffee,
-    Coins,
-    CreditCard,
-    Droplets,
-    Dumbbell,
-    Fuel,
-    Gamepad2,
-    Gift,
-    GraduationCap,
-    HeartHandshake,
-    Home,
-    Landmark,
-    Music,
-    ParkingCircle,
-    PawPrint,
-    Pill,
-    Plane,
-    ReceiptText,
-    Repeat,
-    ShieldCheck,
-    Shirt,
-    ShoppingBag,
-    ShoppingCart,
-    Smartphone,
-    Sparkles,
-    Stethoscope,
-    Store,
-    Tag,
-    TrainFront,
-    TrendingUp,
-    Users,
-    UtensilsCrossed,
-    Wallet,
-    Wifi,
-    Wrench,
-    Zap,
-    type LucideIcon,
-} from "lucide-react";
+import { Coins, Landmark, Smartphone, TrendingUp } from "lucide-react";
 import { resolveCategoryIconSpec, resolveWalletBrand } from "../../lib/iconCatalog";
+import { CATEGORY_GLYPHS } from "./categoryGlyphs";
 
-const ICON_MAP: Record<string, LucideIcon> = {
-    food: UtensilsCrossed,
-    coffee: Coffee,
-    snack: Store,
-    groceries: ShoppingCart,
-    market: Store,
-    shopping: ShoppingBag,
-    fashion: Shirt,
-    transport: CarFront,
-    fuel: Fuel,
-    parking: ParkingCircle,
-    train: TrainFront,
-    vehicle: Wrench,
-    electricity: Zap,
-    water: Droplets,
-    wifi: Wifi,
-    phone: Smartphone,
-    subscription: Repeat,
-    bills: ReceiptText,
-    home: Home,
-    furniture: Armchair,
-    health: Stethoscope,
-    medicine: Pill,
-    fitness: Dumbbell,
-    selfcare: Sparkles,
-    education: GraduationCap,
-    books: BookOpen,
-    entertainment: Clapperboard,
-    music: Music,
-    gaming: Gamepad2,
-    travel: Plane,
-    family: Users,
-    kids: Baby,
-    pets: PawPrint,
-    gift: Gift,
-    charity: HeartHandshake,
-    installment: CreditCard,
-    insurance: ShieldCheck,
-    fee: Tag,
-    salary: Banknote,
-    bonus: CircleDollarSign,
-    freelance: Briefcase,
-    investment: TrendingUp,
-    default: Wallet,
-};
-
+/**
+ * Ikon kategori: Phosphor duotone (MIT) yang disalin sebagai path SVG oleh scripts/gen-category-glyphs.mjs
+ * (UI_UX_RULES §4.1, §11). Lapisan belakang 20% dan garis depan sama-sama memakai currentColor = warna tone.
+ * Ikon antarmuka lain tetap lucide.
+ */
 export function CatIcon({
     name,
     icon,
@@ -107,13 +21,23 @@ export function CatIcon({
     squircle?: boolean;
 }) {
     const spec = resolveCategoryIconSpec(name, icon);
-    const Icon = ICON_MAP[spec.key] || Wallet;
-    if (!squircle) {
-        return <Icon size={size} strokeWidth={1.85} />;
-    }
+    const glyph = CATEGORY_GLYPHS[spec.key] || CATEGORY_GLYPHS.default;
+    const svg = (
+        <svg
+            className="cat-glyph"
+            width={size + 3}
+            height={size + 3}
+            viewBox="0 0 256 256"
+            fill="currentColor"
+            aria-hidden="true"
+            focusable="false"
+            dangerouslySetInnerHTML={{ __html: glyph }}
+        />
+    );
+    if (!squircle) return svg;
     return (
         <span className={`cat-squircle tone-${spec.tone}`} aria-hidden="true">
-            <Icon size={size} strokeWidth={1.85} />
+            {svg}
         </span>
     );
 }
