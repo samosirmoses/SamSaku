@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhance UI/UX gelombang D: koreografi gerak
+
+- **Halaman dibuka berurutan** (`PageStage`): ringkasan, Hero, lalu kartu naik satu per satu (jeda 70ms); kartu di bawah lipatan muncul saat digulir. Baris, bar progres, dan cincin di dalam kartu menunggu kartunya tampil. Panggung halaman kini hanya memudar, jadi elemen sticky tidak ikut bergeser.
+- **Grafik tergambar saat terlihat:** batang Tren Arus Kas dan tren per kategori naik dari garis dasar berurutan, garis Kekayaan Bersih dan Laju Pengeluaran ditarik dari kiri (diulang saat ganti pos), cincin Sebaran aset berputar masuk.
+- **Momen pembuka Beranda, sekali per sesi:** saldo dan arus kas bergulir dari nol, pita jatah harian naik per hari, kilau kuningan melintas di Hero. Angka utama Dompet, Aset, Tabungan, Tagihan, dan arus kas Analisa juga bergulir dari nol pada kunjungan pertamanya.
+- **Bar bawah HP:** garis kuningan meluncur ke tab aktif dan ikonnya membesar halus; baris transaksi, kategori, dan aksi mengecil sedikit saat ditekan.
+- Gaya di `web/styles/choreography.css`; semuanya mati di `prefers-reduced-motion`. Aturan: `docs/UI_UX_RULES.md` §9.4.
+
+---
+
 ## [5.2.0] — 2026-12-13
 
 ### Enhance UI/UX gelombang C: momen merek

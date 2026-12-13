@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 import { type Data, isAssetAccount } from "../../lib/domain";
-import { Modal } from "../ui";
+import { Modal, SegInk } from "../ui";
 import type { EntryPreset } from "./AppDialogs";
 import { MENU_PAGES, PAGE_ICONS, PAGE_LABELS, type Page } from "./navigation";
 
@@ -42,6 +42,7 @@ export function BottomNav({
                 className={page === "home" ? "active" : ""}
                 onClick={() => onNav("home")}
             >
+                {page === "home" && <SegInk id="bottom-nav" />}
                 <Home size={20} strokeWidth={page === "home" ? 2.2 : 1.8} />
                 <span>Beranda</span>
             </button>
@@ -51,6 +52,7 @@ export function BottomNav({
                 className={page === "transactions" ? "active" : ""}
                 onClick={() => onNav("transactions")}
             >
+                {page === "transactions" && <SegInk id="bottom-nav" />}
                 <span className="bottom-nav-icon-wrap">
                     <ReceiptText size={20} strokeWidth={page === "transactions" ? 2.2 : 1.8} />
                     {reviewCount > 0 && <span className="bottom-nav-dot">{reviewCount}</span>}
@@ -99,6 +101,7 @@ export function BottomNav({
                 className={page === "budgets" ? "active" : ""}
                 onClick={() => onNav("budgets")}
             >
+                {page === "budgets" && <SegInk id="bottom-nav" />}
                 <Target size={20} strokeWidth={page === "budgets" ? 2.2 : 1.8} />
                 <span>Anggaran</span>
             </button>
@@ -109,6 +112,7 @@ export function BottomNav({
                 aria-label="Menu lainnya: tagihan, tabungan, dompet, aset, analisa, kategori"
                 onClick={onOpenMenu}
             >
+                {menuActive && <SegInk id="bottom-nav" />}
                 <span className="bottom-nav-icon-wrap">
                     <LayoutGrid size={20} strokeWidth={menuActive ? 2.2 : 1.8} />
                     {menuBadge > 0 && <span className="bottom-nav-dot">{menuBadge}</span>}

@@ -44,7 +44,7 @@ export function CycleBridge({
                         Uang masuk <ChevronRight size={13} aria-hidden="true" />
                     </span>
                     <strong className="income">
-                        <RollingMoney value={income} signed />
+                        <RollingMoney value={income} signed intro="bridge-in" />
                     </strong>
                     {hasPrevious && (
                         <small>
@@ -55,7 +55,7 @@ export function CycleBridge({
                 <div className="ledger-line">
                     <span className="ledger-label">Uang keluar</span>
                     <strong className="expense-amt">
-                        <RollingMoney value={-expense} />
+                        <RollingMoney value={-expense} intro="bridge-out" />
                     </strong>
                     {hasPrevious && (
                         <small>
@@ -66,7 +66,7 @@ export function CycleBridge({
                 <div className="ledger-line ledger-total">
                     <span className="ledger-label">Sisa kas bersih</span>
                     <strong className={net >= 0 ? "income" : "expense-amt"}>
-                        <RollingMoney value={net} signed />
+                        <RollingMoney value={net} signed intro="bridge-net" />
                     </strong>
                     <small>{income > 0 ? `Rasio ditabung ${savingsRate}%` : "Belum ada pemasukan"}</small>
                 </div>
