@@ -55,7 +55,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Satu font: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Jangan menambah font lain.
+1. Font teks: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Paling banyak satu font tampilan tambahan (judul atau angka besar) boleh dipakai bila tercatat di daftar aset §11 dan di-host sendiri lewat Fontsource.
 2. Nominal, persentase, tanggal, dan angka tabel memakai `font-variant-numeric: tabular-nums`.
 3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
@@ -94,12 +94,12 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Ikon hanya dari `lucide-react`. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
+1. Ikon antarmuka dari `lucide-react`. Satu set ikon tambahan untuk peran tertentu (mis. ikon kategori berwarna) boleh dipakai bila tercatat di §11; satu peran memakai satu set saja. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
 2. Katalog ikon kategori (`CATEGORY_ICON_CATALOG` di `web/lib/iconCatalog.ts`) berisi minimal 40 ikon yang sesuai kebutuhan sehari-hari di Indonesia. Ikon bisa dipilih per kategori (`category.icon`).
 3. Baris transaksi menampilkan ikon kategorinya di kiri, atau ikon transfer untuk transfer.
 4. Jangan menaruh label seperti "Pengeluaran" atau "Pemasukan" di setiap baris bila tanda, ikon, dan warna nominal sudah menjelaskannya. Label yang menambah informasi, misalnya `Pending`, boleh.
 5. Dompet ditandai dengan kode huruf dan warna lembut dari `resolveWalletBrand()`. Logo resmi bank atau e-wallet dilarang. Teks kode wajib kontras minimal 4,5:1 di mode terang dan gelap.
-6. Ilustrasi dan pola dekoratif digambar dari kode sebagai SVG berwarna token (`currentColor`), misalnya roset guilloche di `web/components/ui/Guilloche.tsx`. Jangan menambah file gambar stok, animasi Lottie, atau pustaka ilustrasi. Paling banyak satu dekorasi besar per halaman, dan dekorasi itu harus membawa informasi (medali Tabungan sekaligus progres total target).
+6. Ilustrasi, pola dekoratif, dan animasi vektor (SVG, Lottie/dotLottie, Rive) boleh dipakai bila tercatat di §11 dan warnanya mengikuti token (SVG `currentColor` atau tema Lottie per mode). Pola yang digambar dari kode, seperti roset guilloche di `web/components/ui/Guilloche.tsx`, tidak perlu dicatat. Paling banyak satu dekorasi besar per halaman. Dekorasi di layar kerja harian membawa informasi (medali Tabungan sekaligus progres total target); ilustrasi murni hanya untuk keadaan kosong, onboarding, login, dan momen selesai (target tercapai).
 
 ---
 
@@ -213,3 +213,25 @@ Aturan main:
 | Aturan | Lokasi | Masalah |
 |---|---|---|
 | §9.3 | `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris (ditunda ke Epic berikutnya) |
+
+---
+
+## 11. Aset dan Pustaka Pihak Ketiga
+
+Aset (font, set ikon, ilustrasi, animasi) dan pustaka UI dari luar boleh dipakai. Setiap yang dipakai dicatat di tabel di bawah dalam PR yang menambahkannya.
+
+**Wajib**
+
+1. Lisensi mengizinkan penggunaan komersial dan disertakan dalam aplikasi (MIT, ISC, Apache-2.0, OFL, CC0, atau lisensi pembuat yang setara). Lisensi yang meminta atribusi dicantumkan di halaman Profil & Pengaturan.
+2. Di-host sendiri: dipasang lewat npm atau disimpan di `web/public/`. Tidak memuat dari CDN atau situs pihak ketiga saat aplikasi berjalan, supaya PWA tetap jalan offline dan data pemakaian tidak bocor.
+3. Ukuran: tambahan JS di muatan awal paling banyak 15 KB (gzip) per pustaka. Yang lebih besar dimuat malas (`next/dynamic` atau `import()`) di halaman yang memakainya. File aset (gambar, Lottie) paling besar 60 KB per berkas.
+4. Warna mengikuti token mode terang dan gelap (§1). Aset yang warnanya tidak bisa diatur tidak dipakai.
+5. Animasi dari pustaka mengikuti §9.4 (kurva tanpa pantulan, durasi) dan mati di `prefers-reduced-motion`.
+6. Satu pekerjaan, satu pustaka: misalnya satu pustaka animasi, satu set ilustrasi. Pustaka kedua untuk pekerjaan yang sama perlu menggantikan yang lama.
+7. Logo resmi bank, e-wallet, atau merek lain tetap dilarang (§4.5).
+
+| Aset / pustaka | Versi | Lisensi | Peran | Muatan |
+|---|---|---|---|---|
+| `lucide-react` | 0.562 | ISC | ikon antarmuka | per ikon |
+| `@fontsource/dm-sans` | 5.2 | OFL | font teks | awal |
+| `@number-flow/react` | 0.6 | MIT | angka bergulir (`RollingMoney`) | awal, ±6 KB |
