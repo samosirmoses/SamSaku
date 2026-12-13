@@ -4,6 +4,37 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Review UI/UX gelombang 3: Hero Beranda ringkas dengan pita jatah harian, ringkasan terang, kolom kanan desktop
+
+- **Hero Beranda lebih ringkas:** tiga tautan meta (Kas Likuid, Tagihan Siklus, Kekayaan Bersih), pil `Aman Rp…/hr`, baris `Sisa Kas Siklus`, dan bar rasio tanpa label diganti satu tautan `dari kas likuid Rp…` (→ Dompet) dan **pita jatah harian siklus** (`HeroPace`, `web/lib/dailyStrip.ts`). Pita berisi kalimat `Jatah aman Rp…/hari` dengan sisa hari, satu segmen per hari siklus (emas bila belanja fleksibel hari itu di bawah rata-rata jatah siklus, oranye bila di atasnya, putih untuk hari ini, redup untuk hari mendatang) dan keterangan `n dari m hari lalu di bawah rata-rata Rp…`. Pembayaran tagihan tidak dihitung sebagai belanja harian; dengan basis anggaran hanya kategori beranggaran yang dihitung. Di HP 375px Hero ±23px lebih pendek walau isinya lebih bermakna.
+- **Hero gelap hanya di Beranda:** Tagihan, Dompet, Aset & Investasi, dan Tabungan kini dibuka `PageSummary` terang di kanvas (label, angka besar, aksi di kanan, garis progres opsional, tiga angka pendukung). Warna hanya dipakai bila tanda bermakna (imbal hasil aset untung/rugi); persentase imbal hasil memakai koma desimal.
+- **Kolom kanan Beranda di desktop ≥1080px (`DashboardAside`):** tagihan jatuh tempo ≤7 hari (maks. 4 dengan total) dan 3 anggaran paling rawan menurut `budgetTone()`. Beranda melebar sampai 1200px hanya di layar itu; di bawah 1080px kolom ini tidak tampil (kartu pengingat yang mewakilinya).
+- **Aturan (`docs/UI_UX_RULES.md`):** §1 Panduan (permukaan pine hanya di Beranda), §3.1 (pengecualian lebar Beranda desktop), §5.2 (isi Hero dan kolom kanan). Token `--hero-ratio-in-bg` diganti `--hero-pace-over`; CSS `hero-safe-pill`, `hero-ratio-*`, `hero-wealth-meta`, dan `hero-progress` yang tidak terpakai dihapus, dan `!important` pada lebar `.page-body` dilepas.
+
+---
+
+## [Belum dirilis] — Review UI/UX gelombang 2: Transaksi menerus, merah lebih hemat, Catat sekali ketuk
+
+- **Transaksi > Harian (`DailyLedgerView`, `web/styles/tx-daily.css`):** satu kartu menerus menggantikan satu kartu per hari; header tanggal menempel di bawah topbar saat digulir. Total bersih hanya tampil bila hari itu punya 2+ transaksi (sebelumnya nominal satu transaksi tampil dua kali), dan tombol `+` per hari hanya di desktop (muncul saat header disorot). 15 transaksi demo di HP 375px turun dari ±3.100px ke ±2.200px.
+- **Toolbar Transaksi lebih ringkas:** cakupan `Siklus ini` / `Semua waktu` dipindah ke panel Filter; selama `Semua waktu` aktif, pil `Seluruh waktu ×` menggantikan pemilih siklus dan bisa diketuk untuk kembali. Di HP pencarian dan tombol Filter berbagi satu baris. Slot error pencarian lintas waktu hanya dipesan di mode `Semua waktu`, jadi tidak ada celah kosong di atas daftar.
+- **Merah lebih hemat (`docs/UI_UX_RULES.md` §1.7):** pengeluaran biasa di baris transaksi, total hari/minggu, rekap, kalender, dan detail transaksi kini memakai warna teks biasa dengan tanda `−`. Merah tetap untuk lewat batas, saldo/proyeksi minus, tagihan terlambat, error, dan `Uang Keluar` di ringkasan arus kas.
+- **Catat sekali ketuk (§5.4):** tombol `+` di bar bawah dan `Catat Transaksi` di sidebar langsung membuka form Catat pada `Keluar`. Sheet aksi cepat (Scan, Beli aset, Bayar tagihan, Sisihkan tabungan) tetap ada lewat tekan-lama atau klik kanan pada `+`.
+- **Header HP lebih hemat (§5.10, §5.11):** di layar ≤440px pemilih bulan ringkas (`Des 2026`) duduk sebaris dengan judul halaman dan keterangan siklus tanpa tahun, menghemat satu baris ±56px. Judul di topbar HP baru muncul setelah judul halaman tergulir, jadi tidak tampil dua kali (peningkatan progresif lewat scroll-driven animation).
+- **Hover hanya di perangkat berkursor:** sorotan baris transaksi tidak lagi tertinggal setelah ketukan di HP.
+
+---
+
+## [Belum dirilis] — Review UI/UX gelombang 1: angka, warna status, Tagihan, Dompet
+
+- **Format angka ringkas (`web/lib/format.ts`):** `compactMoney()` kini memakai koma desimal Indonesia (`Rp2,6jt`, `Rp1,3M`). Sebelumnya `Rp2.6jt` bisa terbaca "dua ribu enam ratus" karena titik adalah pemisah ribuan. Berlaku di Anggaran, Analisa, Kategori, dan grafik.
+- **Satu arti warna status anggaran (`web/lib/budgetTone.ts`):** `budgetTone()` dipakai bersama `BudgetCard`, `CategoryRowsCard`, `CategoryDrillSheet`, dan `categoryBudgetBar()`. Kategori yang lajunya cepat atau diproyeksi lewat batas kini oranye di semua halaman (sebelumnya oranye di Anggaran tapi hijau di Analisa). Selisih `vs lalu` di Analisa memakai warna redup, bukan merah/hijau.
+- **Skala judul:** judul kartu turun dari 17,5px ke 16px (sesuai panduan §2) agar jelas di bawah judul halaman; label Hero ditulis kalimat biasa (`Uang siap pakai`, `Kas likuid`) tanpa huruf kapital renggang.
+- **Tagihan:** tombol `Lunas` per baris menjadi tombol sekunder (di HP berupa ikon centang 44px dengan `aria-label`), nama dan keterangan jatuh tempo masing-masing satu baris, `Sudah dibayar Rp0` tidak lagi hijau, dan slot pesan error dipindah ke bawah daftar sehingga tidak ada celah kosong ±90px di bawah Hero.
+- **Dompet:** kartu tonal bergaris kiri (kotak di dalam kotak) diganti baris datar dengan saldo di kanan; empat tombol ikon tanpa label diganti satu tombol `⋯` yang membuka sheet `WalletActionsSheet` berisi aksi bernama. Baris total di bawah judul tidak diulang bila Hero sudah menampilkannya; panah teks `→` di pil Kekayaan bersih diganti ikon.
+- **Aktivitas Terakhir & daftar transaksi (`TxList`):** tanggal pindah ke bawah nominal sehingga tidak terpotong oleh nama dompet/kategori; efek hover tidak lagi mengubah padding/margin sehingga kolom nominal tidak bergeser.
+
+---
+
 ## [5.0.0] — 2026-12-13
 
 ### Hapus APK Android dan konektor Gmail

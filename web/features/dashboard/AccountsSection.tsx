@@ -1,9 +1,16 @@
 "use client";
-import { ArrowLeftRight, Coins, Landmark, ListFilter, Pencil, Plus, Scale, Smartphone, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeftRight, MoreHorizontal, Plus, Wallet } from "lucide-react";
+import { useState } from "react";
 import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber, money } from "../../lib/domain";
+import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber } from "../../lib/domain";
+import { WalletActionsSheet } from "./WalletActionsSheet";
 
+/**
+ * Wallet list: one flat row per wallet (icon, name, balance on the right), separated by a hairline.
+ * Per-wallet actions (mutasi, transfer, sesuaikan saldo, edit) live behind one `⋯` button in a sheet,
+ * so the row itself stays readable and the balance is the strongest thing on it.
+ */
 export function AccountsSection({
     data,
     horizontal = false,
@@ -15,6 +22,7 @@ export function AccountsSection({
     onAdd,
     scope = "all",
     title = "Dompet & Rekening",
+    showTotals = true,
 }: {
     data: Data;
     scope?: "all" | "liquid" | "asset";
@@ -26,14 +34,19 @@ export function AccountsSection({
     onTransfer?: (fromAccountId?: string) => void;
     onFilterAccount?: (accountId: string) => void;
     onAdd?: () => void;
+    /** Hide the "Total kas likuid · Bebas" line when a hero above already shows those totals. */
+    showTotals?: boolean;
 }) {
     const { fmtBalance } = usePrivacy();
+    const [actionFor, setActionFor] = useState<Account | null>(null);
     const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
     const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
     const reservedTotal = data.wealth_overview?.reserved_balance ?? 0;
     const accounts = data.accounts.filter(a =>
         scope === "all" ? true : scope === "asset" ? isAssetAccount(a) : !isAssetAccount(a)
     );
+    const canTransfer = Boolean(onTransfer) && data.accounts.length >= 2;
+    const hasActions = Boolean(onFilterAccount || canTransfer || onReconcile || onEdit);
 
     return (
         <section className="card">
@@ -43,7 +56,7 @@ export function AccountsSection({
                         <h2>{title}</h2>
                         <BalancePrivacyToggle variant="card" />
                     </div>
-                    {!horizontal && scope !== "asset" && (
+                    {showTotals && !horizontal && scope !== "asset" && (
                         <small className="muted" style={{ display: "block" }}>
                             Total kas likuid: {fmtBalance(liquidTotal)}
                             {reservedTotal > 0 ? ` · Bebas: ${fmtBalance(freeTotal)}` : ""}
@@ -51,13 +64,8 @@ export function AccountsSection({
                     )}
                 </div>
                 <div className="btns">
-                    {onTransfer && data.accounts.length >= 2 && (
-                        <button
-                            type="button"
-                            className="btn sm"
-                            onClick={() => onTransfer()}
-                            title="Transfer antar dompet"
-                        >
+                    {canTransfer && (
+                        <button type="button" className="btn sm" onClick={() => onTransfer?.()} title="Transfer antar dompet">
                             <ArrowLeftRight size={14} /> Transfer
                         </button>
                     )}
@@ -71,118 +79,55 @@ export function AccountsSection({
             </div>
 
             {accounts.length ? (
-                <div className={"wallet-cards-grid" + (horizontal ? " horizontal" : "")}>
+                <div className={"wallet-list" + (horizontal ? " horizontal" : "")}>
                     {accounts.map(a => {
                         const assetFlag = isAssetAccount(a);
-                        const kindKey = assetFlag
-                            ? "bank"
-                            : a.kind === "bank" || /bca|bank|mandiri|bri|bni|jago/i.test(a.name)
-                              ? "bank"
-                              : a.kind === "cash" || /tunai|cash/i.test(a.name)
-                                ? "cash"
-                                : "ewallet";
-                        const Icon = assetFlag
-                            ? TrendingUp
-                            : kindKey === "bank"
-                              ? Landmark
-                              : kindKey === "cash"
-                                ? Coins
-                                : Smartphone;
                         const isDefault = data.settings?.default_account_id === a.id;
                         const displayVal = assetFlag ? (a.market_value ?? a.balance) : a.balance;
                         const gain = assetFlag ? (a.unrealized_gain ?? 0) : 0;
+                        const kindLabel = accountKindLabels[a.kind || ""] || (assetFlag ? "Aset" : "Dompet");
 
                         return (
-                            <div
-                                key={a.id}
-                                className={`wallet-visual-card ${kindKey}` + (horizontal ? " compact-wvc" : "")}
-                            >
-                                <div className="wvc-top">
-                                    <div className="wvc-brand">
-                                        <WalletIcon kind={a.kind} name={a.name} badge />
-                                        <div className="wvc-title-wrap">
-                                            <strong>
-                                                {a.name}
-                                                {isDefault && <em className="wvc-default-tag">Utama</em>}
-                                            </strong>
-                                            <small>
-                                                {accountKindLabels[a.kind || kindKey] || "Dompet"}
-                                                {a.account_number ? ` · ${maskAccountNumber(a.account_number)}` : ""}
-                                            </small>
-                                        </div>
-                                    </div>
-
-                                    <div className="wvc-quick-icons">
-                                        {onFilterAccount && (
-                                            <button
-                                                type="button"
-                                                className="icon-btn sm-icon"
-                                                onClick={() => onFilterAccount(a.id)}
-                                                title={`Lihat mutasi ${a.name}`}
-                                                aria-label={`Lihat mutasi ${a.name}`}
-                                            >
-                                                <ListFilter size={14} />
-                                            </button>
-                                        )}
-                                        {onTransfer && data.accounts.length >= 2 && (
-                                            <button
-                                                type="button"
-                                                className="icon-btn sm-icon"
-                                                onClick={() => onTransfer(a.id)}
-                                                title={`Transfer dari ${a.name}`}
-                                                aria-label={`Transfer dari ${a.name}`}
-                                            >
-                                                <ArrowLeftRight size={14} />
-                                            </button>
-                                        )}
-                                        {onReconcile && (
-                                            <button
-                                                type="button"
-                                                className="icon-btn sm-icon"
-                                                onClick={() => onReconcile(a)}
-                                                title={`Sesuaikan saldo (Opname) ${a.name}`}
-                                                aria-label={`Sesuaikan saldo ${a.name}`}
-                                            >
-                                                <Scale size={14} />
-                                            </button>
-                                        )}
-                                        {onEdit && (
-                                            <button
-                                                type="button"
-                                                className="icon-btn sm-icon"
-                                                onClick={() => onEdit(a)}
-                                                title={`Edit ${a.name}`}
-                                                aria-label={`Edit ${a.name}`}
-                                            >
-                                                <Pencil size={14} />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-
+                            <div key={a.id} className="wallet-row">
                                 <button
                                     type="button"
-                                    className="wvc-balance-btn"
+                                    className="wallet-row-main"
                                     onClick={() => onFilterAccount?.(a.id)}
-                                    title={onFilterAccount ? `Klik untuk filter transaksi ${a.name}` : undefined}
+                                    disabled={!onFilterAccount}
+                                    aria-label={onFilterAccount ? `Lihat mutasi ${a.name}` : undefined}
                                 >
-                                    <span className="wvc-balance">
-                                        {displayVal == null ? "Saldo belum diatur" : fmtBalance(displayVal)}
+                                    <WalletIcon kind={a.kind} name={a.name} badge />
+                                    <span className="wallet-row-copy">
+                                        <strong className="wallet-row-name">{a.name}</strong>
+                                        <small>
+                                            {isDefault ? "Utama · " : ""}
+                                            {kindLabel}
+                                            {a.account_number ? ` · ${maskAccountNumber(a.account_number)}` : ""}
+                                        </small>
                                     </span>
-                                    {assetFlag && gain !== 0 ? (
-                                        <small
-                                            className={gain > 0 ? "income" : "expense-amt"}
-                                            style={{ display: "block", marginTop: 2 }}
-                                        >
-                                            Imbal hasil {gain > 0 ? "+" : "−"}
-                                            {fmtBalance(Math.abs(gain))}
-                                        </small>
-                                    ) : a.reserved ? (
-                                        <small className="muted" style={{ display: "block", marginTop: 2 }}>
-                                            Bebas {fmtBalance(a.free_balance ?? 0)} · Amplop {money(a.reserved)}
-                                        </small>
-                                    ) : null}
+                                    <span className="wallet-row-amount">
+                                        <strong>{displayVal == null ? "Belum diatur" : fmtBalance(displayVal)}</strong>
+                                        {assetFlag && gain !== 0 ? (
+                                            <small className={gain > 0 ? "income" : "expense-amt"}>
+                                                {gain > 0 ? "+" : "−"}
+                                                {fmtBalance(Math.abs(gain))}
+                                            </small>
+                                        ) : a.reserved ? (
+                                            <small className="muted">Bebas {fmtBalance(a.free_balance ?? 0)}</small>
+                                        ) : null}
+                                    </span>
                                 </button>
+                                {hasActions && (
+                                    <button
+                                        type="button"
+                                        className="icon-btn wallet-row-more"
+                                        onClick={() => setActionFor(a)}
+                                        aria-label={`Aksi untuk ${a.name}`}
+                                        title={`Aksi untuk ${a.name}`}
+                                    >
+                                        <MoreHorizontal size={17} />
+                                    </button>
+                                )}
                             </div>
                         );
                     })}
@@ -193,6 +138,17 @@ export function AccountsSection({
                 </button>
             ) : (
                 <p className="empty">Belum ada dompet.</p>
+            )}
+
+            {actionFor && (
+                <WalletActionsSheet
+                    account={actionFor}
+                    onClose={() => setActionFor(null)}
+                    onFilter={onFilterAccount ? () => onFilterAccount(actionFor.id) : undefined}
+                    onTransfer={canTransfer ? () => onTransfer?.(actionFor.id) : undefined}
+                    onReconcile={onReconcile ? () => onReconcile(actionFor) : undefined}
+                    onEdit={onEdit ? () => onEdit(actionFor) : undefined}
+                />
             )}
         </section>
     );

@@ -1,0 +1,90 @@
+/* Transaksi > Harian: one continuous card, sticky day headers (moved out of transactions.css). */
+
+/* Daftar harian: satu kartu menerus, header tanggal menempel di bawah topbar. */
+.daily-ledger {
+  padding-top: 6px;
+}
+
+.daily-header {
+  flex-wrap: nowrap;
+  position: sticky;
+  top: 62px; /* .topbar height (shell-hero.css); 58px at <=440px below */
+  z-index: 2;
+  margin: 0 -8px;
+  padding: 10px 8px 8px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.daily-group + .daily-group .daily-header {
+  margin-top: 8px;
+}
+
+.daily-header-title strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.daily-header-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-header-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.daily-pill {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.daily-add-btn {
+  color: var(--muted);
+}
+
+/* "+" per hari: desktop saja, tampil saat baris tanggal disentuh kursor atau difokus (tanpa menggeser tata letak).
+   Di HP tanggal dipilih di form Catat. */
+@media (min-width: 769px) {
+  .daily-add-btn {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-standard);
+  }
+
+  .daily-header:hover .daily-add-btn,
+  .daily-add-btn:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .daily-add-btn {
+    display: none;
+  }
+}
+
+.daily-date-short {
+  display: none;
+}
+
+@media (max-width: 440px) {
+  .daily-header {
+    top: 58px;
+  }
+
+  .daily-date-long {
+    display: none;
+  }
+
+  .daily-date-short {
+    display: inline;
+  }
+}

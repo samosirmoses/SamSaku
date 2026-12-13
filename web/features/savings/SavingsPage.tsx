@@ -1,5 +1,5 @@
 "use client";
-import { BalancePrivacyToggle } from "../../components/ui";
+import { PageSummary } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Data, money } from "../../lib/domain";
 import { GoalsPanel } from "../budgets/GoalsPanel";
@@ -18,41 +18,24 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
 
     return (
         <div className="stack" style={{ gap: 20 }}>
-            <section className="hero clean-hero">
-                <div className="clean-hero-main">
-                    <div className="hero-balance-col">
-                        <div className="hero-eyebrow-row">
-                            <p className="hero-eyebrow">Terkumpul di amplop tabungan</p>
-                            <BalancePrivacyToggle variant="hero" />
-                        </div>
-                        <h2>{fmtBalance(reserved)}</h2>
-                    </div>
-                </div>
-                <div className="hero-cashflow-bar">
-                    <div className="hero-cf-item">
-                        <span>Total target</span>
-                        <strong>{money(target)}</strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Setoran disarankan / bulan</span>
-                        <strong>{money(monthly)}</strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Sisa kas bulan ini</span>
-                        <strong className={savedThisMonth > 0 ? "cf-in" : ""}>
-                            {money(savedThisMonth)} {s.income > 0 ? `(${rate}%)` : ""}
-                        </strong>
-                    </div>
-                </div>
-                {target > 0 && (
-                    <div className="bar-line hero-progress" aria-label={`${pct}% dari total target`}>
-                        <span className="bar-track">
-                            <span className="bar bar-safe" style={{ width: `${Math.max(2, pct)}%` }} />
-                        </span>
-                        <small>{pct}% tercapai</small>
-                    </div>
-                )}
-            </section>
+            <PageSummary
+                label="Terkumpul di amplop tabungan"
+                privacy
+                amount={fmtBalance(reserved)}
+                progress={
+                    target > 0
+                        ? { pct, caption: `${pct}% tercapai`, ariaLabel: `${pct}% dari total target` }
+                        : undefined
+                }
+                items={[
+                    { label: "Total target", value: money(target) },
+                    { label: "Setoran disarankan / bulan", value: money(monthly) },
+                    {
+                        label: "Sisa kas bulan ini",
+                        value: `${money(savedThisMonth)}${s.income > 0 ? ` (${rate}%)` : ""}`,
+                    },
+                ]}
+            />
             <GoalsPanel data={data} onDone={onDone} />
         </div>
     );

@@ -144,28 +144,6 @@
   flex-wrap: wrap;
 }
 
-.hero-wealth-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 8px;
-}
-
-.hero-wealth-meta button {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: color-mix(in srgb, var(--hero-fg-strong) 72%, transparent);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.hero-wealth-meta button:hover {
-  color: var(--hero-fg-strong);
-  text-decoration: underline;
-}
-
 .wallet-strip-card {
   padding: 16px 20px;
 }
@@ -198,12 +176,6 @@
 .wallet-strip-pill:hover {
   border-color: var(--brass);
   background: var(--paper);
-}
-
-.wvc-icon.sm {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
 }
 
 .wsp-meta {
@@ -302,10 +274,6 @@
   border-style: dashed;
 }
 
-.scope-toggle {
-  flex-shrink: 0;
-}
-
 .scope-all-pill {
   display: inline-flex;
   align-items: center;
@@ -317,6 +285,11 @@
   border-radius: 99px;
   background: var(--paper-subtle);
   border: 1px solid var(--line);
+  min-height: 40px;
+}
+
+.scope-all-pill:hover {
+  color: var(--ink);
 }
 
 .scheme-rule-row {

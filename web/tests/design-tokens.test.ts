@@ -277,7 +277,7 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
             "--hero-expense-fg",
             "--hero-cf-in-fg",
             "--hero-cf-out-fg",
-            "--hero-ratio-in-bg",
+            "--hero-pace-over",
         ];
         for (const token of requiredHeroTokens) {
             assert.match(lightBlock, new RegExp(`${token}\\s*:`), `Token ${token} wajib ada di :root`);

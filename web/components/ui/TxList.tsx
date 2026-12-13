@@ -26,7 +26,8 @@ export function TxList({
             {rows.map(t => {
                 const isTransfer = t.kind === "transfer";
                 const positive = t.kind === "income" || t.kind === "refund";
-                const amountClass = isTransfer ? "transfer-amt" : positive ? "income" : "expense-amt";
+                // Spending is the normal case: ink with "−". Red is kept for over-limit, negative balance and errors (§1).
+                const amountClass = isTransfer ? "transfer-amt" : positive ? "income" : "";
                 const fromName = t.account_name || accounts.find(a => a.id === t.account_id)?.name || "Dompet";
                 const toName =
                     t.to_account_name ||
@@ -41,7 +42,6 @@ export function TxList({
                 if (!isTransfer && !isSplit && catName) metaParts.push(catName);
                 if (isSplit) metaParts.push(`Split ${nonFeeSplits.length} pos`);
                 if (isTransfer && t.fee) metaParts.push(`Admin ${money(t.fee)}`);
-                if (showDate) metaParts.push(shortDate(t.date));
 
                 const isFresh = highlightIds?.has(t.id);
                 const isPending = Boolean(t.pending);
@@ -79,6 +79,8 @@ export function TxList({
                                 {positive ? "+" : isTransfer ? "⇄ " : "−"}
                                 {money(t.amount)}
                             </strong>
+                            {/* Date sits under the amount so a long wallet/category line never truncates it. */}
+                            {showDate && <small className="tx-date">{shortDate(t.date)}</small>}
                         </span>
                     </button>
                 );

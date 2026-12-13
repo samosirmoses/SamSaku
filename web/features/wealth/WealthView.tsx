@@ -1,6 +1,7 @@
 "use client";
+import { ChevronRight } from "lucide-react";
 import type { Account, Data } from "../../lib/domain";
-import { BalancePrivacyToggle } from "../../components/ui";
+import { PageSummary } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { money } from "../../lib/domain";
 import { AccountsSection } from "../dashboard/AccountsSection";
@@ -29,39 +30,27 @@ export function WealthView({
     return (
         <div className="stack" style={{ gap: 20 }}>
             {wealth && (
-                <section className="hero clean-hero">
-                    <div className="clean-hero-main">
-                        <div className="hero-balance-col">
-                            <div className="hero-eyebrow-row">
-                                <p className="hero-eyebrow">Kas Likuid</p>
-                                <BalancePrivacyToggle variant="hero" />
-                            </div>
-                            <h2>{fmtBalance(wealth.liquid_balance)}</h2>
-                        </div>
-                        <button type="button" className="hero-safe-pill" onClick={onOpenAssets}>
-                            Kekayaan bersih {fmtBalance(wealth.net_worth)} →
+                <PageSummary
+                    label="Kas likuid"
+                    privacy
+                    amount={fmtBalance(wealth.liquid_balance)}
+                    action={
+                        <button type="button" className="text-btn" onClick={onOpenAssets}>
+                            Kekayaan bersih {fmtBalance(wealth.net_worth)} <ChevronRight size={15} aria-hidden="true" />
                         </button>
-                    </div>
-                    <div className="hero-cashflow-bar">
-                        <div className="hero-cf-item">
-                            <span>Uang Bebas</span>
-                            <strong className="cf-in">{fmtBalance(wealth.free_liquid_balance)}</strong>
-                        </div>
-                        <div className="hero-cf-item">
-                            <span>Amplop Tabungan</span>
-                            <strong>{money(wealth.reserved_balance)}</strong>
-                        </div>
-                        <div className="hero-cf-item">
-                            <span>Tagihan Bulan Ini</span>
-                            <strong>{money(wealth.unpaid_bills_cycle)}</strong>
-                        </div>
-                    </div>
-                </section>
+                    }
+                    items={[
+                        { label: "Uang bebas", value: fmtBalance(wealth.free_liquid_balance) },
+                        { label: "Amplop tabungan", value: money(wealth.reserved_balance) },
+                        { label: "Tagihan bulan ini", value: money(wealth.unpaid_bills_cycle) },
+                    ]}
+                />
             )}
 
             <AccountsSection
                 data={data}
                 scope="liquid"
+                showTotals={!wealth}
                 onEdit={onEditAccount}
                 onReconcile={onReconcileAccount}
                 onTransfer={onTransfer}

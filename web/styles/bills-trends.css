@@ -306,3 +306,45 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Tagihan list rows: name and due line stay on one line each; "Lunas" is a quiet
+   secondary button so several rows never show a stack of primary buttons. */
+.bill-line-copy strong,
+.bill-line-copy small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bill-line-amount {
+  white-space: nowrap;
+}
+
+.bill-line-pay {
+  position: relative;
+  gap: 6px;
+  color: var(--pine);
+}
+
+@media (max-width: 440px) {
+  .bill-line-chevron {
+    display: none;
+  }
+
+  /* Icon-only on phones; the button keeps its aria-label "Tandai … lunas". */
+  .bill-line-pay {
+    min-width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .bill-line-pay-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

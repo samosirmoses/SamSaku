@@ -14,6 +14,7 @@
 @import "../styles/dashboard.css";
 @import "../styles/budgets-stats.css";
 @import "../styles/transactions.css";
+@import "../styles/tx-daily.css";
 @import "../styles/calendar-reports.css";
 @import "../styles/responsive.css";
 @import "../styles/bills-trends.css";
@@ -28,4 +29,6 @@
 @import "../styles/analytics-tree.css";
 @import "../styles/planning.css";
 @import "../styles/categories.css";
+@import "../styles/home.css";
+@import "../styles/page-summary.css";
 @import "../styles/motion.css";

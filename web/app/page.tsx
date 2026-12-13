@@ -206,7 +206,7 @@ function SamSakuAppInner() {
                     reviewCount={reviewCount}
                     dueBillsCount={dueBillsCount}
                     onNav={p => nav(p)}
-                    onNewEntry={() => setNavSheet("quick")}
+                    onNewEntry={() => openEntry()}
                     onOpenProfile={() => nav("profile")}
                     onAuthAction={handleLogout}
                 />
@@ -231,7 +231,7 @@ function SamSakuAppInner() {
                     onRefresh={syncNow}
                 />
 
-                <div className="page-body">
+                <div className={`page-body${page === "home" ? " is-home" : ""}`}>
                     <AppStatusBanners
                         demoMode={demoMode}
                         offlineMode={offlineMode}
@@ -320,7 +320,8 @@ function SamSakuAppInner() {
                 reviewCount={reviewCount}
                 menuBadge={dueBillsCount}
                 onNav={p => nav(p)}
-                onNewEntry={() => setNavSheet("quick")}
+                onNewEntry={() => openEntry()}
+                onOpenQuick={() => setNavSheet("quick")}
                 onOpenMenu={() => setNavSheet("menu")}
             />
 

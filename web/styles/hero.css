@@ -29,10 +29,10 @@
   gap: 24px;
 }
 
+/* Sentence case, not tracked caps: the label reads as words, not as template chrome. */
 .hero-eyebrow {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
+  font-size: 13px;
+  letter-spacing: 0;
   color: color-mix(in srgb, var(--brass-bright) 85%, transparent);
   font-weight: 600;
 }
@@ -159,28 +159,6 @@
 .clean-hero-main h2.hero-amt-sm {
   font-size: clamp(19px, 2.3vw, 33px);
   letter-spacing: -0.8px;
-}
-
-.hero-safe-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--brass-bright) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brass-bright) 28%, transparent);
-  color: var(--hero-pill-fg);
-}
-
-.hero-safe-pill:hover {
-  background: color-mix(in srgb, var(--brass-bright) 22%, transparent);
-}
-
-.hero-safe-pill.is-hidden {
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .hero-mini {

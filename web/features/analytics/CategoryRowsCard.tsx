@@ -2,6 +2,7 @@
 import { ArrowLeftRight, ChevronRight, Plus } from "lucide-react";
 import { CatIcon, EmptyState } from "../../components/ui";
 import type { CategoryRow } from "../../lib/analyticsCycle";
+import { budgetBarClass, budgetTone } from "../../lib/budgetTone";
 import { compactMoney, money, shortDate } from "../../lib/domain";
 
 export function CategoryRowsCard({
@@ -61,13 +62,8 @@ export function CategoryRowsCard({
                               : deltasByName.get(row.name);
                         const base = row.sharePct ?? Math.round((100 * row.spent) / Math.max(1, totalExpense));
                         const pct = b ? Math.min(100, Math.max(2, b.percent)) : Math.min(100, Math.max(2, base));
-                        const barCls = b
-                            ? b.status === "over"
-                                ? "bar-over"
-                                : b.status === "warning" || b.overrun_state === "will_overrun"
-                                  ? "bar-warn"
-                                  : "bar-safe"
-                            : "bar-safe";
+                        const tone = b ? budgetTone(b) : "ok";
+                        const barCls = b ? budgetBarClass(b) : "bar-safe";
                         return (
                             <button
                                 key={row.key}
@@ -80,7 +76,7 @@ export function CategoryRowsCard({
                                     <div className="analytics-cat-top">
                                         <strong>{row.name}</strong>
                                         <span className="analytics-cat-amt">
-                                            <b className={b?.status === "over" ? "expense-amt" : ""}>
+                                            <b className={tone === "over" ? "expense-amt" : ""}>
                                                 {money(row.spent)}
                                             </b>
                                             {b && <small className="muted">/ {compactMoney(b.amount)}</small>}
@@ -102,7 +98,7 @@ export function CategoryRowsCard({
                                             ) : null}
                                         </span>
                                         {delta !== null && delta !== undefined && delta !== 0 && (
-                                            <span className={delta > 0 ? "expense-amt" : "income"}>
+                                            <span className="muted">
                                                 {delta > 0 ? "+" : "−"}
                                                 {compactMoney(Math.abs(delta))} vs lalu
                                             </span>
