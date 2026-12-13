@@ -32,42 +32,79 @@ export function CycleBridge({
                 <strong>{status.title}</strong>
                 <span>{status.detail}</span>
             </div>
-            <div className="section-title" style={{ marginBottom: 14 }}>
+            <div className="section-title" style={{ marginBottom: 6 }}>
                 <div>
                     <h2>Arus Kas Siklus Ini</h2>
-                    <small className="muted">Pemasukan dikurangi pengeluaran menjadi sisa kas bersih</small>
                 </div>
             </div>
-            <div className="cashflow-bridge">
-                <button type="button" className="bridge-stat bridge-stat-btn" onClick={onOpenIncome}>
-                    <span>
-                        Uang Masuk <ChevronRight size={13} style={{ verticalAlign: "-2px" }} />
+            <div className="cash-ledger">
+                <button type="button" className="ledger-line ledger-link" onClick={onOpenIncome}>
+                    <span className="ledger-label">
+                        Uang masuk <ChevronRight size={13} aria-hidden="true" />
                     </span>
-                    <strong className="income">+{money(income)}</strong>
+                    <strong key={income} className="income figure-swap">
+                        +{money(income)}
+                    </strong>
                     {hasPrevious && (
                         <small>
                             {prevLabel}: {compactMoney(prevIncome)}
                         </small>
                     )}
                 </button>
-                <div className="bridge-stat">
-                    <span>Uang Keluar</span>
-                    <strong className="expense-amt">−{money(expense)}</strong>
+                <div className="ledger-line">
+                    <span className="ledger-label">Uang keluar</span>
+                    <strong key={expense} className="expense-amt figure-swap">
+                        −{money(expense)}
+                    </strong>
                     {hasPrevious && (
                         <small>
                             {prevLabel}: {compactMoney(prevExpense)}
                         </small>
                     )}
                 </div>
-                <div className="bridge-stat">
-                    <span>Sisa Kas Bersih</span>
-                    <strong className={net >= 0 ? "income" : "expense-amt"}>
-                        {net > 0 ? "+" : ""}
-                        {money(net)}
+                <div className="ledger-line ledger-total">
+                    <span className="ledger-label">Sisa kas bersih</span>
+                    <strong key={net} className={(net >= 0 ? "income" : "expense-amt") + " figure-swap"}>
+                        {net > 0 ? "+" : net < 0 ? "−" : ""}
+                        {money(Math.abs(net))}
                     </strong>
-                    <small>{income > 0 ? `Rasio ditabung: ${savingsRate}%` : "Belum ada pemasukan"}</small>
+                    <small>{income > 0 ? `Rasio ditabung ${savingsRate}%` : "Belum ada pemasukan"}</small>
                 </div>
             </div>
+            {income > 0 && <CashflowSplit income={income} expense={expense} />}
         </section>
+    );
+}
+
+/** Satu bar dari Uang masuk (100%): bagian yang terpakai lalu bagian yang tersisa. */
+function CashflowSplit({ income, expense }: { income: number; expense: number }) {
+    const outPct = Math.min(100, Math.round((100 * expense) / income));
+    const leftPct = 100 - outPct;
+    const over = expense > income;
+    return (
+        <div className="cashflow-split-wrap">
+            <div
+                className="cashflow-split"
+                role="img"
+                aria-label={over ? "Pengeluaran melebihi pemasukan" : `${outPct}% pemasukan terpakai, ${leftPct}% tersisa`}
+            >
+                <span className="split-out" style={{ width: `${outPct}%` }} />
+                {leftPct > 0 && <span className="split-left" style={{ width: `${leftPct}%` }} />}
+            </div>
+            <div className="cashflow-split-legend" aria-hidden="true">
+                <span>
+                    <i className="split-dot split-out" /> Terpakai {outPct}%
+                </span>
+                <span>
+                    {over ? (
+                        `Lewat ${money(expense - income)}`
+                    ) : (
+                        <>
+                            <i className="split-dot split-left" /> Tersisa {leftPct}%
+                        </>
+                    )}
+                </span>
+            </div>
+        </div>
     );
 }

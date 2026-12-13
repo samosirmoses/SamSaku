@@ -127,7 +127,7 @@ export function BudgetsPage({
                     groups.map(g => {
                         const showHeader = g.rows.length > 1 || g.rows[0].budget.category_id !== g.rootId;
                         return (
-                            <div key={g.rootId} className="budget-group">
+                            <div key={g.rootId} className="budget-group cascade">
                                 {showHeader && (
                                     <div className="budget-group-head">
                                         <h3 className="budget-group-title">{g.rootName}</h3>
@@ -136,9 +136,10 @@ export function BudgetsPage({
                                         </small>
                                     </div>
                                 )}
-                                {g.rows.map(({ budget, depth }) => (
+                                {g.rows.map(({ budget, depth }, i) => (
                                     <BudgetCard
                                         key={budget.id}
+                                        index={i + (showHeader ? 1 : 0)}
                                         budget={budget}
                                         category={cats.find(c => c.id === budget.category_id)}
                                         depth={depth}

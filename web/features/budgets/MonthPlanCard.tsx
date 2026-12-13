@@ -45,7 +45,9 @@ export function MonthPlanCard({
                               ? "Pemasukan diharapkan (dari bulan sebelumnya)"
                               : "Pemasukan diharapkan"}
                     </small>
-                    <strong className="income">{money(basis)}</strong>
+                    <strong key={basis} className="income figure-swap">
+                        {money(basis)}
+                    </strong>
                 </span>
                 <span className="plan-income-actual">
                     {plan.expected_income != null && (
@@ -60,7 +62,7 @@ export function MonthPlanCard({
 
             <div className="plan-stack-bar" aria-hidden="true">
                 {segments.map(s => (
-                    <span key={s.key} className={"plan-seg " + s.cls} style={{ width: `${pct(s.value)}%` }} />
+                    s.value > 0 && <span key={s.key} className={"plan-seg " + s.cls} style={{ width: `${pct(s.value)}%` }} />
                 ))}
             </div>
 
@@ -78,12 +80,17 @@ export function MonthPlanCard({
                                 <small className="muted"> · {money(plan.bills_in_budget)} sudah masuk anggaran</small>
                             )}
                         </span>
-                        <strong>−{money(s.value)}</strong>
+                        <strong>
+                            {s.value > 0 ? "−" : ""}
+                            {money(s.value)}
+                        </strong>
                     </button>
                 ))}
                 <div className="paper-line plan-line plan-total">
                     <span>{plan.unallocated < 0 ? "Kurang" : "Belum dialokasikan"}</span>
-                    <strong className={plan.unallocated < 0 ? "expense-amt" : "income"}>{money(Math.abs(plan.unallocated))}</strong>
+                    <strong key={plan.unallocated} className={(plan.unallocated < 0 ? "expense-amt" : "income") + " figure-swap"}>
+                        {money(Math.abs(plan.unallocated))}
+                    </strong>
                 </div>
             </div>
 

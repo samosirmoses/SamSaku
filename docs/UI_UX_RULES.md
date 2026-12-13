@@ -99,6 +99,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 3. Baris transaksi menampilkan ikon kategorinya di kiri, atau ikon transfer untuk transfer.
 4. Jangan menaruh label seperti "Pengeluaran" atau "Pemasukan" di setiap baris bila tanda, ikon, dan warna nominal sudah menjelaskannya. Label yang menambah informasi, misalnya `Pending`, boleh.
 5. Dompet ditandai dengan kode huruf dan warna lembut dari `resolveWalletBrand()`. Logo resmi bank atau e-wallet dilarang. Teks kode wajib kontras minimal 4,5:1 di mode terang dan gelap.
+6. Ilustrasi dan pola dekoratif digambar dari kode sebagai SVG berwarna token (`currentColor`), misalnya roset guilloche di `web/components/ui/Guilloche.tsx`. Jangan menambah file gambar stok, animasi Lottie, atau pustaka ilustrasi. Paling banyak satu dekorasi besar per halaman, dan dekorasi itu harus membawa informasi (medali Tabungan sekaligus progres total target).
 
 ---
 
@@ -189,6 +190,10 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - Tanpa pantulan atau *overshoot*: kurva tidak boleh melewati nilai akhirnya. Respons UI paling lama `--dur-slow`; bar progres yang terisi saat tampil paling lama 700ms.
    - Dialog dan sheet: masuk dengan `--dur-base` (dialog tengah) atau `--dur-slow` (sheet dari bawah, drawer dari kanan), keluar dengan `--dur-fast`. Animasi keluar dijalankan `Modal.tsx` untuk tombol tutup, `Esc`, klik backdrop, dan tombol kembali.
    - Pindah halaman: konten halaman (`.page-stage`) naik 6px sambil muncul. Sidebar, topbar, dan bar bawah tidak ikut bergerak.
+   - Cincin dan medali progres (`.dial-arc`) diperlakukan seperti bar progres: `stroke-dashoffset` boleh bertransisi, tergambar sekali saat tampil, paling lama 700ms.
+   - Angka yang berganti (ganti bulan, setelah menyisihkan) memakai `.figure-swap` dengan `key` = nilainya: angka baru langsung benar, hanya naik 0,2em sambil muncul selama `--dur-base`. Ini bukan hitungan naik.
+   - Daftar buku besar boleh memakai `.cascade` (baris muncul berurutan, tunda 36ms per baris, paling banyak 7 langkah) sebagai satu-satunya gerak masuk di dalam halaman. Baris memberi indeks lewat `--i`.
+   - Tab bergaya pil boleh meluncur lewat View Transition (`web/lib/viewTransition.ts` + `.seg-ink`, `--dur-base`). Label tab punya `view-transition-name` sendiri supaya tetap di atas tinta. Tanpa dukungan browser atau dengan `prefers-reduced-motion`, tab berganti langsung.
 
 **Panduan**
 

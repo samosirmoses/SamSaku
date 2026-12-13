@@ -36,6 +36,22 @@
   color: var(--btn-fg);
 }
 
+/* Tab meluncur (motion.css §11): latar aktif digambar oleh .seg-ink agar bisa berpindah antar tab. */
+.subtab-bar.is-glide button {
+  position: relative;
+  isolation: isolate;
+}
+
+.subtab-bar.is-glide button.active {
+  background: transparent;
+}
+
+.seg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .tab-count-badge {
   font-size: 10.5px;
   font-weight: 700;
