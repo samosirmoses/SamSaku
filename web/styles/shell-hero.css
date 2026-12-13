@@ -155,8 +155,7 @@
 
 .hero-eyebrow {
   color: color-mix(in srgb, var(--brass-bright) 85%, transparent) !important;
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
+  font-size: 13px;
 }
 
 .hero-safe-pill {

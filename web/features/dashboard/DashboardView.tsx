@@ -30,7 +30,7 @@ export function DashboardView({
     const wealth = data.wealth_overview;
 
     const hasAllocationOrBills = !!wealth && (wealth.reserved_balance > 0 || wealth.unpaid_bills_cycle > 0);
-    const heroLabel = hasAllocationOrBills ? "Uang Siap Pakai" : "Total Kas Likuid";
+    const heroLabel = hasAllocationOrBills ? "Uang siap pakai" : "Total kas likuid";
     const heroBalance = wealth ? (hasAllocationOrBills ? wealth.free_liquid_balance : wealth.liquid_balance) : 0;
     const heroFormatted = fmtBalance(heroBalance);
     const heroSizeClass =

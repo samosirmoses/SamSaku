@@ -41,7 +41,6 @@ export function TxList({
                 if (!isTransfer && !isSplit && catName) metaParts.push(catName);
                 if (isSplit) metaParts.push(`Split ${nonFeeSplits.length} pos`);
                 if (isTransfer && t.fee) metaParts.push(`Admin ${money(t.fee)}`);
-                if (showDate) metaParts.push(shortDate(t.date));
 
                 const isFresh = highlightIds?.has(t.id);
                 const isPending = Boolean(t.pending);
@@ -79,6 +78,8 @@ export function TxList({
                                 {positive ? "+" : isTransfer ? "⇄ " : "−"}
                                 {money(t.amount)}
                             </strong>
+                            {/* Date sits under the amount so a long wallet/category line never truncates it. */}
+                            {showDate && <small className="tx-date">{shortDate(t.date)}</small>}
                         </span>
                     </button>
                 );

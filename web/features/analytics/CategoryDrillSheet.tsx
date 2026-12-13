@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal, TxList } from "../../components/ui";
 import { type CategoryRow, topMerchantsForTransactions } from "../../lib/analyticsCycle";
 import { get } from "../../lib/api";
+import { budgetTone } from "../../lib/budgetTone";
 import {
     type BudgetHistoryData,
     type Data,
@@ -60,6 +61,7 @@ export function CategoryDrillSheet({
     }, [transactions, merchantKey]);
 
     const b = row.budget;
+    const tone = b ? budgetTone(b) : "ok";
     const share = row.sharePct ?? Math.round((100 * row.spent) / Math.max(1, data.summary.expense));
 
     return (
@@ -85,10 +87,14 @@ export function CategoryDrillSheet({
                         </div>
                         {b && b.status !== "paused" && (
                             <small className="muted" style={{ display: "block", marginTop: 2 }}>
-                                {b.overrun_state === "over"
-                                    ? `Lewat ${money(-b.remaining)}`
-                                    : b.overrun_state === "will_overrun" && b.overrun_date
-                                      ? `Diperkirakan habis ±${shortDate(b.overrun_date)} · jaga ${money(b.daily_allowance || 0)}/hari`
+                                {tone === "over"
+                                    ? b.remaining < 0
+                                        ? `Lewat ${money(-b.remaining)}`
+                                        : "Batas tercapai"
+                                    : tone === "warn"
+                                      ? b.overrun_date
+                                          ? `Diperkirakan habis ±${shortDate(b.overrun_date)} · jaga ${money(b.daily_allowance || 0)}/hari`
+                                          : `Lebih cepat dari rencana · jaga ${money(b.daily_allowance || 0)}/hari`
                                       : `Aman · jatah ${money(b.daily_allowance || 0)}/hari`}
                             </small>
                         )}

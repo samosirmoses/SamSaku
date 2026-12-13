@@ -29,10 +29,10 @@
   gap: 24px;
 }
 
+/* Sentence case, not tracked caps: the label reads as words, not as template chrome. */
 .hero-eyebrow {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
+  font-size: 13px;
+  letter-spacing: 0;
   color: color-mix(in srgb, var(--brass-bright) 85%, transparent);
   font-weight: 600;
 }

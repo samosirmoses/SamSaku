@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Review UI/UX gelombang 1: angka, warna status, Tagihan, Dompet
+
+- **Format angka ringkas (`web/lib/format.ts`):** `compactMoney()` kini memakai koma desimal Indonesia (`Rp2,6jt`, `Rp1,3M`). Sebelumnya `Rp2.6jt` bisa terbaca "dua ribu enam ratus" karena titik adalah pemisah ribuan. Berlaku di Anggaran, Analisa, Kategori, dan grafik.
+- **Satu arti warna status anggaran (`web/lib/budgetTone.ts`):** `budgetTone()` dipakai bersama `BudgetCard`, `CategoryRowsCard`, `CategoryDrillSheet`, dan `categoryBudgetBar()`. Kategori yang lajunya cepat atau diproyeksi lewat batas kini oranye di semua halaman (sebelumnya oranye di Anggaran tapi hijau di Analisa). Selisih `vs lalu` di Analisa memakai warna redup, bukan merah/hijau.
+- **Skala judul:** judul kartu turun dari 17,5px ke 16px (sesuai panduan §2) agar jelas di bawah judul halaman; label Hero ditulis kalimat biasa (`Uang siap pakai`, `Kas likuid`) tanpa huruf kapital renggang.
+- **Tagihan:** tombol `Lunas` per baris menjadi tombol sekunder (di HP berupa ikon centang 44px dengan `aria-label`), nama dan keterangan jatuh tempo masing-masing satu baris, `Sudah dibayar Rp0` tidak lagi hijau, dan slot pesan error dipindah ke bawah daftar sehingga tidak ada celah kosong ±90px di bawah Hero.
+- **Dompet:** kartu tonal bergaris kiri (kotak di dalam kotak) diganti baris datar dengan saldo di kanan; empat tombol ikon tanpa label diganti satu tombol `⋯` yang membuka sheet `WalletActionsSheet` berisi aksi bernama. Baris total di bawah judul tidak diulang bila Hero sudah menampilkannya; panah teks `→` di pil Kekayaan bersih diganti ikon.
+- **Aktivitas Terakhir & daftar transaksi (`TxList`):** tanggal pindah ke bawah nominal sehingga tidak terpotong oleh nama dompet/kategori; efek hover tidak lagi mengubah padding/margin sehingga kolom nominal tidak bergeser.
+
+---
+
 ## [Belum dirilis] — Hapus APK Android dan konektor Gmail
 
 - **Hapus kode (`android/`, `connectors/gmail/`):** APK Android (notifikasi GoPay) dan Google Apps Script (email myBCA) dihapus karena belum bisa digunakan. Bot Telegram kini satu-satunya konektor.

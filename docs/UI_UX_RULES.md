@@ -55,7 +55,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 1. Satu font: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Jangan menambah font lain.
 2. Nominal, persentase, tanggal, dan angka tabel memakai `font-variant-numeric: tabular-nums`.
-3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`).
+3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
 5. Nominal di Hero dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx`).
 6. Judul halaman (`h1`) memakai `clamp(20px, 2.2vw, 24px)`, tebal 700.
@@ -66,6 +66,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 - Nominal Hero adalah teks terbesar di layar, tebal 700, paling besar sekitar 48px.
 - Judul seksi 15 sampai 16px, item daftar sekitar 14,5px, keterangan sekitar 12,5px.
+- Label kecil di atas nominal Hero ditulis kalimat biasa (`Uang siap pakai`), bukan huruf kapital renggang.
 
 ---
 
@@ -141,7 +142,9 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - pemasukan `--income-fg`, pengeluaran `--expense-fg`;
    - laju yang akan melewati batas `--warn-fg`, yang sudah lewat `--expense-fg`;
    - grid dan sumbu `--line`, label `--muted`;
+   - selisih `vs lalu` memakai `--muted`; merah hanya untuk yang sudah lewat batas;
    - bila lebih dari tiga kategori, pakai `--tone-sage-fg`, `--tone-terra-fg`, `--tone-ochre-fg`, `--tone-teal-fg`, `--tone-plum-fg`, `--tone-brass-fg` sesuai urutan ini.
+4. Warna status anggaran (bar, persen, kalimat laju) di Anggaran, Analisa, Kategori, dan sheet rincian diambil dari satu fungsi `budgetTone()` di `web/lib/budgetTone.ts`: `over` (lewat batas) `--expense-fg`, `warn` (status warning, laju `fast`, atau proyeksi `will_overrun`) `--warn-fg`, `ok` `--income-fg`, `muted` (dijeda). Jangan menghitung ulang aturan ini di komponen.
 
 ---
 

@@ -37,7 +37,7 @@ export function AssetsPage({
                 <div className="clean-hero-main">
                     <div className="hero-balance-col">
                         <div className="hero-eyebrow-row">
-                            <p className="hero-eyebrow">Nilai Aset &amp; Investasi</p>
+                            <p className="hero-eyebrow">Nilai aset &amp; investasi</p>
                             <BalancePrivacyToggle variant="hero" />
                         </div>
                         <h2>{fmtBalance(wealth?.asset_balance ?? 0)}</h2>

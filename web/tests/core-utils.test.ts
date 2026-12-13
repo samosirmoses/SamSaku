@@ -357,7 +357,7 @@ describe("Phase 7 wallet-balance-only privacy masking, relative sync & donut top
         assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: true }, true), MASKED_COMPACT);
         assert.equal(formatScopedMoney(12_500_000, "balance", { hideBalances: false }), "Rp12.500.000");
         assert.equal(formatScopedMoney(45_000, "activity", { hideBalances: true }), "Rp45.000");
-        assert.equal(formatScopedMoney(2_500_000, "activity", { hideBalances: true }, true), "Rp2.5jt");
+        assert.equal(formatScopedMoney(2_500_000, "activity", { hideBalances: true }, true), "Rp2,5jt");
     });
 
     it("formats negative money() and compactMoney() with U+2212 minus sign", () => {
@@ -371,8 +371,11 @@ describe("Phase 7 wallet-balance-only privacy masking, relative sync & donut top
         assert.equal(compactMoney(5000), "Rp5rb");
         assert.equal(compactMoney(-500), "\u2212Rp500");
         assert.equal(compactMoney(-5000), "\u2212Rp5rb");
-        assert.equal(compactMoney(-1_500_000), "\u2212Rp1.5jt");
+        assert.equal(compactMoney(-1_500_000), "\u2212Rp1,5jt");
         assert.equal(compactMoney(-2_000_000_000), "\u2212Rp2M");
+        assert.equal(compactMoney(2_650_000), "Rp2,6jt");
+        assert.equal(compactMoney(1_250_000_000), "Rp1,3M");
+        assert.equal(compactMoney(7_000_000), "Rp7jt");
     });
 
     it("formats relative sync timestamps accurately", () => {

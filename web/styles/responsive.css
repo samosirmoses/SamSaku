@@ -192,14 +192,6 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  .wvc-top,
-  .wvc-actions {
-    flex-wrap: wrap;
-  }
-  .wvc-balance {
-    font-size: 18px;
-    overflow-wrap: anywhere;
-  }
   .subtab-bar {
     width: 100%;
     overflow-x: auto;
