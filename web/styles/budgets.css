@@ -3,8 +3,8 @@
  * `PageSummary` dengan bar total dan penanda hari ini. Semua warna dari token. */
 
 .budget-list-card {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--space-10);
+  padding-bottom: var(--space-10);
 }
 
 .budget-list-card > .budget-group:first-child {
@@ -18,7 +18,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -28,11 +28,11 @@
 }
 
 .plan-line-label small {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: 15px;
+  padding-left: var(--space-14);
 }
 
 .plan-line strong {
@@ -53,7 +53,7 @@
   }
 
   .budget-list-card {
-    padding: 6px 16px;
+    padding: var(--space-6) var(--space-16);
   }
 }
 

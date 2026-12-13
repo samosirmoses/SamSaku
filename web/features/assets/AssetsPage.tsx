@@ -33,7 +33,7 @@ export function AssetsPage({
     const sharePct = wealth && wealth.net_worth > 0 ? Math.round((100 * wealth.asset_balance) / wealth.net_worth) : 0;
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <PageSummary
                 label="Nilai aset & investasi"
                 privacy

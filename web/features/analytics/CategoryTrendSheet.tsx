@@ -50,7 +50,7 @@ export function CategoryTrendSheet({
             onClose={onClose}
             variant="drawer"
         >
-            <div className="form drill-sheet" style={{ gap: 16 }}>
+            <div className="form drill-sheet" style={{ gap: "var(--space-16)" }}>
                 {stack.length > 1 && (
                     <button
                         type="button"
@@ -86,7 +86,7 @@ export function CategoryTrendSheet({
 
                 {kids.length > 0 && (
                     <div>
-                        <small className="muted" style={{ display: "block", marginBottom: 6 }}>
+                        <small className="muted" style={{ display: "block", marginBottom: "var(--space-6)" }}>
                             Rincian subkategori (ketuk untuk lihat trennya)
                         </small>
                         <div className="flat-list">

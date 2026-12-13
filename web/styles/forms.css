@@ -1,23 +1,23 @@
 /* === Forms, Hero Rupiah Input & 1-Click Visual Selectors (Neutral Surface, Semantic Text) === */
 .form {
   display: grid;
-  gap: 16px;
+  gap: var(--space-16);
 }
 
 .form h3,
 .master-group h3,
 .report-paper h3 {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--ink);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 0;
-  font-weight: 600;
-  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -29,11 +29,11 @@ textarea {
   border: 1px solid var(--line);
   background: var(--paper-subtle);
   color: var(--ink);
-  border-radius: 10px;
-  padding: 10px 13px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-10) var(--space-12);
   min-height: 42px;
-  font-weight: 500;
-  font-size: 13.5px;
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-md);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):focus,
@@ -52,32 +52,32 @@ input[type="radio"] {
 
 .check {
   display: flex;
-  gap: 9px;
+  gap: var(--space-8);
   align-items: center;
   min-height: 34px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .form-pair,
 .two-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
 }
 
 .two-cols {
   align-items: start;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 /* Hero Live Formatted Rupiah Input: Clean Neutral Box, Semantic Amount Text Only */
 .amount-hero-box {
   border: 1px solid var(--line);
   background: var(--paper-subtle);
-  border-radius: 14px;
-  padding: 14px 16px;
+  border-radius: var(--radius-squircle);
+  padding: var(--space-14) var(--space-16);
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .amount-hero-box:focus-within {
@@ -92,8 +92,8 @@ input[type="radio"] {
 }
 
 .amount-hero-label {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted);
@@ -102,19 +102,19 @@ input[type="radio"] {
 .amount-clear-btn {
   border: 0;
   background: transparent;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
   color: var(--muted);
 }
 
 .amount-hero-input-row {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .currency-prefix {
-  font: 700 22px/1 var(--body);
+  font: var(--fw-bold) var(--fs-4xl)/1 var(--body);
   color: var(--ink);
 }
 
@@ -138,24 +138,24 @@ input[type="radio"] {
 .amount-hero-input-row input {
   border: 0 !important;
   background: transparent !important;
-  padding: 2px 0 !important;
-  font: 700 clamp(24px, 3vw, 34px) / 1.1 var(--body) !important;
+  padding: var(--space-2) 0 !important;
+  font: var(--fw-bold) var(--fs-display-xl) / 1.1 var(--body) !important;
   letter-spacing: -1px;
 }
 
 .quick-nominal-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .nominal-chip {
-  padding: 5px 11px;
-  border-radius: 99px;
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: var(--paper);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
   color: var(--ink);
 }
 

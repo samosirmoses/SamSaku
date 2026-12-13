@@ -124,7 +124,7 @@ export function CalendarLedgerView({
                         </button>
                     )}
                 </div>
-                <div className="btns" style={{ marginBottom: 14 }}>
+                <div className="btns" style={{ marginBottom: "var(--space-14)" }}>
                     <button
                         type="button"
                         className="btn primary sm"

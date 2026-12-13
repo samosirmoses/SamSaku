@@ -172,7 +172,7 @@ export function SchemeWizardModal({
                                             const checked = selectedIncomes.includes(tx.id);
                                             return (
                                                 <label key={tx.id} className="paper-line" style={{ cursor: "pointer" }}>
-                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)" }}>
                                                         <input
                                                             type="checkbox"
                                                             checked={checked}

@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Rapikan design system: skala huruf, jarak, radius, lapisan
+
+- **Skala token baru di `web/styles/tokens.css`:** ukuran huruf `--fs-*` (10 sampai 32px plus ukuran cair untuk judul dan nominal), bobot `--fw-*` (500/600/700), jarak `--space-2` sampai `--space-32` (kelipatan 2px), radius `--radius-*`, lapisan `--z-*`, dan durasi koreografi `--dur-enter`/`--dur-stage`/`--dur-reveal`/`--dur-draw`.
+- **Semua CSS memakai skala itu:** 36 ukuran huruf berbeda (termasuk setengah piksel seperti 12,5px) dipetakan ke 13 langkah; 34 nilai jarak menjadi kelipatan 2px (nilai ganjil turun 1px); radius 99px/999px menjadi `--radius-pill`; `--radius-control` 13px menjadi 12px. Angka mentah di `style={{}}` TSX ikut diganti token. Perbedaan tampilan hanya 1px di beberapa tempat.
+- **Token warna dirapikan:** alias tak terpakai (`--bg-canvas`, `--bg-surface`, `--bg-subtle`, `--serif`, `--brass-base`) dihapus; warna amber dan hijau bawaan Tailwind (`--amber-*`, `--positive-accent`, `--hero-income-fg`, `--hero-expense-fg`) diganti token botani `--warn-*`, `--income-fg`, dan pasangan baru `--warn-solid-bg`/`--warn-solid-fg` yang ikut berubah di mode gelap.
+- **Perbaikan:** tombol `btn ghost` (tampil/sembunyikan sandi di Cadangan & Pulihkan) kini punya gaya; sebelumnya kelas itu tidak ada di CSS.
+- Tes penjaga baru `web/tests/design-scale.test.ts` menolak nilai mentah, `var(--token)` yang tidak terdefinisi, dan kelas tombol tanpa gaya. Aturannya di `docs/UI_UX_RULES.md` §2.9 dan §3.8.
+
+---
+
 ## [Belum dirilis] — Perbaikan keamanan sesi dan pemulihan cadangan
 
 - **Sesi yang sudah dicabut tidak hidup lagi setelah server restart.** Pengecekan nonaktif/ganti password memakai cache di memori; setelah API restart cache kosong dan cookie lama (berlaku 90 hari) diterima lagi, termasuk milik anggota yang sudah dinonaktifkan Admin. Kini bila cache kosong, server membaca status akun dari tabel `users` (1 query per akun per proses) dan menolak cookie bila pembacaan gagal.

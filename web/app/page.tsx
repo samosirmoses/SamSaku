@@ -255,9 +255,9 @@ function SamSakuAppInner() {
                     />
 
                     {error && (
-                        <div className="card" style={{ marginBottom: 18 }}>
+                        <div className="card" style={{ marginBottom: "var(--space-18)" }}>
                             <ErrorNote message={error} />
-                            <div className="btns" style={{ marginTop: 10 }}>
+                            <div className="btns" style={{ marginTop: "var(--space-10)" }}>
                                 <button type="button" className="btn" onClick={() => refresh()}>
                                     Coba lagi
                                 </button>

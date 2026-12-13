@@ -3,7 +3,7 @@
  * label, satu angka besar, aksi di kanan, garis progres opsional, lalu tiga angka pendukung. */
 
 .page-summary {
-  padding: 4px 2px 18px;
+  padding: var(--space-4) var(--space-2) var(--space-18);
   border-bottom: 1px solid var(--line);
 }
 
@@ -12,7 +12,7 @@
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 16px;
+  gap: var(--space-12) var(--space-16);
 }
 
 .ps-balance {
@@ -22,19 +22,19 @@
 .ps-label-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .ps-label {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
   color: var(--muted);
 }
 
 .ps-amount {
-  margin: 4px 0 0;
-  font: 700 clamp(28px, 3vw, 40px) / 1.15 var(--body);
+  margin: var(--space-4) 0 0;
+  font: var(--fw-bold) var(--fs-hero-sm) / 1.15 var(--body);
   letter-spacing: -1.2px;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -46,7 +46,7 @@
 }
 
 .bar-line.ps-progress {
-  margin-top: 14px;
+  margin-top: var(--space-14);
   max-width: 440px;
 }
 
@@ -64,19 +64,19 @@
 .ps-items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 16px 0 0;
+  gap: var(--space-14);
+  margin: var(--space-16) 0 0;
 }
 
 .ps-item dt {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .ps-item dd {
-  margin: 3px 0 0;
-  font-size: 15px;
-  font-weight: 600;
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -91,13 +91,13 @@
 
 @media (max-width: 440px) {
   .page-summary {
-    padding-bottom: 16px;
+    padding-bottom: var(--space-16);
   }
 
   /* Keterangan bar pindah ke bawahnya, supaya trek tidak terjepit teks di layar sempit. */
   .bar-line.ps-progress {
     flex-wrap: wrap;
-    gap: 7px;
+    gap: var(--space-6);
   }
 
   .bar-line.ps-progress .bar-track {
@@ -109,14 +109,14 @@
   }
 
   .ps-amount {
-    font-size: 28px;
+    font-size: var(--fs-6xl);
     letter-spacing: -0.9px;
   }
 
   .ps-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 14px;
-    margin-top: 14px;
+    gap: var(--space-10) var(--space-14);
+    margin-top: var(--space-14);
   }
 
   /* Baris tunggal terakhir: label kiri, nilai kanan (sama seperti Hero lama). */
@@ -125,7 +125,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .ps-item:nth-child(odd):last-child dd {
@@ -136,16 +136,16 @@
 /* Bar komposisi: potongan berwarna seri grafik, sama dengan penanda di label angka pendukung di bawahnya. */
 .ps-composition {
   display: flex;
-  gap: 3px;
+  gap: var(--space-2);
   height: 10px;
-  margin-top: 16px;
+  margin-top: var(--space-16);
 }
 
 .ps-seg {
   display: block;
   flex: 1 1 0;
   min-width: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transform-origin: left center;
 }
 
@@ -153,8 +153,8 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
-  border-radius: 2px;
+  margin-right: var(--space-6);
+  border-radius: var(--radius-2xs);
   vertical-align: 0;
 }
 
@@ -173,14 +173,14 @@
 .ps-link {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .ps-link svg {
@@ -194,13 +194,13 @@
 
 /* Judul seksi di kanvas (bukan di dalam kartu): judul + keterangan di kiri, aksi di kanan. */
 .page-section-head {
-  margin: 4px 2px 12px;
+  margin: var(--space-4) var(--space-2) var(--space-12);
 }
 
 .page-section-head small {
   display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
 }
 
 .page-section-head .btns {
@@ -225,7 +225,7 @@
   }
 
   .page-section-head .btns {
-    gap: 8px;
+    gap: var(--space-8);
   }
 
   .page-section-head .hint-wide {
@@ -239,10 +239,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-4);
   align-self: stretch;
   min-height: 160px;
-  padding: 20px;
+  padding: var(--space-20);
   border: 1px dashed color-mix(in srgb, var(--muted) 40%, transparent);
   border-radius: var(--radius-card);
   background: transparent;
@@ -258,16 +258,16 @@
 }
 
 .add-tile .cat-squircle {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .add-tile strong {
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
 }
 
 .add-tile small {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 

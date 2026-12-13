@@ -120,14 +120,14 @@ export function DangerZone({
                 </span>
             </p>
 
-            <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+            <p className="muted" style={{ fontSize: "var(--fs-sm)", marginBottom: "var(--space-12)" }}>
                 Pilih data yang ingin direset secara selektif tanpa menghapus master dompet &amp; kategori, atau hapus
                 seluruh data untuk memulai benar-benar dari nol. Tindakan ini bersifat permanen.
             </p>
 
-            <div className="stack" style={{ gap: 8, marginBottom: 14 }}>
-                <label className="paper-line" style={{ cursor: "pointer", gap: 10 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="stack" style={{ gap: "var(--space-8)", marginBottom: "var(--space-14)" }}>
+                <label className="paper-line" style={{ cursor: "pointer", gap: "var(--space-10)" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
                         <input
                             type="checkbox"
                             checked={resetTransactions}
@@ -136,8 +136,8 @@ export function DangerZone({
                         <span>Transaksi &amp; mutasi saldo (termasuk cadangan)</span>
                     </span>
                 </label>
-                <label className="paper-line" style={{ cursor: "pointer", gap: 10 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <label className="paper-line" style={{ cursor: "pointer", gap: "var(--space-10)" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
                         <input
                             type="checkbox"
                             checked={clearEvidence}
@@ -146,8 +146,8 @@ export function DangerZone({
                         <span>Antrean bukti/review ({totalReviews}) &amp; riwayat impor</span>
                     </span>
                 </label>
-                <label className="paper-line" style={{ cursor: "pointer", gap: 10 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <label className="paper-line" style={{ cursor: "pointer", gap: "var(--space-10)" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
                         <input
                             type="checkbox"
                             checked={zeroOpeningBalances}
@@ -156,8 +156,8 @@ export function DangerZone({
                         <span>Nol-kan saldo awal dompet ({totalAccounts} dompet → Rp0)</span>
                     </span>
                 </label>
-                <label className="paper-line" style={{ cursor: "pointer", gap: 10 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <label className="paper-line" style={{ cursor: "pointer", gap: "var(--space-10)" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
                         <input
                             type="checkbox"
                             checked={clearBudgets}
@@ -189,7 +189,7 @@ export function DangerZone({
                     onClose={closeModal}
                 >
                     <form className="form" onSubmit={handleExecute}>
-                        <p style={{ fontSize: 13 }}>
+                        <p style={{ fontSize: "var(--fs-sm)" }}>
                             {modalMode === "wipe" ? (
                                 <>
                                     Tindakan ini akan <b>menghapus permanen seluruh data</b>{" "}
@@ -208,7 +208,7 @@ export function DangerZone({
                         </p>
 
                         {modalMode === "partial" && (
-                            <ul style={{ margin: "4px 0 8px 18px", fontSize: 13, lineHeight: 1.6 }}>
+                            <ul style={{ margin: "var(--space-4) 0 var(--space-8) var(--space-18)", fontSize: "var(--fs-sm)", lineHeight: 1.6 }}>
                                 {resetTransactions && <li>Seluruh riwayat transaksi, mutasi saldo, &amp; cadangan</li>}
                                 {clearEvidence && (
                                     <li>Antrean bukti/review ({totalReviews}) &amp; riwayat impor Excel/struk</li>

@@ -190,7 +190,7 @@ export function AppLockOverlay({
                     <button
                         type="button"
                         className="text-btn sm"
-                        style={{ margin: "4px auto 0" }}
+                        style={{ margin: "var(--space-4) auto 0" }}
                         onClick={() => setConfirmReset(true)}
                     >
                         Lupa PIN?
@@ -198,7 +198,7 @@ export function AppLockOverlay({
                 ) : (
                     <div className="danger-box" style={{ textAlign: "left" }}>
                         <strong>Reset kunci layar lokal?</strong>
-                        <p className="muted" style={{ fontSize: 12.5 }}>
+                        <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
                             {authed
                                 ? "Anda akan keluar dari sesi server dan kunci PIN dihapus. Data di database VPS tetap 100% aman — cukup masuk kembali dengan kredensial Anda."
                                 : "Kunci PIN lokal akan dihapus agar Anda bisa mengakses mode Sandbox kembali."}

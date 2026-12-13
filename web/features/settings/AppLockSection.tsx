@@ -110,7 +110,7 @@ export function AppLockSection({
                 </div>
 
                 {config?.enabled ? (
-                    <div className="stack" style={{ gap: 12 }}>
+                    <div className="stack" style={{ gap: "var(--space-12)" }}>
                         <div className="paper-line">
                             <span>
                                 <strong>Status Kunci Layar</strong>

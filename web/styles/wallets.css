@@ -6,7 +6,7 @@
 .wallet-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
 }
 
 .wallet-card {
@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: 18px 20px 16px;
+  padding: var(--space-18) var(--space-20) var(--space-16);
   border: 0;
   background: none;
   color: inherit;
@@ -45,7 +45,7 @@
 .wallet-card-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
   /* Ruang untuk tombol ⋯ yang menempel di pojok kanan atas. */
   padding-right: 36px;
@@ -58,8 +58,8 @@
 }
 
 .wallet-card-title strong {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -68,7 +68,7 @@
 
 .wallet-card-title small {
   margin-top: 1px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -77,9 +77,9 @@
 }
 
 .wallet-card-balance {
-  margin-top: 16px;
-  font-size: 24px;
-  font-weight: 700;
+  margin-top: var(--space-16);
+  font-size: var(--fs-5xl);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.7px;
   line-height: 1.15;
   color: var(--ink);
@@ -90,8 +90,8 @@
 .wallet-share {
   display: flex;
   height: 6px;
-  margin-top: 12px;
-  border-radius: 6px;
+  margin-top: var(--space-12);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--track-bg);
 }
@@ -122,9 +122,9 @@
 .wallet-card-caption {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 7px;
-  font-size: 12px;
+  gap: var(--space-10);
+  margin-top: var(--space-6);
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -133,23 +133,23 @@
 .wallet-card-envelope {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 .wallet-card-envelope i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
 }
 
 .wallet-card-flow {
   display: flex;
   align-items: baseline;
-  gap: 6px 16px;
-  margin-top: 12px;
-  padding-top: 11px;
+  gap: var(--space-6) var(--space-16);
+  margin-top: var(--space-12);
+  padding-top: var(--space-10);
   border-top: 1px solid var(--line);
   min-height: 32px;
 }
@@ -157,19 +157,19 @@
 .wallet-card-flow > span {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 0;
 }
 
 .wallet-card-flow small {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .wallet-card-flow b {
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -185,7 +185,7 @@
 @media (max-width: 768px) {
   .wallet-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12);
   }
 }
 
@@ -202,12 +202,12 @@
   }
 
   .wallet-card-main {
-    padding: 16px 16px 14px;
+    padding: var(--space-16) var(--space-16) var(--space-14);
   }
 
   .wallet-card-balance {
-    margin-top: 14px;
-    font-size: 22px;
+    margin-top: var(--space-14);
+    font-size: var(--fs-4xl);
   }
 
   .wallet-card-more {

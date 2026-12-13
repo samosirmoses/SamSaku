@@ -224,7 +224,7 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                         <button
                             type="button"
                             className="btn sm"
-                            style={{ marginTop: 12 }}
+                            style={{ marginTop: "var(--space-12)" }}
                             onClick={() => setShowAllCats(v => !v)}
                         >
                             {showAllCats ? "Tampilkan 6 teratas" : `Tampilkan semua (${trends.category_trends.length} kategori)`}

@@ -292,7 +292,7 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
         assert.doesNotMatch(heroBlock, /padding\s*:[^;]*!important/);
         const mobile = shellCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
         assert.ok(mobile, "Blok Hero @media (max-width: 440px) tidak ditemukan di shell-hero.css");
-        assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*18px 18px 16px\s*;/);
+        assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*var\(--space-18\) var\(--space-18\) var\(--space-16\)\s*;/);
         const summaryCss = fs.readFileSync(path.join(STYLES_DIR, "page-summary.css"), "utf8");
         const summaryMobile = summaryCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
         assert.ok(summaryMobile, "Blok @media (max-width: 440px) tidak ditemukan di page-summary.css");

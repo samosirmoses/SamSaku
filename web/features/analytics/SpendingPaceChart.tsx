@@ -149,7 +149,7 @@ export function SpendingPaceChart({
 
     return (
         <section className="card">
-            <div className="section-title" style={{ marginBottom: 10 }}>
+            <div className="section-title" style={{ marginBottom: "var(--space-10)" }}>
                 <div>
                     <h2>Laju Pengeluaran</h2>
                     <small className="muted">

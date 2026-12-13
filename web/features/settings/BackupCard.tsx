@@ -85,7 +85,7 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
             <div className="two-cols">
                 <form className="form" onSubmit={downloadEncrypted}>
                     <Field label="Passphrase enkripsi AES-256 (minimal 8 karakter)">
-                        <div style={{ display: "flex", gap: 6 }}>
+                        <div style={{ display: "flex", gap: "var(--space-6)" }}>
                             <input
                                 type={showPass ? "text" : "password"}
                                 value={passphrase}
@@ -130,7 +130,7 @@ export function BackupCard({ demoMode, onRestored }: { demoMode: boolean; onRest
 
                 <div className="backup-xlsx-box">
                     <strong>Arsip Excel Lengkap (.xlsx)</strong>
-                    <p className="muted" style={{ fontSize: 13, margin: "4px 0 12px" }}>
+                    <p className="muted" style={{ fontSize: "var(--fs-sm)", margin: "var(--space-4) 0 var(--space-12)" }}>
                         Berisi 9 sheet terpisah: Dompet, Kategori, Transaksi (termasuk label split), Anggaran, Tagihan
                         Rutin, Target Tabungan, Valuasi Aset, Rincian Split, dan Kamus Merchant.
                     </p>

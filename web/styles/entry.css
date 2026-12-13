@@ -4,7 +4,7 @@
 
 .quick-entry-form {
   position: relative;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 /* Ketik cepat mengambang di bawah topbar agar tidak menggeser nominal, numpad, dan submit bar. */
@@ -13,7 +13,7 @@
   top: 54px;
   left: 0;
   right: 0;
-  z-index: 6;
+  z-index: var(--z-inline-bar);
   background: var(--paper);
   box-shadow: 0 12px 28px color-mix(in srgb, var(--shadow-ink) 14%, transparent);
 }
@@ -33,12 +33,12 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 5px;
+  gap: var(--space-4);
   width: 100%;
   height: 36px;
-  padding: 2px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
   line-height: 1.35;
   color: var(--muted);
   text-align: center;
@@ -49,7 +49,7 @@
 
 .entry-v4-status-line > svg {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 
 .entry-v4-status-line > span {
@@ -77,9 +77,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-6);
   height: 30px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -106,7 +106,7 @@
   height: 30px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: inherit;
 }
@@ -117,7 +117,7 @@
 
 .entry-v4-again-btn {
   min-height: 46px;
-  border-radius: 15px !important;
+  border-radius: var(--radius-squircle) !important;
   white-space: nowrap;
 }
 
@@ -129,15 +129,15 @@
 .entry-v4-submit-bar.is-confirming {
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding-top: 10px;
+  gap: var(--space-10);
+  padding-top: var(--space-10);
   border-top: 1px solid var(--line);
 }
 
 .entry-v4-confirm-text {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
   color: var(--expense-fg);
   line-height: 1.4;
 }
@@ -146,7 +146,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .entry-v4-confirm-btns > .btn {
@@ -155,18 +155,18 @@
 
 .entry-recurring-box {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .tx-recurring-row {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .tx-recurring-row small {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: var(--space-6);
+  font-size: var(--fs-sm);
 }
 
 @media (max-width: 768px) {
@@ -203,20 +203,20 @@
   /* Ruang vertikal dirapatkan agar numpad dan tombol Simpan muat tanpa scroll
    * di HP setinggi ~760px ke atas (sheet tetap 92dvh, target sentuh tetap 44px). */
   .quick-entry-form {
-    gap: 6px;
+    gap: var(--space-6);
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) .sheet-handle-wrap {
-    padding: 8px 0 2px;
+    padding: var(--space-8) 0 var(--space-2);
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) .dialog-header {
-    padding-top: 6px;
-    padding-bottom: 8px;
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-8);
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) > .dialog-body {
-    padding-top: 8px;
+    padding-top: var(--space-8);
   }
 
   .quick-entry-form .entry-balance-hint {
@@ -224,26 +224,26 @@
   }
 
   .quick-entry-form.numpad-open .entry-numpad {
-    padding: 6px;
+    padding: var(--space-6);
   }
 
   /* Ukuran grid kategori sama saat numpad terbuka maupun tertutup. */
   .quick-entry-form .cat-grid-cell {
     min-height: 58px;
-    padding: 4px 2px;
-    gap: 4px;
+    padding: var(--space-4) var(--space-2);
+    gap: var(--space-4);
   }
 
   .quick-entry-form .cat-grid-cell .cat-squircle {
     width: 36px;
     height: 36px;
     min-width: 36px;
-    border-radius: 11px;
+    border-radius: var(--radius-control);
   }
 
   .quick-entry-form .entry-v4-segments button {
     min-height: 44px;
-    padding: 0 4px;
+    padding: 0 var(--space-4);
     min-width: 0;
   }
 
@@ -261,11 +261,11 @@
   }
 
   .entry-v4-submit-bar {
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-bottom: max(var(--space-10), env(safe-area-inset-bottom));
   }
 
   .entry-v4-again-btn {
-    padding-inline: 12px;
+    padding-inline: var(--space-12);
   }
 
   .entry-v4-confirm-btns > .btn {

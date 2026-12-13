@@ -327,7 +327,7 @@ export function EntryForm({
 
                         {kind === "refund" ? (
                             <select value={originalId} onChange={e => setOriginalId(e.target.value)} required
-                                style={{ minHeight: 44, borderRadius: 12, border: "1px solid var(--line)", padding: "0 12px", background: "var(--paper-subtle)", color: "var(--ink)" }}>
+                                style={{ minHeight: 44, borderRadius: "var(--radius-control)", border: "1px solid var(--line)", padding: "0 var(--space-12)", background: "var(--paper-subtle)", color: "var(--ink)" }}>
                                 <option value="">Pilih transaksi pengeluaran asal…</option>
                                 {expenses.map(t => <option key={t.id} value={t.id}>{t.date} · {t.description || "Pengeluaran"} · {money(t.amount)}</option>)}
                             </select>

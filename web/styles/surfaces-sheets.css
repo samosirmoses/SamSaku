@@ -13,7 +13,7 @@
   width: 34px;
   height: 34px;
   min-width: 34px;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
 }
 
 .cat-squircle.tone-sage { background: var(--tone-sage-bg); color: var(--tone-sage-fg); }
@@ -27,11 +27,11 @@
   width: 38px;
   height: 38px;
   min-width: 38px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   display: inline-grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
   flex-shrink: 0;
 }
@@ -48,7 +48,7 @@
   border-bottom: 1px solid var(--line) !important;
   border-radius: 0 !important;
   background: transparent !important;
-  padding: 13px 4px !important;
+  padding: var(--space-12) var(--space-4) !important;
   min-height: 62px;
 }
 
@@ -61,7 +61,7 @@
 @media (hover: hover) {
   .tx-list .tx:hover {
     background: var(--paper-subtle) !important;
-    border-radius: 12px !important;
+    border-radius: var(--radius-control) !important;
     box-shadow: 0 0 0 6px var(--paper-subtle);
   }
 }
@@ -86,7 +86,7 @@
 }
 
 .tx-list .tx-date {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -140,7 +140,7 @@
 .weekly-toggle > div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -177,19 +177,19 @@
 .sheet-handle-wrap {
   display: none;
   justify-content: center;
-  padding: 10px 0 4px;
+  padding: var(--space-10) 0 var(--space-4);
 }
 
 .sheet-handle {
   width: 38px;
   height: 4px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--line);
 }
 
 .dialog {
   border: 0 !important;
-  border-radius: 24px !important;
+  border-radius: var(--radius-sheet) !important;
   background: var(--paper) !important;
   color: var(--ink) !important;
   box-shadow: 0 24px 64px color-mix(in srgb, var(--shadow-dialog-ink) 24%, transparent) !important;
@@ -203,19 +203,19 @@
 .dialog-title-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .dialog-subtitle {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .dialog-close-btn {
   min-width: 40px;
   min-height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 
 @media (min-width: 769px) {
@@ -224,7 +224,7 @@
     height: 100dvh;
     max-height: 100dvh !important;
     width: min(460px, 92vw) !important;
-    border-radius: 24px 0 0 24px !important;
+    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet) !important;
   }
 }
 
@@ -256,16 +256,16 @@
     width: 100% !important;
     max-width: 100% !important;
     max-height: 92dvh;
-    border-radius: 24px 24px 0 0 !important;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0 !important;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
   .dialog.sheet-dialog .dialog-header {
-    padding: 10px 18px 12px;
+    padding: var(--space-10) var(--space-18) var(--space-12);
   }
 
   .dialog.sheet-dialog .dialog-body {
-    padding: 12px 18px 14px;
+    padding: var(--space-12) var(--space-18) var(--space-14);
   }
 }
 

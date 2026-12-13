@@ -5,11 +5,11 @@
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  margin-left: 4px;
-  border-radius: 99px;
-  font-size: 11px;
-  font-weight: 700;
+  padding: 0 var(--space-4);
+  margin-left: var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
   background: var(--expense-bg);
   color: var(--expense-fg);
 }
@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   flex-wrap: wrap;
 }
 
@@ -26,21 +26,21 @@
   flex: 1 1 260px;
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .bill-row-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .bill-row-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 12.5px;
+  gap: var(--space-6) var(--space-12);
+  font-size: var(--fs-sm);
 }
 
 .bill-row-actions {
@@ -50,11 +50,11 @@
 .bill-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 99px;
+  gap: var(--space-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-pill);
   background: var(--paper-subtle);
   color: var(--muted);
   border: 1px solid var(--line);
@@ -87,9 +87,9 @@
 .toggle-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background: var(--paper-subtle);
   cursor: pointer;
@@ -98,19 +98,19 @@
 .toggle-row input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   accent-color: var(--pine);
 }
 
 .toggle-row span {
   display: grid;
-  gap: 2px;
-  font-size: 13px;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
 }
 
 .dashboard-bills-block {
-  margin-bottom: 14px;
-  padding-bottom: 14px;
+  margin-bottom: var(--space-14);
+  padding-bottom: var(--space-14);
   border-bottom: 1px dashed var(--line);
 }
 
@@ -118,18 +118,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .dash-bill-info {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
   cursor: pointer;
 }
 
 .dash-bill-info strong {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,9 +138,9 @@
 .empty-hint-box {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 11px;
+  gap: var(--space-12);
+  padding: var(--space-14);
+  border-radius: var(--radius-control);
   background: var(--paper-subtle);
   color: var(--muted);
 }
@@ -148,7 +148,7 @@
 /* === Fase 4: Analitik Tren 6-12 Siklus & Backup Mandiri === */
 .trend-highlights {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   padding: 0;
   border-top: 1px solid var(--line);
 }
@@ -156,10 +156,10 @@
 .trend-highlight-item {
   display: flex;
   align-items: baseline;
-  gap: 9px;
-  padding: 8px 0;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
   border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -168,7 +168,7 @@
 .trend-highlight-dot {
   width: 6px;
   height: 6px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
   transform: translateY(-1px);
   background: var(--muted);
@@ -186,26 +186,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 9px 12px;
-  margin-bottom: 10px;
-  border-radius: 10px;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-8) var(--space-12);
+  margin-bottom: var(--space-10);
+  border-radius: var(--radius-lg);
   background: var(--paper-subtle);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .trend-cat-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .trend-spark-bars {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-2);
   height: 30px;
   min-width: 72px;
 }
@@ -213,14 +213,14 @@
 .trend-spark-bar {
   flex: 1;
   min-width: 5px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--radius-2xs) var(--radius-2xs) 0 0;
   background: var(--pine);
   opacity: 0.78;
 }
 
 .backup-xlsx-box {
-  padding: 14px;
-  border-radius: 12px;
+  padding: var(--space-14);
+  border-radius: var(--radius-control);
   border: 1px solid var(--line);
   background: var(--paper-subtle);
   display: flex;
@@ -229,9 +229,9 @@
 }
 
 .profile-version {
-  margin: 4px 0 0;
+  margin: var(--space-4) 0 0;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -253,7 +253,7 @@
 
 .bill-line-pay {
   position: relative;
-  gap: 6px;
+  gap: var(--space-6);
   color: var(--pine);
 }
 

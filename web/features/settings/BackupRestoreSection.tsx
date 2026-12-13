@@ -97,10 +97,10 @@ export function BackupRestoreSection({
     }
 
     return (
-        <div className="backup-restore-box" style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-            <div style={{ marginBottom: 10 }}>
+        <div className="backup-restore-box" style={{ marginTop: "var(--space-18)", paddingTop: "var(--space-16)", borderTop: "1px solid var(--line)" }}>
+            <div style={{ marginBottom: "var(--space-10)" }}>
                 <strong>Uji Dekripsi &amp; Pulihkan Snapshot (.samsaku.enc)</strong>
-                <p className="muted" style={{ fontSize: 13, margin: "4px 0 0" }}>
+                <p className="muted" style={{ fontSize: "var(--fs-sm)", margin: "var(--space-4) 0 0" }}>
                     Verifikasi integritas file cadangan sebelum memulihkan. Pemulihan bersifat atomik (gagal = data lama
                     utuh).
                 </p>
@@ -122,7 +122,7 @@ export function BackupRestoreSection({
                         />
                     </Field>
                     <Field label="Passphrase dekripsi">
-                        <div style={{ display: "flex", gap: 6 }}>
+                        <div style={{ display: "flex", gap: "var(--space-6)" }}>
                             <input
                                 type={showPass ? "text" : "password"}
                                 value={passphrase}
@@ -186,8 +186,8 @@ export function BackupRestoreSection({
             </form>
 
             {verified && (
-                <div className="success" style={{ marginTop: 12, flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div className="success" style={{ marginTop: "var(--space-12)", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-4)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-6)" }}>
                         <CheckCircle2 size={16} />
                         <strong>
                             Arsip Valid · v{verified.version}
@@ -204,7 +204,7 @@ export function BackupRestoreSection({
             )}
 
             {success && !verified && (
-                <div className="success" style={{ marginTop: 12 }}>
+                <div className="success" style={{ marginTop: "var(--space-12)" }}>
                     <Upload size={16} />
                     <span>{success}</span>
                 </div>

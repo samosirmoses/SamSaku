@@ -61,7 +61,7 @@ export function BillPayModal({
     return (
         <Modal title={`Catat Pembayaran · ${bill.name}`} onClose={onClose}>
             <form className="form" onSubmit={submit}>
-                <p className="muted" style={{ fontSize: 13 }}>
+                <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
                     Jatuh tempo terjadwal: <b>{bill.next_due_date}</b>
                     {bill.kind === "installment" && bill.total_installments
                         ? ` · Cicilan ke-${Math.min(bill.total_installments, bill.paid_installments + 1)}/${bill.total_installments}`

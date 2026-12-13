@@ -92,7 +92,7 @@ export function BudgetsPage({
         .join(" · ");
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             {totalBudget > 0 && (
                 <PageSummary
                     label={totalLeft < 0 ? "Lewat dari total anggaran" : "Sisa anggaran bulan ini"}

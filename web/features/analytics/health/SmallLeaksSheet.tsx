@@ -30,7 +30,7 @@ export function SmallLeaksSheet({
             onClose={onClose}
             variant="drawer"
         >
-            <div className="form drill-sheet" style={{ gap: 16 }}>
+            <div className="form drill-sheet" style={{ gap: "var(--space-16)" }}>
                 <div className="health-kv-row" style={{ margin: 0 }}>
                     <span>
                         <small className="muted">Total {cycles} siklus</small>
@@ -46,7 +46,7 @@ export function SmallLeaksSheet({
 
                 {merchants.length > 0 && (
                     <div>
-                        <h3 className="health-subhead" style={{ marginTop: 4 }}>
+                        <h3 className="health-subhead" style={{ marginTop: "var(--space-4)" }}>
                             Penyumbang teratas
                         </h3>
                         <div className="flat-list">
@@ -65,7 +65,7 @@ export function SmallLeaksSheet({
 
                 {categories.length > 0 && (
                     <div>
-                        <h3 className="health-subhead" style={{ marginTop: 4 }}>
+                        <h3 className="health-subhead" style={{ marginTop: "var(--space-4)" }}>
                             Kategori teratas
                         </h3>
                         <div className="flat-list">
@@ -84,7 +84,7 @@ export function SmallLeaksSheet({
 
                 {recent.length > 0 ? (
                     <div>
-                        <h3 className="health-subhead" style={{ marginTop: 4 }}>
+                        <h3 className="health-subhead" style={{ marginTop: "var(--space-4)" }}>
                             Transaksi terbaru (ketuk untuk detail)
                         </h3>
                         <div className="flat-list">

@@ -15,10 +15,10 @@
 .category-row {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 13px 8px;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8);
   border-top: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .category-row:first-child {
@@ -34,8 +34,8 @@
 
 .budget-mini-row.clickable {
   cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-md);
 }
 
 .cat-icon,
@@ -44,7 +44,7 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   flex-shrink: 0;
   background: var(--paper-subtle);
   border: 1px solid var(--line);
@@ -61,29 +61,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 9px;
+  gap: var(--space-8);
 }
 
 .category-label strong {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
 }
 
 .category-label b,
 .amount {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.3px;
 }
 
 .bar-line {
-  margin-top: 6px;
+  margin-top: var(--space-6);
 }
 
 .bar-track {
   height: 6px;
   background: var(--track-bg);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   flex: 1;
   overflow: hidden;
 }
@@ -91,8 +91,8 @@
 .bar {
   display: block;
   height: 100%;
-  border-radius: 20px;
-  transition: width 0.22s ease-out;
+  border-radius: var(--radius-2xl);
+  transition: width var(--dur-base) var(--ease-out);
   background: var(--pine);
 }
 
@@ -133,7 +133,7 @@
 }
 
 .bar-line small {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
   min-width: 2.4em;
   text-align: right;
@@ -142,10 +142,10 @@
 .tx {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 8px;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8);
   border-top: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .tx:first-child {
@@ -160,9 +160,9 @@
 .tx-main strong,
 .list-action strong,
 .review-card strong {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   display: block;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 .tx-main small,
@@ -171,8 +171,8 @@
 .paper-line small {
   color: var(--muted);
   display: block;
-  font-size: 12px;
-  margin-top: 2px;
+  font-size: var(--fs-xs);
+  margin-top: var(--space-2);
 }
 
 .income {
@@ -209,14 +209,14 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-2);
 }
 
 .tx-kind-pill {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 8px;
-  border-radius: 99px;
+  font-size: var(--fs-3xs);
+  font-weight: var(--fw-bold);
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-pill);
 }
 
 .tx-kind-pill.positive {
@@ -241,14 +241,14 @@
   height: 38px;
   display: inline-grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   color: var(--ink);
 }
 
 .icon-btn.sm-icon {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   color: var(--muted);
 }
 
@@ -259,18 +259,18 @@
 
 .text-btn {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: center;
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
   color: var(--ink);
   background: transparent;
   border: 0;
-  padding: 4px 0;
+  padding: var(--space-4) 0;
 }
 
 .text-btn.sm {
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .pulse-new {
@@ -307,20 +307,20 @@
 }
 
 .empty {
-  padding: 14px 0;
-  font-size: 13.5px;
+  padding: var(--space-14) 0;
+  font-size: var(--fs-md);
 }
 
 .review-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   background: var(--warn-bg);
-  border: 1px solid color-mix(in srgb, var(--amber-accent) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn-fg) 30%, transparent);
   color: var(--warn-fg);
   text-align: left;
-  border-radius: 14px;
-  padding: 15px 18px;
+  border-radius: var(--radius-squircle);
+  padding: var(--space-14) var(--space-18);
 }
 
 .review-card span {

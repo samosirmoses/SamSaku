@@ -1,10 +1,10 @@
 /* Analisa → Siklus Ini: per-budget pace chips and nested category rows */
 .pace-chip-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
   overflow-x: auto;
-  padding-bottom: 8px;
-  margin-bottom: 4px;
+  padding-bottom: var(--space-8);
+  margin-bottom: var(--space-4);
   scrollbar-width: none;
 }
 
@@ -19,10 +19,10 @@
 
 .pace-status {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--space-6);
   min-height: 19px;
   line-height: 1.5;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 
 .pace-status.is-empty {
@@ -31,7 +31,7 @@
 }
 
 .analytics-cat-row.depth-1 {
-  padding-left: 30px;
+  padding-left: var(--space-28);
   min-height: 56px;
 }
 
@@ -42,6 +42,6 @@
 
 .analytics-cat-row.depth-1 strong,
 .analytics-cat-row.depth-2 strong {
-  font-weight: 550;
-  font-size: 13.5px;
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-md);
 }
