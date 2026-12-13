@@ -63,6 +63,8 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
             ".plan-stack-bar",
             ".wallet-mix-bar",
             ".cashflow-split",
+            ".is-glide > button",
+            ".dialog.is-dragged-out",
         ]) {
             assert.ok(reduced.includes(selector), `${selector} wajib dimatikan di prefers-reduced-motion`);
         }
@@ -81,9 +83,6 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
         assert.match(rolling, /duration: 640/);
         assert.match(rolling, /cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
         assert.doesNotMatch(rolling, /respectMotionPreference=\{false\}/);
-        const vt = fs.readFileSync(path.join(WEB_DIR, "lib/viewTransition.ts"), "utf8");
-        assert.match(vt, /prefers-reduced-motion: reduce/);
-        assert.match(vt, /startViewTransition/);
     });
 
     it("menunda unmount Modal untuk animasi keluar dan membungkus konten halaman dengan .page-stage", () => {

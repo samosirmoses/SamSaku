@@ -38,6 +38,7 @@
 
 /* 5. Clean Transaction Rows (No Redundant Badges, Hairline Dividers) */
 .tx-list {
+  position: relative;
   display: flex;
   flex-direction: column;
 }
@@ -266,4 +267,9 @@
   .dialog.sheet-dialog .dialog-body {
     padding: 12px 18px 14px;
   }
+}
+
+/* Ikon kategori duotone (Phosphor): lapisan belakang dipertebal agar terbaca di atas latar squircle bertinta. */
+.cat-glyph [opacity="0.2"] {
+  opacity: 0.34;
 }

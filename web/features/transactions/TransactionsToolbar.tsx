@@ -10,6 +10,7 @@ import {
     X,
 } from "lucide-react";
 import { CyclePickerControl } from "../../components/layout/AppChrome";
+import { SegInk } from "../../components/ui";
 import type { TxViewMode } from "../../components/layout/navigation";
 import { type Data, type Transaction, formatDots, kindLabels, money } from "../../lib/domain";
 
@@ -88,7 +89,7 @@ export function TransactionsToolbar({
     return (
         <section className="card tx-slim-card">
             <div className="tx-unified-bar">
-                <div className="view-switcher" role="tablist" aria-label="Mode tampilan transaksi">
+                <div className="view-switcher is-glide" role="tablist" aria-label="Mode tampilan transaksi">
                     <button
                         type="button"
                         role="tab"
@@ -96,6 +97,7 @@ export function TransactionsToolbar({
                         className={view === "daily" ? "active" : ""}
                         onClick={() => setView("daily")}
                     >
+                        {view === "daily" && <SegInk id="tx-view" />}
                         <List size={15} /> Harian
                     </button>
                     <button
@@ -108,6 +110,7 @@ export function TransactionsToolbar({
                         title={scope !== "cycle" ? "Hanya tersedia pada cakupan Siklus Ini" : undefined}
                         onClick={() => setView("calendar")}
                     >
+                        {view === "calendar" && <SegInk id="tx-view" />}
                         <CalendarIcon size={15} /> Kalender
                     </button>
                     <button
@@ -120,6 +123,7 @@ export function TransactionsToolbar({
                         title={scope !== "cycle" ? "Hanya tersedia pada cakupan Siklus Ini" : undefined}
                         onClick={() => setView("monthly")}
                     >
+                        {view === "monthly" && <SegInk id="tx-view" />}
                         <Layers size={15} /> Mingguan
                     </button>
                     <button
@@ -129,6 +133,7 @@ export function TransactionsToolbar({
                         className={isReviews ? "active" : ""}
                         onClick={() => setView("reviews")}
                     >
+                        {view === "reviews" && <SegInk id="tx-view" />}
                         <Inbox size={15} /> Tinjauan
                         {reviewCount > 0 && <span className="tab-count-badge">{reviewCount}</span>}
                     </button>

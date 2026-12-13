@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, SegInk } from "../../components/ui";
 import {
     loginWithCredentials,
     registerWithInviteCode,
@@ -81,7 +81,7 @@ export function AuthScreen({
                 </div>
 
                 {!needsSetup && (
-                    <div className="entry-v4-segments" role="tablist" aria-label="Mode masuk">
+                    <div className="entry-v4-segments is-glide" role="tablist" aria-label="Mode masuk">
                         <button
                             type="button"
                             role="tab"
@@ -92,6 +92,7 @@ export function AuthScreen({
                                 setError("");
                             }}
                         >
+                            {tab === "login" && <SegInk id="auth-tab" />}
                             Masuk
                         </button>
                         <button
@@ -104,6 +105,7 @@ export function AuthScreen({
                                 setError("");
                             }}
                         >
+                            {tab === "register" && <SegInk id="auth-tab" />}
                             Kode Undangan
                         </button>
                     </div>

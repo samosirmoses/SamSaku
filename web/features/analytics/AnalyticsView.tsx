@@ -1,5 +1,5 @@
 "use client";
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { HeartPulse, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
@@ -11,6 +11,7 @@ import {
     rollupPreviousSamePeriod,
     spendByCategory,
 } from "../../lib/analyticsCycle";
+import { SegInk } from "../../components/ui";
 import { childrenMap, descendantIds } from "../../lib/categoryTree";
 import { buildCycleStatus } from "../../lib/cycleStatus";
 import {
@@ -21,7 +22,6 @@ import {
     period,
     today,
 } from "../../lib/domain";
-import { withViewTransition } from "../../lib/viewTransition";
 import { BudgetFormModal } from "../budgets/BudgetFormModal";
 import { BudgetTransferModal } from "../budgets/BudgetTransferModal";
 import { CategoryDrillSheet } from "./CategoryDrillSheet";
@@ -143,14 +143,11 @@ export function AnalyticsView({
                         role="tab"
                         aria-selected={tab === t.key}
                         className={tab === t.key ? "active" : ""}
-                        onClick={() => tab !== t.key && withViewTransition(() => setTab(t.key))}
+                        onClick={() => setTab(t.key)}
                     >
-                        {tab === t.key && <span className="seg-ink" aria-hidden="true" />}
-                        {/* Label punya nama transisi sendiri supaya tetap di atas tinta yang sedang meluncur. */}
-                        <span className="seg-label" style={{ viewTransitionName: `seg-${t.key}` } as CSSProperties}>
-                            {t.icon}
-                            {t.label}
-                        </span>
+                        {tab === t.key && <SegInk id="analytics-tab" />}
+                        {t.icon}
+                        {t.label}
                     </button>
                 ))}
             </div>

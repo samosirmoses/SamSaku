@@ -12,3 +12,4 @@ export { PageSummary, type PageSummaryItem } from "./PageSummary";
 export { BalancePrivacyToggle, Money } from "./Money";
 export { RollingMoney } from "./RollingMoney";
 export { TxList } from "./TxList";
+export { SegInk } from "./SegInk";
