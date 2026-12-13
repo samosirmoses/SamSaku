@@ -125,6 +125,7 @@ def get_session_overview(
         authorization=authorization,
         x_dev_token=x_dev_token,
         session_cookie=session_cookie,
+        db=db,
     )
     if not status.get("authenticated"):
         return {

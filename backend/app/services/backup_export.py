@@ -6,6 +6,7 @@ from io import BytesIO
 import json
 import os
 import threading
+import zlib
 from uuid import NAMESPACE_OID, uuid5
 
 from cryptography.exceptions import InvalidTag
@@ -52,6 +53,9 @@ BACKUP_MAGIC = b"SAMSAKU1"
 KDF_ITERATIONS = 200_000
 RESTORE_CONFIRMATION_PHRASE = "PULIHKAN DATA"
 BACKUP_LOCK_TIMEOUT_SECONDS = 0.5
+# Upper bound for the decompressed JSON of one snapshot. Guards the 384 MB API container
+# against a tiny "gzip bomb" upload that would otherwise inflate to gigabytes.
+MAX_SNAPSHOT_JSON_BYTES = 64 * 1024 * 1024
 _BACKUP_SEMAPHORE = threading.BoundedSemaphore(1)
 
 # Ordered parent -> child for FK-safe restore.
@@ -195,7 +199,21 @@ def decrypt_owner_snapshot(blob: bytes, passphrase: str) -> dict:
     ciphertext = blob[offset + 28 :]
     key = _derive_key(passphrase, salt)
     compressed = AESGCM(key).decrypt(nonce, ciphertext, BACKUP_MAGIC)
-    return json.loads(gzip.decompress(compressed).decode("utf-8"))
+    return json.loads(_bounded_gunzip(compressed, MAX_SNAPSHOT_JSON_BYTES).decode("utf-8"))
+
+
+def _bounded_gunzip(compressed: bytes, limit: int) -> bytes:
+    """gzip-decompress at most ``limit`` bytes; reject anything larger instead of exhausting RAM."""
+    inflater = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+    try:
+        raw = inflater.decompress(compressed, limit + 1)
+    except zlib.error as err:
+        raise ValueError("Isi arsip rusak.") from err
+    if len(raw) > limit or inflater.unconsumed_tail:
+        raise ValueError(f"Isi arsip melebihi batas {limit // (1024 * 1024)} MB setelah dibuka.")
+    if not inflater.eof:
+        raise ValueError("Isi arsip terpotong.")
+    return raw
 
 
 def _decrypt_and_validate(blob: bytes, passphrase: str) -> dict:
@@ -310,6 +328,7 @@ _UUID_FK_FIELDS: dict[str, tuple[str, ...]] = {
     "merchant_aliases": ("merchant_id",),
     "user_settings": ("default_account_id",),
     "budgets": ("category_id",),
+    "budget_months": ("category_id",),
     "scheme_applications": ("scheme_id",),
     "transactions": ("account_id", "to_account_id", "category_id", "merchant_id", "original_id"),
     "account_entries": ("transaction_id", "account_id"),
@@ -322,6 +341,34 @@ _UUID_FK_FIELDS: dict[str, tuple[str, ...]] = {
     "source_events": ("transaction_id",),
     "import_entries": ("job_id", "record_id"),
 }
+
+
+def _reject_foreign_references(data: dict) -> None:
+    """Every real foreign key in a snapshot must point at a row inside the same snapshot.
+
+    Foreign keys are not owner-scoped in the schema, so without this check a hand-crafted
+    snapshot could attach the restoring user's rows to another user's accounts/categories.
+    """
+    own_ids: set[str] = set()
+    for table_name, _ in _RESTORE_TABLES:
+        items = data.get(table_name)
+        if isinstance(items, list):
+            own_ids.update(str(r["id"]) for r in items if isinstance(r, dict) and r.get("id"))
+    for table_name, model in _RESTORE_TABLES:
+        items = data.get(table_name)
+        fk_cols = [c.name for c in model.__table__.columns if c.foreign_keys]
+        if not isinstance(items, list) or not fk_cols:
+            continue
+        for row in items:
+            if not isinstance(row, dict):
+                continue
+            for fk in fk_cols:
+                ref = row.get(fk)
+                if ref is not None and str(ref) not in own_ids:
+                    raise HTTPException(
+                        422,
+                        f"Snapshot merujuk data di luar arsip ({table_name}.{fk}). Data lama tetap utuh.",
+                    )
 
 
 def _remap_snapshot_uuids(data: dict, owner_id: str) -> dict:
@@ -398,6 +445,7 @@ def restore_owner_snapshot(
     raw_data = snapshot["data"]
     snapshot_owner = str(snapshot.get("owner_id") or "")
     data = _remap_snapshot_uuids(raw_data, owner_id) if snapshot_owner and snapshot_owner != owner_id else raw_data
+    _reject_foreign_references(data)
     lock_owner(db, owner_id)
     restored_counts: dict[str, int] = {}
 

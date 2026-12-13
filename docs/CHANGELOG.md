@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Perbaikan keamanan sesi dan pemulihan cadangan
+
+- **Sesi yang sudah dicabut tidak hidup lagi setelah server restart.** Pengecekan nonaktif/ganti password memakai cache di memori; setelah API restart cache kosong dan cookie lama (berlaku 90 hari) diterima lagi, termasuk milik anggota yang sudah dinonaktifkan Admin. Kini bila cache kosong, server membaca status akun dari tabel `users` (1 query per akun per proses) dan menolak cookie bila pembacaan gagal.
+- **Pemulihan cadangan tahan *gzip bomb*:** isi `.samsaku.enc` dibuka maksimal 64 MB, jadi unggahan kecil yang mengembang jadi gigabyte tidak lagi bisa menghabiskan RAM dan mematikan API untuk semua pengguna.
+- **Pemulihan cadangan menolak rujukan ke data pengguna lain:** setiap foreign key dalam snapshot wajib menunjuk baris di dalam snapshot itu sendiri. Ikut diperbaiki: `budget_months.category_id` kini ikut dipetakan ulang saat memulihkan snapshot dari akun lain.
+- Tes regresi baru di `backend/tests/test_security_review.py`.
+
+---
+
 ## [Belum dirilis] — Rombak halaman Profil dan reset per user
 
 - **Profil baru:** kepala identitas (avatar inisial berbingkai kuningan, nama, `@username`, peran, jumlah dompet dan kategori, bulan bergabung) lalu kelompok berjudul Akun, Preferensi & keamanan, Anggota & undangan (Admin), dan Data & laporan. Form panjang diganti baris pengaturan yang membuka sheet: nama tampilan, ganti password (dengan ulangi password baru), dan Bot Telegram (langkah tautan + status `Tertaut`). Tombol `Keluar dari akun` pindah ke bawah halaman.
