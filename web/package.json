@@ -1,6 +1,6 @@
 {
   "name": "samsaku-web",
-  "version": "4.4.1",
+  "version": "5.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
