@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Review UI/UX gelombang 2: Transaksi menerus, merah lebih hemat, Catat sekali ketuk
+
+- **Transaksi > Harian (`DailyLedgerView`, `web/styles/tx-daily.css`):** satu kartu menerus menggantikan satu kartu per hari; header tanggal menempel di bawah topbar saat digulir. Total bersih hanya tampil bila hari itu punya 2+ transaksi (sebelumnya nominal satu transaksi tampil dua kali), dan tombol `+` per hari hanya di desktop (muncul saat header disorot). 15 transaksi demo di HP 375px turun dari ±3.100px ke ±2.200px.
+- **Toolbar Transaksi lebih ringkas:** cakupan `Siklus ini` / `Semua waktu` dipindah ke panel Filter; selama `Semua waktu` aktif, pil `Seluruh waktu ×` menggantikan pemilih siklus dan bisa diketuk untuk kembali. Di HP pencarian dan tombol Filter berbagi satu baris. Slot error pencarian lintas waktu hanya dipesan di mode `Semua waktu`, jadi tidak ada celah kosong di atas daftar.
+- **Merah lebih hemat (`docs/UI_UX_RULES.md` §1.7):** pengeluaran biasa di baris transaksi, total hari/minggu, rekap, kalender, dan detail transaksi kini memakai warna teks biasa dengan tanda `−`. Merah tetap untuk lewat batas, saldo/proyeksi minus, tagihan terlambat, error, dan `Uang Keluar` di ringkasan arus kas.
+- **Catat sekali ketuk (§5.4):** tombol `+` di bar bawah dan `Catat Transaksi` di sidebar langsung membuka form Catat pada `Keluar`. Sheet aksi cepat (Scan, Beli aset, Bayar tagihan, Sisihkan tabungan) tetap ada lewat tekan-lama atau klik kanan pada `+`.
+- **Header HP lebih hemat (§5.10, §5.11):** di layar ≤440px pemilih bulan ringkas (`Des 2026`) duduk sebaris dengan judul halaman dan keterangan siklus tanpa tahun, menghemat satu baris ±56px. Judul di topbar HP baru muncul setelah judul halaman tergulir, jadi tidak tampil dua kali (peningkatan progresif lewat scroll-driven animation).
+- **Hover hanya di perangkat berkursor:** sorotan baris transaksi tidak lagi tertinggal setelah ketukan di HP.
+
+---
+
 ## [Belum dirilis] — Review UI/UX gelombang 1: angka, warna status, Tagihan, Dompet
 
 - **Format angka ringkas (`web/lib/format.ts`):** `compactMoney()` kini memakai koma desimal Indonesia (`Rp2,6jt`, `Rp1,3M`). Sebelumnya `Rp2.6jt` bisa terbaca "dua ribu enam ratus" karena titik adalah pemisah ribuan. Berlaku di Anggaran, Analisa, Kategori, dan grafik.

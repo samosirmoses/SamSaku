@@ -2,6 +2,7 @@
 import {
     ArrowLeftRight, CalendarClock, Camera, Home, LayoutGrid, Minus, PiggyBank, Plus, ReceiptText, Target, TrendingUp,
 } from "lucide-react";
+import { useRef } from "react";
 import { type Data, isAssetAccount } from "../../lib/domain";
 import { Modal } from "../ui";
 import type { EntryPreset } from "./AppDialogs";
@@ -13,16 +14,26 @@ export function BottomNav({
     menuBadge = 0,
     onNav,
     onNewEntry,
+    onOpenQuick,
     onOpenMenu,
 }: {
     page: Page;
     reviewCount?: number;
     menuBadge?: number;
     onNav: (p: Page) => void;
+    /** Tap: open the entry form straight on "Keluar" (the most frequent job). */
     onNewEntry: () => void;
+    /** Long-press / right-click: the quick-action sheet (scan, beli aset, bayar tagihan, sisihkan tabungan). */
+    onOpenQuick?: () => void;
     onOpenMenu: () => void;
 }) {
     const menuActive = (MENU_PAGES as Page[]).includes(page);
+    const pressTimer = useRef<number | null>(null);
+    const longPressed = useRef(false);
+    const clearPress = () => {
+        if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+        pressTimer.current = null;
+    };
     return (
         <nav className="bottom-nav" aria-label="Navigasi utama">
             <button
@@ -49,8 +60,33 @@ export function BottomNav({
             <button
                 type="button"
                 className="bottom-nav-add"
-                aria-label="Buka aksi cepat: catat, scan, transfer, beli aset"
-                onClick={onNewEntry}
+                aria-label="Catat transaksi"
+                onPointerDown={() => {
+                    longPressed.current = false;
+                    if (!onOpenQuick) return;
+                    clearPress();
+                    pressTimer.current = window.setTimeout(() => {
+                        longPressed.current = true;
+                        onOpenQuick();
+                    }, 500);
+                }}
+                onPointerUp={clearPress}
+                onPointerLeave={clearPress}
+                onPointerCancel={clearPress}
+                onContextMenu={e => {
+                    if (!onOpenQuick) return;
+                    e.preventDefault();
+                    clearPress();
+                    if (!longPressed.current) onOpenQuick();
+                    longPressed.current = true;
+                }}
+                onClick={() => {
+                    if (longPressed.current) {
+                        longPressed.current = false;
+                        return;
+                    }
+                    onNewEntry();
+                }}
             >
                 <span className="bottom-nav-add-circle">
                     <Plus size={22} strokeWidth={2.5} />

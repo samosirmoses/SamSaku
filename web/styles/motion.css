@@ -182,6 +182,15 @@
       animation-range: 48px 104px;
     }
   }
+
+  /* HP: judul di topbar baru muncul setelah h1 tergulir, supaya tidak tampil dua kali (§5.10). */
+  @media (max-width: 768px) {
+    .mobile-brand-mini strong {
+      animation: samsakuCrumbIn linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 40px 90px;
+    }
+  }
 }
 
 @keyframes samsakuTopbarLine {
@@ -209,6 +218,7 @@
   .page-stage,
   .topbar,
   .desktop-page-crumb,
+  .mobile-brand-mini strong,
   .toast,
   .bar-track > .bar,
   .hero-ratio-in,

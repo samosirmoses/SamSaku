@@ -133,6 +133,7 @@ web/
 │   ├── dashboard.css        # Subtab, Smart Insight Strip, ringkasan dompet, daftar datar, alokasi & kind-tabs
 │   ├── budgets-stats.css    # Kartu anggaran, jatah harian aman, KPI statistik & lencana transaksi split
 │   ├── transactions.css     # Kartu tinjauan, toolbar transaksi ramping, filter lipat, ringkasan harian/mingguan/bulanan
+│   ├── tx-daily.css         # Transaksi > Harian: satu kartu menerus, header tanggal sticky, tombol + per hari (desktop)
 │   ├── calendar-reports.css # Grid kalender, halaman laporan, pemetaan impor, daftar master, toast & chip
 │   ├── responsive.css       # Breakpoint responsif (1080px, 768px, 440px), @media print utuh & baris delta kategori
 │   ├── bills-trends.css     # Tagihan rutin/cicilan, grafik tren 6-12 siklus, kotak backup Excel & baris versi profil

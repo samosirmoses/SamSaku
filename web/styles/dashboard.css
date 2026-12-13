@@ -296,10 +296,6 @@
   border-style: dashed;
 }
 
-.scope-toggle {
-  flex-shrink: 0;
-}
-
 .scope-all-pill {
   display: inline-flex;
   align-items: center;
@@ -311,6 +307,11 @@
   border-radius: 99px;
   background: var(--paper-subtle);
   border: 1px solid var(--line);
+  min-height: 40px;
+}
+
+.scope-all-pill:hover {
+  color: var(--ink);
 }
 
 .scheme-rule-row {

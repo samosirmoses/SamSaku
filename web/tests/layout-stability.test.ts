@@ -100,7 +100,10 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
 
         const txViewTsx = fs.readFileSync(path.join(WEB_DIR, "features/transactions/TransactionsView.tsx"), "utf8");
         assert.doesNotMatch(txViewTsx, /\{scope === "all" && globalError &&/);
-        assert.match(txViewTsx, /tx-global-error\$\{scope === "all" && globalError \? "" : " is-empty"\}/);
+        // The slot is reserved for the whole "Semua waktu" mode (the only mode that fetches), so an error
+        // appearing there never shifts the list; the cycle view has no empty slot at all.
+        assert.match(txViewTsx, /\{scope === "all" && \(\s*<p/);
+        assert.match(txViewTsx, /tx-global-error\$\{globalError \? "" : " is-empty"\}/);
 
         const allStylesCss = readCombinedStylesCss();
         assert.match(extractCssBlock(allStylesCss, ".tx-search-clear.is-hidden"), /visibility\s*:\s*hidden\s*;/);
