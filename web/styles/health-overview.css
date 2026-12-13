@@ -24,21 +24,6 @@
   pointer-events: none;
 }
 
-.bridge-stat-btn {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.bridge-stat-btn:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .health-action-row {
   display: flex;
   align-items: center;

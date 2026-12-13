@@ -210,6 +210,70 @@
   }
 }
 
+/* 8. Angka bergulir: nominal utama memakai <RollingMoney> (NumberFlow). Digit bergulir 640ms dengan kurva
+ * --ease-out saat nilainya berubah; saat pertama tampil angka langsung benar. Kurva dan durasinya diatur
+ * di komponen karena NumberFlow memakai Web Animations, dan NumberFlow sendiri menghormati reduced motion. */
+.rolling-money {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 9. Cincin dan medali progres tergambar sekali saat tampil, lalu bergeser halus saat nilainya berubah.
+ * Setara bar progres: paling lama 640ms. */
+.dial-arc {
+  transition: stroke-dashoffset 640ms var(--ease-out);
+  animation: samsakuDialDraw 640ms var(--ease-out);
+}
+
+@keyframes samsakuDialDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* Bar bertumpuk (rencana bulan, sebaran dompet, arus kas) terbuka dari kiri sebagai satu kesatuan. */
+.plan-stack-bar,
+.wallet-mix-bar,
+.cashflow-split {
+  animation: samsakuStripReveal 640ms var(--ease-out);
+}
+
+/* 10. Baris buku besar tercetak berurutan saat halaman dibuka: tiap baris tertunda 36ms (paling banyak
+ * 7 langkah), jadi seluruh daftar selesai di bawah 600ms. Hanya untuk daftar ber-kelas .cascade. */
+.cascade > * {
+  animation: samsakuRowIn var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * 36ms);
+}
+
+@keyframes samsakuRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* 11. Tab meluncur: tinta tab aktif (.seg-ink) berpindah ke tab baru lewat View Transition
+ * (lib/viewTransition.ts). Isi lain hanya berganti cepat. Tanpa dukungan browser: berganti langsung. */
+.seg-ink {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pine);
+  view-transition-name: seg-ink;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-fast);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn:active:not(:disabled),
   .icon-btn:active:not(:disabled),
@@ -233,7 +297,16 @@
   .dialog.drawer-dialog[open],
   .dialog.drawer-dialog.is-closing,
   .dialog.sheet-dialog[open],
-  .dialog.sheet-dialog.is-closing {
+  .dialog.sheet-dialog.is-closing,
+  .dial-arc,
+  .plan-stack-bar,
+  .wallet-mix-bar,
+  .cashflow-split,
+  .cascade > * {
     animation: none;
+  }
+
+  .dial-arc {
+    transition: none;
   }
 }

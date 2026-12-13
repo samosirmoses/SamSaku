@@ -1,7 +1,7 @@
 "use client";
 import { CalendarClock, Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ErrorNote, PageSummary } from "../../components/ui";
+import { ErrorNote, PageSummary, RollingMoney } from "../../components/ui";
 import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
 import { BillFormModal } from "../budgets/BillFormModal";
 import { BillPayModal } from "../budgets/BillPayModal";
@@ -36,7 +36,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
         <div className="stack" style={{ gap: 20 }}>
             <PageSummary
                 label="Total tagihan per bulan"
-                amount={money(ov?.monthly_equivalent_total ?? 0)}
+                amount={<RollingMoney value={ov?.monthly_equivalent_total ?? 0} />}
                 action={
                     <button type="button" className="btn sm" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tagihan baru

@@ -147,10 +147,13 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.doesNotMatch(billsTsx, /actions\.busyId === b\.id \? "…" : "Lunas"/);
         assert.match(billsTsx, /aria-busy=\{actions\.busyId === b\.id \|\| undefined\}/);
 
+        const goalFormTsx = fs.readFileSync(path.join(WEB_DIR, "features/savings/GoalFormModal.tsx"), "utf8");
+        assert.match(goalFormTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
+        assert.doesNotMatch(goalFormTsx, /Menyimpan…/);
+        // Hapus target dua langkah lewat FormActions (UI_UX_RULES §6.3), bukan window.confirm.
+        assert.match(goalFormTsx, /destructive=\{/);
         const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/GoalsPanel.tsx"), "utf8");
-        assert.match(goalsTsx, /<ErrorNote message=\{!formModal \? error : ""\} reserveSpace \/>/);
-        assert.match(goalsTsx, /<ErrorNote message=\{error\} reserveSpace \/>/);
-        assert.doesNotMatch(goalsTsx, /Menyimpan…/);
+        assert.doesNotMatch(goalsTsx, /window\.confirm/);
 
         const schemeTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/SchemeWizardModal.tsx"), "utf8");
         assert.match(schemeTsx, /className="empty scheme-loading-state"/);

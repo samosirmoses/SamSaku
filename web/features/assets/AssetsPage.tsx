@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from "lucide-react";
-import { PageSummary, WalletIcon } from "../../components/ui";
+import { PageSummary, RollingMoney, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
 import { ValuationModal } from "./ValuationModal";
@@ -36,7 +36,7 @@ export function AssetsPage({
             <PageSummary
                 label="Nilai aset & investasi"
                 privacy
-                amount={fmtBalance(wealth?.asset_balance ?? 0)}
+                amount={<RollingMoney value={wealth?.asset_balance ?? 0} scope="balance" />}
                 action={
                     <button type="button" className="btn sm" onClick={() => onBuy()}>
                         <Plus size={14} /> Beli / Top-up

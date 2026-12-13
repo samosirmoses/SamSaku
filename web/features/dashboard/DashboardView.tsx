@@ -1,8 +1,8 @@
 "use client";
 import { ArrowRight, ReceiptText } from "lucide-react";
-import { BalancePrivacyToggle, EmptyState, TxList } from "../../components/ui";
+import { BalancePrivacyToggle, EmptyState, RollingMoney, TxList } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Data, type SmartInsight, type Transaction, money } from "../../lib/domain";
+import { type Data, type SmartInsight, type Transaction } from "../../lib/domain";
 import { DashboardAside } from "./DashboardAside";
 import { HeroPace } from "./HeroPace";
 import { SmartInsightStrip } from "./SmartInsightStrip";
@@ -58,7 +58,9 @@ export function DashboardView({
                                 <p className="hero-eyebrow">{heroLabel}</p>
                                 <BalancePrivacyToggle variant="hero" />
                             </div>
-                            <h2 className={heroSizeClass}>{heroFormatted}</h2>
+                            <h2 className={heroSizeClass}>
+                                <RollingMoney value={heroBalance} scope="balance" />
+                            </h2>
                             {wealth && hasAllocationOrBills && (
                                 <button type="button" className="hero-sub-link" onClick={() => onNavigate("wallets")}>
                                     dari kas likuid {fmtBalance(wealth.liquid_balance)}
@@ -81,11 +83,15 @@ export function DashboardView({
                     <div className="hero-cashflow-bar">
                         <div className="hero-cf-item">
                             <span>Uang masuk</span>
-                            <strong className="cf-in">+{money(s.income)}</strong>
+                            <strong className="cf-in">
+                                <RollingMoney value={s.income} signed />
+                            </strong>
                         </div>
                         <div className="hero-cf-item">
                             <span>Uang keluar</span>
-                            <strong className="cf-out">−{money(s.expense)}</strong>
+                            <strong className="cf-out">
+                                <RollingMoney value={-s.expense} />
+                            </strong>
                         </div>
                     </div>
                 </section>
