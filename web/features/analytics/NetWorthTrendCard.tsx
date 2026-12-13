@@ -120,8 +120,8 @@ export function NetWorthTrendCard({ nwSeries }: { nwSeries: TrendsData["net_wort
                         </defs>
                         <g transform={`translate(${M.left},${M.top})`}>
                             <GridRows ticks={y.ticks(3)} y={v => y(v)} left={0} right={innerW} format={v => (hideBalances ? "••" : tickMoney(v))} />
-                            <AreaClosed data={nwSeries} x={px} y={py} yScale={y} curve={curveMonotoneX} fill={`url(#${gradId})`} />
-                            <LinePath data={nwSeries} x={px} y={py} curve={curveMonotoneX} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+                            <AreaClosed data={nwSeries} x={px} y={py} yScale={y} curve={curveMonotoneX} fill={`url(#${gradId})`} className="chart-fill-in" />
+                            <LinePath data={nwSeries} x={px} y={py} curve={curveMonotoneX} stroke={INK} strokeWidth={2} strokeLinecap="round" pathLength={1} className="chart-draw" />
                             {active && (
                                 <g className="chart-crosshair" aria-hidden="true">
                                     <line x1={px(active)} x2={px(active)} y1={0} y2={innerH} />

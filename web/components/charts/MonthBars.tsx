@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import { scaleBand, scaleLinear } from "@visx/scale";
 import { Bar, BarRounded } from "@visx/shape";
 import { CHART_SERIES, ChartBox, GridRows, tickMoney } from "./chartKit";
@@ -45,9 +46,9 @@ export function MonthBars({
                             const x0 = x(keys[i]) ?? 0;
                             const h = v > 0 ? Math.max(2, innerH - y(v)) : 0;
                             return (
-                                <g key={keys[i]}>
+                                <g key={keys[i]} style={{ "--i": i } as CSSProperties}>
                                     {i === activeIdx && <rect x={x0 - x.step() * 0.15} y={-4} width={x.bandwidth() + x.step() * 0.3} height={innerH + 4} rx={8} className="chart-col-active" />}
-                                    {h > 0 && <BarRounded x={x0 + (x.bandwidth() - barW) / 2} y={innerH - h} width={barW} height={h} radius={Math.min(4, barW / 2)} top fill={color} />}
+                                    {h > 0 && <BarRounded x={x0 + (x.bandwidth() - barW) / 2} y={innerH - h} width={barW} height={h} radius={Math.min(4, barW / 2)} top fill={color} className="chart-rise" />}
                                     <text x={x0 + x.bandwidth() / 2} y={innerH + 16} textAnchor="middle" className={`chart-x-label${i === activeIdx ? " is-active" : ""}`}>
                                         {narrow ? labels[i].slice(0, 3) : labels[i]}
                                     </text>

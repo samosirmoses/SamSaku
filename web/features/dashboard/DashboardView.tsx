@@ -2,6 +2,7 @@
 import { ArrowRight } from "lucide-react";
 import { BalancePrivacyToggle, EmptyState, RollingMoney, TxList } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
+import { useSessionIntro } from "../../hooks/useSessionIntro";
 import { type Data, type SmartInsight, type Transaction } from "../../lib/domain";
 import { DashboardAside } from "./DashboardAside";
 import { HeroPace } from "./HeroPace";
@@ -27,6 +28,8 @@ export function DashboardView({
     onError?: (msg: string) => void;
 }) {
     const { hideBalances, fmtBalance } = usePrivacy();
+    // Kilau kuningan Hero lewat sekali per sesi (choreography.css §4).
+    const heroIntro = useSessionIntro("hero-sheen");
     const s = data.summary;
     const pacing = s.pacing;
     const wealth = data.wealth_overview;
@@ -51,7 +54,7 @@ export function DashboardView({
         <div className="dashboard-layout">
             <div className="dashboard-clean-stack" style={{ gap: 20 }}>
                 {/* FOKUS 1: Hero pine (hanya di Beranda): uang siap pakai, pita jatah harian, arus kas */}
-                <section className="hero clean-hero">
+                <section className={"hero clean-hero" + (heroIntro ? " is-intro" : "")}>
                     <div className="clean-hero-main">
                         <div className="hero-balance-col">
                             <div className="hero-eyebrow-row">
@@ -59,7 +62,7 @@ export function DashboardView({
                                 <BalancePrivacyToggle variant="hero" />
                             </div>
                             <h2 className={heroSizeClass}>
-                                <RollingMoney value={heroBalance} scope="balance" />
+                                <RollingMoney value={heroBalance} scope="balance" intro="hero" />
                             </h2>
                             {wealth && hasAllocationOrBills && (
                                 <button type="button" className="hero-sub-link" onClick={() => onNavigate("wallets")}>
@@ -84,13 +87,13 @@ export function DashboardView({
                         <div className="hero-cf-item">
                             <span>Uang masuk</span>
                             <strong className="cf-in">
-                                <RollingMoney value={s.income} signed />
+                                <RollingMoney value={s.income} signed intro="hero-in" />
                             </strong>
                         </div>
                         <div className="hero-cf-item">
                             <span>Uang keluar</span>
                             <strong className="cf-out">
-                                <RollingMoney value={-s.expense} />
+                                <RollingMoney value={-s.expense} intro="hero-out" />
                             </strong>
                         </div>
                     </div>

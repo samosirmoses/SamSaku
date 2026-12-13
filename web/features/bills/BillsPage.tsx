@@ -38,7 +38,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
         <div className="stack" style={{ gap: 20 }}>
             <PageSummary
                 label="Total tagihan per bulan"
-                amount={<RollingMoney value={ov?.monthly_equivalent_total ?? 0} />}
+                amount={<RollingMoney value={ov?.monthly_equivalent_total ?? 0} intro="bills" />}
                 action={
                     <button type="button" className="btn sm" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tagihan baru

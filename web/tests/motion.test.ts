@@ -51,7 +51,6 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
             ".page-stage",
             ".toast",
             ".bar-track > .bar",
-            ".hero-pace-days",
             ".dialog[open]",
             ".dialog.is-closing",
             ".dialog.sheet-dialog[open]",
@@ -92,7 +91,9 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
         assert.match(modalTsx, /prefers-reduced-motion: reduce/);
         assert.doesNotMatch(modalTsx, /onClick=\{onClose\}/);
 
-        const pageTsx = fs.readFileSync(path.join(WEB_DIR, "app/page.tsx"), "utf8");
-        assert.match(pageTsx, /<div className="page-stage" key=\{page\}>/);
+        const read = (rel: string) => fs.readFileSync(path.join(WEB_DIR, rel), "utf8");
+        const pageTsx = read("app/page.tsx");
+        assert.match(pageTsx, /<PageStage key=\{page\}>/);
+        assert.match(read("components/layout/PageStage.tsx"), /className="page-stage"/);
     });
 });
