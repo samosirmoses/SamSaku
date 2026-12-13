@@ -137,21 +137,25 @@
   }
 }
 
-/* 5. Bar progres terisi sekali saat tampil. Bar rasio Hero bertemu di tengah. */
-.bar-track > .bar,
-.hero-ratio-in {
+/* 5. Bar progres terisi sekali saat tampil. Pita jatah harian Beranda terbuka dari kiri ke kanan. */
+.bar-track > .bar {
   transform-origin: left center;
-  animation: samsakuBarGrow 640ms var(--ease-out);
-}
-
-.hero-ratio-out {
-  transform-origin: right center;
   animation: samsakuBarGrow 640ms var(--ease-out);
 }
 
 @keyframes samsakuBarGrow {
   from {
     transform: scaleX(0);
+  }
+}
+
+.hero-pace-days {
+  animation: samsakuStripReveal 640ms var(--ease-out);
+}
+
+@keyframes samsakuStripReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 
@@ -221,8 +225,7 @@
   .mobile-brand-mini strong,
   .toast,
   .bar-track > .bar,
-  .hero-ratio-in,
-  .hero-ratio-out,
+  .hero-pace-days,
   .dialog[open],
   .dialog[open]::backdrop,
   .dialog.is-closing,

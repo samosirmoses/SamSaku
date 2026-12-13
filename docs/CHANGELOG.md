@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Review UI/UX gelombang 3: Hero Beranda ringkas dengan pita jatah harian, ringkasan terang, kolom kanan desktop
+
+- **Hero Beranda lebih ringkas:** tiga tautan meta (Kas Likuid, Tagihan Siklus, Kekayaan Bersih), pil `Aman Rp…/hr`, baris `Sisa Kas Siklus`, dan bar rasio tanpa label diganti satu tautan `dari kas likuid Rp…` (→ Dompet) dan **pita jatah harian siklus** (`HeroPace`, `web/lib/dailyStrip.ts`). Pita berisi kalimat `Jatah aman Rp…/hari` dengan sisa hari, satu segmen per hari siklus (emas bila belanja fleksibel hari itu di bawah rata-rata jatah siklus, oranye bila di atasnya, putih untuk hari ini, redup untuk hari mendatang) dan keterangan `n dari m hari lalu di bawah rata-rata Rp…`. Pembayaran tagihan tidak dihitung sebagai belanja harian; dengan basis anggaran hanya kategori beranggaran yang dihitung. Di HP 375px Hero ±23px lebih pendek walau isinya lebih bermakna.
+- **Hero gelap hanya di Beranda:** Tagihan, Dompet, Aset & Investasi, dan Tabungan kini dibuka `PageSummary` terang di kanvas (label, angka besar, aksi di kanan, garis progres opsional, tiga angka pendukung). Warna hanya dipakai bila tanda bermakna (imbal hasil aset untung/rugi); persentase imbal hasil memakai koma desimal.
+- **Kolom kanan Beranda di desktop ≥1080px (`DashboardAside`):** tagihan jatuh tempo ≤7 hari (maks. 4 dengan total) dan 3 anggaran paling rawan menurut `budgetTone()`. Beranda melebar sampai 1200px hanya di layar itu; di bawah 1080px kolom ini tidak tampil (kartu pengingat yang mewakilinya).
+- **Aturan (`docs/UI_UX_RULES.md`):** §1 Panduan (permukaan pine hanya di Beranda), §3.1 (pengecualian lebar Beranda desktop), §5.2 (isi Hero dan kolom kanan). Token `--hero-ratio-in-bg` diganti `--hero-pace-over`; CSS `hero-safe-pill`, `hero-ratio-*`, `hero-wealth-meta`, dan `hero-progress` yang tidak terpakai dihapus, dan `!important` pada lebar `.page-body` dilepas.
+
+---
+
 ## [Belum dirilis] — Review UI/UX gelombang 2: Transaksi menerus, merah lebih hemat, Catat sekali ketuk
 
 - **Transaksi > Harian (`DailyLedgerView`, `web/styles/tx-daily.css`):** satu kartu menerus menggantikan satu kartu per hari; header tanggal menempel di bawah topbar saat digulir. Total bersih hanya tampil bila hari itu punya 2+ transaksi (sebelumnya nominal satu transaksi tampil dua kali), dan tombol `+` per hari hanya di desktop (muncul saat header disorot). 15 transaksi demo di HP 375px turun dari ±3.100px ke ±2.200px.

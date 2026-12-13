@@ -120,7 +120,7 @@ web/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
 │   ├── controls.css         # Tombol, icon-btn, pemilih bulan/siklus
-│   ├── hero.css             # Kartu Hero kekayaan (permukaan pine & brass)
+│   ├── hero.css             # Kartu Hero kekayaan (permukaan pine & brass, hanya di Beranda)
 │   ├── cards.css            # Kartu, grid dashboard & kartu dompet visual
 │   ├── tx-list.css          # Rincian kategori, baris transaksi & kartu tinjauan
 │   ├── forms.css            # Form dasar, field & input nominal Rupiah Hero
@@ -148,7 +148,9 @@ web/
 │   ├── analytics-tree.css   # Tab Analisa → Siklus Ini: chip laju anggaran & baris pohon kategori bersarang
 │   ├── planning.css         # Sidebar berkelompok, MenuSheet & aksi cepat, Rencana Bulan Ini, kartu anggaran + penanda laju, linimasa tagihan, aset
 │   ├── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
-│   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, topbar scroll-driven
+│   ├── home.css             # Beranda: pita jatah harian di Hero, tautan kas likuid, kolom kanan desktop ≥1080px
+│   ├── page-summary.css     # Ringkasan terang di kanvas untuk Tagihan, Dompet, Aset & Investasi, Tabungan
+│   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, pita jatah harian Beranda, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
 │   ├── appLock.ts           # Kunci layar lokal UI-only (PIN 4/6 digit PBKDF2-HMAC-SHA256 100k iterasi, lockout 30 dtk, auto-lock)
@@ -157,6 +159,7 @@ web/
 │   ├── categoryTree.ts      # Helper pohon kategori klien (descendantIds, ancestorIds, categoryPath, flattenTree, eligibleParents, rollup)
 │   ├── analyticsCycle.ts    # Agregasi pengeluaran per pohon kategori & opsi kurva laju untuk Analisa → Siklus Ini
 │   ├── budgetTone.ts        # Satu arti warna status anggaran (over/warn/ok/muted) untuk Anggaran, Analisa, Kategori
+│   ├── dailyStrip.ts        # Fungsi murni buildDailyStrip: status per hari siklus (di bawah/di atas rata-rata jatah, hari ini, mendatang) untuk pita jatah harian Beranda
 │   ├── cycleStatus.ts       # Fungsi murni buildCycleStatus untuk ringkasan status siklus aktif/lampau pada tab Siklus Ini
 │   ├── trendHighlights.ts   # Fungsi murni buildTrendHighlights & isRunningCycle untuk sorotan naratif & penanda siklus berjalan pada tab Tren
 │   ├── health.ts            # Tipe data & label tingkat Kesehatan Keuangan
@@ -192,11 +195,11 @@ web/
 │   ├── useLiveSelection.ts  # Detail transaksi yang sedang terbuka ikut data terbaru (termasuk re-fetch lintas siklus via GET /v1/transactions/{id} saat event realtime); tutup otomatis bila terhapus (404) di perangkat lain
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, PageSummary (ringkasan terang halaman), EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
 │   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
-│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, AccountsSection (+ WalletActionsSheet), CategoriesBreakdown
+│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), HeroPace (pita jatah harian), DashboardAside (kolom kanan desktop ≥1080px), SmartInsightStrip, AccountsSection (+ WalletActionsSheet), CategoriesBreakdown
 │   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryFormFooter (urutan tombol standar, busy stabil, hapus 2-langkah), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
 │   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions

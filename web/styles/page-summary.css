@@ -1,0 +1,113 @@
+/* === Ringkasan terang di kanvas (Tagihan, Dompet, Aset, Tabungan) ===
+ * Hero pine hanya untuk Beranda (UI_UX_RULES §5.2). Halaman lain dibuka blok tenang ini:
+ * label, satu angka besar, aksi di kanan, garis progres opsional, lalu tiga angka pendukung. */
+
+.page-summary {
+  padding: 4px 2px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ps-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.ps-balance {
+  min-width: 0;
+}
+
+.ps-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ps-amount {
+  margin: 4px 0 0;
+  font: 700 clamp(28px, 3vw, 40px) / 1.15 var(--body);
+  letter-spacing: -1.2px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ps-action {
+  flex: none;
+}
+
+.bar-line.ps-progress {
+  margin-top: 14px;
+  max-width: 440px;
+}
+
+.ps-progress small {
+  white-space: nowrap;
+}
+
+.ps-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 0;
+}
+
+.ps-item dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ps-item dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-item dd.is-pos {
+  color: var(--income-fg);
+}
+
+.ps-item dd.is-neg {
+  color: var(--expense-fg);
+}
+
+@media (max-width: 440px) {
+  .page-summary {
+    padding-bottom: 16px;
+  }
+
+  .ps-amount {
+    font-size: 28px;
+    letter-spacing: -0.9px;
+  }
+
+  .ps-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin-top: 14px;
+  }
+
+  /* Baris tunggal terakhir: label kiri, nilai kanan (sama seperti Hero lama). */
+  .ps-item:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ps-item:nth-child(odd):last-child dd {
+    margin: 0;
+  }
+}

@@ -2,7 +2,7 @@
 
 /* 1. Centered Editorial Canvas & Soft Surfaces */
 .page-body {
-  max-width: 920px !important;
+  max-width: 920px;
   margin: 0 auto !important;
   padding: 20px clamp(18px, 3vw, 38px) 96px !important;
 }
@@ -158,19 +158,12 @@
   font-size: 13px;
 }
 
-.hero-safe-pill {
-  background: color-mix(in srgb, var(--brass-bright) 14%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--brass-bright) 28%, transparent) !important;
-  color: var(--hero-pill-fg) !important;
-  border-radius: 99px;
-}
-
 .hero-cashflow-bar {
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid color-mix(in srgb, var(--brass-bright) 14%, transparent);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -200,32 +193,8 @@
   color: var(--hero-cf-out-fg);
 }
 
-.hero-ratio-track {
-  margin-top: 12px;
-  height: 5px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--hero-fg-strong) 12%, transparent);
-  overflow: hidden;
-  display: flex;
-}
-
-.hero-ratio-track.is-empty {
-  visibility: hidden;
-}
-
-.hero-ratio-in {
-  background: var(--hero-ratio-in-bg);
-  height: 100%;
-}
-
-.hero-ratio-out {
-  background: var(--brass-bright);
-  height: 100%;
-}
-
 /* Hero di HP (<= 440px): lebih ringkas supaya kartu berikutnya di Beranda ikut terlihat
- * di layar pertama. Susunan dan isi tetap sama; hanya jarak, dan baris tunggal terakhir
- * di arus kas (mis. Sisa Kas Siklus) dibuat satu baris label-kiri nilai-kanan. */
+ * di layar pertama. Susunan dan isi tetap sama; hanya jaraknya yang dirapatkan. */
 @media (max-width: 440px) {
   .hero.clean-hero {
     padding: 18px 18px 16px;
@@ -235,30 +204,9 @@
     gap: 10px;
   }
 
-  .hero-wealth-meta {
-    gap: 2px 12px;
-    margin-top: 6px;
-  }
-
-  .hero-safe-pill {
-    padding: 5px 11px;
-  }
-
   .hero-cashflow-bar {
     margin-top: 14px;
     padding-top: 12px;
     gap: 10px 14px;
-  }
-
-  .hero-cf-item:nth-child(odd):last-child {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .hero-ratio-track {
-    margin-top: 10px;
   }
 }

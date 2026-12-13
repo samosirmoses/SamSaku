@@ -161,28 +161,6 @@
   letter-spacing: -0.8px;
 }
 
-.hero-safe-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--brass-bright) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brass-bright) 28%, transparent);
-  color: var(--hero-pill-fg);
-}
-
-.hero-safe-pill:hover {
-  background: color-mix(in srgb, var(--brass-bright) 22%, transparent);
-}
-
-.hero-safe-pill.is-hidden {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .hero-mini {
   font-size: 12px;
   color: color-mix(in srgb, var(--hero-fg) 72%, transparent);
