@@ -150,6 +150,7 @@ web/
 │   ├── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
 │   ├── home.css             # Beranda: pita jatah harian di Hero, tautan kas likuid, kolom kanan desktop ≥1080px
 │   ├── page-summary.css     # Ringkasan terang di kanvas untuk Tagihan, Dompet, Aset & Investasi, Tabungan
+│   ├── profile.css          # Halaman Profil: kepala identitas, kelompok berjudul, baris pengaturan, anggota & undangan, cakupan Zona Bahaya
 │   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, pita jatah harian Beranda, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
@@ -211,8 +212,9 @@ web/
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
+│   ├── profile/             # ProfileView (tab Akun berkelompok + tab Laporan/Impor), ProfileHeader (identitas, angka pendukung, pengingat buku kas pribadi), UserAccessPanel (SettingRow + sheet nama, password, Telegram), MembersPanel (Admin: anggota & kode undangan)
 │   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
-│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
+│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone (reset/wipe per akun + menyebut @username + kosongkan snapshot offline)
 └── tests/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)

@@ -1,9 +1,10 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
 import { post } from "../../lib/api";
 import type { Data } from "../../lib/domain";
+import { clearBootstrapSnapshots } from "../../lib/offlineDb";
 
 type ResetMode = "partial" | "wipe";
 
@@ -15,9 +16,12 @@ interface ResetResult {
 
 export function DangerZone({
     data,
+    ownerLabel,
     onDone,
 }: {
     data: Data;
+    /** `@username` akun yang sedang masuk. Reset di server selalu disaring per akun (`owner_id`). */
+    ownerLabel?: string;
     onDone: (nextStartDay?: number) => void;
 }) {
     const [resetTransactions, setResetTransactions] = useState(true);
@@ -67,6 +71,7 @@ export function DangerZone({
             });
             setModalMode(null);
             setConfirmText("");
+            await clearBootstrapSnapshots();
             if (res.mode === "wipe") {
                 setSuccessMsg("Seluruh data berhasil dihapus. Aplikasi kembali ke kondisi kosong.");
                 onDone(1);
@@ -106,6 +111,14 @@ export function DangerZone({
                 <CheckCircle2 size={17} />
                 <span>{successMsg || "\u00a0"}</span>
             </div>
+
+            <p className="danger-scope">
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>
+                    Hanya buku kas {ownerLabel ? <b>{ownerLabel}</b> : "akun ini"} yang terhapus. Data pengguna lain
+                    di server yang sama tidak tersentuh.
+                </span>
+            </p>
 
             <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
                 Pilih data yang ingin direset secara selektif tanpa menghapus master dompet &amp; kategori, atau hapus
@@ -179,13 +192,18 @@ export function DangerZone({
                         <p style={{ fontSize: 13 }}>
                             {modalMode === "wipe" ? (
                                 <>
-                                    Tindakan ini akan <b>menghapus permanen seluruh data</b> Anda: semua transaksi,{" "}
+                                    Tindakan ini akan <b>menghapus permanen seluruh data</b>{" "}
+                                    {ownerLabel ? <>milik {ownerLabel}</> : "Anda"}: semua transaksi,{" "}
                                     <b>{totalAccounts} dompet</b>, <b>{totalCategories} kategori</b>,{" "}
                                     <b>{totalBudgets} anggaran</b>, <b>{totalReviews} antrean bukti</b>, merchant,
-                                    skema, target, dan mengembalikan pengaturan ke default.
+                                    skema, target, dan mengembalikan pengaturan ke default. Akun dan data
+                                    pengguna lain tetap utuh.
                                 </>
                             ) : (
-                                <>Tindakan ini bersifat permanen untuk item yang Anda pilih:</>
+                                <>
+                                    Tindakan ini permanen untuk item yang Anda pilih, hanya di buku kas{" "}
+                                    {ownerLabel || "akun ini"}:
+                                </>
                             )}
                         </p>
 
