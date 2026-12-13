@@ -4,7 +4,9 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Enhance UI/UX gelombang C: momen merek
+## [5.2.0] — 2026-12-13
+
+### Enhance UI/UX gelombang C: momen merek
 
 - **Layar Masuk:** roset guilloche besar bergaris setipis rambut di belakang kartu (emas pudar, lebih redup di mode gelap).
 - **Skor Kesehatan** kini medali guilloche: tinta hijau, kuning tua, atau merah sesuai nadanya. `Medallion` (`web/components/ui/Medallion.tsx`) menggantikan `SavingsMedallion` dan dipakai juga di Tabungan; bagian tengah medali kini polos supaya angka terbaca.
@@ -13,9 +15,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **5 ilustrasi garis ukir** (`EngravedArt`: struk, amplop, dompet, grafik, kalender) di keadaan kosong Beranda, Transaksi, Anggaran, Tabungan, Tagihan, Analisa, dan Aset.
 - Gaya di `web/styles/brand.css`. Aturan: `docs/UI_UX_RULES.md` §4.6 dan §9.4.
 
----
-
-## [Belum dirilis] — Enhance UI/UX gelombang B: grafik visx untuk Analisa dan Aset
+### Enhance UI/UX gelombang B: grafik visx untuk Analisa dan Aset
 
 - **Grafik digambar ulang dengan visx** (`@visx/scale`, `@visx/shape`, `@visx/group`, `@visx/curve`, MIT; dimuat lambat bersama halaman Analisa dan Aset, muatan awal tidak bertambah). Grafik kini digambar pada lebar wadahnya (`web/components/charts/useChartWidth.ts`), jadi teks sumbu tidak lagi membesar di desktop.
 - **Tren Arus Kas:** batang masuk/keluar berwarna seri hijau dan kuningan dengan legenda, sumbu nilai ringkas (`5jt`, `10jt`), garis rata-rata keluar di legenda, siklus tanpa data ditandai `kosong` (bukan batang tipis), kolom dipilih dengan ketuk atau diarahkan mouse.
@@ -24,9 +24,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Aset & Investasi:** kartu baru **Sebaran aset**, cincin porsi tiap aset dari nilai pasar dengan legenda yang bisa diketuk untuk menyorot satu potong (lebih dari 5 aset: 4 terbesar + Lainnya).
 - **Token `--chart-1` sampai `--chart-5`** (terang dan gelap) yang lolos uji buta warna dan kontras; aturan grafik di `docs/UI_UX_RULES.md` §1 butir 8 dan register §11.
 
----
-
-## [Belum dirilis] — Enhance UI/UX gelombang A: ikon kategori duotone dan gerak Motion
+### Enhance UI/UX gelombang A: ikon kategori duotone dan gerak Motion
 
 - **Ikon kategori duotone:** 43 ikon kategori kini dari Phosphor bobot *duotone* (garis plus lapisan latar tipis), menggantikan ikon garis Lucide yang banyak berulang (mis. garpu-pisau untuk makan, kopi, dan jajan). Ikon disalin jadi teks SVG oleh `web/scripts/gen-category-glyphs.mjs` ke `web/components/ui/categoryGlyphs.ts` (±9 KB gzip), jadi Phosphor hanya dependensi pengembangan.
 - **Motion (`motion`, MIT):** dipasang lewat `MotionProvider` di `web/app/layout.tsx` dengan `LazyMotion` (fitur drag dan layout ±38 KB dimuat lambat) dan `reducedMotion="user"`. Tab meluncur kini memakai `SegInk` (Motion `layoutId`) sehingga jalan di semua browser, dan dipakai juga di mode tampilan Transaksi, jenis transaksi di form Catat, dan tab layar Masuk. `web/lib/viewTransition.ts` dihapus.
@@ -34,9 +32,7 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Sheet bisa diseret turun** di layar ≤768px dari pegangan atau judulnya; dilepas cukup jauh atau cepat, sheet meluncur keluar dari posisi jari.
 - **Aturan:** `docs/UI_UX_RULES.md` §4.1 (sumber ikon kategori), §9.4 (aturan Motion, tab meluncur, `TxList`, sheet diseret), dan register §11 (`motion`, `@phosphor-icons/react`). Tes baru `web/tests/third-party-assets.test.ts`.
 
----
-
-## [Belum dirilis] — Enhance UI/UX: gerak halus dan wajah baru Tabungan, Anggaran, Analisa, Dompet
+### Enhance UI/UX: gerak halus dan wajah baru Tabungan, Anggaran, Analisa, Dompet
 
 - **Gerak (`web/styles/motion.css` §8–§11):** tab Analisa meluncur ke tab yang diketuk lewat View Transition (`web/lib/viewTransition.ts`); **angka bergulir per digit** saat nilainya berubah (ganti bulan, setelah mencatat atau menyisihkan) lewat `RollingMoney` (`@number-flow/react`, ±6 KB) di angka besar ringkasan, Hero Beranda, arus kas Analisa, rencana bulan, dan nominal target; saat pertama tampil angka langsung benar; cincin dan medali progres tergambar sekali saat tampil lalu bergeser halus saat nilainya berubah; baris daftar di Tabungan, Anggaran, Analisa, dan Dompet muncul berurutan (`.cascade`, selesai di bawah 600ms); bar bertumpuk terbuka dari kiri. Semua mati di `prefers-reduced-motion`.
 - **Tabungan:** ringkasan kini punya **medali guilloche** (pola ukir uang kertas yang digambar dari rumus, `web/components/ui/Guilloche.tsx`) yang tercetak tinta pine sebesar persentase total terkumpul. Baris target dirombak (`GoalRow`): cincin progres, nama, `dari Rp10jt · Jun 2027 · di myBCA`, nominal terkumpul, dan saran `+Rp…/bln` atau `Tercapai`; tombol tidak lagi menumpuk vertikal di HP. Hapus target pindah ke sheet `Ubah` dengan konfirmasi dua langkah (sebelumnya `window.confirm`, melanggar UI_UX_RULES §6.3).
