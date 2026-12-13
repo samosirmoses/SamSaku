@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from
 import { PageSummary, RollingMoney, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
+import { AssetAllocation } from "./AssetAllocation";
 import { ValuationModal } from "./ValuationModal";
 
 /** Aset & Investasi: dedicated page with explicit Buy / Sell / Update-value actions per asset. */
@@ -52,6 +53,8 @@ export function AssetsPage({
                     { label: "Porsi kekayaan", value: `${sharePct}%` },
                 ]}
             />
+
+            <AssetAllocation assets={assets} />
 
             <section className="card">
                 <div className="section-title">

@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhance UI/UX gelombang B: grafik visx untuk Analisa dan Aset
+
+- **Grafik digambar ulang dengan visx** (`@visx/scale`, `@visx/shape`, `@visx/group`, `@visx/curve`, MIT; dimuat lambat bersama halaman Analisa dan Aset, muatan awal tidak bertambah). Grafik kini digambar pada lebar wadahnya (`web/components/charts/useChartWidth.ts`), jadi teks sumbu tidak lagi membesar di desktop.
+- **Tren Arus Kas:** batang masuk/keluar berwarna seri hijau dan kuningan dengan legenda, sumbu nilai ringkas (`5jt`, `10jt`), garis rata-rata keluar di legenda, siklus tanpa data ditandai `kosong` (bukan batang tipis), kolom dipilih dengan ketuk atau diarahkan mouse.
+- **Pertumbuhan Kekayaan Bersih:** area + garis halus dengan garis bidik yang mengikuti jari atau mouse; label sumbu disamarkan di mode privasi.
+- **Laju Pengeluaran** dan **tren per kategori** memakai lebar asli dan sumbu nilai yang sama (`MonthBars`).
+- **Aset & Investasi:** kartu baru **Sebaran aset**, cincin porsi tiap aset dari nilai pasar dengan legenda yang bisa diketuk untuk menyorot satu potong (lebih dari 5 aset: 4 terbesar + Lainnya).
+- **Token `--chart-1` sampai `--chart-5`** (terang dan gelap) yang lolos uji buta warna dan kontras; aturan grafik di `docs/UI_UX_RULES.md` §1 butir 8 dan register §11.
+
+---
+
 ## [Belum dirilis] — Enhance UI/UX gelombang A: ikon kategori duotone dan gerak Motion
 
 - **Ikon kategori duotone:** 43 ikon kategori kini dari Phosphor bobot *duotone* (garis plus lapisan latar tipis), menggantikan ikon garis Lucide yang banyak berulang (mis. garpu-pisau untuk makan, kopi, dan jajan). Ikon disalin jadi teks SVG oleh `web/scripts/gen-category-glyphs.mjs` ke `web/components/ui/categoryGlyphs.ts` (±9 KB gzip), jadi Phosphor hanya dependensi pengembangan.
