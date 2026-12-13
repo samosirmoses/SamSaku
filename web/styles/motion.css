@@ -21,16 +21,11 @@
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
-/* 2. Pindah halaman: konten baru naik halus 6px. Header & sidebar tetap diam. */
+/* 2. Pindah halaman: panggung memudar masuk singkat; blok di dalamnya lalu naik berurutan
+ * (choreography.css §1). Header & sidebar tetap diam. Panggung sendiri tidak di-transform supaya
+ * elemen sticky dan fixed di dalamnya tetap di tempatnya. */
 .page-stage {
-  animation: samsakuPageIn var(--dur-slow) var(--ease-out);
-}
-
-@keyframes samsakuPageIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  animation: samsakuFadeIn var(--dur-base) var(--ease-out);
 }
 
 /* 3. Dialog, sheet, dan drawer. Masuk dengan --dur-base/--dur-slow, keluar --dur-fast
@@ -137,7 +132,7 @@
   }
 }
 
-/* 5. Bar progres terisi sekali saat tampil. Pita jatah harian Beranda terbuka dari kiri ke kanan. */
+/* 5. Bar progres terisi sekali saat tampil. Pita jatah harian Beranda naik per hari (choreography.css §4). */
 .bar-track > .bar {
   transform-origin: left center;
   animation: samsakuBarGrow 640ms var(--ease-out);
@@ -147,10 +142,6 @@
   from {
     transform: scaleX(0);
   }
-}
-
-.hero-pace-days {
-  animation: samsakuStripReveal 640ms var(--ease-out);
 }
 
 @keyframes samsakuStripReveal {
@@ -166,7 +157,8 @@
   transition:
     background-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 /* 7. Topbar tenang: judul halaman di topbar desktop dan garis bawah topbar baru muncul
@@ -314,7 +306,6 @@
   .mobile-brand-mini strong,
   .toast,
   .bar-track > .bar,
-  .hero-pace-days,
   .dialog[open],
   .dialog[open]::backdrop,
   .dialog.is-closing,

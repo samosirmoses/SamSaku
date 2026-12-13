@@ -37,7 +37,7 @@ export function AssetsPage({
             <PageSummary
                 label="Nilai aset & investasi"
                 privacy
-                amount={<RollingMoney value={wealth?.asset_balance ?? 0} scope="balance" />}
+                amount={<RollingMoney value={wealth?.asset_balance ?? 0} scope="balance" intro="assets" />}
                 action={
                     <button type="button" className="btn sm" onClick={() => onBuy()}>
                         <Plus size={14} /> Beli / Top-up

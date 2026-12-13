@@ -33,7 +33,7 @@ export function WealthView({
                 <PageSummary
                     label="Kas likuid"
                     privacy
-                    amount={<RollingMoney value={wealth.liquid_balance} scope="balance" />}
+                    amount={<RollingMoney value={wealth.liquid_balance} scope="balance" intro="wallets" />}
                     action={
                         <button type="button" className="text-btn" onClick={onOpenAssets}>
                             Kekayaan bersih {fmtBalance(wealth.net_worth)} <ChevronRight size={15} aria-hidden="true" />
