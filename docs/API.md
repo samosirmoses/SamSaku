@@ -60,7 +60,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 | `PUT` | `/v1/budgets/month` | Override batas 1 siklus saja (`category_id`, `cycle_start`, `amount`; `0` = jeda, `null` = kembali ke template) |
 | `GET` | `/v1/budgets/suggestions` | Saran batas per kategori dari rata-rata 3 siklus lengkap terakhir |
 | `GET` | `/v1/budgets/{category_id}/history` | Riwayat 1–6 siklus lengkap terakhir (default 3) belanja subtree (termasuk kategori arsip) & batas anggaran efektif (termasuk override bulanan) untuk 1 kategori, dipanggil *on-demand* saat `CategoryDrillSheet` dibuka |
-| `GET` / `PUT` | `/v1/month-plan` | Rencana Bulan Ini: pemasukan rencana/aktual vs tagihan (yang sudah masuk anggaran tidak dihitung dobel), setoran tabungan, anggaran kategori, dan sisa belum dialokasikan / simpan rencana pemasukan siklus (`cycle_start`, `expected_income`; `null` menghapus) |
+| `GET` / `PUT` | `/v1/month-plan` | Rencana Bulan Ini: pemasukan rencana/aktual vs tagihan (yang sudah masuk anggaran tidak dihitung dobel), tabungan siklus ini (`savings_total`: per target setoran siklus ini atau saran setoran sebelum setoran itu, mana yang lebih besar; `savings_set_aside`: setoran nyata siklus ini), anggaran kategori, dan sisa belum dialokasikan / simpan rencana pemasukan siklus (`cycle_start`, `expected_income`; `null` menghapus) |
 | `POST` | `/v1/budgets/transfer` | Geser batas anggaran secara atomik antar dua kategori pengeluaran (*Roll with the Punches*; `from_category_id`, `to_category_id`, `amount`, `cycle_start` opsional untuk menggeser hanya di siklus itu lewat override; pos asal wajib tersisa minimal `Rp1`, pos tujuan otomatis dibuat bila belum beranggaran) |
 | `DELETE` | `/v1/budgets/{key}` | Hapus anggaran beserta seluruh override bulanannya |
 | `GET` / `PUT` | `/v1/settings` | Baca atau simpan `monthly_start_day`, `weekly_start_day`, `default_account_id` |
@@ -104,7 +104,7 @@ Semua endpoint aplikasi memakai awalan `/v1` (kecuali `/health`), mengembalikan 
 ### Target & Skema Alokasi
 | Method | Path | Deskripsi |
 | --- | --- | --- |
-| `GET` / `POST` | `/v1/goals` | Daftar target tabungan (`target_date`, `reserved`, `remaining_target`, `percent`, `monthly_suggestion`, `allocations`) / buat target |
+| `GET` / `POST` | `/v1/goals` | Daftar target tabungan (`target_date`, `reserved`, `remaining_target`, `percent`, `monthly_suggestion`, `allocations`; di `/v1/bootstrap` juga `set_aside_cycle` dan `cycle_plan` untuk siklus yang dimuat) / buat target |
 | `PATCH` / `DELETE` | `/v1/goals/{key}` | Perbarui nama/nominal/`target_date` target / hapus target (`204`, menghapus cadangan langsung & melepas `goal_id = NULL` pada cadangan skema) |
 | `POST` | `/v1/goals/{key}/allocate` & `/release` | Sisihkan saldo bebas dompet langsung ke amplop target atau tarik kembali ke saldo bebas |
 | `GET` / `POST` | `/v1/schemes` | Daftar skema & pos cadangan (batch query) / buat skema |
