@@ -1,11 +1,12 @@
 "use client";
-import { CalendarClock, Check, ChevronRight, Loader2, Plus } from "lucide-react";
+import { Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ErrorNote, PageSummary } from "../../components/ui";
-import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
+import { EmptyState, ErrorNote, PageSummary, RollingMoney, Stamp } from "../../components/ui";
+import { type Data, type RecurringBill, money, shortDate, today } from "../../lib/domain";
 import { BillFormModal } from "../budgets/BillFormModal";
 import { BillPayModal } from "../budgets/BillPayModal";
-import { BILL_GROUP_LABELS, type BillGroupKey, FREQ_LABEL, dueLabel, groupBills } from "./billGroups";
+import { BILL_GROUP_LABELS, type BillGroupKey, FREQ_LABEL, dueLabel, groupBills, showsPaidStamp } from "./billGroups";
+import { BillCalendarStrip } from "./BillCalendarStrip";
 import { BillDetailSheet } from "./BillDetailSheet";
 import { useBillActions } from "./useBillActions";
 
@@ -22,6 +23,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
     const [formBill, setFormBill] = useState<RecurringBill | null | undefined>(undefined);
     const [payBill, setPayBill] = useState<RecurringBill | null>(null);
     const detail = bills.find(b => b.id === detailId) || null;
+    const todayIso = today();
 
     const unpaid = ov?.unpaid_cycle ?? bills.filter(b => b.active).reduce((s, b) => s + b.cycle_amount, 0);
     const paid = ov?.paid_cycle ?? 0;
@@ -36,7 +38,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
         <div className="stack" style={{ gap: 20 }}>
             <PageSummary
                 label="Total tagihan per bulan"
-                amount={money(ov?.monthly_equivalent_total ?? 0)}
+                amount={<RollingMoney value={ov?.monthly_equivalent_total ?? 0} />}
                 action={
                     <button type="button" className="btn sm" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tagihan baru
@@ -59,17 +61,18 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
             />
 
             {bills.length === 0 && (
-                <section className="card empty-hint-box">
-                    <CalendarClock size={22} />
-                    <p className="empty" style={{ margin: 0 }}>
-                        Belum ada tagihan. Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total
-                        kewajiban bulanan dan sisa uang bebas selalu akurat.
-                    </p>
-                    <button type="button" className="btn primary sm" onClick={() => setFormBill(null)}>
-                        <Plus size={14} /> Tambah tagihan
-                    </button>
+                <section className="card">
+                    <EmptyState
+                        art="calendar"
+                        title="Belum ada tagihan"
+                        description="Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total kewajiban bulanan dan sisa uang bebas selalu akurat."
+                        actionLabel="Tambah tagihan"
+                        onAction={() => setFormBill(null)}
+                    />
                 </section>
             )}
+
+            <BillCalendarStrip bills={bills} onOpen={setDetailId} />
 
             {GROUP_ORDER.filter(k => groups[k].length).map(key => (
                 <section key={key} className="card">
@@ -92,6 +95,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                                 : ""}
                                         </small>
                                     </span>
+                                    {showsPaidStamp(b, key, todayIso) && <Stamp>Lunas</Stamp>}
                                     <span className="bill-line-amount">{money(b.amount)}</span>
                                     <ChevronRight size={15} className="muted bill-line-chevron" />
                                 </button>

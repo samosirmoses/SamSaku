@@ -1,0 +1,285 @@
+/* === Momen merek: medali guilloche, cap "Lunas"/"Tercapai", ilustrasi ukir, pita kalender tagihan,
+ * dan roset latar layar Masuk. Satu dekorasi besar per halaman (UI_UX_RULES §4.6); semua warna dari token. */
+
+/* 1. Medali (Medallion.tsx): Tabungan dan skor Kesehatan. Tinta ikut nada medali. */
+.medallion {
+  --medallion-ink: var(--pine);
+  position: relative;
+  margin: 0;
+}
+
+.medallion.tone-good {
+  --medallion-ink: var(--income-fg);
+}
+
+.medallion.tone-fair {
+  --medallion-ink: var(--warn-fg);
+}
+
+.medallion.tone-poor {
+  --medallion-ink: var(--expense-fg);
+}
+
+.medallion svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.medallion-base {
+  color: color-mix(in srgb, var(--brass) 55%, transparent);
+}
+
+[data-theme="dark"] .medallion-base {
+  color: color-mix(in srgb, var(--brass) 30%, transparent);
+}
+
+.medallion-ink {
+  color: var(--medallion-ink);
+}
+
+.medallion-track {
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+
+.medallion-arc {
+  stroke: var(--medallion-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.medallion-face {
+  fill: var(--medallion-face, var(--paper));
+}
+
+/* Medali Tabungan duduk di kanvas ringkasan, bukan di kartu. */
+.savings-medallion {
+  --medallion-face: var(--ivory);
+}
+
+.medallion figcaption {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.medallion figcaption strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.health-medallion figcaption strong {
+  font-size: 24px;
+}
+
+.medallion figcaption small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 2. Cap (Stamp.tsx): bingkai ganda miring, dicap sekali saat muncul. */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--pine);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  animation: samsakuStampIn var(--dur-slow) var(--ease-out) both;
+}
+
+.stamp.tone-brass {
+  color: var(--tone-brass-fg);
+}
+
+@keyframes samsakuStampIn {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.35);
+  }
+}
+
+/* 3. Ilustrasi ukir (EngravedArt.tsx) di keadaan kosong. */
+.engraved-art {
+  width: 120px;
+  height: 90px;
+  color: var(--pine);
+}
+
+.empty-state-box.compact .engraved-art {
+  width: 96px;
+  height: 72px;
+}
+
+.ea-ink {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ea-ink .ea-thin {
+  stroke-width: 1;
+  stroke-opacity: 0.7;
+}
+
+.ea-ink .ea-dash {
+  stroke-dasharray: 2 4;
+}
+
+.ea-ink .ea-paper {
+  fill: var(--paper);
+  stroke: none;
+}
+
+.ea-ink .ea-fill {
+  stroke: none;
+}
+
+.ea-hatch-line {
+  stroke: var(--brass);
+  stroke-width: 1.1;
+  stroke-opacity: 0.6;
+}
+
+.empty-state-box.has-art {
+  align-items: center;
+  text-align: center;
+}
+
+/* 4. Pita kalender tagihan 30 hari (BillCalendarStrip.tsx). */
+.bill-cal-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 46px;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.bill-cal-day {
+  scroll-snap-align: start;
+}
+
+.bill-cal-day.is-month-start {
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+
+.bill-cal-day button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-cal-day button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.bill-cal-day small {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.bill-cal-day strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.bill-cal-day.has-due button {
+  background: var(--paper-subtle);
+  border-color: var(--line);
+  cursor: pointer;
+}
+
+.bill-cal-day.is-today button {
+  border-color: var(--pine);
+}
+
+.bill-cal-day.is-today small:first-child {
+  color: var(--ink);
+  font-size: 9.5px;
+  font-weight: 650;
+}
+
+.bill-cal-dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.bill-cal-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+
+.bill-cal-day.is-overdue .bill-cal-dots i {
+  background: var(--expense-fg);
+}
+
+.bill-cal-amount {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* 5. Layar Masuk: satu roset guilloche besar di belakang kartu. */
+.auth-screen-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.auth-guilloche {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: min(880px, 170vw);
+  aspect-ratio: 1;
+  color: color-mix(in srgb, var(--brass) 55%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Garis tetap setipis rambut berapa pun ukuran roset, seperti ukiran uang kertas. */
+.auth-guilloche path {
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-theme="dark"] .auth-guilloche {
+  color: color-mix(in srgb, var(--brass) 26%, transparent);
+}

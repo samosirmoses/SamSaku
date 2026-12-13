@@ -119,10 +119,14 @@
   text-overflow: ellipsis;
 }
 
+/* Nominal dan "Bebas Rp…" selalu utuh; yang mengalah adalah keterangan jenis dompet di kiri. */
 .wallet-row-amount {
   flex-shrink: 0;
   text-align: right;
-  max-width: 48%;
+}
+
+.wallet-row-amount small {
+  overflow: visible;
 }
 
 .wallet-row-amount strong {
@@ -145,4 +149,103 @@
 .wallet-row-more {
   flex-shrink: 0;
   color: var(--muted);
+}
+
+/* Sebaran kas per dompet (Dompet). Warna segmen = warna kode dompet dari resolveWalletBrand(). */
+.wallet-mix {
+  margin: 2px 0 8px;
+}
+
+.wallet-mix-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+
+.wallet-mix-seg {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.wallet-mix-seg,
+.wallet-mix-dot {
+  background: var(--wallet-fg);
+}
+
+[data-theme="dark"] .wallet-mix-seg,
+[data-theme="dark"] .wallet-mix-dot {
+  background: var(--wallet-dark-fg);
+}
+
+.wallet-mix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-mix-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wallet-mix-name {
+  color: var(--ink);
+  font-weight: 600;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallet-mix-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+/* HP: keterangan dompet memakai lebar di bawah nama dan nominal, jadi "Utama · Bebas Rp…" tidak terpotong.
+ * Baris aset dengan untung/rugi di bawah nominal tetap memakai susunan biasa. */
+@media (max-width: 440px) {
+  .wallet-list:not(.horizontal) .wallet-row-main:not(:has(.wallet-row-amount small)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 1px;
+    align-items: baseline;
+  }
+
+  .wallet-row-main:not(:has(.wallet-row-amount small)) > .wallet-brand-badge {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .wallet-row-main:not(:has(.wallet-row-amount small)) .wallet-row-copy {
+    display: contents;
+  }
+
+  .wallet-row-main:not(:has(.wallet-row-amount small)) .wallet-row-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .wallet-row-main:not(:has(.wallet-row-amount small)) .wallet-row-amount {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .wallet-row-main:not(:has(.wallet-row-amount small)) .wallet-row-copy small {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
 }

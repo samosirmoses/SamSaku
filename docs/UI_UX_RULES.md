@@ -42,6 +42,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 5. Tombol destruktif (hapus, reset) memakai kelas `.btn.danger`, yang membaca token `--danger-*`.
 6. `themeColor` di `web/app/layout.tsx` mengikuti kanvas tiap mode. Di `web/public/manifest.webmanifest`, `background_color` sama dengan kanvas terang dan `theme_color` sama dengan `--pine` terang. Bila token itu berubah, ketiga nilai ini ikut diubah.
 7. Pengeluaran biasa (baris transaksi, total hari/minggu, rekap Transaksi, detail transaksi, nominal kategori) memakai `--ink` dengan tanda `−`. `--expense-fg` dipakai untuk yang perlu perhatian: lewat batas anggaran, saldo atau proyeksi minus, tagihan terlambat, error, serta angka `Uang Keluar` di ringkasan arus kas (Hero, Analisa) yang berpasangan dengan `Uang Masuk`.
+8. Grafik memakai `web/components/charts` (visx) dan warna seri `--chart-1` sampai `--chart-5` dalam urutan tetap: seri pertama hijau, kedua kuningan, lalu biru, zaitun, ungu. Pasangan ini lolos uji buta warna (protan/deutan ΔE ≥ 8) dan kontras ≥ 3:1 di `--paper` terang dan gelap. Warna ikut entitas, bukan peringkat; lebih dari 5 seri dilipat ke `Lainnya` dengan `--muted`. Uang masuk vs keluar di grafik memakai seri 1 dan 2, bukan `--income-fg`/`--expense-fg`, karena merah disimpan untuk peringatan (butir 7). Grafik digambar pada lebar wadahnya (`useChartWidth`), bukan SVG ber-`viewBox` tetap, supaya teks sumbu tetap 10,5–11px di semua layar. Grafik ≥2 seri punya legenda; kisi dan sumbu memakai `--line` dan `--muted`; nilai tidak ditulis di setiap batang.
 
 **Panduan**
 
@@ -55,7 +56,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Satu font: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Jangan menambah font lain.
+1. Font teks: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Paling banyak satu font tampilan tambahan (judul atau angka besar) boleh dipakai bila tercatat di daftar aset §11 dan di-host sendiri lewat Fontsource.
 2. Nominal, persentase, tanggal, dan angka tabel memakai `font-variant-numeric: tabular-nums`.
 3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
@@ -94,11 +95,12 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Ikon hanya dari `lucide-react`. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
+1. Ikon antarmuka dari `lucide-react`. Satu set ikon tambahan untuk peran tertentu (mis. ikon kategori berwarna) boleh dipakai bila tercatat di §11; satu peran memakai satu set saja. Ikon kategori (`CatIcon`) memakai Phosphor bobot *duotone* yang disalin jadi teks SVG oleh `web/scripts/gen-category-glyphs.mjs` ke `web/components/ui/categoryGlyphs.ts`; lapisan latarnya ikut `currentColor` dengan opasitas 0,34. Ikon kategori baru ditambahkan lewat skrip itu, bukan dengan mengimpor Phosphor di kode aplikasi. Antarmuka tidak memakai emoji. Karakter `+`, `−`, `⇄`, dan `↳` boleh dipakai sebagai teks.
 2. Katalog ikon kategori (`CATEGORY_ICON_CATALOG` di `web/lib/iconCatalog.ts`) berisi minimal 40 ikon yang sesuai kebutuhan sehari-hari di Indonesia. Ikon bisa dipilih per kategori (`category.icon`).
 3. Baris transaksi menampilkan ikon kategorinya di kiri, atau ikon transfer untuk transfer.
 4. Jangan menaruh label seperti "Pengeluaran" atau "Pemasukan" di setiap baris bila tanda, ikon, dan warna nominal sudah menjelaskannya. Label yang menambah informasi, misalnya `Pending`, boleh.
 5. Dompet ditandai dengan kode huruf dan warna lembut dari `resolveWalletBrand()`. Logo resmi bank atau e-wallet dilarang. Teks kode wajib kontras minimal 4,5:1 di mode terang dan gelap.
+6. Ilustrasi, pola dekoratif, dan animasi vektor (SVG, Lottie/dotLottie, Rive) boleh dipakai bila tercatat di §11 dan warnanya mengikuti token (SVG `currentColor` atau tema Lottie per mode). Pola yang digambar dari kode, seperti roset guilloche di `web/components/ui/Guilloche.tsx`, tidak perlu dicatat. Paling banyak satu dekorasi besar per halaman. Dekorasi di layar kerja harian membawa informasi (medali Tabungan sekaligus progres total target); ilustrasi murni hanya untuk keadaan kosong, onboarding, login, dan momen selesai (target tercapai). Komponen yang tersedia: `Medallion` (medali guilloche berisi progres; Tabungan dan skor Kesehatan), `EngravedArt` (5 ilustrasi garis ukir: `receipt`, `envelope`, `wallet`, `chart`, `calendar`, dipakai lewat `EmptyState art`), `Stamp` (cap `Lunas`/`Tercapai`), dan roset besar di belakang kartu layar Masuk. Kalender 30 hari di Tagihan adalah dekorasi besar halaman itu dan membawa informasi (hari jatuh tempo dan totalnya).
 
 ---
 
@@ -189,10 +191,18 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - Tanpa pantulan atau *overshoot*: kurva tidak boleh melewati nilai akhirnya. Respons UI paling lama `--dur-slow`; bar progres yang terisi saat tampil paling lama 700ms.
    - Dialog dan sheet: masuk dengan `--dur-base` (dialog tengah) atau `--dur-slow` (sheet dari bawah, drawer dari kanan), keluar dengan `--dur-fast`. Animasi keluar dijalankan `Modal.tsx` untuk tombol tutup, `Esc`, klik backdrop, dan tombol kembali.
    - Pindah halaman: konten halaman (`.page-stage`) naik 6px sambil muncul. Sidebar, topbar, dan bar bawah tidak ikut bergerak.
+   - Cincin dan medali progres (`.dial-arc`) diperlakukan seperti bar progres: `stroke-dashoffset` boleh bertransisi, tergambar sekali saat tampil, paling lama 700ms.
+   - Nominal utama yang bisa berubah (angka besar `PageSummary`, Hero Beranda dan arus kasnya, arus kas Analisa, rencana bulan, nominal target tabungan) memakai `web/components/ui/RollingMoney.tsx` (NumberFlow): digit bergulir 640ms dengan kurva `--ease-out`, tanpa pantulan. Saat pertama tampil angka langsung benar; yang bergulir hanya perubahan nilai. Saldo di mode privasi tetap `Rp ••••••` statis.
+   - Daftar buku besar boleh memakai `.cascade` (baris muncul berurutan, tunda 36ms per baris, paling banyak 7 langkah) sebagai satu-satunya gerak masuk di dalam halaman. Baris memberi indeks lewat `--i`.
+   - Gerak berbasis JS memakai Motion (`motion/react`) lewat `MotionProvider` (`LazyMotion` + `MotionConfig`): fitur dimuat lambat, hanya komponen `m.*`, transisi *tween* dengan kurva `--ease-out` (`MOTION_EASE_OUT`), tanpa pegas, paling lama 0,7 detik, dan gerak transform mati di `prefers-reduced-motion` (`reducedMotion="user"`).
+   - Tab bergaya pil dalam wadah `.is-glide` meluncur lewat `SegInk` (Motion `layoutId`, `--dur-slow`): tinta tab aktif pindah ke tab baru di semua browser. Wadah jadi konteks tumpukan supaya tinta selalu di bawah label. Dipakai di tab Analisa, mode tampilan Transaksi, jenis transaksi di form Catat, dan tab Masuk/Kode Undangan.
+   - `TxList`: transaksi baru masuk turun 6px sambil muncul, transaksi terhapus memudar (`--dur-fast`) lalu baris di bawahnya merapat lewat transform (`layout="position"`). Bila lebih dari 3 baris berubah sekaligus (ganti bulan, filter), daftar tampil langsung tanpa gerak per baris.
+   - Sheet dan drawer di layar ≤768px bisa diseret turun dari pegangan atau judulnya. Dilepas setelah 120px atau cukup cepat, sheet meluncur keluar dari posisi jari (`--dur-fast`); selain itu kembali ke tempatnya tanpa pantulan.
+   - Cap `Stamp` (`Lunas`, `Tercapai`) dicap sekali saat muncul: dari skala 1,35 ke 1 sambil muncul, `--dur-slow`, tanpa pantulan. Mati di `prefers-reduced-motion`.
 
 **Panduan**
 
-- Gerak menjawab aksi pengguna, bukan hiasan. Satu hal bergerak dalam satu waktu. Angka nominal tidak dihitung naik (*count-up*).
+- Gerak menjawab aksi pengguna, bukan hiasan. Satu hal bergerak dalam satu waktu. Nominal tidak dihitung naik dari nol saat halaman dibuka (*count-up*); yang boleh bergerak adalah perubahan nilai lewat `RollingMoney`. Jangan memakai `RollingMoney` di baris daftar panjang (transaksi, kategori), cukup di angka utama.
 - Elemen yang tergulir boleh memakai *scroll-driven animation* sebagai peningkatan progresif, misalnya judul topbar desktop yang baru muncul setelah `h1` tergulir. Tanpa dukungan browser, tampilan tetap seperti biasa.
 
 ---
@@ -208,3 +218,28 @@ Aturan main:
 | Aturan | Lokasi | Masalah |
 |---|---|---|
 | §9.3 | `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris (ditunda ke Epic berikutnya) |
+
+---
+
+## 11. Aset dan Pustaka Pihak Ketiga
+
+Aset (font, set ikon, ilustrasi, animasi) dan pustaka UI dari luar boleh dipakai. Setiap yang dipakai dicatat di tabel di bawah dalam PR yang menambahkannya.
+
+**Wajib**
+
+1. Lisensi mengizinkan penggunaan komersial dan disertakan dalam aplikasi (MIT, ISC, Apache-2.0, OFL, CC0, atau lisensi pembuat yang setara). Lisensi yang meminta atribusi dicantumkan di halaman Profil & Pengaturan.
+2. Di-host sendiri: dipasang lewat npm atau disimpan di `web/public/`. Tidak memuat dari CDN atau situs pihak ketiga saat aplikasi berjalan, supaya PWA tetap jalan offline dan data pemakaian tidak bocor.
+3. Ukuran: tambahan JS di muatan awal paling banyak 15 KB (gzip) per pustaka. Yang lebih besar dimuat malas (`next/dynamic` atau `import()`) di halaman yang memakainya. File aset (gambar, Lottie) paling besar 60 KB per berkas.
+4. Warna mengikuti token mode terang dan gelap (§1). Aset yang warnanya tidak bisa diatur tidak dipakai.
+5. Animasi dari pustaka mengikuti §9.4 (kurva tanpa pantulan, durasi) dan mati di `prefers-reduced-motion`.
+6. Satu pekerjaan, satu pustaka: misalnya satu pustaka animasi, satu set ilustrasi. Pustaka kedua untuk pekerjaan yang sama perlu menggantikan yang lama.
+7. Logo resmi bank, e-wallet, atau merek lain tetap dilarang (§4.5).
+
+| Aset / pustaka | Versi | Lisensi | Peran | Muatan |
+|---|---|---|---|---|
+| `lucide-react` | 0.562 | ISC | ikon antarmuka | per ikon |
+| `@fontsource/dm-sans` | 5.2 | OFL | font teks | awal |
+| `@number-flow/react` | 0.6 | MIT | angka bergulir (`RollingMoney`) | awal, ±6 KB |
+| `motion` | 15.0 | MIT | gerak JS: tab meluncur, baris keluar-masuk, sheet diseret (`MotionProvider`) | awal ±12 KB; fitur drag dan layout ±38 KB dimuat lambat |
+| `@visx/scale`, `@visx/shape`, `@visx/group`, `@visx/curve` | 4.0 | MIT | grafik (`web/components/charts`, Analisa, Aset) | dimuat lambat bersama halaman Analisa dan Aset, ±11 KB |
+| `@phosphor-icons/react` | 2.1 | MIT | sumber ikon kategori duotone, hanya dipakai skrip saat pengembangan | ±9 KB glyph di `categoryGlyphs.ts` |

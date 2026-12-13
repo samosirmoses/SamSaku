@@ -1,12 +1,13 @@
 "use client";
-import { PageSummary } from "../../components/ui";
-import { usePrivacy } from "../../hooks/usePrivacy";
+import { Medallion, PageSummary, RollingMoney } from "../../components/ui";
 import { type Data, money } from "../../lib/domain";
 import { GoalsPanel } from "../budgets/GoalsPanel";
 
-/** Tabungan: savings envelopes with a summary of what is set aside and what this month should add. */
+/**
+ * Tabungan: savings envelopes with a summary of what is set aside and what this month should add.
+ * The guilloche medallion on the right is the page's one decorative moment: it doubles as the total progress.
+ */
 export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: string) => void }) {
-    const { fmtBalance } = usePrivacy();
     const goals = data.goals || [];
     const reserved = goals.reduce((s, g) => s + g.reserved, 0);
     const target = goals.reduce((s, g) => s + g.target, 0);
@@ -19,13 +20,13 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
     return (
         <div className="stack" style={{ gap: 20 }}>
             <PageSummary
-                label="Terkumpul di amplop tabungan"
+                label="Terkumpul di amplop"
                 privacy
-                amount={fmtBalance(reserved)}
-                progress={
-                    target > 0
-                        ? { pct, caption: `${pct}% tercapai`, ariaLabel: `${pct}% dari total target` }
-                        : undefined
+                amount={<RollingMoney value={reserved} scope="balance" />}
+                action={
+                    target > 0 ? (
+                        <Medallion className="savings-medallion" value={pct} headline={`${Math.min(100, Math.round(pct))}%`} caption="tercapai" ariaLabel={`${Math.min(100, Math.round(pct))}% dari total target terkumpul`} />
+                    ) : undefined
                 }
                 items={[
                     { label: "Total target", value: money(target) },

@@ -1,10 +1,11 @@
 "use client";
 import { ArrowLeftRight, MoreHorizontal, Plus, Wallet } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, maskAccountNumber } from "../../lib/domain";
 import { WalletActionsSheet } from "./WalletActionsSheet";
+import { WalletMix } from "./WalletMix";
 
 /**
  * Wallet list: one flat row per wallet (icon, name, balance on the right), separated by a hairline.
@@ -37,7 +38,7 @@ export function AccountsSection({
     /** Hide the "Total kas likuid · Bebas" line when a hero above already shows those totals. */
     showTotals?: boolean;
 }) {
-    const { fmtBalance } = usePrivacy();
+    const { fmtBalance, fmtBalanceCompact, hideBalances } = usePrivacy();
     const [actionFor, setActionFor] = useState<Account | null>(null);
     const liquidTotal = data.wealth_overview?.liquid_balance ?? 0;
     const freeTotal = data.wealth_overview?.free_liquid_balance ?? liquidTotal;
@@ -78,9 +79,11 @@ export function AccountsSection({
                 </div>
             </div>
 
+            {scope === "liquid" && !horizontal && !hideBalances && <WalletMix accounts={accounts} />}
+
             {accounts.length ? (
-                <div className={"wallet-list" + (horizontal ? " horizontal" : "")}>
-                    {accounts.map(a => {
+                <div className={"wallet-list" + (horizontal ? " horizontal" : " cascade")}>
+                    {accounts.map((a, i) => {
                         const assetFlag = isAssetAccount(a);
                         const isDefault = data.settings?.default_account_id === a.id;
                         const displayVal = assetFlag ? (a.market_value ?? a.balance) : a.balance;
@@ -88,7 +91,7 @@ export function AccountsSection({
                         const kindLabel = accountKindLabels[a.kind || ""] || (assetFlag ? "Aset" : "Dompet");
 
                         return (
-                            <div key={a.id} className="wallet-row">
+                            <div key={a.id} className="wallet-row" style={{ "--i": i } as CSSProperties}>
                                 <button
                                     type="button"
                                     className="wallet-row-main"
@@ -100,9 +103,13 @@ export function AccountsSection({
                                     <span className="wallet-row-copy">
                                         <strong className="wallet-row-name">{a.name}</strong>
                                         <small>
-                                            {isDefault ? "Utama · " : ""}
-                                            {kindLabel}
-                                            {a.account_number ? ` · ${maskAccountNumber(a.account_number)}` : ""}
+                                            {[
+                                                isDefault ? "Utama" : "",
+                                                a.reserved ? `Bebas ${fmtBalanceCompact(a.free_balance ?? 0)}` : kindLabel,
+                                                !a.reserved && a.account_number ? maskAccountNumber(a.account_number) : "",
+                                            ]
+                                                .filter(Boolean)
+                                                .join(" · ")}
                                         </small>
                                     </span>
                                     <span className="wallet-row-amount">
@@ -112,8 +119,6 @@ export function AccountsSection({
                                                 {gain > 0 ? "+" : "−"}
                                                 {fmtBalance(Math.abs(gain))}
                                             </small>
-                                        ) : a.reserved ? (
-                                            <small className="muted">Bebas {fmtBalance(a.free_balance ?? 0)}</small>
                                         ) : null}
                                     </span>
                                 </button>

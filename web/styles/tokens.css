@@ -68,6 +68,13 @@
   --tone-brass-bg: rgba(186, 148, 76, 0.15);
   --tone-brass-fg: #8c6a2b;
 
+  /* Seri grafik (UI_UX_RULES §1): urutan tetap, lolos uji CVD dan kontras di permukaan --paper. */
+  --chart-1: #13805a;
+  --chart-2: #b8862f;
+  --chart-3: #1f7fb0;
+  --chart-4: #8a9a20;
+  --chart-5: #9a4790;
+
   /* Pine Surface Hero Tokens (sama di mode terang dan gelap) */
   --hero-bg: linear-gradient(140deg, #183d35 0%, #122f29 58%, #0e241f 100%);
   --hero-shadow: 0 14px 36px rgba(16, 42, 36, 0.18);
@@ -153,4 +160,10 @@
   --tone-plum-fg: #d49ec7;
   --tone-brass-bg: rgba(231, 208, 162, 0.16);
   --tone-brass-fg: #e7d0a2;
+
+  --chart-1: #2aa48e;
+  --chart-2: #c28f30;
+  --chart-3: #3f98c8;
+  --chart-4: #97a92c;
+  --chart-5: #c066b2;
 }

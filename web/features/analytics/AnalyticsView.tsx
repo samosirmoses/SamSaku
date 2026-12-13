@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { HeartPulse, TrendingUp } from "lucide-react";
 import type { AnalyticsTab } from "../../components/layout/navigation";
@@ -11,6 +11,7 @@ import {
     rollupPreviousSamePeriod,
     spendByCategory,
 } from "../../lib/analyticsCycle";
+import { SegInk } from "../../components/ui";
 import { childrenMap, descendantIds } from "../../lib/categoryTree";
 import { buildCycleStatus } from "../../lib/cycleStatus";
 import {
@@ -29,6 +30,12 @@ import { CycleBridge } from "./CycleBridge";
 import { IncomeBreakdownSheet } from "./IncomeBreakdownSheet";
 import { SpendingPaceChart } from "./SpendingPaceChart";
 import { TrendsPanel } from "./TrendsPanel";
+
+const ANALYTICS_TABS: { key: AnalyticsTab; label: string; icon?: ReactNode }[] = [
+    { key: "cycle", label: "Siklus Ini" },
+    { key: "trends", label: "Tren 6–12 Bulan", icon: <TrendingUp size={14} /> },
+    { key: "health", label: "Kesehatan", icon: <HeartPulse size={14} /> },
+];
 
 const HealthPanel = dynamic(() => import("./health/HealthPanel").then(m => m.HealthPanel), {
     loading: () => <div role="status" className="card loading">Menghitung kesehatan keuangan…</div>,
@@ -128,34 +135,21 @@ export function AnalyticsView({
 
     return (
         <div className="stack" style={{ gap: 20 }}>
-            <div className="subtab-bar" role="tablist" aria-label="Tampilan Analisa">
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "cycle"}
-                    className={tab === "cycle" ? "active" : ""}
-                    onClick={() => setTab("cycle")}
-                >
-                    Siklus Ini
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "trends"}
-                    className={tab === "trends" ? "active" : ""}
-                    onClick={() => setTab("trends")}
-                >
-                    <TrendingUp size={14} /> Tren 6–12 Bulan
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === "health"}
-                    className={tab === "health" ? "active" : ""}
-                    onClick={() => setTab("health")}
-                >
-                    <HeartPulse size={14} /> Kesehatan
-                </button>
+            <div className="subtab-bar is-glide" role="tablist" aria-label="Tampilan Analisa">
+                {ANALYTICS_TABS.map(t => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === t.key}
+                        className={tab === t.key ? "active" : ""}
+                        onClick={() => setTab(t.key)}
+                    >
+                        {tab === t.key && <SegInk id="analytics-tab" />}
+                        {t.icon}
+                        {t.label}
+                    </button>
+                ))}
             </div>
 
             {tab === "cycle" && (

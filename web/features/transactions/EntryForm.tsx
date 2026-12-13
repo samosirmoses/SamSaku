@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
-import { CatIcon } from "../../components/ui";
+import { CatIcon, SegInk } from "../../components/ui";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
 import {
     type Category, type Data, type Transaction,
@@ -234,12 +234,12 @@ export function EntryForm({
                     </div>
                 ) : (
                     <div className="entry-v4-topbar">
-                        <div className="entry-v4-segments" role="tablist" aria-label="Jenis transaksi">
+                        <div className="entry-v4-segments is-glide" role="tablist" aria-label="Jenis transaksi">
                             {([{ id: "expense", label: "Keluar" }, { id: "income", label: "Masuk" }, { id: "transfer", label: "Transfer" }] as const).map(item => (
                                 <button key={item.id} type="button" role="tab" aria-selected={kind === item.id}
                                     className={`${item.id} ${kind === item.id ? "active" : ""}`}
                                     onClick={() => { setKind(item.id); if (item.id === "transfer") setSplit(false); }}>
-                                    {item.label}
+                                    {kind === item.id && <SegInk id="entry-kind" />}{item.label}
                                 </button>
                             ))}
                         </div>

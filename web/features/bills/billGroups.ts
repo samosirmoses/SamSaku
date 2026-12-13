@@ -38,3 +38,47 @@ export function dueLabel(b: RecurringBill, shortDate: (d: string) => string): st
     if (b.days_until_due === 1) return "Besok";
     return `${shortDate(b.next_due_date)} · H-${b.days_until_due}`;
 }
+
+/** Cap "Lunas": cicilan selesai, atau tagihan yang jatuh temponya sudah bergeser ke bulan depan karena dibayar (tanggal jatuh tempo yang dilunasi ≤30 hari lalu, atau dibayar lebih awal). */
+export function showsPaidStamp(b: RecurringBill, group: BillGroupKey, todayIso: string): boolean {
+    if (b.status === "completed") return true;
+    if (group !== "later") return false;
+    if ((b.paid_cycle_count ?? 0) > 0) return true;
+    if (!b.last_paid_date) return false;
+    const days = (Date.parse(todayIso + "T12:00:00") - Date.parse(b.last_paid_date.slice(0, 10) + "T12:00:00")) / 86_400_000;
+    return days <= 30;
+}
+
+const DAYS = 30;
+const WEEKDAY = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+function isoOf(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export type BillDay = { iso: string; date: number; weekday: string; monthStart: boolean; bills: RecurringBill[]; total: number };
+
+/** 30 hari ke depan sebagai pita kalender: tiap hari jatuh tempo diberi titik dan totalnya. Tagihan terlambat ditaruh di hari ini. */
+export function buildBillDays(bills: RecurringBill[], todayIso: string): BillDay[] {
+    const start = new Date(todayIso + "T12:00:00");
+    const byDay = new Map<string, RecurringBill[]>();
+    for (const b of bills) {
+        if (!b.active) continue;
+        const key = b.days_until_due < 0 ? todayIso : b.next_due_date;
+        byDay.set(key, [...(byDay.get(key) || []), b]);
+    }
+    return Array.from({ length: DAYS }, (_, i) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const iso = isoOf(d);
+        const list = byDay.get(iso) || [];
+        return {
+            iso,
+            date: d.getDate(),
+            weekday: WEEKDAY[d.getDay()],
+            monthStart: d.getDate() === 1,
+            bills: list,
+            total: list.reduce((s, b) => s + b.amount, 0),
+        };
+    });
+}
