@@ -345,7 +345,7 @@ def test_account_reconcile_two_modes_and_events_rate_limit(monkeypatch):
 
 def test_phase1_frontend_modularity():
     for rel in (
-        "web/features/budgets/GoalsPanel.tsx",
+        "web/features/savings/GoalsBoard.tsx",
         "web/features/budgets/GoalActionModal.tsx",
         "web/features/budgets/SchemeWizardModal.tsx",
         "web/features/budgets/SchemeManageTab.tsx",

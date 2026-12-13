@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Rombak halaman Tabungan dan Dompet
+
+- **Tabungan: satu kartu per target** (`GoalCard`, kisi 2 kolom di desktop) menggantikan baris bercincin. Tiap kartu menampilkan tenggat dan sisa bulannya (`Jun 2027 · 7 bln lagi`), nominal terkumpul dari target, bar progres, dan satu kalimat langkah berikutnya: saran setoran per bulan, `Kurang Rp…` untuk target tanpa tenggat, peringatan `lewat tenggat`, atau cap `Tercapai`. Target diurutkan dari tenggat terdekat; yang tercapai paling akhir dan tidak lagi menampilkan tombol `Sisihkan`.
+- **Dompet: bar komposisi kas likuid** di ringkasan memecah kas menjadi uang bebas, amplop tabungan, dan tagihan bulan ini, dengan penanda warna di tiap angka; angka amplop dan tagihan menjadi tautan ke Tabungan dan Tagihan.
+- **Dompet: satu kartu per dompet** (`WalletCard`) berisi saldo besar, porsi dompet terhadap kas likuid (bagian amplop berwarna emas), serta uang masuk dan keluar siklus ini. Ketuk kartu untuk melihat mutasi; `⋯` tetap membuka aksi dompet.
+- Judul seksi kedua halaman pindah ke kanvas dengan tombol aksi di kanan (di HP tetap satu baris); di desktop sel kosong diisi petak `Tambah target` / `Tambah dompet`.
+- `GoalRow`, `GoalsPanel`, dan `ProgressRing` dihapus. Gaya di `web/styles/savings.css`, `web/styles/wallets.css` (baru), dan `web/styles/page-summary.css`.
+
 ## [Belum dirilis] — Enhance UI/UX gelombang D: koreografi gerak
 
 - **Halaman dibuka berurutan** (`PageStage`): ringkasan, Hero, lalu kartu naik satu per satu (jeda 70ms); kartu di bawah lipatan muncul saat digulir. Baris, bar progres, dan cincin di dalam kartu menunggu kartunya tampil. Panggung halaman kini hanya memudar, jadi elemen sticky tidak ikut bergeser.

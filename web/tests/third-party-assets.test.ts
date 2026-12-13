@@ -89,7 +89,7 @@ describe("Aset dan pustaka pihak ketiga (UI_UX_RULES §11)", () => {
     it("memakai komponen momen merek dengan satu sumber (UI_UX_RULES §4.6)", () => {
         assert.match(read("features/savings/SavingsPage.tsx"), /<Medallion/);
         assert.match(read("features/analytics/health/HealthScoreCard.tsx"), /<Medallion/);
-        assert.match(read("features/savings/GoalRow.tsx"), /<Stamp>Tercapai<\/Stamp>/);
+        assert.match(read("features/savings/GoalCard.tsx"), /<Stamp>Tercapai<\/Stamp>/);
         assert.match(read("features/bills/BillsPage.tsx"), /<Stamp>Lunas<\/Stamp>/);
         assert.match(read("features/bills/BillsPage.tsx"), /<BillCalendarStrip/);
         assert.match(read("features/auth/AuthScreen.tsx"), /auth-guilloche/);

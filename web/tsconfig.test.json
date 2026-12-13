@@ -33,6 +33,8 @@
     "features/transactions/entryPayload.ts",
     "features/transactions/recurringFromTx.ts",
     "features/bills/billGroups.ts",
+    "features/savings/goalStatus.ts",
+    "features/wealth/walletStats.ts",
     "hooks/useRealtimeSync.ts"
   ],
   "exclude": [

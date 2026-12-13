@@ -21,7 +21,7 @@ import { type Budget, type Data, money } from "../../lib/domain";
 import { BillsPanel } from "./BillsPanel";
 import { BudgetFormModal } from "./BudgetFormModal";
 import { BudgetTransferModal } from "./BudgetTransferModal";
-import { GoalsPanel } from "./GoalsPanel";
+import { GoalsBoard } from "../savings/GoalsBoard";
 
 export function BudgetsView({
     data,
@@ -364,7 +364,7 @@ export function BudgetsView({
 
             {tab === "bills" && <BillsPanel data={data} onDone={onDone} />}
 
-            {tab === "goals" && <GoalsPanel data={data} onDone={onDone} />}
+            {tab === "goals" && <GoalsBoard data={data} onDone={onDone} />}
 
             {modalSpec && (
                 <BudgetFormModal

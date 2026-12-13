@@ -111,3 +111,147 @@
     margin: 0;
   }
 }
+
+/* Bar komposisi: potongan berwarna seri grafik, sama dengan penanda di label angka pendukung di bawahnya. */
+.ps-composition {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 16px;
+}
+
+.ps-seg {
+  display: block;
+  flex: 1 1 0;
+  min-width: 4px;
+  border-radius: 4px;
+  transform-origin: left center;
+}
+
+.ps-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+
+.swatch-1 {
+  background: var(--chart-1);
+}
+
+.swatch-2 {
+  background: var(--chart-2);
+}
+
+.swatch-3 {
+  background: var(--chart-3);
+}
+
+.ps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.ps-link svg {
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+.ps-link:hover svg {
+  transform: translateX(2px);
+}
+
+/* Judul seksi di kanvas (bukan di dalam kartu): judul + keterangan di kiri, aksi di kanan. */
+.page-section-head {
+  margin: 4px 2px 12px;
+}
+
+.page-section-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+.page-section-head .btns {
+  flex: none;
+}
+
+@media (max-width: 440px) {
+  /* Judul seksi sempit: keterangan tetap di bawah judul, tombol tetap satu baris di kanan. */
+  .page-section-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .page-section-head > div:first-child {
+    min-width: 0;
+  }
+
+  .page-section-head h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .page-section-head .btns {
+    gap: 8px;
+  }
+
+  .page-section-head .hint-wide {
+    display: none;
+  }
+}
+
+/* Petak tambah (dompet, target): hanya di desktop, mengisi sel kosong kisi 2 kolom saat jumlah kartunya ganjil. */
+.add-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  align-self: stretch;
+  min-height: 160px;
+  padding: 20px;
+  border: 1px dashed color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+}
+
+.add-tile:hover {
+  background: var(--paper-subtle);
+  border-color: color-mix(in srgb, var(--pine) 35%, transparent);
+}
+
+.add-tile .cat-squircle {
+  margin-bottom: 6px;
+}
+
+.add-tile strong {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.add-tile small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .add-tile {
+    display: none;
+  }
+}
