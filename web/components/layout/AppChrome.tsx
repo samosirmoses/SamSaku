@@ -237,8 +237,11 @@ export function CyclePickerControl({
                 <ChevronLeft size={17} />
             </button>
             <label className="month-btn">
-                <CalendarDays size={14} />
-                <span>{monthLabel(month)}</span>
+                <CalendarDays size={14} className="month-btn-icon" />
+                <span className="label-long">{monthLabel(month)}</span>
+                <span className="label-short">
+                    {new Date(month + "-01T12:00:00").toLocaleDateString("id-ID", { month: "short", year: "numeric" })}
+                </span>
                 <ChevronDown size={13} />
                 <input
                     aria-label="Bulan tampilan"
@@ -299,8 +302,12 @@ export function PageHeader({
                 <h1>{page === "home" ? "Beranda" : PAGE_LABELS[page]}</h1>
                 {(showCyclePicker || page === "transactions") && month && (
                     <p>
-                        Siklus {periodRangeLabel(month, startDay)}
-                        {startDay !== 1 ? ` · Mulai tgl ${startDay}` : ""}
+                        {/* Phones show the range without year next to a compact month picker (same row as h1). */}
+                        <span className="label-long">
+                            Siklus {periodRangeLabel(month, startDay)}
+                            {startDay !== 1 ? ` · Mulai tgl ${startDay}` : ""}
+                        </span>
+                        <span className="label-short">{periodRangeLabel(month, startDay).replace(/\s\d{4}$/, "")}</span>
                     </p>
                 )}
             </div>

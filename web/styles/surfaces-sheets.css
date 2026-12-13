@@ -57,10 +57,12 @@
 
 /* Hover paints a wider tonal pill with a box-shadow spread instead of changing
    padding/margin, so the amount column never moves sideways (§6.4). */
-.tx-list .tx:hover {
-  background: var(--paper-subtle) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 0 0 6px var(--paper-subtle);
+@media (hover: hover) {
+  .tx-list .tx:hover {
+    background: var(--paper-subtle) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 0 0 6px var(--paper-subtle);
+  }
 }
 
 .tx-icon.transfer {

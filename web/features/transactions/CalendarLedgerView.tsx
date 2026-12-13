@@ -111,7 +111,7 @@ export function CalendarLedgerView({
                         <h2>{fullDate(activeDate)}</h2>
                         <small className="muted">
                             Masuk: <b className="income">+{money(selectedDayStat.inc)}</b> · Keluar:{" "}
-                            <b className={selectedDayStat.exp < 0 ? "income" : "expense-amt"}>
+                            <b className={selectedDayStat.exp < 0 ? "income" : ""}>
                                 {selectedDayStat.exp < 0
                                     ? `+${money(Math.abs(selectedDayStat.exp))}`
                                     : `−${money(selectedDayStat.exp)}`}

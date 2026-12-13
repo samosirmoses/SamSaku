@@ -101,6 +101,11 @@
   white-space: nowrap;
 }
 
+/* Long/short label pair; responsive.css swaps them at <=440px. */
+.label-short {
+  display: none;
+}
+
 .cycle-today-btn.is-hidden {
   visibility: hidden;
   pointer-events: none;

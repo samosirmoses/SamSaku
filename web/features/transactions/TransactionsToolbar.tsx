@@ -138,9 +138,15 @@ export function TransactionsToolbar({
                     (scope === "cycle" ? (
                         <CyclePickerControl month={month} startDay={startDay} onPickMonth={onPickMonth} />
                     ) : (
-                        <span className="scope-all-pill">
-                            <Globe size={13} /> Menampilkan seluruh waktu
-                        </span>
+                        <button
+                            type="button"
+                            className="scope-all-pill"
+                            onClick={() => setScope("cycle")}
+                            aria-label="Kembali ke siklus ini"
+                            title="Kembali ke siklus ini"
+                        >
+                            <Globe size={13} /> Seluruh waktu <X size={13} aria-hidden="true" />
+                        </button>
                     ))}
             </div>
 
@@ -151,9 +157,7 @@ export function TransactionsToolbar({
                             <Search size={16} />
                             <input
                                 placeholder={
-                                    scope === "all"
-                                        ? "Cari lintas bulan/tahun (toko, catatan, kategori, nominal)…"
-                                        : "Cari transaksi, toko, dompet, atau nominal…"
+                                    scope === "all" ? "Cari di seluruh waktu…" : "Cari transaksi…"
                                 }
                                 aria-label="Cari transaksi"
                                 value={search}
@@ -172,25 +176,6 @@ export function TransactionsToolbar({
                             </button>
                         </label>
 
-                        <div className="segmented-pills scope-toggle" role="group" aria-label="Cakupan pencarian">
-                            <button
-                                type="button"
-                                className={scope === "cycle" ? "active" : ""}
-                                onClick={() => setScope("cycle")}
-                            >
-                                Siklus Ini
-                            </button>
-                            <button
-                                type="button"
-                                className={scope === "all" ? "active" : ""}
-                                onClick={() => {
-                                    setScope("all");
-                                    if (view !== "daily") setView("daily");
-                                }}
-                            >
-                                Semua Waktu
-                            </button>
-                        </div>
 
                         <button
                             type="button"
@@ -244,6 +229,32 @@ export function TransactionsToolbar({
 
                     {filterOpen && (
                         <div className="filter-drawer">
+                            {/* Cakupan lives here (not in the search row) so the bar above the list stays one line. */}
+                            <div className="filter-drawer-group">
+                                <small className="filter-drawer-label">Cakupan</small>
+                                <div className="quick-filter-pills wrap" role="group" aria-label="Cakupan pencarian">
+                                    <button
+                                        type="button"
+                                        className={"filter-pill " + (scope === "cycle" ? "active" : "")}
+                                        aria-pressed={scope === "cycle"}
+                                        onClick={() => setScope("cycle")}
+                                    >
+                                        Siklus ini
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={"filter-pill " + (scope === "all" ? "active" : "")}
+                                        aria-pressed={scope === "all"}
+                                        onClick={() => {
+                                            setScope("all");
+                                            if (view !== "daily") setView("daily");
+                                        }}
+                                    >
+                                        Semua waktu
+                                    </button>
+                                </div>
+                            </div>
+
                             <div className="filter-drawer-group">
                                 <small className="filter-drawer-label">Dompet</small>
                                 <div className="quick-filter-pills wrap">
@@ -351,7 +362,7 @@ export function TransactionsToolbar({
                         <span className="summary-dot">·</span>
                         <span>
                             Keluar{" "}
-                            <strong className={filteredExpense < 0 ? "income" : "expense-amt"}>
+                            <strong className={filteredExpense < 0 ? "income" : ""}>
                                 {filteredExpense < 0
                                     ? `+${money(Math.abs(filteredExpense))}`
                                     : `−${money(filteredExpense)}`}
@@ -360,7 +371,7 @@ export function TransactionsToolbar({
                         <span className="summary-dot">·</span>
                         <span>
                             Selisih{" "}
-                            <strong className={filteredIncome - filteredExpense >= 0 ? "income" : "expense-amt"}>
+                            <strong className={filteredIncome - filteredExpense >= 0 ? "income" : ""}>
                                 {filteredIncome - filteredExpense > 0 ? "+" : ""}
                                 {money(filteredIncome - filteredExpense)}
                             </strong>

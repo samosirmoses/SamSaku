@@ -26,7 +26,8 @@ export function TxList({
             {rows.map(t => {
                 const isTransfer = t.kind === "transfer";
                 const positive = t.kind === "income" || t.kind === "refund";
-                const amountClass = isTransfer ? "transfer-amt" : positive ? "income" : "expense-amt";
+                // Spending is the normal case: ink with "−". Red is kept for over-limit, negative balance and errors (§1).
+                const amountClass = isTransfer ? "transfer-amt" : positive ? "income" : "";
                 const fromName = t.account_name || accounts.find(a => a.id === t.account_id)?.name || "Dompet";
                 const toName =
                     t.to_account_name ||

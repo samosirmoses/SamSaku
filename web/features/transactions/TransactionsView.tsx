@@ -316,13 +316,17 @@ export function TransactionsView({
 
             {view === "daily" && (
                 <>
-                    <p
-                        className={`tx-global-error${scope === "all" && globalError ? "" : " is-empty"}`}
-                        role={scope === "all" && globalError ? "alert" : undefined}
-                        aria-hidden={scope === "all" && globalError ? undefined : "true"}
-                    >
-                        {scope === "all" && globalError ? globalError : "\u00A0"}
-                    </p>
+                    {/* Error slot is reserved only in "Semua waktu" (the only mode that fetches), so the
+                        cycle view has no empty gap above the list. */}
+                    {scope === "all" && (
+                        <p
+                            className={`tx-global-error${globalError ? "" : " is-empty"}`}
+                            role={globalError ? "alert" : undefined}
+                            aria-hidden={globalError ? undefined : "true"}
+                        >
+                            {globalError || "\u00A0"}
+                        </p>
+                    )}
                     <DailyLedgerView
                         groups={dailyGroups}
                         accounts={data.accounts}

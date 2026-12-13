@@ -55,10 +55,10 @@ export function WeeklyLedgerView({
                             </button>
                             <div className="daily-header-right">
                                 <span className="daily-pill income">+{money(w.inc)}</span>
-                                <span className={"daily-pill " + (w.exp < 0 ? "income" : "expense-amt")}>
+                                <span className={"daily-pill " + (w.exp < 0 ? "income" : "")}>
                                     {w.exp < 0 ? `+${money(Math.abs(w.exp))}` : `−${money(w.exp)}`}
                                 </span>
-                                <span className={"daily-pill " + (net >= 0 ? "income" : "expense-amt")}>
+                                <span className={"daily-pill " + (net >= 0 ? "income" : "")}>
                                     Net {net > 0 ? "+" : ""}
                                     {money(net)}
                                 </span>
