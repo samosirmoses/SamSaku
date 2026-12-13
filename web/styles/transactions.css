@@ -326,37 +326,6 @@
   margin-bottom: 6px;
 }
 
-/* Header grup harian satu baris: tanggal kiri, total + tombol "+" kanan. */
-.daily-header {
-  flex-wrap: nowrap;
-  padding-bottom: 8px;
-}
-
-.daily-header-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.daily-header-right {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 10px;
-}
-
-.daily-pill {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.daily-add-btn {
-  color: var(--muted);
-}
-
 .weekly-toggle {
   display: flex;
   align-items: center;
@@ -378,20 +347,4 @@
   display: block;
   font-size: 20px;
   margin-top: 2px;
-}
-
-
-.daily-date-short {
-  display: none;
-}
-
-@media (max-width: 440px) {
-  .daily-header-title small,
-  .daily-date-long {
-    display: none;
-  }
-
-  .daily-date-short {
-    display: inline;
-  }
 }

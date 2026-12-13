@@ -1,7 +1,7 @@
 "use client";
 import { CalendarClock, Check, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ErrorNote } from "../../components/ui";
+import { ErrorNote, PageSummary } from "../../components/ui";
 import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
 import { BillFormModal } from "../budgets/BillFormModal";
 import { BillPayModal } from "../budgets/BillPayModal";
@@ -34,48 +34,36 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
 
     return (
         <div className="stack" style={{ gap: 20 }}>
-            <section className="hero clean-hero">
-                <div className="clean-hero-main">
-                    <div className="hero-balance-col">
-                        <p className="hero-eyebrow">Total tagihan per bulan</p>
-                        <h2>{money(ov?.monthly_equivalent_total ?? 0)}</h2>
-                    </div>
-                    <button type="button" className="hero-safe-pill" onClick={() => setFormBill(null)}>
+            <PageSummary
+                label="Total tagihan per bulan"
+                amount={money(ov?.monthly_equivalent_total ?? 0)}
+                action={
+                    <button type="button" className="btn sm" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tagihan baru
                     </button>
-                </div>
-                <div className="hero-cashflow-bar">
-                    <div className="hero-cf-item">
-                        <span>Belum dibayar bulan ini</span>
-                        <strong className={unpaid > 0 ? "cf-out" : ""}>{money(unpaid)}</strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Sudah dibayar</span>
-                        <strong className="cf-in">{money(paid)}</strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Sisa utang cicilan</span>
-                        <strong>{money(ov?.installment_remaining ?? 0)}</strong>
-                    </div>
-                </div>
-                {cycleTotal > 0 && (
-                    <div className="bar-line hero-progress" aria-label={`${paidPct}% tagihan bulan ini sudah dibayar`}>
-                        <span className="bar-track">
-                            <span className="bar bar-safe" style={{ width: `${Math.max(2, paidPct)}%` }} />
-                        </span>
-                        <small>{paidPct}% dibayar bulan ini</small>
-                    </div>
-                )}
-            </section>
-
-            <ErrorNote message={actions.error} reserveSpace />
+                }
+                progress={
+                    cycleTotal > 0
+                        ? {
+                              pct: paidPct,
+                              caption: `${paidPct}% dibayar bulan ini`,
+                              ariaLabel: `${paidPct}% tagihan bulan ini sudah dibayar`,
+                          }
+                        : undefined
+                }
+                items={[
+                    { label: "Belum dibayar bulan ini", value: money(unpaid) },
+                    { label: "Sudah dibayar", value: money(paid) },
+                    { label: "Sisa utang cicilan", value: money(ov?.installment_remaining ?? 0) },
+                ]}
+            />
 
             {bills.length === 0 && (
                 <section className="card empty-hint-box">
                     <CalendarClock size={22} />
                     <p className="empty" style={{ margin: 0 }}>
-                        Belum ada tagihan. Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total kewajiban
-                        bulanan dan sisa uang bebas selalu akurat.
+                        Belum ada tagihan. Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total
+                        kewajiban bulanan dan sisa uang bebas selalu akurat.
                     </p>
                     <button type="button" className="btn primary sm" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tambah tagihan
@@ -105,13 +93,13 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                         </small>
                                     </span>
                                     <span className="bill-line-amount">{money(b.amount)}</span>
-                                    <ChevronRight size={15} className="muted" />
+                                    <ChevronRight size={15} className="muted bill-line-chevron" />
                                 </button>
                                 {/* One-tap pay only for bills due now or this cycle; later ones go through the detail sheet. */}
                                 {b.active && key !== "later" && (
                                     <button
                                         type="button"
-                                        className="btn sm primary bill-line-pay"
+                                        className="btn sm bill-line-pay"
                                         disabled={actions.busyId === b.id}
                                         aria-busy={actions.busyId === b.id || undefined}
                                         onClick={() => pay(b)}
@@ -121,8 +109,8 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                             <Loader2 size={14} className="spin-icon" aria-hidden="true" />
                                         ) : (
                                             <Check size={14} />
-                                        )}{" "}
-                                        Lunas
+                                        )}
+                                        <span className="bill-line-pay-label">Lunas</span>
                                     </button>
                                 )}
                             </div>
@@ -130,6 +118,9 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                     </div>
                 </section>
             ))}
+
+            {/* Reserved at the end so the empty slot never opens a gap between the summary and the list (§6.4). */}
+            <ErrorNote message={actions.error} reserveSpace />
 
             {detail && (
                 <BillDetailSheet

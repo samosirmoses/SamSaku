@@ -60,43 +60,47 @@ export function DailyLedgerView({
     }
 
     return (
-        <div className="stack">
-            {groups.map(group => (
-                <section key={group.date} className="card daily-group-card">
-                    <div className="daily-header">
-                        <div className="daily-header-title">
-                            <strong className="daily-date-long">{fullDate(group.date)}</strong>
-                            <strong className="daily-date-short">{compactDayDate(group.date)}</strong>
-                            <small className="muted"> · {group.items.length} transaksi</small>
+        // One continuous card; each day's header sticks under the topbar while its rows scroll.
+        <section className="card daily-ledger">
+            {groups.map(group => {
+                const net = group.inc - group.exp;
+                return (
+                    <div key={group.date} className="daily-group">
+                        <div className="daily-header">
+                            <div className="daily-header-title">
+                                <strong className="daily-date-long">{fullDate(group.date)}</strong>
+                                <strong className="daily-date-short">{compactDayDate(group.date)}</strong>
+                            </div>
+                            <div className="daily-header-right">
+                                {/* A one-row day already shows its amount in the row; only multi-row days get a net. */}
+                                {group.items.length > 1 && (
+                                    <span className={"daily-pill" + (net > 0 ? " income" : "")}>
+                                        {net > 0 ? "+" : net < 0 ? "−" : ""}
+                                        {money(Math.abs(net))}
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    className="icon-btn daily-add-btn"
+                                    title={`Catat transaksi pada ${fullDate(group.date)}`}
+                                    aria-label={`Catat transaksi pada ${fullDate(group.date)}`}
+                                    onClick={() => onAddAtDate(group.date)}
+                                >
+                                    <Plus size={16} />
+                                </button>
+                            </div>
                         </div>
-                        <div className="daily-header-right">
-                            {group.inc > 0 && <span className="daily-pill income">+{money(group.inc)}</span>}
-                            {group.exp !== 0 && (
-                                <span className={"daily-pill " + (group.exp < 0 ? "income" : "expense-amt")}>
-                                    {group.exp < 0 ? `+${money(Math.abs(group.exp))}` : `−${money(group.exp)}`}
-                                </span>
-                            )}
-                            <button
-                                type="button"
-                                className="icon-btn daily-add-btn"
-                                title={`Catat transaksi pada ${fullDate(group.date)}`}
-                                aria-label={`Catat transaksi pada ${fullDate(group.date)}`}
-                                onClick={() => onAddAtDate(group.date)}
-                            >
-                                <Plus size={16} />
-                            </button>
-                        </div>
+                        <TxList
+                            rows={group.items}
+                            accounts={accounts}
+                            categories={categories}
+                            open={onOpenTx}
+                            showDate={false}
+                            highlightIds={highlightIds}
+                        />
                     </div>
-                    <TxList
-                        rows={group.items}
-                        accounts={accounts}
-                        categories={categories}
-                        open={onOpenTx}
-                        showDate={false}
-                        highlightIds={highlightIds}
-                    />
-                </section>
-            ))}
-        </div>
+                );
+            })}
+        </section>
     );
 }

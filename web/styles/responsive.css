@@ -113,27 +113,34 @@
     padding: 16px 12px 96px;
     overflow-x: clip;
   }
+  /* Title and month picker share one row (§5.10): h1 + short range left, compact picker right. */
   .page-heading {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
+    gap: 8px;
     margin-bottom: 16px;
   }
+  .page-heading > div:first-child {
+    min-width: 0;
+  }
   .heading-actions {
-    width: 100%;
-    flex-wrap: wrap;
+    flex-shrink: 0;
     gap: 8px;
   }
   .desktop-only-action {
     display: none !important;
   }
-  .cycle-picker {
-    width: 100%;
-    justify-content: space-between;
+  .page-heading .cycle-today-btn,
+  .month-btn-icon {
+    display: none;
   }
   .cycle-picker .month-btn {
-    flex: 1;
-    min-width: 0;
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .label-long {
+    display: none;
+  }
+  .label-short {
+    display: inline;
   }
   .hero-top {
     flex-direction: column;
@@ -191,14 +198,6 @@
   .section-title {
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .wvc-top,
-  .wvc-actions {
-    flex-wrap: wrap;
-  }
-  .wvc-balance {
-    font-size: 18px;
-    overflow-wrap: anywhere;
   }
   .subtab-bar {
     width: 100%;

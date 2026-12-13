@@ -53,7 +53,7 @@ export function TransactionDetailModal({
                         ? "income"
                         : doc.kind === "transfer"
                           ? "transfer-amt"
-                          : "expense-amt")
+                          : "")
                 }
             >
                 {doc.kind === "income" || doc.kind === "refund" ? "+" : doc.kind === "transfer" ? "⇄ " : "−"}

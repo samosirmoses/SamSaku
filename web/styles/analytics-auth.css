@@ -225,6 +225,12 @@
   min-height: 48px;
 }
 
+/* Long-press opens the quick-action sheet: suppress the native text/callout menu. */
+.bottom-nav-add {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
 .bottom-nav-add-circle {
   background: var(--pine) !important;
   color: var(--btn-fg) !important;
@@ -263,21 +269,18 @@
     height: 13px;
   }
 
-  .tx-search-filter-row .search {
-    flex: 1 1 100%;
-    width: 100%;
+  /* Search and Filter share one row on phones (Cakupan moved into the filter drawer). */
+  .tx-search-filter-row {
+    flex-wrap: nowrap;
   }
 
-  .tx-search-filter-row .scope-toggle {
-    flex: 1 1 auto;
-    display: flex;
+  .tx-search-filter-row .search {
+    flex: 1 1 0;
     min-width: 0;
   }
 
-  .tx-search-filter-row .scope-toggle button {
-    flex: 1;
-    white-space: nowrap;
-    padding: 7px 8px;
+  .scope-all-pill {
+    min-height: 44px;
   }
 
   .tx-search-filter-row .filter-toggle-btn {

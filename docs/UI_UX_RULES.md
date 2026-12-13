@@ -41,10 +41,12 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 4. Indikator fokus memakai `outline: 2px solid var(--focus-ring)`. Di dalam `.hero` memakai `--brass-bright`. `outline: none` hanya boleh bila diganti border atau `box-shadow` berwarna `--focus-ring` pada selektor yang sama atau pada `:focus-within` wadahnya.
 5. Tombol destruktif (hapus, reset) memakai kelas `.btn.danger`, yang membaca token `--danger-*`.
 6. `themeColor` di `web/app/layout.tsx` mengikuti kanvas tiap mode. Di `web/public/manifest.webmanifest`, `background_color` sama dengan kanvas terang dan `theme_color` sama dengan `--pine` terang. Bila token itu berubah, ketiga nilai ini ikut diubah.
+7. Pengeluaran biasa (baris transaksi, total hari/minggu, rekap Transaksi, detail transaksi, nominal kategori) memakai `--ink` dengan tanda `−`. `--expense-fg` dipakai untuk yang perlu perhatian: lewat batas anggaran, saldo atau proyeksi minus, tagihan terlambat, error, serta angka `Uang Keluar` di ringkasan arus kas (Hero, Analisa) yang berpasangan dengan `Uang Masuk`.
 
 **Panduan**
 
 - Sebagian besar layar berupa kanvas dan kartu. Pine dan emas hanya untuk hal yang perlu dilihat.
+- Permukaan pine gelap (Hero) hanya ada di Beranda, supaya tetap terasa sebagai pusat. Halaman lain (Tagihan, Dompet, Aset & Investasi, Tabungan) dibuka `PageSummary` terang di atas kanvas.
 - Hindari palet biru-abu dingin dan warna neon.
 
 ---
@@ -55,7 +57,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 1. Satu font: DM Sans dari `@fontsource/dm-sans` (bobot 400 sampai 700), dengan cadangan font sistem. Jangan menambah font lain.
 2. Nominal, persentase, tanggal, dan angka tabel memakai `font-variant-numeric: tabular-nums`.
-3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`).
+3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
 5. Nominal di Hero dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx`).
 6. Judul halaman (`h1`) memakai `clamp(20px, 2.2vw, 24px)`, tebal 700.
@@ -66,6 +68,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 - Nominal Hero adalah teks terbesar di layar, tebal 700, paling besar sekitar 48px.
 - Judul seksi 15 sampai 16px, item daftar sekitar 14,5px, keterangan sekitar 12,5px.
+- Label kecil di atas nominal Hero ditulis kalimat biasa (`Uang siap pakai`), bukan huruf kapital renggang.
 
 ---
 
@@ -73,7 +76,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah.
+1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah. Pengecualian: Beranda di layar `1080px` ke atas (`.page-body.is-home`) melebar sampai `1200px` untuk kolom kanan `300px` (§5.2).
 2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control` (tombol kecil `.btn.sm` memakai `12px`), wadah ikon `--radius-squircle`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
 3. Tidak ada kotak bergaris di dalam kotak bergaris. Item di dalam kartu dipisah jarak, latar `--paper-subtle`, atau satu garis `1px solid var(--line)`.
 4. Breakpoint yang dipakai: `440px`, `768px` (dan `769px` untuk `min-width`), `1080px`. Media query `max-height` boleh, dengan komentar alasannya.
@@ -104,15 +107,16 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Satu pekerjaan, satu halaman. Urutannya: Beranda, Transaksi, Rencana (Anggaran, Tagihan, Tabungan), Harta (Dompet, Aset & Investasi), Wawasan (Analisa, Kategori).
-2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Di HP (`440px` ke bawah) Hero memakai jarak ringkas dan baris tunggal terakhir arus kas (mis. `Sisa Kas Siklus`) tampil satu baris label-kiri nilai-kanan, supaya kartu berikutnya ikut terlihat di layar pertama.
+2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Hero berisi nominal utama, paling banyak satu tautan di bawahnya, pita jatah harian siklus (`HeroPace`, selalu dirender bila ada `pacing` supaya tinggi Hero tetap), lalu `Uang masuk` dan `Uang keluar`. Di HP (`440px` ke bawah) Hero memakai jarak ringkas supaya kartu berikutnya ikut terlihat di layar pertama. Di desktop `1080px` ke atas Beranda boleh punya kolom kanan berisi tagihan jatuh tempo 7 hari dan 3 anggaran paling rawan; kolom ini tidak dirender di bawah `1080px` dan bukan kartu pengingat kedua.
 3. Desktop memakai sidebar berkelompok dengan badge jumlah tagihan jatuh tempo dan satu tombol utama `+ Catat`.
-4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. `Catat` membuka pilihan aksi cepat. `Menu` membuka grid halaman lainnya dengan badge tagihan.
+4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. Mengetuk `Catat` langsung membuka form Catat pada `Keluar`; tekan-lama (500ms) atau klik kanan membuka sheet aksi cepat (Scan, Beli aset, Bayar tagihan, Sisihkan tabungan, dan tiga jenis transaksi). Tombol `+ Catat` di sidebar desktop juga langsung membuka form. `Menu` membuka grid halaman lainnya dengan badge tagihan.
 5. Mobile tidak memakai menu hamburger. Halaman turunan seperti Profil menampilkan tombol `Kembali` dengan ikon `ArrowLeft` di kiri atas.
 6. Menu avatar di kanan atas berisi Laporan, Impor & Backup, Kunci PIN, Telegram, dan Kelola User.
 7. Rute lama (`wealth`, `budgets` bertab, `stats`, `masters`) dialihkan oleh `resolveLegacyRoute`.
 8. Setiap sheet, sub-sheet, panel, dan halaman turunan didaftarkan ke riwayat browser lewat `useBackLayer` (`Modal.tsx` sudah melakukannya). Tombol kembali menutup lapisan dengan urutan: sub-sheet, sheet, halaman turunan atau filter, lalu kembali ke Beranda. Di Beranda muncul toast `Tekan kembali sekali lagi untuk keluar`.
 9. Tombol tukar mengikuti arah susunan. Dua kolom yang bertumpuk atas-bawah (dompet asal dan tujuan di HP) memakai `ArrowUpDown`.
-10. Pemilih bulan berada di posisi header yang sama di semua halaman dan tidak mengubah mode tampilan yang sedang aktif.
+10. Pemilih bulan berada di posisi header yang sama di semua halaman dan tidak mengubah mode tampilan yang sedang aktif. Di layar `440px` ke bawah, pemilih bulan ringkas (`Des 2026`, tanpa ikon kalender dan tanpa tombol `Bulan Ini`) duduk di baris yang sama dengan `h1`; keterangan siklus di bawah `h1` tanpa tahun. Di Transaksi pemilih tetap di toolbar.
+11. Topbar HP tidak mengulang judul halaman: judul di samping logo baru muncul setelah `h1` tergulir (scroll-driven animation, `web/styles/motion.css`). Browser tanpa dukungan tetap menampilkannya seperti biasa.
 
 ---
 
@@ -141,7 +145,9 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - pemasukan `--income-fg`, pengeluaran `--expense-fg`;
    - laju yang akan melewati batas `--warn-fg`, yang sudah lewat `--expense-fg`;
    - grid dan sumbu `--line`, label `--muted`;
+   - selisih `vs lalu` memakai `--muted`; merah hanya untuk yang sudah lewat batas;
    - bila lebih dari tiga kategori, pakai `--tone-sage-fg`, `--tone-terra-fg`, `--tone-ochre-fg`, `--tone-teal-fg`, `--tone-plum-fg`, `--tone-brass-fg` sesuai urutan ini.
+4. Warna status anggaran (bar, persen, kalimat laju) di Anggaran, Analisa, Kategori, dan sheet rincian diambil dari satu fungsi `budgetTone()` di `web/lib/budgetTone.ts`: `over` (lewat batas) `--expense-fg`, `warn` (status warning, laju `fast`, atau proyeksi `will_overrun`) `--warn-fg`, `ok` `--income-fg`, `muted` (dijeda). Jangan menghitung ulang aturan ini di komponen.
 
 ---
 

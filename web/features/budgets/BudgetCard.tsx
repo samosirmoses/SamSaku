@@ -1,12 +1,17 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import { CatIcon } from "../../components/ui";
+import { budgetBarClass, budgetTone, type BudgetTone } from "../../lib/budgetTone";
 import { type Budget, type Category, compactMoney, money } from "../../lib/domain";
 
-function paceMessage(b: Budget, daysRemaining: number): { text: string; tone: "ok" | "warn" | "over" | "muted" } {
-    if (b.status === "paused") return { text: "Dijeda bulan ini", tone: "muted" };
-    if (b.remaining < 0) return { text: `Lewat ${money(-b.remaining)}. Geser dari pos lain bila perlu.`, tone: "over" };
-    if (b.pace === "fast") {
+function paceMessage(b: Budget, daysRemaining: number): { text: string; tone: BudgetTone } {
+    const tone = budgetTone(b);
+    if (tone === "muted") return { text: "Dijeda bulan ini", tone };
+    if (tone === "over") {
+        const text = b.remaining < 0 ? `Lewat ${money(-b.remaining)}. Geser dari pos lain bila perlu.` : "Batas tercapai.";
+        return { text, tone };
+    }
+    if (tone === "warn") {
         return {
             text: `Lebih cepat dari rencana, proyeksi ${compactMoney(b.projected || 0)}. Jaga ${compactMoney(b.daily_allowance || 0)}/hari.`,
             tone: "warn",
@@ -33,7 +38,7 @@ export function BudgetCard({
     onOpen: () => void;
 }) {
     const pct = budget.amount > 0 ? Math.min(100, Math.round((100 * budget.spent) / budget.amount)) : 0;
-    const barCls = budget.status === "over" ? "bar-over" : budget.status === "warning" || budget.pace === "fast" ? "bar-warn" : "bar-safe";
+    const barCls = budgetBarClass(budget);
     const msg = paceMessage(budget, daysRemaining);
     return (
         <button
