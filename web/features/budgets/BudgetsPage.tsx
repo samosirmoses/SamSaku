@@ -1,7 +1,8 @@
 "use client";
 import { ArrowLeftRight, Plus, Target } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CatIcon } from "../../components/ui";
+import { CatIcon, PageSummary, RollingMoney } from "../../components/ui";
+import { budgetTone } from "../../lib/budgetTone";
 import { ancestorIds, buildTree, flattenTree } from "../../lib/categoryTree";
 import { type Budget, type Data, compactMoney, money, period } from "../../lib/domain";
 import { BudgetCard } from "./BudgetCard";
@@ -11,7 +12,10 @@ import { MonthPlanCard } from "./MonthPlanCard";
 
 type Group = { rootId: string; rootName: string; rows: { budget: Budget; depth: number }[]; total: number; spent: number };
 
-/** Anggaran: month plan on top, then per-category guards grouped by parent category, then unbudgeted spending. */
+/**
+ * Anggaran: a light summary (what is left of all category limits, with a "where you should be today" marker),
+ * the month plan, then per-category guards grouped by parent category, then unbudgeted spending.
+ */
 export function BudgetsPage({
     data,
     month,
@@ -64,10 +68,53 @@ export function BudgetsPage({
     const unbudgeted = (data.unbudgeted_categories || []).filter(u => u.spent > 0);
     const totalBudget = pacing?.total_budget ?? 0;
     const totalSpent = pacing?.total_budget_spent ?? 0;
+    const totalLeft = totalBudget - totalSpent;
     const totalPct = totalBudget > 0 ? Math.min(100, Math.round((100 * totalSpent) / totalBudget)) : 0;
+    const totalTone = budgetTone({
+        status: pacing?.pacing_status === "over" ? "over" : pacing?.pacing_status === "ahead" ? "warning" : "safe",
+        remaining: totalLeft,
+    });
+    const counts = budgets.reduce(
+        (acc, b) => {
+            if (b.covered_by_parent) return acc;
+            acc[budgetTone(b)]++;
+            return acc;
+        },
+        { over: 0, warn: 0, ok: 0, muted: 0 },
+    );
+    const statusLine = [
+        counts.over ? `${counts.over} lewat batas` : "",
+        counts.warn ? `${counts.warn} perlu dijaga` : "",
+        counts.ok ? `${counts.ok} aman` : "",
+        counts.muted ? `${counts.muted} dijeda` : "",
+    ]
+        .filter(Boolean)
+        .join(" · ");
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
+            {totalBudget > 0 && (
+                <PageSummary
+                    label={totalLeft < 0 ? "Lewat dari total anggaran" : "Sisa anggaran bulan ini"}
+                    amount={<RollingMoney value={Math.abs(totalLeft)} intro="budgets" />}
+                    progress={{
+                        pct: totalPct,
+                        tone: totalTone === "over" ? "over" : totalTone === "warn" ? "warn" : "safe",
+                        marker: elapsed,
+                        caption: `${totalPct}% terpakai · ${elapsed}% bulan berjalan`,
+                        ariaLabel: `${totalPct}% anggaran terpakai saat ${elapsed}% bulan sudah berjalan`,
+                    }}
+                    items={[
+                        { label: "Terpakai", value: money(totalSpent) },
+                        { label: "Total batas", value: money(totalBudget) },
+                        {
+                            label: daysRemaining > 0 ? `Aman per hari · ${daysRemaining} hari lagi` : "Aman per hari",
+                            value: pacing?.safe_daily_allowance ? money(pacing.safe_daily_allowance) : "—",
+                        },
+                    ]}
+                />
+            )}
+
             {data.month_plan && (
                 <MonthPlanCard
                     plan={data.month_plan}
@@ -77,44 +124,31 @@ export function BudgetsPage({
                 />
             )}
 
-            <section className="card">
-                <div className="section-title">
+            <section className="budget-board" aria-labelledby="budget-board-title">
+                <div className="section-title page-section-head">
                     <div>
-                        <h2>Batas per Kategori</h2>
-                        <small className="muted">
-                            {totalBudget > 0
-                                ? `${money(totalSpent)} dari ${money(totalBudget)} terpakai · ${daysRemaining} hari lagi`
-                                : "Pasang batas untuk kategori yang sering jebol, misalnya Makan di luar."}
-                        </small>
+                        <h2 id="budget-board-title">Batas per Kategori</h2>
+                        <small className="muted">{statusLine || "Pasang batas untuk kategori yang sering jebol"}</small>
                     </div>
                     <div className="btns">
                         {budgets.length > 0 && (
-                            <button type="button" className="btn sm" onClick={() => setTransferOpen(true)}>
-                                <ArrowLeftRight size={14} /> Geser pos
+                            <button
+                                type="button"
+                                className="btn sm budget-shift-btn"
+                                onClick={() => setTransferOpen(true)}
+                                title="Geser pos: pindahkan sisa batas antar kategori"
+                                aria-label="Geser pos"
+                            >
+                                <ArrowLeftRight size={14} aria-hidden="true" /> <span className="btn-text">Geser pos</span>
                             </button>
                         )}
                         <button type="button" className="btn primary sm" onClick={() => setForm({})}>
-                            <Plus size={14} /> Anggaran
+                            <Plus size={14} aria-hidden="true" /> Anggaran
                         </button>
                     </div>
                 </div>
 
-                {totalBudget > 0 && (
-                    <div className="bar-line budget-total-line">
-                        <span className="bar-track budget-pace-track">
-                            <span
-                                className={"bar " + (totalSpent > totalBudget ? "bar-over" : totalPct > elapsed + 10 ? "bar-warn" : "bar-safe")}
-                                style={{ width: `${Math.max(2, totalPct)}%` }}
-                            />
-                            {elapsed > 0 && elapsed < 100 && <span className="pace-marker" style={{ left: `${elapsed}%` }} />}
-                        </span>
-                        <small className="muted">
-                            {totalPct}% terpakai di {elapsed}% bulan
-                            {pacing?.safe_daily_allowance ? ` · aman ${compactMoney(pacing.safe_daily_allowance)}/hari` : ""}
-                        </small>
-                    </div>
-                )}
-
+                <div className="card budget-list-card">
                 {groups.length === 0 ? (
                     <div className="empty-hint-box">
                         <Target size={22} />
@@ -152,6 +186,7 @@ export function BudgetsPage({
                         );
                     })
                 )}
+                </div>
             </section>
 
             {unbudgeted.length > 0 && (

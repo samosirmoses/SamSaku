@@ -88,7 +88,7 @@ export function ReconcileAccountModal({
                     <button
                         type="button"
                         className={"nominal-chip " + (isNegative ? "active" : "")}
-                        style={{ flexShrink: 0, padding: "4px 10px" }}
+                        style={{ flexShrink: 0, padding: "var(--space-4) var(--space-10)" }}
                         title="Ubah tanda positif/negatif"
                         onClick={() =>
                             setActualText(prev => {

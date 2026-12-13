@@ -197,7 +197,7 @@ export function BillsPanel({
                                             </span>
                                         </div>
                                         {instPct !== null && (
-                                            <div className="bar-line" style={{ marginTop: 4 }}>
+                                            <div className="bar-line" style={{ marginTop: "var(--space-4)" }}>
                                                 <span className="bar-track" style={{ height: 5 }}>
                                                     <span className="bar bar-safe" style={{ width: `${Math.max(2, instPct)}%` }} />
                                                 </span>

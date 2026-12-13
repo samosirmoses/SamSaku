@@ -135,7 +135,7 @@
 /* 5. Bar progres terisi sekali saat tampil. Pita jatah harian Beranda naik per hari (choreography.css §4). */
 .bar-track > .bar {
   transform-origin: left center;
-  animation: samsakuBarGrow 640ms var(--ease-out);
+  animation: samsakuBarGrow var(--dur-reveal) var(--ease-out);
 }
 
 @keyframes samsakuBarGrow {
@@ -212,8 +212,8 @@
 /* 9. Cincin dan medali progres tergambar sekali saat tampil, lalu bergeser halus saat nilainya berubah.
  * Setara bar progres: paling lama 640ms. */
 .dial-arc {
-  transition: stroke-dashoffset 640ms var(--ease-out);
-  animation: samsakuDialDraw 640ms var(--ease-out);
+  transition: stroke-dashoffset var(--dur-reveal) var(--ease-out);
+  animation: samsakuDialDraw var(--dur-reveal) var(--ease-out);
 }
 
 @keyframes samsakuDialDraw {
@@ -222,11 +222,14 @@
   }
 }
 
-/* Bar bertumpuk (rencana bulan, sebaran dompet, arus kas) terbuka dari kiri sebagai satu kesatuan. */
+/* Bar bertumpuk (rencana bulan, sebaran dompet, komposisi kas, porsi dompet, arus kas) terbuka dari kiri
+ * sebagai satu kesatuan. */
 .plan-stack-bar,
 .wallet-mix-bar,
+.ps-composition,
+.wallet-share,
 .cashflow-split {
-  animation: samsakuStripReveal 640ms var(--ease-out);
+  animation: samsakuStripReveal var(--dur-reveal) var(--ease-out);
 }
 
 /* 10. Baris buku besar tercetak berurutan saat halaman dibuka: tiap baris tertunda 36ms (paling banyak
@@ -263,7 +266,7 @@
 .seg-ink {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-below);
   border-radius: inherit;
   background: var(--pine);
 }
@@ -317,6 +320,8 @@
   .dial-arc,
   .plan-stack-bar,
   .wallet-mix-bar,
+  .ps-composition,
+  .wallet-share,
   .cashflow-split,
   .cascade > *,
   .stamp {
@@ -324,6 +329,7 @@
   }
 
   .dial-arc,
+  .wallet-share > span,
   .is-glide > button,
   .dialog.is-dragged-out {
     transition: none;

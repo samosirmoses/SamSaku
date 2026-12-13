@@ -281,9 +281,9 @@ export function AuthScreen({
                     <ErrorNote message={error} reserveSpace />
                 </form>
 
-                <div style={{ textAlign: "center", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+                <div style={{ textAlign: "center", borderTop: "1px solid var(--line)", paddingTop: "var(--space-10)" }}>
                     <button type="button" className="auth-demo-link" onClick={onEnterDemo}>
-                        <KeyRound size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                        <KeyRound size={13} style={{ verticalAlign: "-2px", marginRight: "var(--space-4)" }} />
                         Lihat Simulasi Demo Tanpa Akun
                     </button>
                 </div>

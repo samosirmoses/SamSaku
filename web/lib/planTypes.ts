@@ -15,6 +15,8 @@ export type MonthPlan = {
     bills_total: number;
     bills_in_budget: number;
     savings_total: number;
+    /** Setoran nyata ke target di siklus ini (masih tersimpan). Bagian dari `savings_total`. */
+    savings_set_aside?: number;
     budgets_total: number;
     budgets_spent: number;
     committed_total: number;

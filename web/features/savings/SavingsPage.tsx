@@ -1,10 +1,11 @@
 "use client";
 import { Medallion, PageSummary, RollingMoney } from "../../components/ui";
 import { type Data, money } from "../../lib/domain";
-import { GoalsPanel } from "../budgets/GoalsPanel";
+import { GoalsBoard } from "./GoalsBoard";
 
 /**
- * Tabungan: savings envelopes with a summary of what is set aside and what this month should add.
+ * Tabungan: savings envelopes with a summary of what is set aside and what this month should add,
+ * then one card per target (GoalsBoard).
  * The guilloche medallion on the right is the page's one decorative moment: it doubles as the total progress.
  */
 export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: string) => void }) {
@@ -18,7 +19,7 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
     const rate = s.income > 0 ? Math.round((100 * (s.income - s.expense)) / s.income) : 0;
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <PageSummary
                 label="Terkumpul di amplop"
                 privacy
@@ -37,7 +38,7 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
                     },
                 ]}
             />
-            <GoalsPanel data={data} onDone={onDone} />
+            <GoalsBoard data={data} onDone={onDone} />
         </div>
     );
 }

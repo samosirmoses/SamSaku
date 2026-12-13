@@ -1,0 +1,67 @@
+/* === Anggaran: daftar batas per kategori dan rencana bulan ini ===
+ * Judul seksi di kanvas (`.page-section-head`), barisnya di satu kartu. Ringkasan di atasnya memakai
+ * `PageSummary` dengan bar total dan penanda hari ini. Semua warna dari token. */
+
+.budget-list-card {
+  padding-top: var(--space-10);
+  padding-bottom: var(--space-10);
+}
+
+.budget-list-card > .budget-group:first-child {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* Baris rencana: label + keterangan bertumpuk di kiri, nominal di kanan. */
+.plan-line-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.plan-line-label > span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.plan-line-label small {
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: var(--space-14);
+}
+
+.plan-line strong {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 440px) {
+  /* Geser pos jadi tombol ikon ⇄ 44px supaya judul seksi muat satu baris. */
+  .budget-shift-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .budget-shift-btn .btn-text {
+    display: none;
+  }
+
+  .budget-list-card {
+    padding: var(--space-6) var(--space-16);
+  }
+}
+
+/* Keterangan baris yang panjang tidak boleh melebarkan daftar melewati kartu. */
+.plan-lines {
+  min-width: 0;
+}
+
+.plan-lines > * {
+  min-width: 0;
+}

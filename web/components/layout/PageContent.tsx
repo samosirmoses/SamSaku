@@ -269,6 +269,7 @@ export function PageContent({
                     setAccountFilter(accId);
                 }}
                 onOpenAssets={() => onNav("assets")}
+                onOpenPage={p => onNav(p)}
             />
         );
     }

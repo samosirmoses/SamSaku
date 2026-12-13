@@ -2,27 +2,27 @@
 
 /* Daftar harian: satu kartu menerus, header tanggal menempel di bawah topbar. */
 .daily-ledger {
-  padding-top: 6px;
+  padding-top: var(--space-6);
 }
 
 .daily-header {
   flex-wrap: nowrap;
   position: sticky;
   top: 62px; /* .topbar height (shell-hero.css); 58px at <=440px below */
-  z-index: 2;
-  margin: 0 -8px;
-  padding: 10px 8px 8px;
+  z-index: var(--z-float);
+  margin: 0 calc(-1 * var(--space-8));
+  padding: var(--space-10) var(--space-8) var(--space-8);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 
 .daily-group + .daily-group .daily-header {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .daily-header-title strong {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
   color: var(--muted);
 }
 
@@ -37,12 +37,12 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .daily-pill {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

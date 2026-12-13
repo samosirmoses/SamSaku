@@ -93,7 +93,7 @@ export function EntryAmountBox({
                 ))}
             </div>
             {amountOptions.length > 1 && (
-                <div className="amount-chips" style={{ marginTop: 6 }}>
+                <div className="amount-chips" style={{ marginTop: "var(--space-6)" }}>
                     <small>Kandidat total dari struk:</small>
                     <div className="btns">
                         {amountOptions.map(val => (

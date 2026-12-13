@@ -306,7 +306,7 @@ export function CategoryPicker({
                         ))}
 
                         {grouped.totalMatching === 0 && !search.trim() && (
-                            <p className="empty" style={{ padding: "6px 0" }}>
+                            <p className="empty" style={{ padding: "var(--space-6) 0" }}>
                                 Belum ada kategori untuk jenis ini.
                             </p>
                         )}

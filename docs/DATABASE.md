@@ -69,7 +69,7 @@ erDiagram
 | `goals` | `Goal` | Target tabungan untuk alokasi pos & amplop langsung (termasuk `target_date` opsional) | — |
 | `schemes` | `Scheme` | Definisi aturan pembagian pemasukan | `(owner_id, code)` |
 | `scheme_applications` | `Allocation` | Snapshot penerapan skema (idempoten via `request_id`) | `(owner_id, request_id)` |
-| `reserves` | `Reserve` | Dana tercadang per pos & dompet (baik dari skema pemasukan maupun alokasi langsung ke target tabungan) | — |
+| `reserves` | `Reserve` | Dana tercadang per pos & dompet (baik dari skema pemasukan maupun alokasi langsung ke target tabungan), dengan tanggal dibuat `created_on` (WIB; `NULL` untuk alokasi langsung sebelum migrasi `0014`) untuk menghitung setoran tabungan siklus berjalan — Migrasi `0014` | — |
 | `reserve_movements` | `ReserveMovement` | Pemakaian/pengembalian dana cadangan oleh transaksi | — |
 | `file_jobs` | `FileJob` | Status pekerjaan sementara unggahan `.xlsx` dan foto struk | — |
 | `import_entries` | `ImportEntry` | Jejak asal baris Excel ke record buku kas | `(job_id, sheet, row)` |
@@ -93,6 +93,7 @@ erDiagram
 | `0011` | `0011_performance_indexes_v33.py` | Menghapus index duplikat `ix_recurring_bill_logs_owner_bill_due` (sudah dicakup oleh `uq_recurring_bill_logs_occurrence`) dan menambahkan composite index `ix_transaction_allocations_owner_cat` pada `transaction_allocations (owner_id, category_id)`. |
 | `0012` | `0012_multi_user_and_category_icons.py` | Tabel `users` & `invite_codes` untuk multi-user mandiri + RLS PostgreSQL. |
 | `0013` | `0013_budget_months_plans_category_tree.py` | Kolom `categories.sort_order` (default `0`) & `categories.nature` (`CHECK` `need`/`want`/`saving`), `budgets.rollover` (default `false`), tabel `budget_months` (override anggaran per siklus, `CHECK amount >= 0`) dan `month_plans` (rencana pemasukan per siklus, `CHECK expected_income >= 0`) lengkap dengan constraint unik & RLS PostgreSQL. |
+| `0014` | `0014_reserves_created_on.py` | Kolom `reserves.created_on DATE NULL` (diisi dari `scheme_applications.date` untuk amplop Bagi Gaji lama; alokasi langsung lama tetap `NULL`) dan index `ix_reserves_owner_goal_created (owner_id, goal_id, created_on)`. Dipakai `GET /v1/bootstrap` dan `GET /v1/month-plan` untuk `savings_set_aside` dan jatah tabungan siklus (`cycle_plan`). |
 
 ### Index Performa (Migrasi `0004` & `0011`)
 - `ix_transactions_owner_date` pada `transactions (owner_id, date)` — mempercepat filter rentang siklus di `/v1/bootstrap`, `/v1/summary`, `/v1/transactions`.
@@ -102,6 +103,7 @@ erDiagram
 - `ix_transaction_allocations_owner_cat` (Migrasi `0011`) pada `transaction_allocations (owner_id, category_id)` — mempercepat filter kategori pada pencarian `Semua Waktu`, agregasi anggaran, dan pengecekan referensi hapus kategori.
 - `ix_source_events_owner_status_occurred` — mempercepat antrean `/v1/reviews`.
 - `ix_reserves_owner_account` — mempercepat agregasi saldo tercadang per dompet.
+- `ix_reserves_owner_goal_created` — agregasi setoran target per siklus (`created_on`) dalam satu query `GROUP BY` yang sama dengan saldo amplop.
 
 ### Constraint Integritas Moneter (Migrasi `0006`)
 - `categories`: `ck_categories_kind_valid` (`income`/`expense`), `ck_categories_no_self_parent` (`parent_id IS NULL OR parent_id <> id`).

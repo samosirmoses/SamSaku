@@ -292,8 +292,8 @@ def test_phase7_frontend_modularity_and_ios_contract():
         for p in sorted((REPO_ROOT / "web/styles").glob("*.css"))
     )
     assert "min-height: 44px;" in all_css
-    assert "--amber-deep: #b45309;" in all_css
-    assert "var(--amber-deep)" in all_css
+    assert "--warn-solid-bg: #9e5b12;" in all_css
+    assert "var(--warn-solid-bg)" in all_css
 
     phase7_files = [
         "web/app/page.tsx",

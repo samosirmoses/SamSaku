@@ -102,7 +102,9 @@ def build_bootstrap(
     }
 
     merchants_data = list_merchant_rules(db, owner_id, categories_map=categories_map)
-    goals_data = list_goals_with_reserves(db, owner_id, today_date, accounts_map=accounts_map)
+    goals_data = list_goals_with_reserves(
+        db, owner_id, today_date, accounts_map=accounts_map, cycle=(period_start, period_end)
+    )
     month_plan = compute_month_plan(
         start=period_start,
         end=period_end,

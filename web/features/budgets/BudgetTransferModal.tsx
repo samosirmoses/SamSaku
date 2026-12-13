@@ -95,7 +95,7 @@ export function BudgetTransferModal({
         <Modal title="Geser Dana Antar-Pos Anggaran" onClose={onClose}>
             {budgets.length > 0 && categories.length >= 2 ? (
                 <form className="form" onSubmit={submit}>
-                    <p className="muted" style={{ fontSize: 13 }}>
+                    <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
                         Sesuaikan anggaran secara fleksibel tanpa rasa bersalah — pindahkan sebagian batas dari pos
                         surplus ke pos yang lebih dibutuhkan siklus ini.
                         {cycleStart ? " Hanya berlaku bulan ini; rencana default bulan depan tidak berubah." : ""}

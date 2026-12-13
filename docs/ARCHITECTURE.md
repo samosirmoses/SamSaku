@@ -150,6 +150,7 @@ web/
 │   ├── categories.css       # Gaya pohon kategori halaman Kategori (dipisah dari planning.css)
 │   ├── home.css             # Beranda: pita jatah harian di Hero, tautan kas likuid, kolom kanan desktop ≥1080px
 │   ├── page-summary.css     # Ringkasan terang di kanvas untuk Tagihan, Dompet, Aset & Investasi, Tabungan
+│   ├── profile.css          # Halaman Profil: kepala identitas, kelompok berjudul, baris pengaturan, anggota & undangan, cakupan Zona Bahaya
 │   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, pita jatah harian Beranda, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
@@ -201,17 +202,19 @@ web/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
 │   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), HeroPace (pita jatah harian), DashboardAside (kolom kanan desktop ≥1080px), SmartInsightStrip, AccountsSection (+ WalletActionsSheet), CategoriesBreakdown
 │   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryFormFooter (urutan tombol standar, busy stabil, hapus 2-langkah), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
-│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
+│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
-│   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
+│   ├── savings/             # SavingsPage (ringkasan + medali), GoalsBoard (kisi kartu target + Bagi Gaji), GoalCard (bar progres, status tenggat, Sisihkan/Tarik), GoalFormModal, goalStatus (sisa bulan, status, urutan target)
+│   ├── wealth/              # WealthView (Dompet: ringkasan + bar komposisi kas), WalletBoard (kisi kartu dompet + sheet aksi), WalletCard (porsi kas, amplop, masuk/keluar siklus), walletStats (arus per dompet, komposisi kas likuid)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryTreeRow (bar progres & selisih siklus), CategoryDetailSheet (sheet rincian di tempat), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
 │   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), CycleBridge (baris ringkasan status siklus + Cashflow Bridge), CategoryRowsCard (pohon pengeluaran & anggaran), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (KPI kontekstual + pohon kategori), TrendCashflowCard (daftar datar sorotan naratif + grafik SVG arus kas 6-12 siklus + garis rata-rata + batang tersamar & label berjalan pada siklus aktif), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 6 kartu: HealthScoreCard skor & 4 rasio, CoverageCard rencana vs pemasukan, RecommendationsCard daftar datar bersekat semua insight + CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
 │   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
 │   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
 │   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
+│   ├── profile/             # ProfileView (tab Akun berkelompok + tab Laporan/Impor), ProfileHeader (identitas, angka pendukung, pengingat buku kas pribadi), UserAccessPanel (SettingRow + sheet nama, password, Telegram), MembersPanel (Admin: anggota & kode undangan)
 │   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
-│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
+│   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone (reset/wipe per akun + menyebut @username + kosongkan snapshot offline)
 └── tests/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
     ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)

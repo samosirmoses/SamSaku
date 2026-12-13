@@ -10,6 +10,8 @@ export type DemoPlanStore = {
     budgetSpecs: { id: string; category_id: string; amount: number; rollover?: boolean }[];
     budgetOverrides?: Record<string, number>;
     monthPlans?: { cycle_start: string; expected_income: number }[];
+    /** Setoran target bertanggal (meniru `reserves.created_on`): Tarik mengambil dari yang terbaru dulu. */
+    goalDeposits?: { goal_id: string; date: string; amount: number }[];
 };
 
 const DAY_MS = 86_400_000;
@@ -119,6 +121,44 @@ function expectedIncome(store: DemoPlanStore, start: string) {
     return { amount: rows[0].expected_income, source: rows[0].cycle_start === start ? "month" : "template" } as const;
 }
 
+/** Catat setoran (`delta > 0`) atau tarikan (`delta < 0`, dari setoran terbaru dulu) target demo. */
+export function noteDemoGoalMove<T extends DemoPlanStore>(store: T, goalId: string, delta: number): T {
+    const deposits = [...(store.goalDeposits || [])];
+    if (delta > 0) deposits.push({ goal_id: goalId, date: todayJakarta(), amount: delta });
+    let left = -delta;
+    for (let i = deposits.length - 1; i >= 0 && left > 0; i--) {
+        if (deposits[i].goal_id !== goalId) continue;
+        const take = Math.min(deposits[i].amount, left);
+        deposits[i] = { ...deposits[i], amount: deposits[i].amount - take };
+        left -= take;
+    }
+    store.goalDeposits = deposits.filter(d => d.amount > 0);
+    return store;
+}
+
+/** Sama dengan backend `_goal_payload(cycle=...)`: setoran siklus ini, atau saran setoran sebelum setoran itu. */
+function demoCycleSavings(store: DemoPlanStore, goals: Goal[], start: string, end: string): { plan: number; setAside: number } {
+    const today = todayJakarta();
+    let plan = 0;
+    let setAside = 0;
+    for (const g of goals) {
+        const kept = (store.goalDeposits || [])
+            .filter(d => d.goal_id === g.id && d.date >= start && d.date <= end)
+            .reduce((s, d) => s + d.amount, 0);
+        const inCycle = Math.min(kept, g.reserved);
+        let cyclePlan = inCycle;
+        const remainingBefore = Math.max(0, g.target - (g.reserved - inCycle));
+        if (g.target_date && remainingBefore > 0) {
+            const days = daysBetween(today, g.target_date.slice(0, 10));
+            const months = days > 0 ? Math.max(1, Math.ceil(days / 30)) : 1;
+            cyclePlan = Math.max(cyclePlan, Math.ceil(remainingBefore / months));
+        }
+        plan += cyclePlan;
+        setAside += inCycle;
+    }
+    return { plan, setAside };
+}
+
 export function computeDemoMonthPlan(
     store: DemoPlanStore,
     args: { start: string; end: string; budgets: Budget[]; bills: RecurringBill[]; goals: Goal[]; income: number; expense: number }
@@ -133,7 +173,7 @@ export function computeDemoMonthPlan(
         if (b.category_id && tree.has(b.category_id)) inBudget += planned;
         else bills += planned;
     }
-    const savings = args.goals.reduce((s, g) => s + ((g.remaining_target || 0) > 0 ? g.monthly_suggestion || 0 : 0), 0);
+    const { plan: savings, setAside } = demoCycleSavings(store, args.goals, args.start, args.end);
     const budgetsTotal = lines.reduce((s, b) => s + b.amount, 0);
     const exp = expectedIncome(store, args.start);
     const basis = exp ? exp.amount : args.income;
@@ -152,6 +192,7 @@ export function computeDemoMonthPlan(
         bills_total: bills,
         bills_in_budget: inBudget,
         savings_total: savings,
+        savings_set_aside: setAside,
         budgets_total: budgetsTotal,
         budgets_spent: lines.reduce((s, b) => s + b.spent, 0),
         committed_total: committed,

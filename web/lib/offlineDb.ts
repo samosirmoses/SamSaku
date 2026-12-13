@@ -209,3 +209,24 @@ export async function clearOfflineStore(): Promise<void> {
         }
     });
 }
+
+/**
+ * Hapus snapshot bootstrap di perangkat ini setelah reset data akun ini, supaya bulan lain yang
+ * pernah disimpan offline tidak lagi menampilkan data yang sudah dihapus. Antrean outbox dibiarkan:
+ * snapshot di perangkat sudah dikosongkan saat ganti akun, jadi isinya selalu milik akun aktif.
+ */
+export async function clearBootstrapSnapshots(): Promise<void> {
+    const db = await openDb();
+    if (!db) return;
+    await new Promise<void>(resolve => {
+        try {
+            const tx = db.transaction(STORE_SNAPSHOTS, "readwrite");
+            tx.objectStore(STORE_SNAPSHOTS).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+        } catch {
+            resolve();
+        }
+    });
+}

@@ -1,0 +1,369 @@
+/* === Halaman Profil & Pengaturan ===
+ * Kepala identitas terang (memakai .page-summary supaya ikut koreografi), lalu kelompok berjudul kecil
+ * berisi kartu baris pengaturan. Tiap baris membuka sheet; tidak ada form panjang di halaman. */
+
+.profile-page {
+  gap: var(--space-22);
+}
+
+/* --- Kepala identitas --- */
+.profile-id-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  flex-wrap: wrap;
+}
+
+.profile-id-avatar {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  border-radius: var(--radius-2xl);
+  display: inline-grid;
+  place-items: center;
+  background: var(--pine);
+  color: var(--btn-fg);
+  font: var(--fw-bold) var(--fs-4xl) / 1 var(--body);
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 3px var(--ivory), 0 0 0 4.5px var(--brass);
+}
+
+.profile-id-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-id-name {
+  margin: 0;
+  font: var(--fw-bold) var(--fs-display-sm) / 1.2 var(--body);
+  letter-spacing: -0.4px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.profile-id-handle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-id-role {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-8);
+  padding: var(--space-2) var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.profile-id-action {
+  flex: none;
+}
+
+.profile-id-stats {
+  max-width: 460px;
+}
+
+.profile-id-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.profile-id-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--income-fg);
+}
+
+/* --- Kelompok berjudul --- */
+.profile-group {
+  display: grid;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.profile-group-title {
+  margin: 0 var(--space-2);
+  font: var(--fw-bold) var(--fs-lg) / 1.3 var(--body);
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+
+/* --- Kartu baris pengaturan --- */
+.card.setting-card {
+  padding: var(--space-6) var(--space-8);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-8) var(--space-10);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-row:hover {
+  background: color-mix(in srgb, var(--paper-subtle) 70%, transparent);
+}
+
+.setting-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+
+.setting-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.setting-row-value {
+  max-width: 45%;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.setting-row-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.setting-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.setting-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--muted);
+}
+
+.setting-status.is-on::before {
+  background: var(--income-fg);
+}
+
+.setting-sheet-copy {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+}
+
+.setting-steps {
+  margin: 0;
+  padding-left: var(--space-20);
+  display: grid;
+  gap: var(--space-6);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* --- Anggota & undangan (Admin) --- */
+.members-lede {
+  margin: 0 0 var(--space-12);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.member-list,
+.invite-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.member-row,
+.invite-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-10) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.member-row:last-child,
+.invite-row:last-child {
+  border-bottom: 0;
+}
+
+.member-row.is-off .member-avatar,
+.member-row.is-off .member-text {
+  opacity: 0.55;
+}
+
+.member-avatar {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-control);
+  display: inline-grid;
+  place-items: center;
+  background: var(--tone-sage-bg);
+  color: var(--tone-sage-fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+
+.member-text,
+.invite-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.member-text strong {
+  font-size: var(--fs-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-you {
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+}
+
+.member-text small,
+.invite-text small {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invite-form {
+  display: flex;
+  gap: var(--space-8);
+  margin: var(--space-14) 0 var(--space-4);
+  padding-top: var(--space-14);
+  border-top: 1px solid var(--line);
+}
+
+.invite-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  padding: 0 var(--space-12);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+}
+
+.invite-code {
+  justify-self: start;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.invite-confirm {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+/* --- Penutup halaman --- */
+.btn.profile-logout {
+  width: 100%;
+  justify-content: center;
+}
+
+/* --- Zona Bahaya: cakupan reset per akun --- */
+.danger-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.danger-scope svg {
+  flex: none;
+  margin-top: var(--space-2);
+  color: var(--income-fg);
+}
+
+@media (max-width: 440px) {
+  .profile-id-avatar {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: var(--radius-2xl);
+    font-size: var(--fs-3xl);
+  }
+
+  .profile-id-action {
+    width: 100%;
+  }
+
+  /* Tiga angka pendek muat satu baris; jangan pakai pola 2 kolom ringkasan halaman lain. */
+  .ps-items.profile-id-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .profile-id-stats .ps-item:nth-child(odd):last-child {
+    grid-column: auto;
+    display: block;
+  }
+
+  .profile-id-stats .ps-item:nth-child(odd):last-child dd {
+    margin: var(--space-2) 0 0;
+  }
+
+  .card.setting-card {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .setting-row-value {
+    max-width: 40%;
+  }
+}

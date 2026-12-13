@@ -1,4 +1,4 @@
-/* === Tabungan: medali guilloche, cincin progres, dan baris amplop target ===
+/* === Tabungan: medali guilloche dan kartu amplop target ===
  * Medali adalah satu-satunya dekorasi besar halaman ini (roset ukir seperti uang kertas). Bagian yang
  * sudah terkumpul dicetak dengan tinta --pine; sisanya emas pudar. Semua warna dari token. */
 
@@ -11,209 +11,185 @@
   position: relative;
   width: 132px;
   aspect-ratio: 1;
-  margin: -6px 0 -10px;
+  margin: calc(-1 * var(--space-6)) 0 calc(-1 * var(--space-10));
   flex: none;
 }
 
-/* Cincin progres per target. */
-.progress-ring {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
+/* Kisi kartu target: 2 kolom di desktop, 1 kolom di HP. Tiap target satu kartu di kanvas (tanpa kotak dalam kotak). */
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+  align-items: start;
 }
 
-.progress-ring svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.ring-track {
-  stroke: var(--track-bg);
-  stroke-width: 3.5;
-}
-
-.ring-arc {
-  stroke: var(--pine);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-
-.ring-value {
-  position: relative;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.2px;
-}
-
-.progress-ring.is-done {
-  background: var(--pine-soft);
-  border-radius: 50%;
-}
-
-.progress-ring.is-done .ring-value {
-  color: var(--pine);
-}
-
-/* Baris amplop target. */
-.goal-list {
+.goal-card {
   display: flex;
   flex-direction: column;
+  padding: var(--space-18) var(--space-20) var(--space-16);
 }
 
-.goal-row {
+.goal-card-head {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+  gap: var(--space-10);
 }
 
-.goal-row:first-child {
-  padding-top: 6px;
-}
-
-.goal-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 2px;
-}
-
-.goal-row-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.goal-row-copy {
+.goal-card-title {
   flex: 1;
   min-width: 0;
 }
 
-.goal-row-copy strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 650;
+.goal-card-title h3 {
+  margin: 0;
+  font: var(--fw-semibold) var(--fs-xl)/1.3 var(--body);
+  letter-spacing: -0.2px;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.goal-row-copy small,
-.goal-row-amount small {
+.goal-card-title small {
   display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
   color: var(--muted);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.goal-row-amount {
+.goal-card.is-overdue .goal-card-title small {
+  color: var(--warn-fg);
+}
+
+.goal-card-edit {
   flex: none;
-  text-align: right;
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-8)) 0 0;
+  color: var(--muted);
 }
 
-.goal-row-amount strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+.goal-card-figures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: var(--space-14);
+  min-height: 34px;
+}
+
+.goal-card-amount {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+}
+
+.goal-card-amount strong {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.goal-row.is-done .goal-row-amount small {
-  color: var(--pine);
-  font-weight: 600;
-}
-
-/* Aksi sejajar teks (bukan di bawah cincin), Ubah di ujung kanan. */
-.goal-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 60px;
-}
-
-.goal-row-edit {
-  margin-left: auto;
+.goal-card-amount span {
+  font-size: var(--fs-sm);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal-card-pct {
+  flex: none;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-card .stamp {
+  flex: none;
+}
+
+.goal-card-bar {
+  flex: none;
+  height: 8px;
+  margin-top: var(--space-10);
+}
+
+.goal-card.is-done .goal-card-bar .bar {
+  background: var(--income-fg);
+}
+
+.goal-card-note {
+  margin: var(--space-10) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.goal-card.is-overdue .goal-card-note {
+  color: var(--warn-fg);
+}
+
+.goal-card-actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-14);
+}
+
+.goal-card-actions:empty {
+  display: none;
+}
+
+.goal-card-primary {
+  background: var(--pine-soft);
+  color: var(--pine);
+  border-color: transparent;
+}
+
+@media (max-width: 768px) {
+  .goal-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+
+  .goal-card-actions .btn {
+    flex: 1;
+  }
 }
 
 @media (max-width: 440px) {
   .savings-medallion {
     width: 100px;
-    margin: -4px -4px -8px 0;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) calc(-1 * var(--space-8)) 0;
   }
 
   .savings-medallion figcaption strong {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
 
   .savings-medallion figcaption small {
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
   }
 
-  /* HP: nama, lalu nominal terkumpul, lalu keterangan + saran setoran; cincin di kiri setinggi tiga baris.
-   * Nama tidak lagi berebut tempat dengan nominal. */
-  .goal-row-main {
-    display: grid;
-    grid-template-columns: 46px minmax(0, 1fr) auto;
-    column-gap: 12px;
-    row-gap: 1px;
-    align-items: baseline;
+  .goal-card {
+    padding: var(--space-16) var(--space-16) var(--space-14);
   }
 
-  .goal-row-main > .progress-ring {
-    grid-row: 1 / span 3;
-    align-self: center;
+  .goal-card-amount strong {
+    font-size: var(--fs-3xl);
   }
 
-  .goal-row-copy,
-  .goal-row-amount {
-    display: contents;
-  }
-
-  .goal-row-copy strong {
-    grid-column: 2 / -1;
-    grid-row: 1;
-  }
-
-  .goal-row-amount strong {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    font-size: 17px;
-    text-align: left;
-  }
-
-  .goal-row-copy small {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .goal-row-amount small {
-    grid-column: 3;
-    grid-row: 3;
-    text-align: right;
-  }
-
-  /* Nama dompet penyimpan tetap ada di tooltip; di HP baris keterangan cukup target dan bulannya. */
-  .goal-row-where {
+  /* Ikon tombol Bagi Gaji dilepas supaya judul seksi tidak terdorong ke baris kedua. */
+  .goals-board .page-section-head .btn:not(.primary) svg {
     display: none;
-  }
-
-  .goal-row-actions {
-    padding-left: 0;
-  }
-
-  .goal-row-actions .btn {
-    flex: 1;
   }
 }

@@ -153,3 +153,116 @@ def test_wipe_all_data(client):
         "weekly_start_day": 1,
         "default_account_id": None,
     }
+
+
+def _seed_for(client, name: str):
+    acc = client.post(
+        "/v1/accounts",
+        json={"name": f"Bank {name}", "kind": "bank", "opening_date": "2026-01-01", "opening_balance": 750_000},
+    ).json()
+    cat = client.post("/v1/categories", json={"name": f"Belanja {name}", "kind": "expense"}).json()
+    client.post(
+        "/v1/transactions",
+        json={
+            "date": date(2026, 2, 12).isoformat(),
+            "kind": "expense",
+            "account_id": acc["id"],
+            "category_id": cat["id"],
+            "amount": 25_000,
+            "description": f"Kopi {name}",
+        },
+    )
+    client.post("/v1/budgets", json={"category_id": cat["id"], "amount": 300_000})
+    client.put("/v1/settings", json={"monthly_start_day": 25, "weekly_start_day": 0, "default_account_id": acc["id"]})
+
+
+def _snapshot(client) -> dict:
+    return {
+        "accounts": sorted((a["id"], a["opening_balance"]) for a in client.get("/v1/accounts").json()),
+        "categories": sorted(c["id"] for c in client.get("/v1/categories").json()),
+        "transactions": sorted(t["id"] for t in client.get("/v1/transactions?start=2026-01-01&end=2026-12-31").json()),
+        "budgets": sorted(b["category_id"] for b in client.get("/v1/budgets").json()),
+        "settings": client.get("/v1/settings").json(),
+    }
+
+
+def test_reset_only_touches_the_caller_ledger(monkeypatch):
+    """Reset/wipe satu pengguna tidak boleh menyentuh buku kas pengguna lain di server yang sama."""
+    from app.core.auth import clear_user_session_guards
+
+    clear_user_session_guards()
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    monkeypatch.setenv("OWNER_ID", str(uuid4()))
+    monkeypatch.setenv("SAMSAKU_ENV", "development")
+    monkeypatch.setenv("SAMSAKU_DEV_TOKEN", "reset-iso-token")
+
+    def override_db():
+        with Session(engine, expire_on_commit=False) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        with TestClient(app) as admin, TestClient(app) as member:
+            ok = admin.post(
+                "/v1/auth/setup-admin",
+                json={
+                    "display_name": "Admin",
+                    "email": "admin@example.com",
+                    "username": "admin",
+                    "password": "password123",
+                    "setup_token": "reset-iso-token",
+                },
+            )
+            assert ok.status_code in (200, 201), ok.text
+            code = admin.post("/v1/auth/invites", json={"note": "anggota", "expires_days": 7}).json()["code"]
+            reg = member.post(
+                "/v1/auth/register",
+                json={
+                    "invite_code": code,
+                    "display_name": "Anggota",
+                    "email": "anggota@example.com",
+                    "username": "anggota",
+                    "password": "password123",
+                },
+            )
+            assert reg.status_code in (200, 201), reg.text
+
+            _seed_for(admin, "A")
+            _seed_for(member, "B")
+            admin_before = _snapshot(admin)
+            member_before = _snapshot(member)
+            assert admin_before["transactions"] and member_before["transactions"]
+            assert set(admin_before["categories"]).isdisjoint(member_before["categories"])
+
+            # Anggota menghapus seluruh datanya: buku kas Admin tetap utuh.
+            wipe = member.post("/v1/data/reset", json={"mode": "wipe", "confirm": "WIPE SEMUA"})
+            assert wipe.status_code == 200, wipe.text
+            assert wipe.json()["deleted"]["accounts"] == len(member_before["accounts"])
+            assert _snapshot(member)["accounts"] == []
+            assert _snapshot(member)["transactions"] == []
+            assert _snapshot(admin) == admin_before
+
+            # Admin mereset sebagian datanya: data Anggota (yang mulai lagi) tidak ikut terhapus.
+            _seed_for(member, "B2")
+            member_again = _snapshot(member)
+            partial = admin.post(
+                "/v1/data/reset",
+                json={
+                    "mode": "partial",
+                    "confirm": "RESET",
+                    "reset_transactions": True,
+                    "clear_evidence": True,
+                    "zero_opening_balances": True,
+                    "clear_budgets": True,
+                },
+            )
+            assert partial.status_code == 200, partial.text
+            assert partial.json()["deleted"]["transactions"] == len(admin_before["transactions"])
+            assert partial.json()["zeroed_accounts"] == sum(1 for _id, ob in admin_before["accounts"] if ob is not None)
+            assert _snapshot(admin)["transactions"] == []
+            assert _snapshot(member) == member_again
+    finally:
+        app.dependency_overrides.clear()
+        clear_user_session_guards()
+        engine.dispose()

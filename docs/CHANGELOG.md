@@ -4,6 +4,43 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [5.3.0] — 2026-12-14
+
+### Rapikan design system: skala huruf, jarak, radius, lapisan
+
+- **Skala token baru di `web/styles/tokens.css`:** ukuran huruf `--fs-*` (10 sampai 32px plus ukuran cair untuk judul dan nominal), bobot `--fw-*` (500/600/700), jarak `--space-2` sampai `--space-32` (kelipatan 2px), radius `--radius-*`, lapisan `--z-*`, dan durasi koreografi `--dur-enter`/`--dur-stage`/`--dur-reveal`/`--dur-draw`.
+- **Semua CSS memakai skala itu:** 36 ukuran huruf berbeda (termasuk setengah piksel seperti 12,5px) dipetakan ke 13 langkah; 34 nilai jarak menjadi kelipatan 2px (nilai ganjil turun 1px); radius 99px/999px menjadi `--radius-pill`; `--radius-control` 13px menjadi 12px. Angka mentah di `style={{}}` TSX ikut diganti token. Perbedaan tampilan hanya 1px di beberapa tempat.
+- **Token warna dirapikan:** alias tak terpakai (`--bg-canvas`, `--bg-surface`, `--bg-subtle`, `--serif`, `--brass-base`) dihapus; warna amber dan hijau bawaan Tailwind (`--amber-*`, `--positive-accent`, `--hero-income-fg`, `--hero-expense-fg`) diganti token botani `--warn-*`, `--income-fg`, dan pasangan baru `--warn-solid-bg`/`--warn-solid-fg` yang ikut berubah di mode gelap.
+- **Perbaikan:** tombol `btn ghost` (tampil/sembunyikan sandi di Cadangan & Pulihkan) kini punya gaya; sebelumnya kelas itu tidak ada di CSS.
+- Tes penjaga baru `web/tests/design-scale.test.ts` menolak nilai mentah, `var(--token)` yang tidak terdefinisi, dan kelas tombol tanpa gaya. Aturannya di `docs/UI_UX_RULES.md` §2.9 dan §3.8.
+
+### Perbaikan keamanan sesi dan pemulihan cadangan
+
+- **Sesi yang sudah dicabut tidak hidup lagi setelah server restart.** Pengecekan nonaktif/ganti password memakai cache di memori; setelah API restart cache kosong dan cookie lama (berlaku 90 hari) diterima lagi, termasuk milik anggota yang sudah dinonaktifkan Admin. Kini bila cache kosong, server membaca status akun dari tabel `users` (1 query per akun per proses) dan menolak cookie bila pembacaan gagal.
+- **Pemulihan cadangan tahan *gzip bomb*:** isi `.samsaku.enc` dibuka maksimal 64 MB, jadi unggahan kecil yang mengembang jadi gigabyte tidak lagi bisa menghabiskan RAM dan mematikan API untuk semua pengguna.
+- **Pemulihan cadangan menolak rujukan ke data pengguna lain:** setiap foreign key dalam snapshot wajib menunjuk baris di dalam snapshot itu sendiri. Ikut diperbaiki: `budget_months.category_id` kini ikut dipetakan ulang saat memulihkan snapshot dari akun lain.
+- Tes regresi baru di `backend/tests/test_security_review.py`.
+
+### Rombak halaman Profil dan reset per user
+
+- **Profil baru:** kepala identitas (avatar inisial berbingkai kuningan, nama, `@username`, peran, jumlah dompet dan kategori, bulan bergabung) lalu kelompok berjudul Akun, Preferensi & keamanan, Anggota & undangan (Admin), dan Data & laporan. Form panjang diganti baris pengaturan yang membuka sheet: nama tampilan, ganti password (dengan ulangi password baru), dan Bot Telegram (langkah tautan + status `Tertaut`). Tombol `Keluar dari akun` pindah ke bawah halaman.
+- **Anggota & undangan:** anggota tampil dengan inisial, peran, dan status nonaktif; kode undangan menampilkan tanggal kedaluwarsa, dan menghapus kode kini dua langkah.
+- **Reset per user dipertegas:** reset dan wipe di server memang sudah disaring per akun; kini ada tes dua akun (`test_reset_only_touches_the_caller_ledger`) yang membuktikan wipe Anggota tidak menyentuh data Admin dan sebaliknya. Zona Bahaya menyebut `@username` yang direset, dan snapshot offline di perangkat dikosongkan setelah reset.
+- Gaya di `web/styles/profile.css`.
+
+### Rombak halaman Tabungan, Dompet, dan Anggaran
+
+- **Tabungan: satu kartu per target** (`GoalCard`, kisi 2 kolom di desktop) menggantikan baris bercincin. Tiap kartu menampilkan tenggat dan sisa bulannya (`Jun 2027 · 7 bln lagi`), nominal terkumpul dari target, bar progres, dan satu kalimat langkah berikutnya: saran setoran per bulan, `Kurang Rp…` untuk target tanpa tenggat, peringatan `lewat tenggat`, atau cap `Tercapai`. Target diurutkan dari tenggat terdekat; yang tercapai paling akhir dan tidak lagi menampilkan tombol `Sisihkan`.
+- **Dompet: bar komposisi kas likuid** di ringkasan memecah kas menjadi uang bebas, amplop tabungan, dan tagihan bulan ini, dengan penanda warna di tiap angka; angka amplop dan tagihan menjadi tautan ke Tabungan dan Tagihan.
+- **Dompet: satu kartu per dompet** (`WalletCard`) berisi saldo besar, porsi dompet terhadap kas likuid (bagian amplop berwarna emas), serta uang masuk dan keluar siklus ini. Ketuk kartu untuk melihat mutasi; `⋯` tetap membuka aksi dompet.
+- Judul seksi kedua halaman pindah ke kanvas dengan tombol aksi di kanan (di HP tetap satu baris); di desktop sel kosong diisi petak `Tambah target` / `Tambah dompet`.
+- **Anggaran dirombak:** dibuka ringkasan *Sisa anggaran bulan ini* dengan bar total, penanda hari ini, terpakai, total batas, dan jatah aman per hari. Judul *Batas per Kategori* pindah ke kanvas dengan ringkasan status (`n lewat batas · n perlu dijaga · n aman`).
+- **Perbaikan: bar total Anggaran di HP terjepit** jadi sekitar 20px karena teks di sebelahnya; kini keterangannya di bawah bar.
+- **Perbaikan: uang yang disisihkan ke tabungan tetap terlihat "belum dialokasikan".** *Rencana Bulan Ini* dulu hanya menghitung saran setoran target bertanggal, jadi target tanpa tanggal selalu Rp0, menyisihkan justru menurunkan saran setoran (sisa belum dialokasikan naik), dan setoran yang menuntaskan target hilang. Kini tiap target dihitung dari setoran siklus ini atau saran setoran sebelum setoran itu, mana yang lebih besar, dan barisnya menulis `Rp… sudah disisihkan bulan ini`. Butuh migrasi `0014` (`reserves.created_on`); `Tarik` kini mengambil dari setoran terbaru lebih dulu.
+- `GoalRow`, `GoalsPanel`, dan `ProgressRing` dihapus. Gaya di `web/styles/savings.css`, `web/styles/wallets.css` dan `web/styles/budgets.css` (baru), serta `web/styles/page-summary.css`.
+
+---
+
 ## [5.2.1] — 2026-12-13
 
 ### Enhance UI/UX gelombang D: koreografi gerak

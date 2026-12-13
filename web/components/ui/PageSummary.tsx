@@ -1,18 +1,34 @@
 "use client";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { BalancePrivacyToggle } from "./Money";
+
+/** Warna seri grafik untuk bar komposisi dan penanda di labelnya (UI_UX_RULES §1.8: urutan tetap). */
+export type SummarySwatch = 1 | 2 | 3;
 
 export type PageSummaryItem = {
     label: string;
     value: ReactNode;
     /** Colour the value only when the sign carries meaning (gain/loss); everything else stays `--ink`. */
     tone?: "pos" | "neg";
+    /** Penanda warna yang menghubungkan angka ini dengan potongannya di bar komposisi. */
+    swatch?: SummarySwatch;
+    /** Bila ada, nilai menjadi tautan ke halaman yang merinci angka ini. */
+    onClick?: () => void;
+    /** Nama tujuan tautan untuk pembaca layar, mis. `Buka Tabungan`. */
+    linkLabel?: string;
+};
+
+export type SummaryComposition = {
+    ariaLabel: string;
+    parts: { key: string; pct: number; swatch: SummarySwatch }[];
 };
 
 /**
  * Light page summary on the canvas (Tagihan, Dompet, Aset, Tabungan). The dark pine Hero is reserved for
  * Beranda (UI_UX_RULES §1 Panduan, §5.2); other pages open with this quieter block: label, one big number,
- * an optional action on the right, an optional progress line, then up to three supporting figures.
+ * an optional action on the right, an optional progress line or composition bar (whose segments are the
+ * supporting figures below it, linked by colour swatches), then up to three supporting figures.
  */
 export function PageSummary({
     label,
@@ -20,13 +36,23 @@ export function PageSummary({
     privacy = false,
     action,
     progress,
+    composition,
     items,
 }: {
     label: string;
     amount: ReactNode;
     privacy?: boolean;
     action?: ReactNode;
-    progress?: { pct: number; caption: string; ariaLabel: string };
+    progress?: {
+        pct: number;
+        caption: string;
+        ariaLabel: string;
+        /** Warna bar (`budgetTone`): aman, mendekati, atau lewat. Bawaan `safe`. */
+        tone?: "safe" | "warn" | "over";
+        /** Penanda "batas wajar hari ini" dalam persen lebar bar, mis. persen hari siklus yang sudah lewat. */
+        marker?: number;
+    };
+    composition?: SummaryComposition;
     items: PageSummaryItem[];
 }) {
     return (
@@ -43,17 +69,39 @@ export function PageSummary({
             </div>
             {progress && (
                 <div className="bar-line ps-progress" role="img" aria-label={progress.ariaLabel}>
-                    <span className="bar-track">
-                        <span className="bar bar-safe" style={{ width: `${Math.max(2, progress.pct)}%` }} />
+                    <span className={"bar-track" + (progress.marker != null ? " ps-progress-track" : "")}>
+                        <span className={`bar bar-${progress.tone || "safe"}`} style={{ width: `${Math.max(2, progress.pct)}%` }} />
+                        {progress.marker != null && progress.marker > 0 && progress.marker < 100 && (
+                            <span className="pace-marker" style={{ left: `${progress.marker}%` }} />
+                        )}
                     </span>
                     <small>{progress.caption}</small>
+                </div>
+            )}
+            {composition && composition.parts.length > 0 && (
+                <div className="ps-composition" role="img" aria-label={composition.ariaLabel}>
+                    {composition.parts.map(p => (
+                        <span key={p.key} className={`ps-seg swatch-${p.swatch}`} style={{ flexGrow: Math.max(p.pct, 1.5) }} />
+                    ))}
                 </div>
             )}
             <dl className="ps-items">
                 {items.map(item => (
                     <div key={item.label} className="ps-item">
-                        <dt>{item.label}</dt>
-                        <dd className={item.tone ? `is-${item.tone}` : undefined}>{item.value}</dd>
+                        <dt>
+                            {item.swatch && <i className={`ps-swatch swatch-${item.swatch}`} aria-hidden="true" />}
+                            {item.label}
+                        </dt>
+                        <dd className={item.tone ? `is-${item.tone}` : undefined}>
+                            {item.onClick ? (
+                                <button type="button" className="ps-link" onClick={item.onClick} aria-label={item.linkLabel}>
+                                    {item.value}
+                                    <ChevronRight size={14} aria-hidden="true" />
+                                </button>
+                            ) : (
+                                item.value
+                            )}
+                        </dd>
                     </div>
                 ))}
             </dl>

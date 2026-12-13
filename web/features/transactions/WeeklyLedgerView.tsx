@@ -72,7 +72,7 @@ export function WeeklyLedgerView({
                             </div>
                         </div>
                         {isOpen && (
-                            <div style={{ marginTop: 12 }}>
+                            <div style={{ marginTop: "var(--space-12)" }}>
                                 <TxList
                                     rows={w.items}
                                     accounts={accounts}

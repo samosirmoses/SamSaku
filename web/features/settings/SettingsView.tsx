@@ -62,6 +62,7 @@ export function SettingsView({
     setTab,
     hideSubtabs = false,
     appLock,
+    ownerLabel,
     onPickMonth,
     onOpenLogin,
     onToggleTheme,
@@ -75,6 +76,8 @@ export function SettingsView({
     setTab: (next: SettingsTab) => void;
     hideSubtabs?: boolean;
     appLock?: AppLockControl;
+    /** `@username` pemilik buku kas; dipakai Zona Bahaya untuk menegaskan reset hanya untuk akun ini. */
+    ownerLabel?: string;
     onPickMonth: (m: string) => void;
     onOpenLogin: () => void;
     onToggleTheme: (t: ThemeMode) => void;
@@ -158,7 +161,7 @@ export function SettingsView({
                 <div className="two-cols">
                     <section className="card">
                         <div className="section-title">
-                            <h2>Preferensi Siklus, Tema &amp; Dompet</h2>
+                            <h2>Siklus, tema &amp; dompet utama</h2>
                             <SettingsIcon size={18} />
                         </div>
                         <form className="form" onSubmit={submit}>
@@ -200,7 +203,7 @@ export function SettingsView({
                                     ))}
                                 </select>
                             </Field>
-                            <p className="muted" style={{ fontSize: 12 }}>
+                            <p className="muted" style={{ fontSize: "var(--fs-xs)" }}>
                                 Pratinjau periode <b>{monthLabel(cycleMonthForDate(today(), monthlyStartDay))}</b>:{" "}
                                 <b>{periodRangeLabel(cycleMonthForDate(today(), monthlyStartDay), monthlyStartDay)}</b>.
                             </p>
@@ -338,7 +341,7 @@ export function SettingsView({
                                 <h2>Data Contoh Sandbox</h2>
                                 <RotateCcw size={18} />
                             </div>
-                            <p className="muted" style={{ marginBottom: 12 }}>
+                            <p className="muted" style={{ marginBottom: "var(--space-12)" }}>
                                 Anda sedang berada di mode sandbox interaktif. Seluruh perubahan disimpan di browser
                                 lokal Anda.
                             </p>
@@ -347,7 +350,7 @@ export function SettingsView({
                             </button>
                         </section>
                     ) : (
-                        <DangerZone data={data} onDone={nextStartDay => onDone(nextStartDay)} />
+                        <DangerZone data={data} ownerLabel={ownerLabel} onDone={nextStartDay => onDone(nextStartDay)} />
                     )}
                 </div>
             )}

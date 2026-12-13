@@ -1,0 +1,217 @@
+/* === Dompet: kisi kartu dompet ===
+ * Tiap dompet satu kartu di kanvas: kode dompet, nama, saldo besar, bar porsi kas likuid berwarna kode dompet
+ * (bagian amplop tabungan berwarna emas seri 2), lalu uang masuk/keluar siklus ini. Warna dari token dan
+ * `resolveWalletBrand()` (UI_UX_RULES §1.1, §4.5). */
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.wallet-card {
+  position: relative;
+  padding: 0;
+  transition: border-color var(--dur-base) var(--ease-standard);
+}
+
+.wallet-card:hover:has(.wallet-card-main:not(:disabled)) {
+  border-color: color-mix(in srgb, var(--pine) 18%, transparent);
+}
+
+.wallet-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--space-18) var(--space-20) var(--space-16);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.wallet-card-main:disabled {
+  cursor: default;
+}
+
+.wallet-card-main:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.wallet-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  /* Ruang untuk tombol ⋯ yang menempel di pojok kanan atas. */
+  padding-right: 36px;
+}
+
+.wallet-card-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wallet-card-title strong {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallet-card-title small {
+  margin-top: 1px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-card-balance {
+  margin-top: var(--space-16);
+  font-size: var(--fs-5xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.7px;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-share {
+  display: flex;
+  height: 6px;
+  margin-top: var(--space-12);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--track-bg);
+}
+
+.wallet-share > span {
+  display: block;
+  height: 100%;
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.wallet-share-free {
+  background: var(--wallet-fg);
+}
+
+[data-theme="dark"] .wallet-share-free {
+  background: var(--wallet-dark-fg);
+}
+
+.wallet-share-reserved,
+.wallet-card-envelope i {
+  background: var(--chart-2);
+}
+
+.wallet-share.is-hidden > span {
+  visibility: hidden;
+}
+
+.wallet-card-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-10);
+  margin-top: var(--space-6);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-card-envelope {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+
+.wallet-card-envelope i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-2xs);
+}
+
+.wallet-card-flow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6) var(--space-16);
+  margin-top: var(--space-12);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--line);
+  min-height: 32px;
+}
+
+.wallet-card-flow > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wallet-card-flow small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.wallet-card-flow b {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-card-more {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+}
+
+@media (max-width: 440px) {
+  /* Transfer jadi tombol ikon ⇄ 44px supaya judul seksi muat satu baris. */
+  .wallet-transfer-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .wallet-transfer-btn .btn-text {
+    display: none;
+  }
+
+  .wallet-card-main {
+    padding: var(--space-16) var(--space-16) var(--space-14);
+  }
+
+  .wallet-card-balance {
+    margin-top: var(--space-14);
+    font-size: var(--fs-4xl);
+  }
+
+  .wallet-card-more {
+    top: 8px;
+    right: 6px;
+  }
+}

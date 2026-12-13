@@ -5,25 +5,25 @@
 /* HP sempit (<= 380px): label jenis "Transfer" tidak terpotong. */
 @media (max-width: 380px) {
   .quick-entry-form .entry-v4-topbar {
-    gap: 6px;
+    gap: var(--space-6);
   }
 
   .quick-entry-form .entry-v4-segments {
-    gap: 2px;
+    gap: var(--space-2);
   }
 
   .quick-entry-form .entry-v4-segments button {
-    padding: 0 2px;
+    padding: 0 var(--space-2);
   }
 
   .quick-entry-form .entry-v4-tools {
-    gap: 4px;
+    gap: var(--space-4);
   }
 }
 
 @media (max-width: 340px) {
   .quick-entry-form .entry-v4-segments button {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 }
 
@@ -38,11 +38,11 @@
 
   .quick-entry-form {
     --entry-amount-h: 46px;
-    gap: 4px;
+    gap: var(--space-4);
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) .sheet-handle-wrap {
-    padding: 6px 0 0;
+    padding: var(--space-6) 0 0;
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) .dialog-close-btn {
@@ -51,12 +51,12 @@
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) .dialog-header {
-    padding-top: 2px;
-    padding-bottom: 4px;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-4);
   }
 
   .dialog.sheet-dialog[open]:has(.quick-entry-form) > .dialog-body {
-    padding-top: 6px;
+    padding-top: var(--space-6);
   }
 
   .quick-entry-form .entry-v4-amount-stage {
@@ -78,23 +78,23 @@
   .quick-entry-form .entry-balance-hint {
     min-height: 18px;
     height: 18px;
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 
   .quick-entry-form .cat-grid-cell {
     min-height: 54px;
-    gap: 3px;
+    gap: var(--space-2);
   }
 
   .quick-entry-form .cat-grid-cell .cat-squircle {
     width: 28px;
     height: 28px;
     min-width: 28px;
-    border-radius: 9px;
+    border-radius: var(--radius-lg);
   }
 
   .quick-entry-form .cat-grid-cell > span:last-child {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     line-height: 1.15;
   }
 
@@ -105,8 +105,8 @@
 
   .quick-entry-form.numpad-open .entry-numpad,
   .quick-entry-form.numpad-open .numpad-grid {
-    padding: 4px;
-    gap: 4px;
+    padding: var(--space-4);
+    gap: var(--space-4);
   }
 
   .quick-entry-form.numpad-open .numpad-grid {
@@ -114,7 +114,7 @@
   }
 
   .entry-v4-submit-bar {
-    padding-top: 6px;
-    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    padding-top: var(--space-6);
+    padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
   }
 }

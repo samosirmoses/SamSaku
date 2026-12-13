@@ -80,7 +80,7 @@ export function ValuationModal({
     return (
         <Modal title={`Perbarui Nilai Pasar · ${account.name}`} onClose={onClose}>
             <form className="form" onSubmit={save}>
-                <p className="muted" style={{ fontSize: 13 }}>
+                <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
                     Modal / nilai buku tercatat: <b>{account.balance != null ? money(account.balance) : "Belum diatur"}</b>.
                     Pembaruan nilai pasar (<em>mark-to-market</em>) memperbarui Kekayaan Bersih tanpa mengotori laporan
                     Pemasukan atau Pengeluaran bulanan.
@@ -119,8 +119,8 @@ export function ValuationModal({
             </form>
 
             {history.length > 0 && (
-                <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-                    <small className="muted" style={{ display: "block", marginBottom: 8 }}>
+                <div style={{ marginTop: "var(--space-18)", paddingTop: "var(--space-14)", borderTop: "1px solid var(--line)" }}>
+                    <small className="muted" style={{ display: "block", marginBottom: "var(--space-8)" }}>
                         Riwayat valuasi terakhir
                     </small>
                     <div className="flat-list">

@@ -21,7 +21,7 @@ import { type Budget, type Data, money } from "../../lib/domain";
 import { BillsPanel } from "./BillsPanel";
 import { BudgetFormModal } from "./BudgetFormModal";
 import { BudgetTransferModal } from "./BudgetTransferModal";
-import { GoalsPanel } from "./GoalsPanel";
+import { GoalsBoard } from "../savings/GoalsBoard";
 
 export function BudgetsView({
     data,
@@ -135,7 +135,7 @@ export function BudgetsView({
                             </div>
                         </div>
                         {totalBudget > 0 && pacing && (
-                            <div className="pacing-strip" style={{ marginTop: 14 }}>
+                            <div className="pacing-strip" style={{ marginTop: "var(--space-14)" }}>
                                 <div className="bar-line">
                                     <span className="bar-track" style={{ height: 9 }}>
                                         <span
@@ -154,7 +154,7 @@ export function BudgetsView({
                                         <b>{totalPct}%</b> anggaran terpakai
                                     </small>
                                 </div>
-                                <div className="bar-line" style={{ marginTop: 6 }}>
+                                <div className="bar-line" style={{ marginTop: "var(--space-6)" }}>
                                     <span className="bar-track" style={{ height: 6 }}>
                                         <span
                                             className="bar bar-muted"
@@ -364,7 +364,7 @@ export function BudgetsView({
 
             {tab === "bills" && <BillsPanel data={data} onDone={onDone} />}
 
-            {tab === "goals" && <GoalsPanel data={data} onDone={onDone} />}
+            {tab === "goals" && <GoalsBoard data={data} onDone={onDone} />}
 
             {modalSpec && (
                 <BudgetFormModal

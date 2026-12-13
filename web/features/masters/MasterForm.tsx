@@ -203,7 +203,7 @@ export function MasterForm({
                         </select>
                     </Field>
                     <Field label="Pilih ikon kategori (opsional)">
-                        <div className="cat-grid-4col" style={{ maxHeight: 180, overflowY: "auto", padding: 2 }}>
+                        <div className="cat-grid-4col" style={{ maxHeight: 180, overflowY: "auto", padding: "var(--space-2)" }}>
                             {CATEGORY_ICON_CATALOG.map(spec => (
                                 <button key={spec.key} type="button" className={"cat-grid-cell" + (catIcon === spec.key ? " active" : "")} onClick={() => setCatIcon(spec.key)}>
                                     <CatIcon name={spec.label} icon={spec.key} size={17} squircle /><span>{spec.label}</span>

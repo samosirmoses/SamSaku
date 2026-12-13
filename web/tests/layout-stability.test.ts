@@ -152,7 +152,7 @@ describe("Anti layout shift Rencana, Harta, Kategori, Profil, Login (T5 / #69)",
         assert.doesNotMatch(goalFormTsx, /Menyimpan…/);
         // Hapus target dua langkah lewat FormActions (UI_UX_RULES §6.3), bukan window.confirm.
         assert.match(goalFormTsx, /destructive=\{/);
-        const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/GoalsPanel.tsx"), "utf8");
+        const goalsTsx = fs.readFileSync(path.join(WEB_DIR, "features/savings/GoalsBoard.tsx"), "utf8");
         assert.doesNotMatch(goalsTsx, /window\.confirm/);
 
         const schemeTsx = fs.readFileSync(path.join(WEB_DIR, "features/budgets/SchemeWizardModal.tsx"), "utf8");
@@ -292,7 +292,7 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
         assert.doesNotMatch(heroBlock, /padding\s*:[^;]*!important/);
         const mobile = shellCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
         assert.ok(mobile, "Blok Hero @media (max-width: 440px) tidak ditemukan di shell-hero.css");
-        assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*18px 18px 16px\s*;/);
+        assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*var\(--space-18\) var\(--space-18\) var\(--space-16\)\s*;/);
         const summaryCss = fs.readFileSync(path.join(STYLES_DIR, "page-summary.css"), "utf8");
         const summaryMobile = summaryCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
         assert.ok(summaryMobile, "Blok @media (max-width: 440px) tidak ditemukan di page-summary.css");
