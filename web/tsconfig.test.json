@@ -25,6 +25,7 @@
     "lib/analyticsCycle.ts",
     "lib/categoryTree.ts",
     "lib/budgetTone.ts",
+    "lib/dailyStrip.ts",
     "lib/demo.ts",
     "lib/api.ts",
     "lib/serverHealth.ts",

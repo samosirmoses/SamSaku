@@ -46,6 +46,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Panduan**
 
 - Sebagian besar layar berupa kanvas dan kartu. Pine dan emas hanya untuk hal yang perlu dilihat.
+- Permukaan pine gelap (Hero) hanya ada di Beranda, supaya tetap terasa sebagai pusat. Halaman lain (Tagihan, Dompet, Aset & Investasi, Tabungan) dibuka `PageSummary` terang di atas kanvas.
 - Hindari palet biru-abu dingin dan warna neon.
 
 ---
@@ -75,7 +76,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 **Wajib**
 
-1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah.
+1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah. Pengecualian: Beranda di layar `1080px` ke atas (`.page-body.is-home`) melebar sampai `1200px` untuk kolom kanan `300px` (§5.2).
 2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control` (tombol kecil `.btn.sm` memakai `12px`), wadah ikon `--radius-squircle`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
 3. Tidak ada kotak bergaris di dalam kotak bergaris. Item di dalam kartu dipisah jarak, latar `--paper-subtle`, atau satu garis `1px solid var(--line)`.
 4. Breakpoint yang dipakai: `440px`, `768px` (dan `769px` untuk `min-width`), `1080px`. Media query `max-height` boleh, dengan komentar alasannya.
@@ -106,7 +107,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Satu pekerjaan, satu halaman. Urutannya: Beranda, Transaksi, Rencana (Anggaran, Tagihan, Tabungan), Harta (Dompet, Aset & Investasi), Wawasan (Analisa, Kategori).
-2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Di HP (`440px` ke bawah) Hero memakai jarak ringkas dan baris tunggal terakhir arus kas (mis. `Sisa Kas Siklus`) tampil satu baris label-kiri nilai-kanan, supaya kartu berikutnya ikut terlihat di layar pertama.
+2. Beranda berisi tiga bagian saja: Hero, satu kartu pengingat (§3.7), dan 5 transaksi terakhir. Hero berisi nominal utama, paling banyak satu tautan di bawahnya, pita jatah harian siklus (`HeroPace`, selalu dirender bila ada `pacing` supaya tinggi Hero tetap), lalu `Uang masuk` dan `Uang keluar`. Di HP (`440px` ke bawah) Hero memakai jarak ringkas supaya kartu berikutnya ikut terlihat di layar pertama. Di desktop `1080px` ke atas Beranda boleh punya kolom kanan berisi tagihan jatuh tempo 7 hari dan 3 anggaran paling rawan; kolom ini tidak dirender di bawah `1080px` dan bukan kartu pengingat kedua.
 3. Desktop memakai sidebar berkelompok dengan badge jumlah tagihan jatuh tempo dan satu tombol utama `+ Catat`.
 4. Mobile memakai bar bawah lima slot: `Beranda`, `Transaksi`, `Catat` (tombol bulat `Plus` di tengah), `Anggaran`, `Menu`. Mengetuk `Catat` langsung membuka form Catat pada `Keluar`; tekan-lama (500ms) atau klik kanan membuka sheet aksi cepat (Scan, Beli aset, Bayar tagihan, Sisihkan tabungan, dan tiga jenis transaksi). Tombol `+ Catat` di sidebar desktop juga langsung membuka form. `Menu` membuka grid halaman lainnya dengan badge tagihan.
 5. Mobile tidak memakai menu hamburger. Halaman turunan seperti Profil menampilkan tombol `Kembali` dengan ikon `ArrowLeft` di kiri atas.

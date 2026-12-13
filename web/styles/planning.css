@@ -103,19 +103,6 @@
   font-size: 12.5px;
 }
 
-/* Hero progress line (on pine hero) */
-.hero-progress {
-  margin-top: 14px;
-}
-.hero-progress .bar-track {
-  background: color-mix(in srgb, var(--hero-fg-strong) 14%, transparent);
-}
-.hero-progress small {
-  color: color-mix(in srgb, var(--hero-fg) 75%, transparent);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 /* Month plan */
 .plan-income-row {
   width: 100%;

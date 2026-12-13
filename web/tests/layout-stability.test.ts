@@ -70,12 +70,16 @@ describe("Anti layout shift global (T3 / #67)", () => {
 });
 
 describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
-    it("menjaga slot hero-safe-pill dan hero-ratio-track di Beranda serta label stabil Simpan 1-Klik", () => {
+    it("menjaga tinggi Hero Beranda: pita jatah harian selalu dirender bila ada pacing, plus label stabil Simpan 1-Klik", () => {
         const dashboardTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/DashboardView.tsx"), "utf8");
-        assert.doesNotMatch(dashboardTsx, /\{showSafeDaily\s*&&\s*pacing\s*&&/);
-        assert.match(dashboardTsx, /hero-safe-pill\$\{showSafeDaily && pacing \? "" : " is-hidden"\}/);
-        assert.doesNotMatch(dashboardTsx, /\{\(s\.income > 0 \|\| s\.expense > 0\)\s*&&/);
-        assert.match(dashboardTsx, /hero-ratio-track\$\{hasFlow \? "" : " is-empty"\}/);
+        assert.doesNotMatch(dashboardTsx, /showSafeDaily/);
+        assert.match(dashboardTsx, /\{pacing && s\.start && s\.end && \(\s*<HeroPace/);
+
+        const paceTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/HeroPace.tsx"), "utf8");
+        // The sentence and caption change with the cycle state, but the strip itself is never conditional.
+        assert.match(paceTsx, /<span className="hero-pace-days" aria-hidden="true">/);
+        assert.doesNotMatch(paceTsx, /&&\s*\(\s*<span className="hero-pace-days"/);
+        assert.doesNotMatch(paceTsx, /return null/);
 
         const stripTsx = fs.readFileSync(path.join(WEB_DIR, "features/dashboard/SmartInsightStrip.tsx"), "utf8");
         assert.doesNotMatch(stripTsx, /Menyimpan…/);
@@ -83,11 +87,8 @@ describe("Anti layout shift Beranda, Transaksi, Analisa (T4 / #68)", () => {
         assert.match(stripTsx, /Simpan 1-Klik/);
 
         const allStylesCss = readCombinedStylesCss();
-        const hiddenPill = extractCssBlock(allStylesCss, ".hero-safe-pill.is-hidden");
-        assert.match(hiddenPill, /visibility\s*:\s*hidden\s*;/);
-
-        const emptyTrack = extractCssBlock(allStylesCss, ".hero-ratio-track.is-empty");
-        assert.match(emptyTrack, /visibility\s*:\s*hidden\s*;/);
+        const days = extractCssBlock(allStylesCss, ".hero-pace-days");
+        assert.match(days, /height\s*:\s*14px\s*;/);
     });
 
     it("menjaga slot tab, tombol hapus pencarian, jumlah transaksi, dan error lintas siklus di Transaksi", () => {
@@ -289,6 +290,9 @@ describe("Catat Transaksi: target sentuh 44px & anti-geser pesan error (T8 / #72
         const mobile = shellCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
         assert.ok(mobile, "Blok Hero @media (max-width: 440px) tidak ditemukan di shell-hero.css");
         assert.match(mobile[1], /\.hero\.clean-hero\s*\{[^}]*padding\s*:\s*18px 18px 16px\s*;/);
-        assert.match(mobile[1], /\.hero-cf-item:nth-child\(odd\):last-child\s*\{[^}]*grid-column\s*:\s*1 \/ -1\s*;/);
+        const summaryCss = fs.readFileSync(path.join(STYLES_DIR, "page-summary.css"), "utf8");
+        const summaryMobile = summaryCss.match(/@media\s*\(max-width:\s*440px\)\s*\{([\s\S]*?)\n\}/);
+        assert.ok(summaryMobile, "Blok @media (max-width: 440px) tidak ditemukan di page-summary.css");
+        assert.match(summaryMobile[1], /\.ps-item:nth-child\(odd\):last-child\s*\{[^}]*grid-column\s*:\s*1 \/ -1\s*;/);
     });
 });

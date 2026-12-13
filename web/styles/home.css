@@ -1,0 +1,211 @@
+/* === Beranda: pita jatah harian di Hero, tautan kas likuid, dan kolom kanan desktop === */
+
+.hero-sub-link {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--hero-fg-strong) 72%, transparent);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.hero-sub-link:hover {
+  color: var(--hero-fg-strong);
+  text-decoration: underline;
+}
+
+/* Pita jatah harian: satu segmen per hari siklus, langsung di atas permukaan Hero (tanpa kotak di dalam kotak, §3.3). */
+.hero-pace {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hero-fg);
+  text-align: left;
+}
+
+.hero-pace:hover .hero-pace-line > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-pace-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hero-fg-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-pace-tail {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--hero-fg) 74%, transparent);
+}
+
+.hero-pace-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  margin: 10px 0 8px;
+}
+
+.pace-day {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--hero-fg-strong) 12%, transparent);
+}
+
+.pace-day.is-under {
+  background: color-mix(in srgb, var(--brass-bright) 82%, transparent);
+}
+
+.pace-day.is-over {
+  background: var(--hero-pace-over);
+}
+
+.pace-day.is-plain {
+  background: color-mix(in srgb, var(--hero-fg-strong) 34%, transparent);
+}
+
+.pace-day.is-today {
+  height: 14px;
+  background: var(--hero-fg-strong);
+}
+
+.hero-pace-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--hero-fg) 74%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--brass-bright) 82%, transparent);
+}
+
+/* Kolom kanan hanya di desktop lebar; di bawah 1080px kartu pengingat (§3.7) yang mewakilinya. */
+.dashboard-aside {
+  display: none;
+}
+
+.aside-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.aside-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.aside-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.aside-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aside-row-main strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aside-row-main small {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.aside-row-main small.is-late {
+  color: var(--expense-fg);
+}
+
+.aside-amt {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.aside-list li.aside-budget {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.aside-budget .aside-row-main {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aside-budget .bar-track {
+  flex: none;
+}
+
+.aside-foot,
+.aside-empty {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.aside-empty {
+  margin: 0;
+}
+
+@media (min-width: 1080px) {
+  .page-body.is-home {
+    max-width: 1200px;
+  }
+
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .dashboard-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 86px;
+  }
+}

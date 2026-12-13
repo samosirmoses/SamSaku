@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from "lucide-react";
-import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
+import { PageSummary, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
 import { ValuationModal } from "./ValuationModal";
@@ -33,37 +33,25 @@ export function AssetsPage({
 
     return (
         <div className="stack" style={{ gap: 20 }}>
-            <section className="hero clean-hero">
-                <div className="clean-hero-main">
-                    <div className="hero-balance-col">
-                        <div className="hero-eyebrow-row">
-                            <p className="hero-eyebrow">Nilai aset &amp; investasi</p>
-                            <BalancePrivacyToggle variant="hero" />
-                        </div>
-                        <h2>{fmtBalance(wealth?.asset_balance ?? 0)}</h2>
-                    </div>
-                    <button type="button" className="hero-safe-pill" onClick={() => onBuy()}>
+            <PageSummary
+                label="Nilai aset & investasi"
+                privacy
+                amount={fmtBalance(wealth?.asset_balance ?? 0)}
+                action={
+                    <button type="button" className="btn sm" onClick={() => onBuy()}>
                         <Plus size={14} /> Beli / Top-up
                     </button>
-                </div>
-                <div className="hero-cashflow-bar">
-                    <div className="hero-cf-item">
-                        <span>Modal Ditempatkan</span>
-                        <strong>{fmtBalance(cost)}</strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Imbal Hasil</span>
-                        <strong className={gain >= 0 ? "cf-in" : "cf-out"}>
-                            {gain >= 0 ? "+" : "−"}
-                            {fmtBalance(Math.abs(gain))} {cost > 0 ? `(${gainPct}%)` : ""}
-                        </strong>
-                    </div>
-                    <div className="hero-cf-item">
-                        <span>Porsi Kekayaan</span>
-                        <strong>{sharePct}%</strong>
-                    </div>
-                </div>
-            </section>
+                }
+                items={[
+                    { label: "Modal ditempatkan", value: fmtBalance(cost) },
+                    {
+                        label: "Imbal hasil",
+                        tone: gain > 0 ? "pos" : gain < 0 ? "neg" : undefined,
+                        value: `${gain >= 0 ? "+" : "−"}${fmtBalance(Math.abs(gain))}${cost > 0 ? ` (${String(gainPct).replace(".", ",")}%)` : ""}`,
+                    },
+                    { label: "Porsi kekayaan", value: `${sharePct}%` },
+                ]}
+            />
 
             <section className="card">
                 <div className="section-title">

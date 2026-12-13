@@ -231,7 +231,7 @@ function SamSakuAppInner() {
                     onRefresh={syncNow}
                 />
 
-                <div className="page-body">
+                <div className={`page-body${page === "home" ? " is-home" : ""}`}>
                     <AppStatusBanners
                         demoMode={demoMode}
                         offlineMode={offlineMode}
