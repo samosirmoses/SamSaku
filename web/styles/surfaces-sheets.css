@@ -55,11 +55,12 @@
   border-bottom: 0 !important;
 }
 
+/* Hover paints a wider tonal pill with a box-shadow spread instead of changing
+   padding/margin, so the amount column never moves sideways (§6.4). */
 .tx-list .tx:hover {
   background: var(--paper-subtle) !important;
-  border-radius: 14px !important;
-  padding-inline: 10px !important;
-  margin-inline: -6px;
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 6px var(--paper-subtle);
 }
 
 .tx-icon.transfer {
@@ -79,6 +80,13 @@
 
 .tx-list .tx-right {
   flex-shrink: 0;
+}
+
+.tx-list .tx-date {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Prevent implicit auto-track CSS Grid horizontal blowouts on narrow phones */

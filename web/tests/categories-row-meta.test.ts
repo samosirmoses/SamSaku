@@ -29,7 +29,7 @@ describe("categoryRowMeta", () => {
                 natureLabel: "Kebutuhan",
                 archived: true,
             }),
-            ["5 transaksi", "anggaran Rp1.5jt", "Kebutuhan", "diarsipkan"],
+            ["5 transaksi", "anggaran Rp1,5jt", "Kebutuhan", "diarsipkan"],
         );
     });
 });

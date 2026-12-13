@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { budgetBarClass, budgetTone } from "../lib/budgetTone";
 
 import {
     activeCategoryCount,
@@ -31,7 +32,30 @@ describe("categorySharePercent", () => {
     });
 });
 
+describe("budgetTone", () => {
+    it("memakai satu arti warna untuk status, laju, dan proyeksi", () => {
+        assert.equal(budgetTone({ status: "paused" }), "muted");
+        assert.equal(budgetTone({ status: "over" }), "over");
+        assert.equal(budgetTone({ status: "safe", remaining: -1 }), "over");
+        assert.equal(budgetTone({ status: "safe", overrun_state: "over" }), "over");
+        assert.equal(budgetTone({ status: "warning" }), "warn");
+        assert.equal(budgetTone({ status: "safe", pace: "fast" }), "warn");
+        assert.equal(budgetTone({ status: "safe", overrun_state: "will_overrun" }), "warn");
+        assert.equal(budgetTone({ status: "safe", pace: "on_track", overrun_state: "ok" }), "ok");
+        assert.equal(budgetBarClass({ status: "safe", pace: "fast" }), "bar-warn");
+        assert.equal(budgetBarClass({ status: "safe" }), "bar-safe");
+        assert.equal(budgetBarClass({ status: "over" }), "bar-over");
+    });
+});
+
 describe("categoryBudgetBar", () => {
+    it("menandai kategori yang lajunya cepat sebagai warning, sama seperti Anggaran", () => {
+        assert.deepEqual(
+            categoryBudgetBar({ amount: 1_000_000, percent: 77, status: "safe", pace: "fast" }),
+            { percent: 77, status: "warning" },
+        );
+    });
+
     it("mengembalikan persen 0 bila nominal anggaran 0 sambil mempertahankan status", () => {
         assert.deepEqual(categoryBudgetBar({ amount: 0, percent: 80, status: "paused" }), {
             percent: 0,

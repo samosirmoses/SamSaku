@@ -1,4 +1,5 @@
 import { type Budget, type Category, type Transaction, compactMoney } from "../../lib/domain";
+import { budgetTone } from "../../lib/budgetTone";
 
 export type CategoryStat = { amount: number; count: number };
 
@@ -67,11 +68,16 @@ export type BudgetBarState = {
     status: Budget["status"];
 };
 
-/** Clamp a budget's bar percentage to 0–100 while preserving Budget.status; returns 0 when budget amount <= 0. */
-export function categoryBudgetBar(budget: Pick<Budget, "amount" | "percent" | "status">): BudgetBarState {
+/** Clamp a budget's bar percentage to 0–100 (0 when amount <= 0); status follows `budgetTone` so pace/projection warnings match Anggaran & Analisa. */
+export function categoryBudgetBar(
+    budget: Pick<Budget, "amount" | "percent" | "status"> & Partial<Pick<Budget, "remaining" | "pace" | "overrun_state">>,
+): BudgetBarState {
     const raw = budget.amount > 0 && Number.isFinite(budget.percent) ? budget.percent : 0;
     const percent = Math.min(100, Math.max(0, raw));
-    return { percent, status: budget.status };
+    const tone = budgetTone(budget);
+    const status: Budget["status"] =
+        tone === "muted" ? "paused" : tone === "over" ? "over" : tone === "warn" ? "warning" : "safe";
+    return { percent, status };
 }
 
 /** Check whether a previous-cycle category map contains any non-zero data. */

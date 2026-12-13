@@ -51,7 +51,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                     </div>
                     <div className="hero-cf-item">
                         <span>Sudah dibayar</span>
-                        <strong className="cf-in">{money(paid)}</strong>
+                        <strong className={paid > 0 ? "cf-in" : ""}>{money(paid)}</strong>
                     </div>
                     <div className="hero-cf-item">
                         <span>Sisa utang cicilan</span>
@@ -67,8 +67,6 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                     </div>
                 )}
             </section>
-
-            <ErrorNote message={actions.error} reserveSpace />
 
             {bills.length === 0 && (
                 <section className="card empty-hint-box">
@@ -105,13 +103,13 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                         </small>
                                     </span>
                                     <span className="bill-line-amount">{money(b.amount)}</span>
-                                    <ChevronRight size={15} className="muted" />
+                                    <ChevronRight size={15} className="muted bill-line-chevron" />
                                 </button>
                                 {/* One-tap pay only for bills due now or this cycle; later ones go through the detail sheet. */}
                                 {b.active && key !== "later" && (
                                     <button
                                         type="button"
-                                        className="btn sm primary bill-line-pay"
+                                        className="btn sm bill-line-pay"
                                         disabled={actions.busyId === b.id}
                                         aria-busy={actions.busyId === b.id || undefined}
                                         onClick={() => pay(b)}
@@ -121,8 +119,8 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                                             <Loader2 size={14} className="spin-icon" aria-hidden="true" />
                                         ) : (
                                             <Check size={14} />
-                                        )}{" "}
-                                        Lunas
+                                        )}
+                                        <span className="bill-line-pay-label">Lunas</span>
                                     </button>
                                 )}
                             </div>
@@ -130,6 +128,9 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                     </div>
                 </section>
             ))}
+
+            {/* Reserved at the end so the empty slot never opens a gap between the summary and the list (§6.4). */}
+            <ErrorNote message={actions.error} reserveSpace />
 
             {detail && (
                 <BillDetailSheet

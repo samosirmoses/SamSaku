@@ -1,4 +1,5 @@
 "use client";
+import { ChevronRight } from "lucide-react";
 import type { Account, Data } from "../../lib/domain";
 import { BalancePrivacyToggle } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
@@ -33,13 +34,13 @@ export function WealthView({
                     <div className="clean-hero-main">
                         <div className="hero-balance-col">
                             <div className="hero-eyebrow-row">
-                                <p className="hero-eyebrow">Kas Likuid</p>
+                                <p className="hero-eyebrow">Kas likuid</p>
                                 <BalancePrivacyToggle variant="hero" />
                             </div>
                             <h2>{fmtBalance(wealth.liquid_balance)}</h2>
                         </div>
                         <button type="button" className="hero-safe-pill" onClick={onOpenAssets}>
-                            Kekayaan bersih {fmtBalance(wealth.net_worth)} →
+                            Kekayaan bersih {fmtBalance(wealth.net_worth)} <ChevronRight size={14} aria-hidden="true" />
                         </button>
                     </div>
                     <div className="hero-cashflow-bar">
@@ -62,6 +63,7 @@ export function WealthView({
             <AccountsSection
                 data={data}
                 scope="liquid"
+                showTotals={!wealth}
                 onEdit={onEditAccount}
                 onReconcile={onReconcileAccount}
                 onTransfer={onTransfer}

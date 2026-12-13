@@ -12,11 +12,17 @@ export function money(v: number): string {
     return v < 0 ? `−${formatted}` : formatted;
 }
 
+/** One-decimal Indonesian number: comma is the decimal separator ("2,6"), never a dot. */
+function oneDecimalId(n: number): string {
+    return n.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+}
+
+/** Short Rupiah for tight spaces and projections: Rp2,6jt, Rp128rb, Rp1,2M. */
 export function compactMoney(v: number): string {
     const abs = Math.abs(v);
     const sign = v < 0 ? "−" : "";
-    if (abs >= 1_000_000_000) return sign + "Rp" + (abs / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "M";
-    if (abs >= 1_000_000) return sign + "Rp" + (abs / 1_000_000).toFixed(1).replace(/\.0$/, "") + "jt";
+    if (abs >= 1_000_000_000) return sign + "Rp" + oneDecimalId(abs / 1_000_000_000) + "M";
+    if (abs >= 1_000_000) return sign + "Rp" + oneDecimalId(abs / 1_000_000) + "jt";
     if (abs >= 1_000) return sign + "Rp" + Math.round(abs / 1_000) + "rb";
     return money(v);
 }

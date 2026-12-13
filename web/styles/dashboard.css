@@ -200,12 +200,6 @@
   background: var(--paper);
 }
 
-.wvc-icon.sm {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-}
-
 .wsp-meta {
   display: grid;
   gap: 1px;
