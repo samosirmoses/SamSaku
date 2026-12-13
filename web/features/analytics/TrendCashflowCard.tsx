@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import { scaleBand, scaleLinear } from "@visx/scale";
 import { Bar, BarRounded } from "@visx/shape";
 import { CHART_SERIES, ChartBox, ChartLegend, GridRows, tickMoney } from "../../components/charts/chartKit";
@@ -112,7 +113,7 @@ export function TrendCashflowCard({
                                 const isSel = idx === activeIdx;
                                 const label = shortMonthLabel(p.month);
                                 return (
-                                    <g key={p.month} className={`chart-col${running ? " is-running" : ""}`}>
+                                    <g key={p.month} className={`chart-col${running ? " is-running" : ""}`} style={{ "--i": idx } as CSSProperties}>
                                         {isSel && <rect x={x0 - x.step() * 0.12} y={-6} width={x.bandwidth() + x.step() * 0.24} height={innerH + 6} rx={8} className="chart-col-active" />}
                                         {(["income", "expense"] as const).map(key => {
                                             const v = p[key];
@@ -129,7 +130,7 @@ export function TrendCashflowCard({
                                                     radius={Math.min(4, barW / 2)}
                                                     top
                                                     fill={key === "income" ? INCOME : EXPENSE}
-                                                    className="chart-bar"
+                                                    className="chart-bar chart-rise"
                                                 />
                                             );
                                         })}

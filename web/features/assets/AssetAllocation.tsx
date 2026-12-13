@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Group } from "@visx/group";
 import { Pie } from "@visx/shape";
 import { CHART_OTHER, CHART_SERIES } from "../../components/charts/chartKit";
@@ -53,11 +53,12 @@ export function AssetAllocation({ assets }: { assets: Account[] }) {
                         <Group top={r} left={r}>
                             <Pie data={slices} pieValue={d => d.value} outerRadius={r - 2} innerRadius={r - 20} padAngle={0.02} cornerRadius={3} pieSort={null}>
                                 {pie =>
-                                    pie.arcs.map(arc => (
+                                    pie.arcs.map((arc, i) => (
                                         <path
                                             key={arc.data.key}
                                             d={pie.path(arc) || ""}
                                             fill={arc.data.color}
+                                            style={{ "--i": i } as CSSProperties}
                                             className={`asset-alloc-arc${active && active.key !== arc.data.key ? " is-dim" : ""}`}
                                             onPointerEnter={e => e.pointerType === "mouse" && setActiveKey(arc.data.key)}
                                             onPointerLeave={e => e.pointerType === "mouse" && setActiveKey(null)}

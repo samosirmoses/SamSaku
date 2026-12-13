@@ -1,0 +1,197 @@
+/* === Koreografi (UI_UX_RULES.md §9.4) ===
+ * Gerak yang ditata sebagai satu urutan, bukan efek terpisah:
+ * 1. halaman dibuka: blok muncul berurutan dari atas (PageStage.tsx memberi .reveal → .is-in → .is-done);
+ * 2. blok di bawah lipatan muncul saat digulir masuk layar, dan gerak di dalamnya (baris, bar, grafik)
+ *    menunggu bloknya tampil;
+ * 3. grafik tergambar: batang naik dari garis dasar berurutan, garis ditarik dari kiri, cincin berputar masuk;
+ * 4. Hero Beranda: pita hari naik satu per satu dan kilau kuningan lewat sekali per sesi.
+ * Hanya transform, opacity, dan tarikan garis SVG. Tanpa pantulan, tanpa pengulangan, mati di reduced motion. */
+
+/* 1–2. Panggung halaman. Blok yang belum tampil disembunyikan hanya bila JS sudah memberinya .reveal,
+ * jadi tanpa JS semuanya tetap terlihat. */
+.page-stage .reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+}
+
+.page-stage .reveal.is-in:not(.is-done) {
+  animation: samsakuReveal 560ms var(--ease-out) both;
+}
+
+@keyframes samsakuReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Gerak di dalam blok (baris .cascade, bar progres, cincin, grafik) ditahan sampai bloknya tampil. */
+.page-stage .reveal:not(.is-in) *,
+.page-stage .reveal-hold:not(.is-in) * {
+  animation-play-state: paused;
+}
+
+/* 3. Grafik tergambar sekali saat tampil. */
+.chart-rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: samsakuBarRise 620ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 45ms + 80ms);
+}
+
+@keyframes samsakuBarRise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.chart-draw {
+  stroke-dasharray: 1;
+  animation: samsakuLineDraw 900ms var(--ease-out) 120ms backwards;
+}
+
+@keyframes samsakuLineDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart-fill-in {
+  animation: samsakuChartFade 640ms var(--ease-out) 420ms backwards;
+}
+
+@keyframes samsakuChartFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.asset-alloc-ring svg {
+  animation: samsakuRingIn 900ms var(--ease-out) backwards;
+}
+
+@keyframes samsakuRingIn {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.86);
+  }
+}
+
+.asset-alloc-arc {
+  animation: samsakuChartFade 420ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 70ms + 120ms);
+}
+
+/* 4. Hero Beranda. Pita jatah harian: segmen naik dari bawah berurutan, hari ini paling akhir terasa. */
+.hero-pace-days .pace-day {
+  transform-origin: 50% 100%;
+  animation: samsakuDayRise 420ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 31) * 14ms + 160ms);
+}
+
+@keyframes samsakuDayRise {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+/* Kilau kuningan lewat sekali saat Hero pertama tampil di sesi ini (DashboardView memberi .is-intro). */
+.hero.is-intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--brass-bright) 14%, transparent) 48%,
+    color-mix(in srgb, var(--hero-fg-strong) 10%, transparent) 52%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+  animation: samsakuSheen 900ms var(--ease-out) 520ms forwards;
+}
+
+@keyframes samsakuSheen {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* Bar bawah HP: garis kuningan meluncur ke tab aktif (SegInk), ikon tab baru membesar halus. */
+.bottom-nav button {
+  position: relative;
+}
+
+.bottom-nav .seg-ink {
+  inset: -4px auto auto 50%;
+  z-index: 0;
+  width: 26px;
+  height: 3px;
+  margin-left: -13px;
+  border-radius: 0 0 3px 3px;
+  background: var(--brass);
+}
+
+.bottom-nav .active > svg,
+.bottom-nav .active .bottom-nav-icon-wrap > svg {
+  animation: samsakuNavPop var(--dur-slow) var(--ease-out);
+}
+
+@keyframes samsakuNavPop {
+  from {
+    transform: scale(0.82);
+  }
+}
+
+/* Umpan balik ketuk pada baris yang bisa dibuka (baris transaksi diatur di motion.css §6). */
+button.analytics-cat-row,
+.list-action {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+button.analytics-cat-row:active,
+.list-action:active,
+.tx-list .tx:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-stage .reveal:not(.is-in) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .page-stage .reveal.is-in:not(.is-done),
+  .chart-rise,
+  .chart-draw,
+  .chart-fill-in,
+  .asset-alloc-ring svg,
+  .asset-alloc-arc,
+  .hero-pace-days .pace-day,
+  .hero.is-intro::after,
+  .bottom-nav .active > svg,
+  .bottom-nav .active .bottom-nav-icon-wrap > svg {
+    animation: none;
+  }
+
+  .hero.is-intro::after {
+    content: none;
+  }
+
+  button.analytics-cat-row:active,
+  .list-action:active,
+  .tx-list .tx:active {
+    transform: none;
+  }
+}

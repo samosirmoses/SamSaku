@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import { buildDailyStrip } from "../../lib/dailyStrip";
 import { type Budget, type CyclePacing, type Transaction, money } from "../../lib/domain";
 
@@ -64,7 +64,7 @@ export function HeroPace({
             </span>
             <span className="hero-pace-days" aria-hidden="true">
                 {strip.days.map((d, i) => (
-                    <span key={i} className={`pace-day is-${d}`} />
+                    <span key={i} className={`pace-day is-${d}`} style={{ "--i": i } as CSSProperties} />
                 ))}
             </span>
             <span className="hero-pace-caption" aria-hidden="true">

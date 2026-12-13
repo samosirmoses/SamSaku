@@ -22,7 +22,7 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
             <PageSummary
                 label="Terkumpul di amplop"
                 privacy
-                amount={<RollingMoney value={reserved} scope="balance" />}
+                amount={<RollingMoney value={reserved} scope="balance" intro="savings" />}
                 action={
                     target > 0 ? (
                         <Medallion className="savings-medallion" value={pct} headline={`${Math.min(100, Math.round(pct))}%`} caption="tercapai" ariaLabel={`${Math.min(100, Math.round(pct))}% dari total target terkumpul`} />

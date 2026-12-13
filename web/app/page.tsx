@@ -5,6 +5,7 @@ import { BottomNav, NavSheets, countDueBills } from "../components/layout/Mobile
 import { AppDialogs, type Dialog, type EntryPreset } from "../components/layout/AppDialogs";
 import { AppStatusBanners, ToastBar, type ToastData } from "../components/layout/AppStatusBanners";
 import { PageContent } from "../components/layout/PageContent";
+import { PageStage } from "../components/layout/PageStage";
 import { ErrorNote } from "../components/ui";
 import { AppLockOverlay } from "../features/auth/AppLockOverlay";
 import { AuthScreen } from "../features/auth/AuthScreen";
@@ -243,7 +244,7 @@ function SamSakuAppInner() {
                         onFlushOutbox={() => void flushOutbox()}
                     />
 
-                    <div className="page-stage" key={page}>
+                    <PageStage key={page}>
                     <PageHeader
                         page={page}
                         month={month}
@@ -311,7 +312,7 @@ function SamSakuAppInner() {
                             onSelectCategory={setSelectedCategory}
                         />
                     )}
-                    </div>
+                    </PageStage>
                 </div>
             </main>
 

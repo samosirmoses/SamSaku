@@ -238,10 +238,13 @@ export function SpendingPaceChart({
                                 />
                             )
                         )}
-                        {area && <path d={area} fill="url(#paceFill)" />}
+                        {area && <path key={`a-${option?.key}`} d={area} fill="url(#paceFill)" className="chart-fill-in" />}
                         {line && (
                             <path
+                                key={`l-${option?.key}`}
                                 d={line}
+                                pathLength={1}
+                                className="chart-draw"
                                 fill="none"
                                 stroke={tone}
                                 strokeWidth="2.8"
