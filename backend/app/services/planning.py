@@ -6,7 +6,7 @@ from datetime import date, datetime
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, literal, select, update
 from sqlalchemy.orm import Session
 
 from ..core.config import JAKARTA
@@ -22,14 +22,31 @@ def today() -> date:
     return datetime.now(JAKARTA).date()
 
 
-def _goal_payload(goal: Goal, reserved: int, allocations: list[dict], day: date) -> dict:
+def _months_left(target_date: date, day: date) -> int:
+    days_left = (target_date - day).days
+    return max(1, (days_left + 29) // 30) if days_left > 0 else 1
+
+
+def _goal_payload(
+    goal: Goal, reserved: int, allocations: list[dict], day: date, set_aside_cycle: int | None = None
+) -> dict:
     remaining_target = max(0, goal.target - reserved)
     percent = min(100, (reserved * 100 + goal.target // 2) // goal.target) if goal.target > 0 else 0
     monthly_suggestion: int | None = None
     if goal.target_date and remaining_target > 0:
-        days_left = (goal.target_date - day).days
-        months_left = max(1, (days_left + 29) // 30) if days_left > 0 else 1
+        months_left = _months_left(goal.target_date, day)
         monthly_suggestion = (remaining_target + months_left - 1) // months_left
+    extra: dict = {}
+    if set_aside_cycle is not None:
+        # Jatah tabungan siklus ini: yang sudah disisihkan siklus ini, atau saran setoran dihitung dari sisa
+        # target sebelum setoran siklus ini (supaya menyisihkan tidak menurunkan jatahnya), mana yang lebih besar.
+        cycle_plan = set_aside_cycle
+        if goal.target_date:
+            remaining_before = max(0, goal.target - (reserved - set_aside_cycle))
+            if remaining_before > 0:
+                months_left = _months_left(goal.target_date, day)
+                cycle_plan = max(cycle_plan, (remaining_before + months_left - 1) // months_left)
+        extra = {"set_aside_cycle": set_aside_cycle, "cycle_plan": cycle_plan}
     return {
         **columns(goal),
         "reserved": reserved,
@@ -37,6 +54,7 @@ def _goal_payload(goal: Goal, reserved: int, allocations: list[dict], day: date)
         "percent": percent,
         "monthly_suggestion": monthly_suggestion,
         "allocations": allocations,
+        **extra,
     }
 
 
@@ -46,7 +64,10 @@ def list_goals_with_reserves(
     as_of: date | None = None,
     *,
     accounts_map: dict[str, Account] | None = None,
+    cycle: tuple[date, date] | None = None,
 ) -> list[dict]:
+    """Goals with their reserved totals. With `cycle`, each goal also carries `set_aside_cycle` (amount set aside
+    in that cycle and still kept) and `cycle_plan` (this cycle's savings share for the month plan), in the same query."""
     day = as_of or today()
     goal_rows = list(rows(db, Goal, owner_id))
     if not goal_rows:
@@ -56,18 +77,30 @@ def list_goals_with_reserves(
         if accounts_map is not None
         else {a.id: a.name for a in rows(db, Account, owner_id)}
     )
+    in_cycle = (
+        case((Reserve.created_on.between(cycle[0], cycle[1]), Reserve.remaining), else_=0)
+        if cycle
+        else literal(0)
+    )
     grouped = db.execute(
-        select(Reserve.goal_id, Reserve.account_id, func.coalesce(func.sum(Reserve.remaining), 0))
+        select(
+            Reserve.goal_id,
+            Reserve.account_id,
+            func.coalesce(func.sum(Reserve.remaining), 0),
+            func.coalesce(func.sum(in_cycle), 0),
+        )
         .where(Reserve.owner_id == owner_id, Reserve.goal_id.is_not(None), Reserve.remaining > 0)
         .group_by(Reserve.goal_id, Reserve.account_id)
     ).all()
     totals: dict[str, int] = defaultdict(int)
+    cycle_totals: dict[str, int] = defaultdict(int)
     allocs_by_goal: dict[str, list[dict]] = defaultdict(list)
-    for goal_id, acc_id, amt in grouped:
+    for goal_id, acc_id, amt, cycle_amt in grouped:
         val = int(amt or 0)
         if val <= 0 or not goal_id:
             continue
         totals[goal_id] += val
+        cycle_totals[goal_id] += int(cycle_amt or 0)
         allocs_by_goal[goal_id].append(
             {
                 "account_id": acc_id,
@@ -81,6 +114,7 @@ def list_goals_with_reserves(
             totals.get(g.id, 0),
             sorted(allocs_by_goal.get(g.id, []), key=lambda item: -item["amount"]),
             day,
+            cycle_totals.get(g.id, 0) if cycle else None,
         )
         for g in goal_rows
     ]
@@ -165,6 +199,7 @@ def allocate_goal_funds(db: Session, owner_id: str, key: str, data: GoalTransfer
             remaining=data.amount,
             category_ids=[],
             expires=None,
+            created_on=day,
         )
     )
     db.flush()
@@ -185,7 +220,8 @@ def release_goal_funds(db: Session, owner_id: str, key: str, data: GoalTransferI
                 Reserve.account_id == account.id,
                 Reserve.remaining > 0,
             )
-            .order_by(Reserve.application_id.is_not(None), Reserve.id)
+            # Tarik dari setoran terbaru dulu, supaya menarik dana siklus ini membatalkan setoran siklus ini.
+            .order_by(Reserve.application_id.is_not(None), Reserve.created_on.is_(None), Reserve.created_on.desc(), Reserve.id)
         ).all()
     )
     avail = sum(r.remaining for r in open_reserves)
@@ -409,6 +445,7 @@ def plan_allocation(db: Session, owner_id: str, scheme_id: str, data: ApplyIn, p
                     remaining=take,
                     category_ids=rule.get("category_ids", []),
                     expires=None if rule.get("rollover") or rule.get("goal_id") else expires,
+                    created_on=data.date,
                 )
             )
             needed -= take

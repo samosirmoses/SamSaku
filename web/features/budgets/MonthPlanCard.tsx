@@ -3,10 +3,14 @@ import { Pencil, PiggyBank } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, FormActions, Modal, RollingMoney } from "../../components/ui";
 import { put } from "../../lib/api";
-import { formatDots, money, parseDigits } from "../../lib/domain";
+import { compactMoney, formatDots, money, parseDigits } from "../../lib/domain";
 import type { MonthPlan } from "../../lib/planTypes";
 
-/** "Rencana Bulan Ini": income (expected vs actual) minus bills, savings and category budgets. */
+/**
+ * "Rencana Bulan Ini": income (expected vs actual) minus bills, savings and category budgets.
+ * Savings counts what was really set aside this cycle (or the suggested deposit when larger), so setting money
+ * aside never makes "Belum dialokasikan" grow.
+ */
 export function MonthPlanCard({
     plan,
     onOpenSavings,
@@ -67,25 +71,36 @@ export function MonthPlanCard({
             </div>
 
             <div className="flat-list plan-lines">
-                {segments.map(s => (
-                    <button
-                        key={s.key}
-                        type="button"
-                        className="paper-line plan-line"
-                        onClick={s.key === "bills" ? onOpenBills : s.key === "savings" ? onOpenSavings : undefined}
-                    >
-                        <span>
-                            <i className={"plan-dot " + s.cls} /> {s.label}
-                            {s.key === "bills" && plan.bills_in_budget > 0 && (
-                                <small className="muted"> · {money(plan.bills_in_budget)} sudah masuk anggaran</small>
-                            )}
-                        </span>
-                        <strong>
-                            {s.value > 0 ? "−" : ""}
-                            {money(s.value)}
-                        </strong>
-                    </button>
-                ))}
+                {segments.map(s => {
+                    const note =
+                        s.key === "bills" && plan.bills_in_budget > 0
+                            ? `${compactMoney(plan.bills_in_budget)} sudah di anggaran kategori`
+                            : s.key === "savings" && (plan.savings_set_aside || 0) > 0
+                              ? `${compactMoney(plan.savings_set_aside || 0)} sudah disisihkan bulan ini`
+                              : s.key === "savings" && s.value > 0
+                                ? "Saran setoran target"
+                                : "";
+                    return (
+                        <button
+                            key={s.key}
+                            type="button"
+                            className="paper-line plan-line"
+                            onClick={s.key === "bills" ? onOpenBills : s.key === "savings" ? onOpenSavings : undefined}
+                        >
+                            <span className="plan-line-label">
+                                <span>
+                                    <i className={"plan-dot " + s.cls} aria-hidden="true" />
+                                    {s.label}
+                                </span>
+                                {note && <small className="muted">{note}</small>}
+                            </span>
+                            <strong>
+                                {s.value > 0 ? "−" : ""}
+                                {money(s.value)}
+                            </strong>
+                        </button>
+                    );
+                })}
                 <div className="paper-line plan-line plan-total">
                     <span>{plan.unallocated < 0 ? "Kurang" : "Belum dialokasikan"}</span>
                     <strong className={plan.unallocated < 0 ? "expense-amt" : "income"}>

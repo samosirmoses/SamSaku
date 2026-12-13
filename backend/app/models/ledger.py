@@ -179,6 +179,7 @@ class Reserve(Owned, Base):
     __tablename__ = "reserves"
     __table_args__ = (
         Index("ix_reserves_owner_account", "owner_id", "account_id"),
+        Index("ix_reserves_owner_goal_created", "owner_id", "goal_id", "created_on"),
         CheckConstraint("amount > 0", name="ck_reserves_amount_positive"),
         CheckConstraint("remaining >= 0 AND remaining <= amount", name="ck_reserves_remaining_bounds"),
         CheckConstraint(
@@ -197,6 +198,9 @@ class Reserve(Owned, Base):
     remaining: Mapped[int] = mapped_column(BigInteger)
     category_ids: Mapped[list] = mapped_column(JSON, default=list)
     expires: Mapped[CalendarDate | None] = mapped_column(Date)
+    # Tanggal (WIB) amplop dibuat: alokasi langsung = hari disisihkan, Bagi Gaji = tanggal penerapan.
+    # NULL untuk alokasi langsung sebelum migrasi 0014 (tanggalnya tidak diketahui).
+    created_on: Mapped[CalendarDate | None] = mapped_column(Date, nullable=True)
 
 
 class ReserveMovement(Owned, Base):

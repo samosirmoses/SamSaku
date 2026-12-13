@@ -43,7 +43,15 @@ export function PageSummary({
     amount: ReactNode;
     privacy?: boolean;
     action?: ReactNode;
-    progress?: { pct: number; caption: string; ariaLabel: string };
+    progress?: {
+        pct: number;
+        caption: string;
+        ariaLabel: string;
+        /** Warna bar (`budgetTone`): aman, mendekati, atau lewat. Bawaan `safe`. */
+        tone?: "safe" | "warn" | "over";
+        /** Penanda "batas wajar hari ini" dalam persen lebar bar, mis. persen hari siklus yang sudah lewat. */
+        marker?: number;
+    };
     composition?: SummaryComposition;
     items: PageSummaryItem[];
 }) {
@@ -61,8 +69,11 @@ export function PageSummary({
             </div>
             {progress && (
                 <div className="bar-line ps-progress" role="img" aria-label={progress.ariaLabel}>
-                    <span className="bar-track">
-                        <span className="bar bar-safe" style={{ width: `${Math.max(2, progress.pct)}%` }} />
+                    <span className={"bar-track" + (progress.marker != null ? " ps-progress-track" : "")}>
+                        <span className={`bar bar-${progress.tone || "safe"}`} style={{ width: `${Math.max(2, progress.pct)}%` }} />
+                        {progress.marker != null && progress.marker > 0 && progress.marker < 100 && (
+                            <span className="pace-marker" style={{ left: `${progress.marker}%` }} />
+                        )}
                     </span>
                     <small>{progress.caption}</small>
                 </div>

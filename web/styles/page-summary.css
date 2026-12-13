@@ -54,6 +54,13 @@
   white-space: nowrap;
 }
 
+/* Bar dengan penanda "batas wajar hari ini" (Anggaran): penanda menjulur di atas dan bawah trek. */
+.ps-progress-track {
+  position: relative;
+  overflow: visible;
+  height: 8px;
+}
+
 .ps-items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -85,6 +92,20 @@
 @media (max-width: 440px) {
   .page-summary {
     padding-bottom: 16px;
+  }
+
+  /* Keterangan bar pindah ke bawahnya, supaya trek tidak terjepit teks di layar sempit. */
+  .bar-line.ps-progress {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .bar-line.ps-progress .bar-track {
+    flex: 1 0 100%;
+  }
+
+  .ps-progress small {
+    text-align: left;
   }
 
   .ps-amount {

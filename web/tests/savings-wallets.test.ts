@@ -126,3 +126,16 @@ describe("walletShare", () => {
         assert.equal(walletShare(25, 100), 25);
     });
 });
+
+describe("noteDemoGoalMove (demo)", () => {
+    it("menarik dana memotong setoran terbaru lebih dulu", async () => {
+        const { noteDemoGoalMove } = await import("../lib/demoPlan");
+        const store = { categories: [], transactions: [], budgetSpecs: [], goalDeposits: [{ goal_id: "g", date: "2026-11-10", amount: 300 }] };
+        noteDemoGoalMove(store, "g", 500);
+        noteDemoGoalMove(store, "g", -600);
+        assert.deepEqual(
+            store.goalDeposits.map(d => d.amount),
+            [200],
+        );
+    });
+});
