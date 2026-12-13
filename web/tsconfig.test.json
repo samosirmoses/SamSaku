@@ -32,6 +32,7 @@
     "features/categories/categoryStats.ts",
     "features/transactions/entryPayload.ts",
     "features/transactions/recurringFromTx.ts",
+    "features/bills/billGroups.ts",
     "hooks/useRealtimeSync.ts"
   ],
   "exclude": [

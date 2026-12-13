@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from "lucide-react";
-import { PageSummary, RollingMoney, WalletIcon } from "../../components/ui";
+import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw } from "lucide-react";
+import { EmptyState, PageSummary, RollingMoney, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
 import { AssetAllocation } from "./AssetAllocation";
@@ -121,16 +121,13 @@ export function AssetsPage({
                         })}
                     </div>
                 ) : (
-                    <div className="empty-hint-box">
-                        <TrendingUp size={22} />
-                        <p className="empty" style={{ margin: 0 }}>
-                            Belum ada aset. Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian
-                            dengan tombol Beli agar kekayaan bersih terlacak.
-                        </p>
-                        <button type="button" className="btn primary sm" onClick={onAddAsset}>
-                            <Plus size={14} /> Tambah aset pertama
-                        </button>
-                    </div>
+                    <EmptyState
+                        art="chart"
+                        title="Belum ada aset"
+                        description="Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian dengan tombol Beli agar kekayaan bersih terlacak."
+                        actionLabel="Tambah aset pertama"
+                        onAction={onAddAsset}
+                    />
                 )}
             </section>
 

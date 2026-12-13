@@ -49,6 +49,7 @@ export function CategoryRowsCard({
             {categoryRows.length === 0 ? (
                 <EmptyState
                     compact
+                    art="chart"
                     title="Belum ada pengeluaran di siklus ini"
                     description="Pos kategori, progres anggaran, dan perbandingan bulan lalu akan muncul di sini."
                 />

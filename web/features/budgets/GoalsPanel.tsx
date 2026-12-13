@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { PiggyBank, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { EmptyState } from "../../components/ui";
 import type { Data, Goal } from "../../lib/domain";
 import { GoalFormModal } from "../savings/GoalFormModal";
@@ -48,7 +48,7 @@ export function GoalsPanel({ data, onDone }: { data: Data; onDone: (msg?: string
                 </div>
             ) : (
                 <EmptyState
-                    icon={<PiggyBank size={22} />}
+                    art="envelope"
                     title="Belum ada target tabungan"
                     description="Mulai dari dana darurat atau rencana belanja besar. Dana yang disisihkan tetap di dompetnya, hanya ditandai untuk target."
                     actionLabel="Tambah target"

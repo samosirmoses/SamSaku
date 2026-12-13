@@ -1,8 +1,7 @@
 "use client";
-import { PageSummary, RollingMoney } from "../../components/ui";
+import { Medallion, PageSummary, RollingMoney } from "../../components/ui";
 import { type Data, money } from "../../lib/domain";
 import { GoalsPanel } from "../budgets/GoalsPanel";
-import { SavingsMedallion } from "./SavingsMedallion";
 
 /**
  * Tabungan: savings envelopes with a summary of what is set aside and what this month should add.
@@ -24,7 +23,11 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
                 label="Terkumpul di amplop"
                 privacy
                 amount={<RollingMoney value={reserved} scope="balance" />}
-                action={target > 0 ? <SavingsMedallion pct={pct} /> : undefined}
+                action={
+                    target > 0 ? (
+                        <Medallion className="savings-medallion" value={pct} headline={`${Math.min(100, Math.round(pct))}%`} caption="tercapai" ariaLabel={`${Math.min(100, Math.round(pct))}% dari total target terkumpul`} />
+                    ) : undefined
+                }
                 items={[
                     { label: "Total target", value: money(target) },
                     { label: "Setoran disarankan / bulan", value: money(monthly) },

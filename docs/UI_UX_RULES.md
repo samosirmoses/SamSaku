@@ -100,7 +100,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 3. Baris transaksi menampilkan ikon kategorinya di kiri, atau ikon transfer untuk transfer.
 4. Jangan menaruh label seperti "Pengeluaran" atau "Pemasukan" di setiap baris bila tanda, ikon, dan warna nominal sudah menjelaskannya. Label yang menambah informasi, misalnya `Pending`, boleh.
 5. Dompet ditandai dengan kode huruf dan warna lembut dari `resolveWalletBrand()`. Logo resmi bank atau e-wallet dilarang. Teks kode wajib kontras minimal 4,5:1 di mode terang dan gelap.
-6. Ilustrasi, pola dekoratif, dan animasi vektor (SVG, Lottie/dotLottie, Rive) boleh dipakai bila tercatat di §11 dan warnanya mengikuti token (SVG `currentColor` atau tema Lottie per mode). Pola yang digambar dari kode, seperti roset guilloche di `web/components/ui/Guilloche.tsx`, tidak perlu dicatat. Paling banyak satu dekorasi besar per halaman. Dekorasi di layar kerja harian membawa informasi (medali Tabungan sekaligus progres total target); ilustrasi murni hanya untuk keadaan kosong, onboarding, login, dan momen selesai (target tercapai).
+6. Ilustrasi, pola dekoratif, dan animasi vektor (SVG, Lottie/dotLottie, Rive) boleh dipakai bila tercatat di §11 dan warnanya mengikuti token (SVG `currentColor` atau tema Lottie per mode). Pola yang digambar dari kode, seperti roset guilloche di `web/components/ui/Guilloche.tsx`, tidak perlu dicatat. Paling banyak satu dekorasi besar per halaman. Dekorasi di layar kerja harian membawa informasi (medali Tabungan sekaligus progres total target); ilustrasi murni hanya untuk keadaan kosong, onboarding, login, dan momen selesai (target tercapai). Komponen yang tersedia: `Medallion` (medali guilloche berisi progres; Tabungan dan skor Kesehatan), `EngravedArt` (5 ilustrasi garis ukir: `receipt`, `envelope`, `wallet`, `chart`, `calendar`, dipakai lewat `EmptyState art`), `Stamp` (cap `Lunas`/`Tercapai`), dan roset besar di belakang kartu layar Masuk. Kalender 30 hari di Tagihan adalah dekorasi besar halaman itu dan membawa informasi (hari jatuh tempo dan totalnya).
 
 ---
 
@@ -198,6 +198,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
    - Tab bergaya pil dalam wadah `.is-glide` meluncur lewat `SegInk` (Motion `layoutId`, `--dur-slow`): tinta tab aktif pindah ke tab baru di semua browser. Wadah jadi konteks tumpukan supaya tinta selalu di bawah label. Dipakai di tab Analisa, mode tampilan Transaksi, jenis transaksi di form Catat, dan tab Masuk/Kode Undangan.
    - `TxList`: transaksi baru masuk turun 6px sambil muncul, transaksi terhapus memudar (`--dur-fast`) lalu baris di bawahnya merapat lewat transform (`layout="position"`). Bila lebih dari 3 baris berubah sekaligus (ganti bulan, filter), daftar tampil langsung tanpa gerak per baris.
    - Sheet dan drawer di layar ≤768px bisa diseret turun dari pegangan atau judulnya. Dilepas setelah 120px atau cukup cepat, sheet meluncur keluar dari posisi jari (`--dur-fast`); selain itu kembali ke tempatnya tanpa pantulan.
+   - Cap `Stamp` (`Lunas`, `Tercapai`) dicap sekali saat muncul: dari skala 1,35 ke 1 sambil muncul, `--dur-slow`, tanpa pantulan. Mati di `prefers-reduced-motion`.
 
 **Panduan**
 

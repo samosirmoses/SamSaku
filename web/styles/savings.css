@@ -15,59 +15,6 @@
   flex: none;
 }
 
-.savings-medallion svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.medallion-base {
-  color: color-mix(in srgb, var(--brass) 55%, transparent);
-}
-
-.medallion-ink {
-  color: var(--pine);
-}
-
-.medallion-track {
-  stroke: var(--line);
-  stroke-width: 1.2;
-}
-
-.medallion-arc {
-  stroke: var(--pine);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.savings-medallion figcaption {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  pointer-events: none;
-}
-
-.savings-medallion figcaption strong {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.savings-medallion figcaption small {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-[data-theme="dark"] .medallion-base {
-  color: color-mix(in srgb, var(--brass) 30%, transparent);
-}
-
 /* Cincin progres per target. */
 .progress-ring {
   position: relative;
