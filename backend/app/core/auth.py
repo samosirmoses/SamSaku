@@ -11,10 +11,13 @@ from functools import lru_cache
 from uuid import UUID
 
 import jwt
-from fastapi import Cookie, Header, HTTPException, Request
+from fastapi import Cookie, Depends, Header, HTTPException, Request
 from jwt import PyJWKClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from .config import DEFAULT_OWNER_ID, is_production
+from .db import SessionLocal, get_db
 
 SESSION_COOKIE_NAME = "samsaku_session"
 SESSION_TTL_SECONDS = 90 * 24 * 3600  # 90 days
@@ -59,11 +62,34 @@ def clear_user_session_guards() -> None:
         _user_guard_cache.clear()
 
 
-def _check_user_guard(user_id: str, session_version: int) -> bool:
+def _load_user_guard(user_id: str, db: Session | None) -> tuple[bool, int] | None:
+    """Read (active, session_version) from the users table; None when the lookup itself fails."""
+    from ..models import User  # lazy: models import core.db, keep core.auth import-light
+
+    def read(session: Session) -> tuple[bool, int]:
+        row = session.execute(select(User.active, User.session_version).where(User.id == user_id)).first()
+        # A deleted user keeps no session: (False, 0) never matches a signed v2 cookie (sv >= 1).
+        return (bool(row[0]), int(row[1])) if row else (False, 0)
+
+    try:
+        if db is not None:
+            return read(db)
+        with SessionLocal() as session:
+            return read(session)
+    except Exception:
+        return None
+
+
+def _check_user_guard(user_id: str, session_version: int, db: Session | None = None) -> bool:
     with _guard_lock:
         entry = _user_guard_cache.get(user_id)
     if entry is None:
-        return True
+        # Cache is process memory: after a restart it is empty. Never trust a v2 cookie
+        # without checking the database, or revoked/deactivated sessions come back to life.
+        entry = _load_user_guard(user_id, db)
+        if entry is None:
+            return False
+        set_user_session_guard(user_id, active=entry[0], session_version=entry[1])
     active, expected_sv = entry
     return active and session_version == expected_sv
 
@@ -106,7 +132,7 @@ def issue_session_cookie(
     return f"{body}.{sig}"
 
 
-def verify_session_cookie_payload(cookie_value: str) -> dict | None:
+def verify_session_cookie_payload(cookie_value: str, db: Session | None = None) -> dict | None:
     """Validate an HttpOnly session cookie and return its decoded payload if valid, else None."""
     if not cookie_value or "." not in cookie_value:
         return None
@@ -147,15 +173,15 @@ def verify_session_cookie_payload(cookie_value: str) -> dict | None:
         sv = data.get("sv")
         if not isinstance(sv, int) or sv < 1:
             return None
-        if not _check_user_guard(sub, sv):
+        if not _check_user_guard(sub, sv, db):
             return None
         return data
     return None
 
 
-def verify_session_cookie(cookie_value: str) -> str | None:
+def verify_session_cookie(cookie_value: str, db: Session | None = None) -> str | None:
     """Validate an HttpOnly session cookie and return owner_id if valid, else None."""
-    data = verify_session_cookie_payload(cookie_value)
+    data = verify_session_cookie_payload(cookie_value, db)
     if not data:
         return None
     return str(data["sub"])
@@ -179,8 +205,9 @@ def verify_owner(
     authorization: str = "",
     x_dev_token: str = "",
     session_cookie: str = "",
+    db: Session | None = None,
 ) -> str:
-    cookie_owner = verify_session_cookie(session_cookie)
+    cookie_owner = verify_session_cookie(session_cookie, db)
     if cookie_owner:
         return cookie_owner
     user_id = configured_owner()
@@ -211,9 +238,10 @@ def auth_status(
     authorization: str = "",
     x_dev_token: str = "",
     session_cookie: str = "",
+    db: Session | None = None,
 ) -> dict:
     """Inspect current credentials without raising 401 (used by GET /v1/auth/session)."""
-    payload = verify_session_cookie_payload(session_cookie)
+    payload = verify_session_cookie_payload(session_cookie, db)
     if payload:
         return {
             "authenticated": True,
@@ -241,10 +269,12 @@ def owner(
     authorization: str = Header(""),
     x_dev_token: str = Header(""),
     session_cookie: str = Cookie(default="", alias=SESSION_COOKIE_NAME),
+    db: Session = Depends(get_db),
 ) -> str:
     cookie_val = session_cookie if isinstance(session_cookie, str) else ""
     return verify_owner(
         authorization=authorization,
         x_dev_token=x_dev_token,
         session_cookie=cookie_val,
+        db=db,
     )
