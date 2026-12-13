@@ -35,7 +35,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
     }
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <PageSummary
                 label="Total tagihan per bulan"
                 amount={<RollingMoney value={ov?.monthly_equivalent_total ?? 0} intro="bills" />}

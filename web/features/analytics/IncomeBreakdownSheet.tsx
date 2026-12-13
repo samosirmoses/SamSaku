@@ -40,7 +40,7 @@ export function IncomeBreakdownSheet({
             onClose={onClose}
             variant="drawer"
         >
-            <div className="form drill-sheet" style={{ gap: 16 }}>
+            <div className="form drill-sheet" style={{ gap: "var(--space-16)" }}>
                 {rows.length === 0 ? (
                     <EmptyState
                         compact

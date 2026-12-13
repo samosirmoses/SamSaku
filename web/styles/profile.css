@@ -3,14 +3,14 @@
  * berisi kartu baris pengaturan. Tiap baris membuka sheet; tidak ada form panjang di halaman. */
 
 .profile-page {
-  gap: 22px;
+  gap: var(--space-22);
 }
 
 /* --- Kepala identitas --- */
 .profile-id-main {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-16);
   flex-wrap: wrap;
 }
 
@@ -18,14 +18,14 @@
   width: 64px;
   height: 64px;
   min-width: 64px;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   display: inline-grid;
   place-items: center;
   background: var(--pine);
   color: var(--btn-fg);
-  font: 700 22px / 1 var(--body);
+  font: var(--fw-bold) var(--fs-4xl) / 1 var(--body);
   letter-spacing: 0.02em;
-  box-shadow: 0 0 0 3px var(--bg-canvas), 0 0 0 4.5px var(--brass);
+  box-shadow: 0 0 0 3px var(--ivory), 0 0 0 4.5px var(--brass);
 }
 
 .profile-id-text {
@@ -35,15 +35,15 @@
 
 .profile-id-name {
   margin: 0;
-  font: 700 clamp(20px, 2.4vw, 24px) / 1.2 var(--body);
+  font: var(--fw-bold) var(--fs-display-sm) / 1.2 var(--body);
   letter-spacing: -0.4px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .profile-id-handle {
-  margin: 3px 0 0;
-  font-size: 13px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -53,13 +53,13 @@
 .profile-id-role {
   display: inline-flex;
   align-items: center;
-  margin-top: 8px;
-  padding: 3px 10px;
-  border-radius: 999px;
+  margin-top: var(--space-8);
+  padding: var(--space-2) var(--space-10);
+  border-radius: var(--radius-pill);
   background: var(--paper-subtle);
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
 }
 
 .profile-id-action {
@@ -73,9 +73,9 @@
 .profile-id-note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 16px 0 0;
-  font-size: 12.5px;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--muted);
 }
@@ -89,29 +89,29 @@
 /* --- Kelompok berjudul --- */
 .profile-group {
   display: grid;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
 }
 
 .profile-group-title {
-  margin: 0 2px;
-  font: 700 15px / 1.3 var(--body);
+  margin: 0 var(--space-2);
+  font: var(--fw-bold) var(--fs-lg) / 1.3 var(--body);
   letter-spacing: -0.2px;
   color: var(--ink);
 }
 
 /* --- Kartu baris pengaturan --- */
 .card.setting-card {
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
 }
 
 .setting-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   width: 100%;
   min-height: 56px;
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-10);
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -134,19 +134,19 @@
 .setting-row:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 
 .setting-row-label {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
 }
 
 .setting-row-value {
   max-width: 45%;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -161,14 +161,14 @@
 .setting-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .setting-status::before {
   content: "";
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--muted);
 }
 
@@ -178,24 +178,24 @@
 
 .setting-sheet-copy {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   line-height: 1.55;
 }
 
 .setting-steps {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-20);
   display: grid;
-  gap: 6px;
-  font-size: 13.5px;
+  gap: var(--space-6);
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--ink);
 }
 
 /* --- Anggota & undangan (Admin) --- */
 .members-lede {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0 0 var(--space-12);
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -211,8 +211,8 @@
 .invite-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 0;
+  gap: var(--space-12);
+  padding: var(--space-10) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -230,13 +230,13 @@
   width: 36px;
   height: 36px;
   min-width: 36px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   display: inline-grid;
   place-items: center;
   background: var(--tone-sage-bg);
   color: var(--tone-sage-fg);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
 }
 
 .member-text,
@@ -244,24 +244,24 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 
 .member-text strong {
-  font-size: 14.5px;
+  font-size: var(--fs-lg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .member-you {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   color: var(--muted);
 }
 
 .member-text small,
 .invite-text small {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -270,9 +270,9 @@
 
 .invite-form {
   display: flex;
-  gap: 8px;
-  margin: 14px 0 4px;
-  padding-top: 14px;
+  gap: var(--space-8);
+  margin: var(--space-14) 0 var(--space-4);
+  padding-top: var(--space-14);
   border-top: 1px solid var(--line);
 }
 
@@ -282,17 +282,17 @@
   min-height: 42px;
   border-radius: var(--radius-control);
   border: 1px solid var(--line);
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   background: var(--paper-subtle);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 .invite-code {
   justify-self: start;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
   color: var(--ink);
@@ -300,9 +300,9 @@
 
 .invite-confirm {
   display: grid;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink);
 }
 
@@ -316,19 +316,19 @@
 .danger-scope {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-control);
   background: var(--paper-subtle);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
 .danger-scope svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--space-2);
   color: var(--income-fg);
 }
 
@@ -337,8 +337,8 @@
     width: 56px;
     height: 56px;
     min-width: 56px;
-    border-radius: 18px;
-    font-size: 19px;
+    border-radius: var(--radius-2xl);
+    font-size: var(--fs-3xl);
   }
 
   .profile-id-action {
@@ -356,11 +356,11 @@
   }
 
   .profile-id-stats .ps-item:nth-child(odd):last-child dd {
-    margin: 3px 0 0;
+    margin: var(--space-2) 0 0;
   }
 
   .card.setting-card {
-    padding: 4px 6px;
+    padding: var(--space-4) var(--space-6);
   }
 
   .setting-row-value {

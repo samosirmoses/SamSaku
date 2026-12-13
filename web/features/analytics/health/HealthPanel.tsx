@@ -99,7 +99,7 @@ export function HealthPanel({
     if (!health) return null;
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <section
                 className={`card health-live-notice${isCurrentCycle ? " is-hidden" : ""}`}
                 role={isCurrentCycle ? undefined : "status"}

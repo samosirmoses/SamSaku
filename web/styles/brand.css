@@ -69,8 +69,8 @@
 }
 
 .medallion figcaption strong {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.4px;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -78,11 +78,11 @@
 }
 
 .health-medallion figcaption strong {
-  font-size: 24px;
+  font-size: var(--fs-5xl);
 }
 
 .medallion figcaption small {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
 }
 
@@ -90,14 +90,14 @@
 .stamp {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: var(--space-2) var(--space-8);
   border: 1.5px solid currentColor;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   outline: 1px solid currentColor;
   outline-offset: 2px;
   color: var(--pine);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.04em;
   line-height: 1.4;
   white-space: nowrap;
@@ -170,9 +170,9 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 46px;
-  gap: 6px;
+  gap: var(--space-6);
   margin: 0;
-  padding: 2px 2px 6px;
+  padding: var(--space-2) var(--space-2) var(--space-6);
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -184,18 +184,18 @@
 }
 
 .bill-cal-day.is-month-start {
-  padding-left: 6px;
+  padding-left: var(--space-6);
   border-left: 1px solid var(--line);
 }
 
 .bill-cal-day button {
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 8px 0 6px;
+  padding: var(--space-8) 0 var(--space-6);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -207,13 +207,13 @@
 }
 
 .bill-cal-day small {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   white-space: nowrap;
 }
 
 .bill-cal-day strong {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
   color: var(--ink);
 }
 
@@ -229,20 +229,20 @@
 
 .bill-cal-day.is-today small:first-child {
   color: var(--ink);
-  font-size: 9.5px;
-  font-weight: 650;
+  font-size: var(--fs-3xs);
+  font-weight: var(--fw-semibold);
 }
 
 .bill-cal-dots {
   display: flex;
-  gap: 3px;
+  gap: var(--space-2);
   height: 6px;
 }
 
 .bill-cal-dots i {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--brass);
 }
 
@@ -252,7 +252,7 @@
 
 .bill-cal-amount {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
 
 /* 5. Layar Masuk: satu roset guilloche besar di belakang kartu. */
@@ -266,7 +266,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: -1;
+  z-index: var(--z-below);
   width: min(880px, 170vw);
   aspect-ratio: 1;
   color: color-mix(in srgb, var(--brass) 55%, transparent);

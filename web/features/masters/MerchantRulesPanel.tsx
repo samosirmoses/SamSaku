@@ -121,7 +121,7 @@ export function MerchantRulesPanel({
             <div className="section-title">
                 <div>
                     <h2>
-                        <BookOpen size={16} style={{ verticalAlign: "-2px", marginRight: 6 }} />
+                        <BookOpen size={16} style={{ verticalAlign: "-2px", marginRight: "var(--space-6)" }} />
                         Kamus Merchant (Auto-Learn)
                     </h2>
                     <small className="muted">
@@ -135,7 +135,7 @@ export function MerchantRulesPanel({
             </div>
 
             {rules.length > 4 && (
-                <div style={{ marginBottom: 12 }}>
+                <div style={{ marginBottom: "var(--space-12)" }}>
                     <input
                         type="search"
                         value={query}
@@ -172,7 +172,7 @@ export function MerchantRulesPanel({
                                         value={r.default_category_id || ""}
                                         disabled={isBusy}
                                         onChange={e => quickChangeCategory(r, e.target.value)}
-                                        style={{ maxWidth: 165, fontSize: 12.5, padding: "5px 8px" }}
+                                        style={{ maxWidth: 165, fontSize: "var(--fs-sm)", padding: "var(--space-4) var(--space-8)" }}
                                     >
                                         {activeCategories.map(c => (
                                             <option key={c.id} value={c.id}>

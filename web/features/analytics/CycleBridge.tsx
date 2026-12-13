@@ -33,7 +33,7 @@ export function CycleBridge({
                 <strong>{status.title}</strong>
                 <span>{status.detail}</span>
             </div>
-            <div className="section-title" style={{ marginBottom: 6 }}>
+            <div className="section-title" style={{ marginBottom: "var(--space-6)" }}>
                 <div>
                     <h2>Arus Kas Siklus Ini</h2>
                 </div>

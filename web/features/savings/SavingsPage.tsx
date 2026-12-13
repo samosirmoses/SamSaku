@@ -19,7 +19,7 @@ export function SavingsPage({ data, onDone }: { data: Data; onDone: (msg?: strin
     const rate = s.income > 0 ? Math.round((100 * (s.income - s.expense)) / s.income) : 0;
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <PageSummary
                 label="Terkumpul di amplop"
                 privacy

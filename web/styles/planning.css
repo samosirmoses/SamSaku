@@ -4,40 +4,40 @@
 .side-link-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .side-link-group + .side-link-group {
-  margin-top: 10px;
+  margin-top: var(--space-10);
 }
 .side-group-label {
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  padding: 6px 14px 2px;
+  padding: var(--space-6) var(--space-14) var(--space-2);
 }
 
 /* Mobile Menu grid sheet */
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 4px 0 8px;
+  gap: var(--space-10);
+  padding: var(--space-4) 0 var(--space-8);
 }
 .menu-grid-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-height: 88px;
-  padding: 12px 6px;
+  padding: var(--space-12) var(--space-6);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--paper-subtle);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
 }
 .menu-grid-cell.active {
   outline: 2px solid var(--brass);
@@ -60,20 +60,20 @@
 .quick-action-primary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: var(--space-10);
+  margin-bottom: var(--space-14);
 }
 .quick-action-big {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: 76px;
   justify-content: center;
   border-radius: var(--radius-control);
   border: 1px solid var(--line);
-  font-weight: 650;
-  font-size: 13.5px;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
 }
 .quick-action-big.expense { background: var(--expense-bg); color: var(--expense-fg); border-color: var(--expense-border); }
 .quick-action-big.income { background: var(--income-bg); color: var(--income-fg); border-color: var(--income-border); }
@@ -81,8 +81,8 @@
 .quick-action-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-4);
   min-height: 56px;
   border-bottom: 1px solid var(--line) !important;
   color: var(--ink);
@@ -96,11 +96,11 @@
 }
 .quick-action-row strong {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-lg);
 }
 .quick-action-row small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 
 /* Month plan */
@@ -109,8 +109,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
-  padding: 10px 0 12px;
+  gap: var(--space-12);
+  padding: var(--space-10) 0 var(--space-12);
   background: transparent;
   border: 0;
   text-align: left;
@@ -118,31 +118,31 @@
 }
 .plan-income-row strong {
   display: block;
-  font-size: clamp(22px, 4vw, 28px);
-  font-weight: 700;
+  font-size: var(--fs-display-md);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .plan-income-actual {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   font-variant-numeric: tabular-nums;
 }
 /* Sama dengan bar arus kas dan sebaran dompet: segmen terpisah 3px, sisa (belum dialokasikan) = trek. */
 .plan-stack-bar {
   display: flex;
-  gap: 3px;
+  gap: var(--space-2);
   height: 10px;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-8);
 }
 .plan-stack-bar::after {
   content: "";
   flex: 1;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--track-bg);
 }
-.plan-seg { display: block; height: 100%; border-radius: 4px; }
+.plan-seg { display: block; height: 100%; border-radius: var(--radius-xs); }
 .seg-bills { background: var(--warn-fg); }
 .seg-savings { background: var(--income-fg); }
 .seg-budgets { background: var(--pine); }
@@ -151,8 +151,8 @@
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
-  margin-right: 6px;
+  border-radius: var(--radius-xs);
+  margin-right: var(--space-6);
 }
 .plan-line {
   width: 100%;
@@ -167,12 +167,12 @@
 }
 .plan-total {
   border-bottom: 0;
-  font-weight: 650;
-  font-size: 14.5px;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-lg);
 }
 .plan-note {
-  margin: 10px 0 0;
-  font-size: 13px;
+  margin: var(--space-10) 0 0;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 .plan-note.warn {
@@ -186,7 +186,7 @@
   height: 8px;
 }
 .budget-pace-track .bar {
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
 }
 .pace-marker {
   position: absolute;
@@ -194,23 +194,23 @@
   bottom: -4px;
   width: 2px;
   margin-left: -1px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: var(--ink);
   opacity: 0.55;
 }
 .budget-group .section-title {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4);
 }
 .budget-group-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
 }
 .budget-card {
   width: 100%;
   display: grid;
-  gap: 8px;
-  padding: 12px 4px;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-4);
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -223,7 +223,7 @@
 .budget-card-top {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--space-10);
 }
 .budget-card-name {
   flex: 1;
@@ -231,7 +231,7 @@
 }
 .budget-card-name strong {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-lg);
 }
 /* Keterangan dan kalimat laju satu baris (UI_UX_RULES §2.7). */
 .budget-card-name small,
@@ -242,32 +242,32 @@
   text-overflow: ellipsis;
 }
 .budget-card-name small {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 .budget-card-pct {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
 }
 .budget-card-pct.warn, .budget-card-msg.warn { color: var(--warn-fg); }
 .budget-card-pct.over, .budget-card-msg.over { color: var(--expense-fg); }
 .budget-card-pct.ok { color: var(--ink); }
 .budget-card-msg {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .unbudgeted-name {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 /* Bills timeline */
 .bill-line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   border-bottom: 1px solid var(--line);
 }
 .bill-line:last-child {
@@ -278,8 +278,8 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 0;
+  gap: var(--space-10);
+  padding: var(--space-12) 0;
   background: transparent;
   border: 0;
   text-align: left;
@@ -292,15 +292,15 @@
 }
 .bill-line-copy strong {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-lg);
 }
 .bill-line-copy small {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .bill-due.overdue { color: var(--expense-fg); }
 .bill-due.due_soon { color: var(--warn-fg); }
 .bill-line-amount {
-  font-weight: 650;
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
 }
 .bill-line-pay {
@@ -310,18 +310,18 @@
   font-variant-numeric: tabular-nums;
 }
 .bill-detail-actions {
-  margin-top: 14px;
+  margin-top: var(--space-14);
   flex-wrap: wrap;
 }
 .bill-detail-actions.secondary {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 /* Assets */
 .asset-row {
   display: grid;
-  gap: 10px;
-  padding: 14px 0;
+  gap: var(--space-10);
+  padding: var(--space-14) 0;
   border-bottom: 1px solid var(--line);
 }
 .asset-row:last-child {
@@ -330,7 +330,7 @@
 .asset-row-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .asset-row-copy {
   flex: 1;
@@ -338,10 +338,10 @@
 }
 .asset-row-copy strong {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-lg);
 }
 .asset-row-copy small {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .asset-row-value {
   text-align: right;
@@ -374,7 +374,7 @@
 .budget-hint {
   display: block;
   min-height: 18px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   text-align: center;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -384,12 +384,12 @@
 
 .budget-group {
   border-top: 1px solid var(--line);
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
 }
 .budget-group-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 8px 4px 0;
+  padding: var(--space-8) var(--space-4) 0;
 }

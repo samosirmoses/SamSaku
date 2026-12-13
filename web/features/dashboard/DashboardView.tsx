@@ -52,7 +52,7 @@ export function DashboardView({
 
     return (
         <div className="dashboard-layout">
-            <div className="dashboard-clean-stack" style={{ gap: 20 }}>
+            <div className="dashboard-clean-stack" style={{ gap: "var(--space-20)" }}>
                 {/* FOKUS 1: Hero pine (hanya di Beranda): uang siap pakai, pita jatah harian, arus kas */}
                 <section className={"hero clean-hero" + (heroIntro ? " is-intro" : "")}>
                     <div className="clean-hero-main">

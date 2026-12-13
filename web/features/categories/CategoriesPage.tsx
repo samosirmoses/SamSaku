@@ -108,7 +108,7 @@ export function CategoriesPage({
     const merchantCount = (data.merchants || []).length;
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <section className="card">
                 <div className="section-title cat-tree-head">
                     <div className="segmented-pills" role="tablist" aria-label="Jenis kategori">

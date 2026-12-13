@@ -12,10 +12,10 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-12);
   min-height: 56px;
-  padding: 12px 18px;
-  font-size: 13px;
+  padding: var(--space-12) var(--space-18);
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -28,12 +28,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   width: 100%;
   min-height: 44px;
   border: 0;
   background: transparent;
-  padding: 10px 0;
+  padding: var(--space-10) 0;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -43,9 +43,9 @@
 .health-row-cta {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: var(--space-4);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
   color: var(--muted);
   white-space: nowrap;
   flex-shrink: 0;
@@ -73,14 +73,14 @@
 .health-score-head {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: var(--space-16);
+  margin-bottom: var(--space-18);
 }
 
 .health-score-head h2 {
-  font-size: 16px;
-  font-weight: 650;
-  margin: 0 0 2px;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  margin: 0 0 var(--space-2);
 }
 
 .health-medallion {
@@ -88,13 +88,13 @@
   flex: none;
   width: 104px;
   aspect-ratio: 1;
-  margin: -4px 0;
+  margin: calc(-1 * var(--space-4)) 0;
 }
 
 .health-ratio-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 20px;
+  gap: var(--space-16) var(--space-20);
 }
 
 @media (min-width: 769px) {
@@ -105,33 +105,33 @@
 
 .health-ratio {
   display: grid;
-  gap: 3px;
+  gap: var(--space-2);
   align-content: start;
 }
 
 .health-ratio strong {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
 }
 
 .health-ratio-hint {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.35;
 }
 
 .health-grade {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--space-6);
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .health-grade i {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--line);
 }
 
@@ -148,35 +148,35 @@
 }
 
 .health-rec-list {
-  margin-top: 4px;
+  margin-top: var(--space-4);
 }
 
 .health-rec-group {
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
   letter-spacing: 0.02em;
   color: var(--muted);
   margin: 0;
-  padding: 14px 4px 6px;
+  padding: var(--space-14) var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--line);
 }
 
 .health-rec-group:first-child {
-  padding-top: 2px;
+  padding-top: var(--space-2);
 }
 
 .insight-ico-action {
   color: var(--expense-fg);
-  margin-top: 2px;
+  margin-top: var(--space-2);
   flex-shrink: 0;
 }
 
 .health-cov-total {
-  font-weight: 650;
+  font-weight: var(--fw-semibold);
 }
 
 .health-card-footer {
-  margin-top: 12px;
+  margin-top: var(--space-12);
   display: flex;
   justify-content: flex-end;
 }
@@ -184,10 +184,10 @@
 .health-stack-bar {
   display: flex;
   height: 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--paper-subtle);
-  margin: 4px 0 12px;
+  margin: var(--space-4) 0 var(--space-12);
 }
 
 .health-stack-bar span {
@@ -221,8 +221,8 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 3px;
-  margin-right: 8px;
+  border-radius: var(--radius-xs);
+  margin-right: var(--space-8);
   vertical-align: middle;
 }
 
@@ -230,35 +230,35 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  font-size: 14px;
+  gap: var(--space-12);
+  font-size: var(--fs-md);
 }
 
 .health-sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .health-subhead {
-  font-size: 13.5px;
-  font-weight: 650;
-  margin: 18px 0 4px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  margin: var(--space-18) 0 var(--space-4);
 }
 
 .health-kv-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 8px 0;
+  gap: var(--space-12) var(--space-32);
+  margin: var(--space-8) 0;
 }
 
 .health-kv-row > span {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 
 .health-kv-row strong {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
 }
 

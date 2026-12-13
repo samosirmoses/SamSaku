@@ -43,7 +43,7 @@ export function EntryOptionsSheet({
 }) {
     return (
         <Modal title="Opsi Lanjutan" onClose={onClose} variant="sheet">
-            <div className="form" style={{ gap: 14 }}>
+            <div className="form" style={{ gap: "var(--space-14)" }}>
                 <EntryAdvancedSection
                     showAdvanced={true}
                     onToggleAdvanced={() => {}}

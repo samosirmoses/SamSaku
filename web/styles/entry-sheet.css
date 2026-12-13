@@ -1,21 +1,21 @@
 /* 7. Clean Calculator Sheet & 4-Column Uniform Category Icon Grid */
 .quick-entry-form {
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .entry-v4-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .entry-v4-segments {
   display: inline-flex;
   background: var(--paper-subtle);
-  padding: 4px;
-  border-radius: 14px;
-  gap: 3px;
+  padding: var(--space-4);
+  border-radius: var(--radius-squircle);
+  gap: var(--space-2);
   flex: 1;
 }
 
@@ -23,11 +23,11 @@
   flex: 1;
   min-height: 38px;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
 }
 
 .entry-v4-segments button.active {
@@ -42,7 +42,7 @@
 
 .entry-v4-tools {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .entry-v4-amount-stage {
@@ -50,22 +50,22 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 4px 4px 2px;
-  gap: 4px;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  gap: var(--space-4);
 }
 
 .entry-v4-amount-pill {
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-6);
   max-width: 100%;
-  padding: 6px 16px;
-  border-radius: 16px;
+  padding: var(--space-6) var(--space-16);
+  border-radius: var(--radius-xl);
   border: 1.5px solid transparent;
   background: transparent;
   cursor: text;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 
 .entry-v4-amount-pill:focus-within {
@@ -74,7 +74,7 @@
 }
 
 .entry-v4-currency {
-  font: 700 20px/1 var(--body);
+  font: var(--fw-bold) var(--fs-3xl)/1 var(--body);
   letter-spacing: -0.02em;
   opacity: 0.72;
   color: var(--ink);
@@ -108,17 +108,17 @@
   min-width: 1.4ch;
   max-width: calc(100% - 36px);
   text-align: left;
-  font: 700 clamp(30px, 5vw, 40px) / 1.1 var(--body) !important;
+  font: var(--fw-bold) var(--fs-hero-sm) / 1.1 var(--body) !important;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .entry-v4-amount-pill.amt-md .entry-v4-amount-input {
-  font-size: clamp(24px, 4.4vw, 32px) !important;
+  font-size: var(--fs-display-lg) !important;
 }
 
 .entry-v4-amount-pill.amt-sm .entry-v4-amount-input {
-  font-size: clamp(20px, 3.8vw, 26px) !important;
+  font-size: var(--fs-display-md) !important;
 }
 
 .quick-entry-form .entry-v4-note-input {
@@ -129,8 +129,8 @@
   box-shadow: none !important;
   background: transparent !important;
   text-align: center;
-  padding: 7px 8px !important;
-  font-size: 13.5px !important;
+  padding: var(--space-6) var(--space-8) !important;
+  font-size: var(--fs-md) !important;
   color: var(--ink);
 }
 
@@ -143,22 +143,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
 }
 
 .entry-v4-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-6);
   min-height: 38px;
-  padding: 5px 12px;
-  border-radius: 99px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-pill);
   border: 0;
   background: var(--paper-subtle);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
   position: relative;
 }
 
@@ -173,16 +173,16 @@
 .entry-fav-cats {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .cat-grid-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 6px 4px;
-  border-radius: 16px;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-xl);
   border: 1.5px solid transparent;
   background: transparent;
   min-height: 68px;
@@ -190,37 +190,37 @@
 }
 
 .quick-entry-form.numpad-open .entry-numpad {
-  padding: 8px;
-  gap: 6px;
+  padding: var(--space-8);
+  gap: var(--space-6);
 }
 
 .quick-entry-form.numpad-open .numpad-grid {
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .quick-entry-form.numpad-open .numpad-key {
   min-height: 44px;
-  font-size: 17px;
+  font-size: var(--fs-2xl);
 }
 
 .entry-v4-submit-bar {
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: var(--z-sticky);
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
   align-items: center;
   background: var(--paper);
-  padding: 8px 0 2px;
-  margin-top: 2px;
+  padding: var(--space-8) 0 var(--space-2);
+  margin-top: var(--space-2);
   box-shadow: 0 -8px 16px -10px color-mix(in srgb, var(--shadow-ink) 14%, transparent);
 }
 
 .entry-v4-submit-btn {
   flex: 1;
   min-height: 46px;
-  border-radius: 15px !important;
-  font-size: 15px !important;
+  border-radius: var(--radius-squircle) !important;
+  font-size: var(--fs-lg) !important;
 }
 
 .cat-grid-cell:hover {
@@ -233,8 +233,8 @@
 }
 
 .cat-grid-cell > span:last-child {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
   line-height: 1.2;
   color: var(--ink);
   display: -webkit-box;
@@ -247,6 +247,6 @@
 .cat-grid-4col {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-8);
 }
 

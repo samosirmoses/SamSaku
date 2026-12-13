@@ -71,7 +71,7 @@ export function CategoryDrillSheet({
             onClose={onClose}
             variant="drawer"
         >
-            <div className="form drill-sheet" style={{ gap: 16 }}>
+            <div className="form drill-sheet" style={{ gap: "var(--space-16)" }}>
                 <div className="drill-budget-row">
                     <div className="drill-budget-status">
                         <small className="muted">Status Anggaran</small>
@@ -86,7 +86,7 @@ export function CategoryDrillSheet({
                             )}
                         </div>
                         {b && b.status !== "paused" && (
-                            <small className="muted" style={{ display: "block", marginTop: 2 }}>
+                            <small className="muted" style={{ display: "block", marginTop: "var(--space-2)" }}>
                                 {tone === "over"
                                     ? b.remaining < 0
                                         ? `Lewat ${money(-b.remaining)}`
@@ -99,7 +99,7 @@ export function CategoryDrillSheet({
                             </small>
                         )}
                         {history && history.cycles > 0 && (
-                            <small className="muted" style={{ display: "block", marginTop: 2 }}>
+                            <small className="muted" style={{ display: "block", marginTop: "var(--space-2)" }}>
                                 Rata-rata {history.cycles} siklus lalu {money(history.avg_spent)}
                                 {history.over_count !== null && history.budgeted_cycles > 0
                                     ? ` · terlewati ${history.over_count}/${history.budgeted_cycles} siklus`
@@ -120,7 +120,7 @@ export function CategoryDrillSheet({
 
                 {topMerchants.length > 0 && (
                     <div>
-                        <small className="muted" style={{ display: "block", marginBottom: 6 }}>
+                        <small className="muted" style={{ display: "block", marginBottom: "var(--space-6)" }}>
                             Tujuan belanja teratas (ketuk untuk menyaring)
                         </small>
                         <div className="pace-chip-row">

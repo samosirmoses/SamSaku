@@ -15,7 +15,7 @@
 }
 
 .page-stage .reveal.is-in:not(.is-done) {
-  animation: samsakuReveal 560ms var(--ease-out) both;
+  animation: samsakuReveal var(--dur-stage) var(--ease-out) both;
 }
 
 @keyframes samsakuReveal {
@@ -40,7 +40,7 @@
 .chart-rise {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: samsakuBarRise 620ms var(--ease-out) backwards;
+  animation: samsakuBarRise var(--dur-reveal) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 12) * 45ms + 80ms);
 }
 
@@ -52,7 +52,7 @@
 
 .chart-draw {
   stroke-dasharray: 1;
-  animation: samsakuLineDraw 900ms var(--ease-out) 120ms backwards;
+  animation: samsakuLineDraw var(--dur-draw) var(--ease-out) 120ms backwards;
 }
 
 @keyframes samsakuLineDraw {
@@ -66,7 +66,7 @@
 }
 
 .chart-fill-in {
-  animation: samsakuChartFade 640ms var(--ease-out) 420ms backwards;
+  animation: samsakuChartFade var(--dur-reveal) var(--ease-out) 420ms backwards;
 }
 
 @keyframes samsakuChartFade {
@@ -76,7 +76,7 @@
 }
 
 .asset-alloc-ring svg {
-  animation: samsakuRingIn 900ms var(--ease-out) backwards;
+  animation: samsakuRingIn var(--dur-draw) var(--ease-out) backwards;
 }
 
 @keyframes samsakuRingIn {
@@ -87,14 +87,14 @@
 }
 
 .asset-alloc-arc {
-  animation: samsakuChartFade 420ms var(--ease-out) backwards;
+  animation: samsakuChartFade var(--dur-enter) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 8) * 70ms + 120ms);
 }
 
 /* 4. Hero Beranda. Pita jatah harian: segmen naik dari bawah berurutan, hari ini paling akhir terasa. */
 .hero-pace-days .pace-day {
   transform-origin: 50% 100%;
-  animation: samsakuDayRise 420ms var(--ease-out) backwards;
+  animation: samsakuDayRise var(--dur-enter) var(--ease-out) backwards;
   animation-delay: calc(min(var(--i, 0), 31) * 14ms + 160ms);
 }
 
@@ -119,7 +119,7 @@
     transparent 70%
   );
   transform: translateX(-110%);
-  animation: samsakuSheen 900ms var(--ease-out) 520ms forwards;
+  animation: samsakuSheen var(--dur-draw) var(--ease-out) 520ms forwards;
 }
 
 @keyframes samsakuSheen {
@@ -135,11 +135,11 @@
 
 .bottom-nav .seg-ink {
   inset: -4px auto auto 50%;
-  z-index: 0;
+  z-index: var(--z-base);
   width: 26px;
   height: 3px;
-  margin-left: -13px;
-  border-radius: 0 0 3px 3px;
+  margin-left: calc(-1 * var(--space-12));
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
   background: var(--brass);
 }
 

@@ -17,8 +17,8 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 
 | Peran | Token | Terang | Gelap |
 |---|---|---|---|
-| Kanvas | `--bg-canvas` (`--ivory`) | `#F7F5F0` | `#0C1412` |
-| Kartu | `--bg-surface` (`--paper`) | `#FFFFFF` | `#131F1C` |
+| Kanvas | `--ivory` | `#F7F5F0` | `#0C1412` |
+| Kartu | `--paper` | `#FFFFFF` | `#131F1C` |
 | Latar tonal | `--paper-subtle` | `#EFECE4` | `#1B2B26` |
 | Teks utama | `--ink` | `#14231F` | `#F3F1EC` |
 | Teks sekunder | `--muted` | `#5B6A65` | `#95A7A1` |
@@ -30,19 +30,20 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 | Pemasukan | `--income-fg` | `#1B7A4E` | `#52C48A` |
 | Pengeluaran | `--expense-fg` | `#C24136` | `#F0756A` |
 | Transfer | `--transfer-fg` | `#2B6478` | `#6DB4CC` |
-| Peringatan | `--warn-fg` | `#9E5B12` | `#E9B354` |
+| Peringatan | `--warn-fg` (latar `--warn-bg`, garis `--warn-border`) | `#9E5B12` | `#E9B354` |
+| Lencana peringatan penuh | `--warn-solid-bg` / teks `--warn-solid-fg` | `#9E5B12` / `#FFFFFF` | `#E9B354` / `#1A1205` |
 
 **Wajib**
 
 1. Warna literal (hex, `rgb()`, `rgba()`, `hsl()`) hanya boleh ditulis di `tokens.css`. Transparansi memakai `color-mix(in srgb, var(--token) N%, transparent)`. Pengecualian: `resolveWalletBrand()` di `web/lib/iconCatalog.ts`, `themeColor` di `web/app/layout.tsx`, dan blok `@media print`.
    Cek: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" web/styles --include=*.css | grep -v tokens.css` dan `grep -rnE "#[0-9a-fA-F]{6}\b|rgba?\(" web/app web/components web/features web/hooks`. Tidak boleh ada temuan di luar §10.
-2. Teks kecil wajib kontras minimal 4,5:1 (WCAG AA). Semua token teks di tabel lolos di atas `--bg-canvas` dan `--bg-surface`. Di atas `--paper-subtle` mode terang, teks kecil hanya boleh `--ink` atau `--muted`. Kombinasi warna baru wajib dihitung kontrasnya di PR.
+2. Teks kecil wajib kontras minimal 4,5:1 (WCAG AA). Semua token teks di tabel lolos di atas `--ivory` dan `--paper`. Di atas `--paper-subtle` mode terang, teks kecil hanya boleh `--ink` atau `--muted`. Kombinasi warna baru wajib dihitung kontrasnya di PR.
 3. `--brass` tidak dipakai untuk teks, garis fokus, atau penanda tunggal di mode terang, karena kontrasnya hanya 2:1.
 4. Indikator fokus memakai `outline: 2px solid var(--focus-ring)`. Di dalam `.hero` memakai `--brass-bright`. `outline: none` hanya boleh bila diganti border atau `box-shadow` berwarna `--focus-ring` pada selektor yang sama atau pada `:focus-within` wadahnya.
 5. Tombol destruktif (hapus, reset) memakai kelas `.btn.danger`, yang membaca token `--danger-*`.
 6. `themeColor` di `web/app/layout.tsx` mengikuti kanvas tiap mode. Di `web/public/manifest.webmanifest`, `background_color` sama dengan kanvas terang dan `theme_color` sama dengan `--pine` terang. Bila token itu berubah, ketiga nilai ini ikut diubah.
 7. Pengeluaran biasa (baris transaksi, total hari/minggu, rekap Transaksi, detail transaksi, nominal kategori) memakai `--ink` dengan tanda `−`. `--expense-fg` dipakai untuk yang perlu perhatian: lewat batas anggaran, saldo atau proyeksi minus, tagihan terlambat, error, serta angka `Uang Keluar` di ringkasan arus kas (Hero, Analisa) yang berpasangan dengan `Uang Masuk`.
-8. Grafik memakai `web/components/charts` (visx) dan warna seri `--chart-1` sampai `--chart-5` dalam urutan tetap: seri pertama hijau, kedua kuningan, lalu biru, zaitun, ungu. Pasangan ini lolos uji buta warna (protan/deutan ΔE ≥ 8) dan kontras ≥ 3:1 di `--paper` terang dan gelap. Warna ikut entitas, bukan peringkat; lebih dari 5 seri dilipat ke `Lainnya` dengan `--muted`. Uang masuk vs keluar di grafik memakai seri 1 dan 2, bukan `--income-fg`/`--expense-fg`, karena merah disimpan untuk peringatan (butir 7). Grafik digambar pada lebar wadahnya (`useChartWidth`), bukan SVG ber-`viewBox` tetap, supaya teks sumbu tetap 10,5–11px di semua layar. Grafik ≥2 seri punya legenda; kisi dan sumbu memakai `--line` dan `--muted`; nilai tidak ditulis di setiap batang.
+8. Grafik memakai `web/components/charts` (visx) dan warna seri `--chart-1` sampai `--chart-5` dalam urutan tetap: seri pertama hijau, kedua kuningan, lalu biru, zaitun, ungu. Pasangan ini lolos uji buta warna (protan/deutan ΔE ≥ 8) dan kontras ≥ 3:1 di `--paper` terang dan gelap. Warna ikut entitas, bukan peringkat; lebih dari 5 seri dilipat ke `Lainnya` dengan `--muted`. Uang masuk vs keluar di grafik memakai seri 1 dan 2, bukan `--income-fg`/`--expense-fg`, karena merah disimpan untuk peringatan (butir 7). Grafik digambar pada lebar wadahnya (`useChartWidth`), bukan SVG ber-`viewBox` tetap, supaya teks sumbu tetap `--fs-2xs` (11px) di semua layar. Grafik ≥2 seri punya legenda; kisi dan sumbu memakai `--line` dan `--muted`; nilai tidak ditulis di setiap batang.
 
 **Panduan**
 
@@ -61,14 +62,15 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
 5. Nominal di Hero dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx`).
-6. Judul halaman (`h1`) memakai `clamp(20px, 2.2vw, 24px)`, tebal 700.
+6. Judul halaman (`h1`) memakai `--fs-display-sm` (`clamp(20px, 2.2vw, 24px)`), tebal `--fw-bold`.
 7. Keterangan di bawah item daftar maksimal satu baris, warna `--muted`, dipisah titik tengah. Contoh: `BCA · Makan · 6 Des`.
 8. Mode privasi menyamarkan saldo (`MoneyScope` `balance`: saldo dompet, kas bebas, kekayaan bersih, proyeksi kas) menjadi `Rp ••••••`. Transaksi, arus kas, anggaran, dan grafik (`activity`) tetap terbaca.
+9. Ukuran dan bobot huruf hanya memakai token di `tokens.css`: `--fs-3xs` 10px, `--fs-2xs` 11px, `--fs-xs` 12px, `--fs-sm` 13px, `--fs-md` 14px (teks badan), `--fs-lg` 15px, `--fs-xl` 16px, `--fs-2xl` 18px, `--fs-3xl` 20px, `--fs-4xl` 22px, `--fs-5xl` 24px, `--fs-6xl` 28px, `--fs-7xl` 32px; ukuran cair `--fs-display-xs` sampai `--fs-display-xl` untuk judul dan nominal, `--fs-hero-sm` dan `--fs-hero` untuk nominal utama; bobot `--fw-medium` 500, `--fw-semibold` 600, `--fw-bold` 700. Tidak ada ukuran setengah piksel. Berlaku juga untuk `fontSize`/`fontWeight` di `style={{}}`. Dijaga `web/tests/design-scale.test.ts`.
 
 **Panduan**
 
 - Nominal Hero adalah teks terbesar di layar, tebal 700, paling besar sekitar 48px.
-- Judul seksi 15 sampai 16px, item daftar sekitar 14,5px, keterangan sekitar 12,5px.
+- Judul seksi `--fs-lg` sampai `--fs-xl`, item daftar `--fs-md` sampai `--fs-lg`, keterangan `--fs-xs` sampai `--fs-sm`.
 - Label kecil di atas nominal Hero ditulis kalimat biasa (`Uang siap pakai`), bukan huruf kapital renggang.
 
 ---
@@ -78,16 +80,21 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 **Wajib**
 
 1. Konten halaman (`.page-body`) paling lebar `920px` dan berada di tengah. Pengecualian: Beranda di layar `1080px` ke atas (`.page-body.is-home`) melebar sampai `1200px` untuk kolom kanan `300px` (§5.2).
-2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control` (tombol kecil `.btn.sm` memakai `12px`), wadah ikon `--radius-squircle`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
+2. Radius memakai token: kartu `--radius-card`, tombol dan input `--radius-control` (12px, termasuk `.btn.sm`), wadah ikon `--radius-squircle`, sheet `--radius-sheet`. Kartu memakai bayangan `--card-shadow`, bukan border tebal.
 3. Tidak ada kotak bergaris di dalam kotak bergaris. Item di dalam kartu dipisah jarak, latar `--paper-subtle`, atau satu garis `1px solid var(--line)`.
 4. Breakpoint yang dipakai: `440px`, `768px` (dan `769px` untuk `min-width`), `1080px`. Media query `max-height` boleh, dengan komentar alasannya.
 5. Semua dialog memakai `web/components/ui/Modal.tsx`. Di layar `768px` ke bawah, varian `sheet` tampil dari bawah layar dengan pegangan di atas dan jarak `env(safe-area-inset-bottom)`. Di layar lebih lebar tampil di tengah atau sebagai panel kanan. Jangan membuat overlay sendiri.
 6. Membuka dialog tidak boleh menggeser lebar halaman di desktop. `html` memakai `scrollbar-gutter: stable`.
 7. Paling banyak satu kartu pengingat per layar. Bila tidak ada yang mendesak (tagihan dekat jatuh tempo atau bukti menunggu tinjauan), kartu itu tidak dirender.
+8. Jarak, radius, dan lapisan memakai skala di `tokens.css`, juga di `style={{}}`:
+   - Jarak (`padding`, `margin`, `gap`): `--space-2` sampai `--space-32`, kelipatan 2px (nama = nilai px). Nilai px mentah hanya boleh `1px` (garis) atau di atas `32px` (ukuran tata letak, mis. ruang bebas di atas bottom nav). Margin negatif ditulis `calc(-1 * var(--space-N))`.
+   - Radius: `--radius-2xs` 2px, `--radius-xs` 4px, `--radius-sm` 6px, `--radius-md` 8px, `--radius-lg` 10px, `--radius-control` 12px, `--radius-squircle` 14px, `--radius-xl` 16px, `--radius-2xl` 20px, `--radius-card` 22px, `--radius-sheet` 24px, `--radius-pill` (pil), `--radius-round` (lingkaran). Selain itu hanya `0` atau `inherit`.
+   - Lapisan (`z-index`): `--z-below`, `--z-base`, `--z-raised`, `--z-float`, `--z-sticky` untuk tumpukan di dalam komponen; `--z-inline-bar`, `--z-topbar`, `--z-sidebar`, `--z-bottom-nav`, `--z-toast`, `--z-lock` untuk lapisan aplikasi. Lapisan baru ditambahkan ke `tokens.css`, bukan angka di tempat.
+   - Dijaga `web/tests/design-scale.test.ts`, yang juga memastikan setiap `var(--token)` terdefinisi dan setiap kelas pada tombol `.btn` punya gaya.
 
 **Panduan**
 
-- Jarak tepi sekitar 20px di HP dan 32 sampai 44px di desktop. Jarak antar seksi 20 sampai 24px.
+- Jarak tepi sekitar `--space-20` di HP dan 32 sampai 44px di desktop. Jarak antar seksi `--space-20` sampai `--space-24`.
 
 ---
 
@@ -185,7 +192,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 1. Pengguna yang belum login melihat halaman login dengan logo SamSaku dan tautan kecil `Lihat Simulasi Demo` di bawah. Jangan langsung membuka dashboard berisi data contoh. Alur akun diatur `SPEC.md` §5.
 2. Animasi yang berulang terus, yang lebih dari 1 detik, dan animasi muncul sheet dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Spinner pemuatan boleh tetap berputar.
 3. Setiap file di `web/app`, `web/components`, `web/features`, `web/hooks`, `web/lib`, dan `web/styles` kurang dari 400 baris (sama dengan `AGENTS.md` §2). CSS ditaruh di file per domain, bukan file penimpa bernama versi.
-4. Gerak (animasi dan transisi) memakai token di `tokens.css`: kurva `--ease-out` (masuk), `--ease-in` (keluar), `--ease-standard` (perubahan warna), durasi `--dur-fast` (140ms), `--dur-base` (220ms), `--dur-slow` (320ms). Animasi masuk dan keluar dikumpulkan di `web/styles/motion.css`; koreografi halaman, grafik, dan momen Hero di `web/styles/choreography.css` (diimpor tepat sebelum `motion.css`).
+4. Gerak (animasi dan transisi) memakai token di `tokens.css`: kurva `--ease-out` (masuk), `--ease-in` (keluar), `--ease-standard` (perubahan warna), durasi interaksi `--dur-fast` (140ms), `--dur-base` (220ms), `--dur-slow` (320ms), dan durasi koreografi `--dur-enter` (420ms), `--dur-stage` (560ms), `--dur-reveal` (640ms), `--dur-draw` (900ms). Transisi memakai token, bukan `0.15s ease`. Pengecualian: jeda bertingkat (`calc(... * 45ms + 80ms)`) dan putaran berulang (`spin360`, `livePulse`, `freshHighlight`). Animasi masuk dan keluar dikumpulkan di `web/styles/motion.css`; koreografi halaman, grafik, dan momen Hero di `web/styles/choreography.css` (diimpor tepat sebelum `motion.css`).
    - Yang dianimasikan hanya `transform`, `opacity`, dan warna. Lebar bar progres boleh bertransisi. Jangan menganimasikan `height`, `margin`, `padding`, atau posisi yang menggeser konten lain (sejalan dengan §6.4).
    - `transition: all` dilarang. Sebutkan propertinya satu per satu.
    - Tanpa pantulan atau *overshoot*: kurva tidak boleh melewati nilai akhirnya. Respons UI paling lama `--dur-slow`; bar progres yang terisi saat tampil paling lama 700ms.

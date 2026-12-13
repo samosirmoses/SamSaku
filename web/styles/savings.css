@@ -11,7 +11,7 @@
   position: relative;
   width: 132px;
   aspect-ratio: 1;
-  margin: -6px 0 -10px;
+  margin: calc(-1 * var(--space-6)) 0 calc(-1 * var(--space-10));
   flex: none;
 }
 
@@ -19,20 +19,20 @@
 .goal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
   align-items: start;
 }
 
 .goal-card {
   display: flex;
   flex-direction: column;
-  padding: 18px 20px 16px;
+  padding: var(--space-18) var(--space-20) var(--space-16);
 }
 
 .goal-card-head {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .goal-card-title {
@@ -42,7 +42,7 @@
 
 .goal-card-title h3 {
   margin: 0;
-  font: 650 15.5px/1.3 var(--body);
+  font: var(--fw-semibold) var(--fs-xl)/1.3 var(--body);
   letter-spacing: -0.2px;
   color: var(--ink);
   overflow: hidden;
@@ -52,8 +52,8 @@
 
 .goal-card-title small {
   display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -67,7 +67,7 @@
 
 .goal-card-edit {
   flex: none;
-  margin: -6px -8px 0 0;
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-8)) 0 0;
   color: var(--muted);
 }
 
@@ -75,8 +75,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
+  gap: var(--space-12);
+  margin-top: var(--space-14);
   min-height: 34px;
 }
 
@@ -86,12 +86,12 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: var(--space-2) var(--space-8);
 }
 
 .goal-card-amount strong {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-bold);
   letter-spacing: -0.6px;
   line-height: 1.15;
   color: var(--ink);
@@ -100,7 +100,7 @@
 }
 
 .goal-card-amount span {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -108,8 +108,8 @@
 
 .goal-card-pct {
   flex: none;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -121,7 +121,7 @@
 .goal-card-bar {
   flex: none;
   height: 8px;
-  margin-top: 10px;
+  margin-top: var(--space-10);
 }
 
 .goal-card.is-done .goal-card-bar .bar {
@@ -129,8 +129,8 @@
 }
 
 .goal-card-note {
-  margin: 10px 0 0;
-  font-size: 13px;
+  margin: var(--space-10) 0 0;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -141,8 +141,8 @@
 
 .goal-card-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--space-8);
+  margin-top: var(--space-14);
 }
 
 .goal-card-actions:empty {
@@ -158,7 +158,7 @@
 @media (max-width: 768px) {
   .goal-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12);
   }
 
   .goal-card-actions .btn {
@@ -169,23 +169,23 @@
 @media (max-width: 440px) {
   .savings-medallion {
     width: 100px;
-    margin: -4px -4px -8px 0;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) calc(-1 * var(--space-8)) 0;
   }
 
   .savings-medallion figcaption strong {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
 
   .savings-medallion figcaption small {
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
   }
 
   .goal-card {
-    padding: 16px 16px 14px;
+    padding: var(--space-16) var(--space-16) var(--space-14);
   }
 
   .goal-card-amount strong {
-    font-size: 20px;
+    font-size: var(--fs-3xl);
   }
 
   /* Ikon tombol Bagi Gaji dilepas supaya judul seksi tidak terdorong ke baris kedua. */

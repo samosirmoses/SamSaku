@@ -203,7 +203,7 @@ export function SettingsView({
                                     ))}
                                 </select>
                             </Field>
-                            <p className="muted" style={{ fontSize: 12 }}>
+                            <p className="muted" style={{ fontSize: "var(--fs-xs)" }}>
                                 Pratinjau periode <b>{monthLabel(cycleMonthForDate(today(), monthlyStartDay))}</b>:{" "}
                                 <b>{periodRangeLabel(cycleMonthForDate(today(), monthlyStartDay), monthlyStartDay)}</b>.
                             </p>
@@ -341,7 +341,7 @@ export function SettingsView({
                                 <h2>Data Contoh Sandbox</h2>
                                 <RotateCcw size={18} />
                             </div>
-                            <p className="muted" style={{ marginBottom: 12 }}>
+                            <p className="muted" style={{ marginBottom: "var(--space-12)" }}>
                                 Anda sedang berada di mode sandbox interaktif. Seluruh perubahan disimpan di browser
                                 lokal Anda.
                             </p>

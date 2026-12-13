@@ -88,7 +88,7 @@ export function CategoryGridSheet({
             onClose={onClose}
             variant="sheet"
         >
-            <div className="form" style={{ gap: 14 }}>
+            <div className="form" style={{ gap: "var(--space-14)" }}>
                 <div className="cat-search-bar">
                     <Search size={15} />
                     <input
@@ -117,15 +117,15 @@ export function CategoryGridSheet({
                     <div
                         style={{
                             background: "var(--paper-subtle)",
-                            borderRadius: 16,
-                            padding: "12px 14px",
+                            borderRadius: "var(--radius-xl)",
+                            padding: "var(--space-12) var(--space-14)",
                             display: "flex",
                             flexDirection: "column",
-                            gap: 10,
+                            gap: "var(--space-10)",
                         }}
                     >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong style={{ fontSize: 13 }}>Subkategori {focusedParent.name}</strong>
+                            <strong style={{ fontSize: "var(--fs-sm)" }}>Subkategori {focusedParent.name}</strong>
                             <button
                                 type="button"
                                 className="btn sm"
@@ -181,7 +181,7 @@ export function CategoryGridSheet({
                     })}
                 </div>
 
-                <div style={{ display: "flex", gap: 8, paddingTop: 6, borderTop: "1px solid var(--line)" }}>
+                <div style={{ display: "flex", gap: "var(--space-8)", paddingTop: "var(--space-6)", borderTop: "1px solid var(--line)" }}>
                     <input
                         type="text"
                         value={newName}
@@ -190,9 +190,9 @@ export function CategoryGridSheet({
                         style={{
                             flex: 1,
                             minHeight: 42,
-                            borderRadius: 12,
+                            borderRadius: "var(--radius-control)",
                             border: "1px solid var(--line)",
-                            padding: "0 12px",
+                            padding: "0 var(--space-12)",
                             background: "var(--paper-subtle)",
                             color: "var(--ink)",
                         }}

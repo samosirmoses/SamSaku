@@ -112,7 +112,7 @@ export function TransactionDetailModal({
                         <Clock size={15} />
                         <strong>Menunggu sinkron ke server (Offline Outbox)</strong>
                     </div>
-                    <p className="muted" style={{ fontSize: 12.5 }}>
+                    <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
                         {doc.pending_error
                             ? `Kendala sinkron terakhir: ${doc.pending_error}`
                             : "Transaksi ini tersimpan aman di perangkat Anda dengan Idempotency-Key anti-duplikat dan akan dikirim otomatis saat online."}

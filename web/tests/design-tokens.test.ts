@@ -138,7 +138,7 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         assert.match(btnPrimaryBlock, /box-shadow\s*:\s*var\(--shadow-control\)\s*;/);
 
         const btnSmBlock = extractCssBlock(allStylesCss, ".btn.sm");
-        assert.match(btnSmBlock, /border-radius\s*:\s*12px\s*;/);
+        assert.match(btnSmBlock, /border-radius\s*:\s*var\(--radius-control\)\s*;/);
 
         const btnDangerBlock = extractCssBlock(allStylesCss, ".btn.danger");
         assert.match(btnDangerBlock, /background\s*:\s*var\(--danger-bg\)\s*;/);
@@ -150,7 +150,7 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         assert.match(btnDangerHoverBlock, /border-color\s*:\s*var\(--danger-bg-hover\)\s*;/);
 
         const headingBlock = extractCssBlock(baseCss, ".page-heading h1");
-        assert.match(headingBlock, /clamp\(20px,\s*2\.2vw,\s*24px\)/);
+        assert.match(headingBlock, /var\(--fs-display-sm\)/);
 
         const mobileBlocks = [...allStylesCss.matchAll(/@media\s*\(max-width:\s*768px\)\s*\{([\s\S]*?)\n\}/g)]
             .map((m) => m[1])
@@ -162,8 +162,8 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
 
     it("memastikan kontras kode dompet >= 4.5:1 di mode terang dan gelap serta terpasang di [data-theme=dark]", () => {
         const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
-        const lightSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, ":root"), "--bg-surface"));
-        const darkSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, '[data-theme="dark"]'), "--bg-surface"));
+        const lightSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, ":root"), "--paper"));
+        const darkSurface = parseHexRgb(readTokenValue(extractCssBlock(tokensCss, '[data-theme="dark"]'), "--paper"));
 
         const samples: Array<[string, string?]> = [
             ["Emas Antam", "gold"],
@@ -296,12 +296,6 @@ describe("Design tokens & kontrol CSS (UI_UX_RULES.md)", () => {
         const tokensCss = fs.readFileSync(path.join(STYLES_DIR, "tokens.css"), "utf8");
         const lightBlock = extractCssBlock(tokensCss, ":root");
         const requiredAccentTokens = [
-            "--amber-accent",
-            "--amber-deep",
-            "--amber-deep-fg",
-            "--amber-dot",
-            "--positive-accent",
-            "--brass-base",
             "--shadow-ink",
             "--shadow-pine",
             "--shadow-black",

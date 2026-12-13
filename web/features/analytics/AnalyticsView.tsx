@@ -134,7 +134,7 @@ export function AnalyticsView({
     );
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             <div className="subtab-bar is-glide" role="tablist" aria-label="Tampilan Analisa">
                 {ANALYTICS_TABS.map(t => (
                     <button

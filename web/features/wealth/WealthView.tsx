@@ -71,7 +71,7 @@ export function WealthView({
         : [];
 
     return (
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack" style={{ gap: "var(--space-20)" }}>
             {wealth && (
                 <PageSummary
                     label="Kas likuid"

@@ -2,13 +2,13 @@
 
 .hero-sub-link {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--space-6);
   padding: 0;
   border: 0;
   background: transparent;
   color: color-mix(in srgb, var(--hero-fg-strong) 72%, transparent);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
   text-align: left;
 }
 
@@ -21,10 +21,10 @@
 .hero-pace {
   display: block;
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--space-16);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--hero-fg);
   text-align: left;
@@ -39,32 +39,32 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 600;
+  gap: var(--space-12);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   color: var(--hero-fg-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .hero-pace-tail {
   flex: none;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
   color: color-mix(in srgb, var(--hero-fg) 74%, transparent);
 }
 
 .hero-pace-days {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-2);
   height: 14px;
-  margin: 10px 0 8px;
+  margin: var(--space-10) 0 var(--space-8);
 }
 
 .pace-day {
   flex: 1;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: color-mix(in srgb, var(--hero-fg-strong) 12%, transparent);
 }
 
@@ -88,8 +88,8 @@
 .hero-pace-caption {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--space-6);
+  font-size: var(--fs-xs);
   color: color-mix(in srgb, var(--hero-fg) 74%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -98,7 +98,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: color-mix(in srgb, var(--brass-bright) 82%, transparent);
 }
 
@@ -118,8 +118,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
+  gap: var(--space-12);
+  padding: var(--space-10) 0;
   border-top: 1px solid var(--line);
 }
 
@@ -131,20 +131,20 @@
 .aside-row-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .aside-row-main strong {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .aside-row-main small {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -155,22 +155,22 @@
 
 .aside-amt {
   flex: none;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .aside-list li.aside-budget {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .aside-budget .aside-row-main {
   flex-direction: row;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-10);
 }
 
 .aside-budget .bar-track {
@@ -179,8 +179,8 @@
 
 .aside-foot,
 .aside-empty {
-  margin: 12px 0 0;
-  font-size: 12.5px;
+  margin: var(--space-12) 0 0;
+  font-size: var(--fs-sm);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -197,14 +197,14 @@
   .dashboard-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 24px;
+    gap: var(--space-24);
     align-items: start;
   }
 
   .dashboard-aside {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--space-20);
     position: sticky;
     top: 86px;
   }

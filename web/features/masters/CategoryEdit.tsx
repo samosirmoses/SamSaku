@@ -71,7 +71,7 @@ export function CategoryEdit({
                 <input value={name} required maxLength={160} onChange={event => setName(event.target.value)} />
             </Field>
             <Field label="Pilih ikon kategori">
-                <div className="cat-grid-4col" style={{ maxHeight: 196, overflowY: "auto", padding: 2 }}>
+                <div className="cat-grid-4col" style={{ maxHeight: 196, overflowY: "auto", padding: "var(--space-2)" }}>
                     {CATEGORY_ICON_CATALOG.map(spec => (
                         <button
                             key={spec.key}
