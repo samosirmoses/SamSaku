@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Rombak halaman Profil dan reset per user
+
+- **Profil baru:** kepala identitas (avatar inisial berbingkai kuningan, nama, `@username`, peran, jumlah dompet dan kategori, bulan bergabung) lalu kelompok berjudul Akun, Preferensi & keamanan, Anggota & undangan (Admin), dan Data & laporan. Form panjang diganti baris pengaturan yang membuka sheet: nama tampilan, ganti password (dengan ulangi password baru), dan Bot Telegram (langkah tautan + status `Tertaut`). Tombol `Keluar dari akun` pindah ke bawah halaman.
+- **Anggota & undangan:** anggota tampil dengan inisial, peran, dan status nonaktif; kode undangan menampilkan tanggal kedaluwarsa, dan menghapus kode kini dua langkah.
+- **Reset per user dipertegas:** reset dan wipe di server memang sudah disaring per akun; kini ada tes dua akun (`test_reset_only_touches_the_caller_ledger`) yang membuktikan wipe Anggota tidak menyentuh data Admin dan sebaliknya. Zona Bahaya menyebut `@username` yang direset, dan snapshot offline di perangkat dikosongkan setelah reset.
+- Gaya di `web/styles/profile.css`.
+
+---
+
 ## [5.2.1] — 2026-12-13
 
 ### Enhance UI/UX gelombang D: koreografi gerak

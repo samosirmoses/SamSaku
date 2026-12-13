@@ -1,393 +1,312 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
-import { Check, Copy, KeyRound, Plus, Send, Shield, Trash2, UserCheck, UserX } from "lucide-react";
-import { ErrorNote, Field, FormActions } from "../../components/ui";
-import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
-import { del, get, patch, post } from "../../lib/api";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronRight, Copy, KeyRound, Send, UserRound } from "lucide-react";
+import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
+import { del, patch, post } from "../../lib/api";
 import type { AuthUser } from "../../lib/domain";
 
-type InviteRow = {
-    id: string;
-    code: string;
-    note: string;
-    status: "active" | "used" | "expired";
-    used_by_name?: string | null;
-    expires_at?: string | null;
-};
+type Sheet = "name" | "password" | "telegram" | null;
 
+/** Satu baris pengaturan: ikon squircle, label, nilai sekarang, chevron. Seluruh baris adalah tombol. */
+export function SettingRow({
+    icon,
+    tone = "sage",
+    label,
+    value,
+    onClick,
+}: {
+    icon: ReactNode;
+    tone?: "sage" | "teal" | "brass" | "plum" | "ochre" | "terra";
+    label: string;
+    value?: ReactNode;
+    onClick: () => void;
+}) {
+    return (
+        <button type="button" className="setting-row" onClick={onClick}>
+            <span className={`cat-squircle sm tone-${tone}`} aria-hidden="true">
+                {icon}
+            </span>
+            <span className="setting-row-label">{label}</span>
+            {value != null && <span className="setting-row-value">{value}</span>}
+            <ChevronRight size={16} className="setting-row-chevron" aria-hidden="true" />
+        </button>
+    );
+}
+
+/** Kartu Akun di halaman Profil: nama tampilan, password, dan Bot Telegram, masing-masing dibuka di sheet. */
 export function UserAccessPanel({
     user,
-    demoMode,
     onUserUpdated,
     onToast,
-    onLogout,
 }: {
-    user: AuthUser | null;
-    demoMode: boolean;
+    user: AuthUser;
     onUserUpdated: (u: AuthUser) => void;
     onToast: (msg: string) => void;
-    onLogout: () => void;
 }) {
-    const [displayName, setDisplayName] = useState(user?.display_name || "");
+    const [sheet, setSheet] = useState<Sheet>(null);
+    const [displayName, setDisplayName] = useState(user.display_name || "");
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [tgCode, setTgCode] = useState("");
-    const [invites, setInvites] = useState<InviteRow[]>([]);
-    const [members, setMembers] = useState<AuthUser[]>([]);
-    const [inviteNote, setInviteNote] = useState("");
-    const [copiedCode, setCopiedCode] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    const isAdmin = user?.role === "admin";
-    const [rtTick, setRtTick] = useState(0);
-    useRealtimeTopics(["users"], () => setRtTick(v => v + 1), { enabled: !demoMode && isAdmin });
-
     useEffect(() => {
         // Linked from the Telegram bot on another device → the one-time code is spent.
-        if (user?.has_telegram) setTgCode("");
-    }, [user?.has_telegram]);
+        if (user.has_telegram) setTgCode("");
+    }, [user.has_telegram]);
 
-    useEffect(() => {
-        setDisplayName(user?.display_name || "");
-    }, [user?.display_name]);
+    function open(next: Exclude<Sheet, null>) {
+        setError("");
+        setDisplayName(user.display_name || "");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setSheet(next);
+    }
 
-    useEffect(() => {
-        if (demoMode || !isAdmin) return;
-        Promise.all([get<InviteRow[]>("/auth/invites"), get<AuthUser[]>("/auth/users")])
-            .then(([inv, usrs]) => {
-                setInvites(inv || []);
-                setMembers(usrs || []);
-            })
-            .catch(() => {});
-    }, [demoMode, isAdmin, rtTick]);
+    function close() {
+        if (busy) return;
+        setSheet(null);
+        setError("");
+    }
 
-    async function saveProfile(e: FormEvent) {
-        e.preventDefault();
+    async function run(task: () => Promise<void>, fallback: string) {
         setBusy(true);
         setError("");
         try {
-            const payload: Record<string, string> = { display_name: displayName.trim() };
-            if (newPassword) {
-                payload.current_password = currentPassword;
-                payload.new_password = newPassword;
-            }
-            const res = await patch<{ user: AuthUser; password_changed: boolean }>("/auth/me", payload);
-            if (res?.user) onUserUpdated(res.user);
-            setCurrentPassword("");
-            setNewPassword("");
-            onToast(res?.password_changed ? "Profil & password diperbarui." : "Profil diperbarui.");
+            await task();
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal memperbarui profil.");
+            setError(err instanceof Error ? err.message : fallback);
         } finally {
             setBusy(false);
         }
     }
 
-    async function generateTelegramCode() {
-        setBusy(true);
-        setError("");
-        try {
+    function saveName(e: FormEvent) {
+        e.preventDefault();
+        void run(async () => {
+            const res = await patch<{ user: AuthUser }>("/auth/me", { display_name: displayName.trim() });
+            if (res?.user) onUserUpdated(res.user);
+            setSheet(null);
+            onToast("Nama tampilan diperbarui.");
+        }, "Gagal memperbarui profil.");
+    }
+
+    function savePassword(e: FormEvent) {
+        e.preventDefault();
+        if (newPassword !== confirmPassword) {
+            setError("Ulangi password baru dengan isi yang sama.");
+            return;
+        }
+        void run(async () => {
+            const res = await patch<{ user: AuthUser }>("/auth/me", {
+                current_password: currentPassword,
+                new_password: newPassword,
+            });
+            if (res?.user) onUserUpdated(res.user);
+            setSheet(null);
+            onToast("Password diganti. Perangkat lain perlu masuk ulang.");
+        }, "Gagal mengganti password.");
+    }
+
+    function generateTelegramCode() {
+        void run(async () => {
             const res = await post<{ code: string }>("/auth/telegram/link-code", {});
             setTgCode(res.code);
             onToast("Kode tautan Telegram berlaku 10 menit.");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal membuat kode tautan.");
-        } finally {
-            setBusy(false);
-        }
+        }, "Gagal membuat kode tautan.");
     }
 
-    async function unlinkTg() {
-        setBusy(true);
-        try {
+    function unlinkTelegram() {
+        return run(async () => {
             const res = await del<{ user: AuthUser }>("/auth/telegram/link");
             if (res?.user) onUserUpdated(res.user);
             setTgCode("");
+            setSheet(null);
             onToast("Tautan Telegram dilepas.");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal melepas Telegram.");
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function createInvite() {
-        setBusy(true);
-        setError("");
-        try {
-            const created = await post<InviteRow>("/auth/invites", { note: inviteNote.trim(), expires_days: 7 });
-            setInvites(prev => [created, ...prev]);
-            setInviteNote("");
-            onToast(`Kode undangan ${created.code} siap dibagikan.`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal membuat kode undangan.");
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function removeInvite(id: string) {
-        try {
-            await del(`/auth/invites/${id}`);
-            setInvites(prev => prev.filter(i => i.id !== id));
-            onToast("Kode undangan dihapus.");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal menghapus kode undangan.");
-        }
-    }
-
-    async function toggleMemberActive(target: AuthUser) {
-        try {
-            const updated = await patch<AuthUser>(`/auth/users/${target.id}`, { active: !target.active });
-            setMembers(prev => prev.map(m => (m.id === updated.id ? updated : m)));
-            onToast(`${updated.display_name} ${updated.active ? "diaktifkan" : "dinonaktifkan"}.`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Gagal mengubah status user.");
-        }
-    }
-
-    if (demoMode) {
-        return (
-            <section className="card">
-                <div className="section-title">
-                    <div>
-                        <h2>Mode Simulasi Demo</h2>
-                        <small className="muted">Data demo disimpan sementara di browser Anda.</small>
-                    </div>
-                    <button type="button" className="btn primary sm" onClick={onLogout}>
-                        Masuk ke Akun
-                    </button>
-                </div>
-            </section>
-        );
+        }, "Gagal melepas Telegram.");
     }
 
     return (
-        <div className="stack" style={{ gap: 18 }}>
-            {!user && (
-                <section className="card">
-                    <div className="section-title">
-                        <div>
-                            <h2>Sesi Akses Server</h2>
-                            <small className="muted">
-                                Anda masuk melalui sesi token lama. Keluar untuk masuk atau mengaktifkan akun Email/Username.
-                            </small>
-                        </div>
-                        <button type="button" className="btn danger-outline sm" onClick={onLogout}>
-                            Keluar
-                        </button>
-                    </div>
-                </section>
-            )}
+        <section className="card setting-card" aria-label="Akun">
+            <SettingRow
+                icon={<UserRound size={17} />}
+                label="Nama tampilan"
+                value={user.display_name}
+                onClick={() => open("name")}
+            />
+            <SettingRow
+                icon={<KeyRound size={17} />}
+                tone="brass"
+                label="Password"
+                value="Ganti"
+                onClick={() => open("password")}
+            />
+            <SettingRow
+                icon={<Send size={17} />}
+                tone="teal"
+                label="Bot Telegram"
+                value={
+                    <span className={`setting-status${user.has_telegram ? " is-on" : ""}`}>
+                        {user.has_telegram ? "Tertaut" : "Belum tertaut"}
+                    </span>
+                }
+                onClick={() => open("telegram")}
+            />
 
-            {user && (
-                <section className="card">
-                    <div className="section-title">
-                        <div>
-                            <h2>{user.display_name}</h2>
-                            <small className="muted">
-                                @{user.username} · {user.email} · {user.role === "admin" ? "Admin Utama" : "Anggota"}
-                            </small>
-                        </div>
-                        <button type="button" className="btn sm" onClick={onLogout}>
-                            Keluar
-                        </button>
-                    </div>
-
-                    <form className="form" onSubmit={saveProfile}>
+            {sheet === "name" && (
+                <Modal title="Nama tampilan" subtitle="Dipakai di sapaan Beranda dan daftar anggota." onClose={close}>
+                    <form className="form" onSubmit={saveName}>
                         <Field label="Nama tampilan">
-                            <input value={displayName} onChange={e => setDisplayName(e.target.value)} required />
+                            <input
+                                value={displayName}
+                                onChange={e => setDisplayName(e.target.value)}
+                                maxLength={120}
+                                required
+                                autoFocus
+                            />
                         </Field>
-                        <div className="two-cols">
-                            <Field label="Password saat ini (opsional)">
-                                <input
-                                    type="password"
-                                    value={currentPassword}
-                                    onChange={e => setCurrentPassword(e.target.value)}
-                                    placeholder="Isi jika ingin ganti password"
-                                />
-                            </Field>
-                            <Field label="Password baru (min. 8 karakter)">
-                                <input
-                                    type="password"
-                                    minLength={8}
-                                    value={newPassword}
-                                    onChange={e => setNewPassword(e.target.value)}
-                                    placeholder="Biarkan kosong jika tetap"
-                                />
-                            </Field>
-                        </div>
+                        <ErrorNote message={error} reserveSpace />
                         <FormActions
                             busy={busy}
+                            secondary={{ label: "Batal", onClick: close }}
                             primary={{
-                                label: "Simpan Profil",
+                                label: "Simpan",
                                 type: "submit",
-                                icon: <KeyRound size={14} />,
-                                className: "sm",
+                                variant: "primary",
+                                disabled: !displayName.trim() || displayName.trim() === user.display_name,
                             }}
                         />
                     </form>
-                </section>
+                </Modal>
             )}
 
-            {user && (
-                <section className="card">
-                    <div className="section-title">
-                        <div>
-                            <h2>Bot Telegram Pribadi</h2>
-                            <small className="muted">
-                                {user.has_telegram
-                                    ? "Telegram Anda sudah tertaut ke buku kas pribadi ini."
-                                    : "Tautkan akun Telegram agar catatan chat & foto struk masuk ke buku kas Anda."}
-                            </small>
-                        </div>
-                        {user.has_telegram ? (
-                            <button type="button" className="btn sm danger-outline" disabled={busy} onClick={unlinkTg}>
-                                Lepas Tautan
-                            </button>
-                        ) : (
-                            <button type="button" className="btn sm" disabled={busy} onClick={generateTelegramCode}>
-                                <Send size={14} /> Buat Kode Tautan
-                            </button>
-                        )}
-                    </div>
-                    {!user.has_telegram && (
-                        <div className={`tg-code-box${tgCode ? "" : " is-empty"}`} aria-hidden={!tgCode || undefined}>
-                            <small className="muted">
-                                {tgCode
-                                    ? "Kirim pesan berikut ke Bot Telegram SamSaku Anda (berlaku 10 menit):"
-                                    : "\u00a0"}
-                            </small>
-                            <div className="tg-code-row">
-                                <code>{tgCode ? `/start ${tgCode}` : "\u00a0"}</code>
-                                <button
-                                    type="button"
-                                    className="btn sm"
-                                    tabIndex={tgCode ? undefined : -1}
-                                    disabled={!tgCode}
-                                    onClick={() => {
-                                        void navigator.clipboard?.writeText(`/start ${tgCode}`);
-                                        onToast("Perintah /start disalin.");
-                                    }}
-                                >
-                                    <Copy size={13} /> Salin
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </section>
-            )}
-
-            {isAdmin && (
-                <section className="card">
-                    <div className="section-title">
-                        <div>
-                            <h2>
-                                <Shield size={16} style={{ verticalAlign: "-2px", marginRight: 6 }} />
-                                Kelola User &amp; Kode Undangan
-                            </h2>
-                            <small className="muted">Bagikan kode sekali pakai agar keluarga/teman punya buku kas terpisah.</small>
-                        </div>
-                    </div>
-
-                    <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-                        <input
-                            type="text"
-                            value={inviteNote}
-                            onChange={e => setInviteNote(e.target.value)}
-                            placeholder="Catatan undangan (misal: Untuk pasangan)…"
-                            style={{
-                                flex: 1,
-                                minHeight: 42,
-                                borderRadius: 12,
-                                border: "1px solid var(--line)",
-                                padding: "0 12px",
-                                background: "var(--paper-subtle)",
-                                color: "var(--ink)",
+            {sheet === "password" && (
+                <Modal
+                    title="Ganti password"
+                    subtitle="Setelah diganti, sesi di perangkat lain akan keluar otomatis."
+                    onClose={close}
+                >
+                    <form className="form" onSubmit={savePassword}>
+                        <Field label="Password saat ini">
+                            <input
+                                type="password"
+                                autoComplete="current-password"
+                                value={currentPassword}
+                                onChange={e => setCurrentPassword(e.target.value)}
+                                required
+                                autoFocus
+                            />
+                        </Field>
+                        <Field label="Password baru (min. 8 karakter)">
+                            <input
+                                type="password"
+                                autoComplete="new-password"
+                                minLength={8}
+                                value={newPassword}
+                                onChange={e => setNewPassword(e.target.value)}
+                                required
+                            />
+                        </Field>
+                        <Field label="Ulangi password baru">
+                            <input
+                                type="password"
+                                autoComplete="new-password"
+                                minLength={8}
+                                value={confirmPassword}
+                                onChange={e => setConfirmPassword(e.target.value)}
+                                required
+                            />
+                        </Field>
+                        <ErrorNote message={error} reserveSpace />
+                        <FormActions
+                            busy={busy}
+                            secondary={{ label: "Batal", onClick: close }}
+                            primary={{
+                                label: "Ganti password",
+                                type: "submit",
+                                variant: "primary",
+                                disabled: !currentPassword || newPassword.length < 8 || !confirmPassword,
                             }}
                         />
-                        <button type="button" className="btn primary sm" disabled={busy} onClick={createInvite}>
-                            <Plus size={14} /> Buat Kode
-                        </button>
-                    </div>
-
-                    {invites.length > 0 && (
-                        <div className="flat-list" style={{ marginBottom: 16 }}>
-                            {invites.map(inv => (
-                                <div key={inv.id} className="flat-row" style={{ justifyContent: "space-between", padding: "10px 0" }}>
-                                    <div>
-                                        <strong style={{ letterSpacing: "0.04em" }}>{inv.code}</strong>
-                                        <small className="muted" style={{ display: "block" }}>
-                                            {inv.note || "Undangan"} ·{" "}
-                                            {inv.status === "used"
-                                                ? `Dipakai oleh ${inv.used_by_name || "user"}`
-                                                : inv.status === "expired"
-                                                  ? "Kedaluwarsa"
-                                                  : "Aktif 7 hari"}
-                                        </small>
-                                    </div>
-                                    <div className="btns">
-                                        {inv.status === "active" && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    className="btn sm"
-                                                    onClick={() => {
-                                                        void navigator.clipboard?.writeText(inv.code);
-                                                        setCopiedCode(inv.code);
-                                                        onToast(`Kode ${inv.code} disalin.`);
-                                                    }}
-                                                >
-                                                    {copiedCode === inv.code ? <Check size={13} /> : <Copy size={13} />} Salin
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="icon-btn"
-                                                    aria-label="Hapus kode"
-                                                    onClick={() => removeInvite(inv.id)}
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {members.length > 0 && (
-                        <div className="flat-list">
-                            <small className="muted" style={{ fontWeight: 600 }}>Daftar Akun Terdaftar ({members.length})</small>
-                            {members.map(m => (
-                                <div key={m.id} className="flat-row" style={{ justifyContent: "space-between", padding: "10px 0" }}>
-                                    <div>
-                                        <strong>
-                                            {m.display_name} {m.role === "admin" ? "(Admin)" : ""}
-                                        </strong>
-                                        <small className="muted" style={{ display: "block" }}>
-                                            @{m.username} · {m.email}
-                                        </small>
-                                    </div>
-                                    {m.id !== user?.id && (
-                                        <button
-                                            type="button"
-                                            className="btn sm"
-                                            onClick={() => toggleMemberActive(m)}
-                                        >
-                                            {m.active ? <UserX size={13} /> : <UserCheck size={13} />}{" "}
-                                            {m.active ? "Nonaktifkan" : "Aktifkan"}
-                                        </button>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                    </form>
+                </Modal>
             )}
 
-            <ErrorNote message={error} reserveSpace />
-        </div>
+            {sheet === "telegram" && (
+                <Modal
+                    title="Bot Telegram pribadi"
+                    subtitle={
+                        user.has_telegram
+                            ? "Chat dan foto struk dari Telegram Anda masuk ke buku kas ini."
+                            : "Catat lewat chat dan kirim foto struk dari Telegram ke buku kas Anda."
+                    }
+                    onClose={close}
+                >
+                    <div className="form">
+                        {user.has_telegram ? (
+                            <p className="muted setting-sheet-copy">
+                                Akun Telegram Anda sudah tertaut. Melepas tautan menghentikan catatan dari Telegram;
+                                transaksi yang sudah masuk tetap tersimpan.
+                            </p>
+                        ) : (
+                            <ol className="setting-steps">
+                                <li>Ketuk Buat kode tautan di bawah.</li>
+                                <li>Kirim perintah yang muncul ke Bot Telegram SamSaku.</li>
+                                <li>Halaman ini berubah menjadi Tertaut dengan sendirinya.</li>
+                            </ol>
+                        )}
+                        {!user.has_telegram && (
+                            <div className={`tg-code-box${tgCode ? "" : " is-empty"}`} aria-hidden={!tgCode || undefined}>
+                                <small className="muted">
+                                    {tgCode ? "Kirim pesan ini ke bot (berlaku 10 menit):" : " "}
+                                </small>
+                                <div className="tg-code-row">
+                                    <code>{tgCode ? `/start ${tgCode}` : " "}</code>
+                                    <button
+                                        type="button"
+                                        className="btn sm"
+                                        tabIndex={tgCode ? undefined : -1}
+                                        disabled={!tgCode}
+                                        onClick={() => {
+                                            void navigator.clipboard?.writeText(`/start ${tgCode}`);
+                                            onToast("Perintah /start disalin.");
+                                        }}
+                                    >
+                                        <Copy size={13} /> Salin
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        <ErrorNote message={error} reserveSpace />
+                        {user.has_telegram ? (
+                            <FormActions
+                                busy={busy}
+                                destructive={{
+                                    label: "Lepas tautan",
+                                    confirmMessage: "Telegram tidak akan bisa mencatat ke buku kas ini lagi.",
+                                    confirmLabel: "Ya, lepas",
+                                    onConfirm: unlinkTelegram,
+                                }}
+                                primary={{ label: "Tutup", onClick: close }}
+                            />
+                        ) : (
+                            <FormActions
+                                busy={busy}
+                                secondary={{ label: "Tutup", onClick: close }}
+                                primary={{
+                                    label: tgCode ? "Buat kode baru" : "Buat kode tautan",
+                                    variant: "primary",
+                                    icon: <Send size={14} />,
+                                    onClick: generateTelegramCode,
+                                }}
+                            />
+                        )}
+                    </div>
+                </Modal>
+            )}
+        </section>
     );
 }
