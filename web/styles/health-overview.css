@@ -83,47 +83,12 @@
   margin: 0 0 2px;
 }
 
-.health-score-ring {
-  flex-shrink: 0;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  border: 5px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-
-.health-score-ring strong {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.health-score-ring small {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.health-score-ring .health-score-empty {
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.15;
-  padding: 0 4px;
-}
-
-.health-score-ring.tone-good {
-  border-color: var(--income-fg);
-}
-
-.health-score-ring.tone-fair {
-  border-color: var(--warn-fg);
-}
-
-.health-score-ring.tone-poor {
-  border-color: var(--expense-fg);
+.health-medallion {
+  position: relative;
+  flex: none;
+  width: 104px;
+  aspect-ratio: 1;
+  margin: -4px 0;
 }
 
 .health-ratio-grid {

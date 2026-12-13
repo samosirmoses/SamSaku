@@ -4,6 +4,17 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Enhance UI/UX gelombang C: momen merek
+
+- **Layar Masuk:** roset guilloche besar bergaris setipis rambut di belakang kartu (emas pudar, lebih redup di mode gelap).
+- **Skor Kesehatan** kini medali guilloche: tinta hijau, kuning tua, atau merah sesuai nadanya. `Medallion` (`web/components/ui/Medallion.tsx`) menggantikan `SavingsMedallion` dan dipakai juga di Tabungan; bagian tengah medali kini polos supaya angka terbaca.
+- **Cap `Lunas` dan `Tercapai`** (`Stamp`) bergaya stempel tinta bingkai ganda, dicap sekali saat muncul: di tagihan yang sudah dilunasi siklus ini atau cicilan yang selesai, dan di target tabungan yang tercapai.
+- **Tagihan: pita 30 hari ke depan** (`BillCalendarStrip`) dengan titik per tagihan dan total ringkas per hari; tagihan terlambat ditaruh di hari ini, ketuk hari untuk membuka rincian tagihannya.
+- **5 ilustrasi garis ukir** (`EngravedArt`: struk, amplop, dompet, grafik, kalender) di keadaan kosong Beranda, Transaksi, Anggaran, Tabungan, Tagihan, Analisa, dan Aset.
+- Gaya di `web/styles/brand.css`. Aturan: `docs/UI_UX_RULES.md` §4.6 dan §9.4.
+
+---
+
 ## [Belum dirilis] — Enhance UI/UX gelombang B: grafik visx untuk Analisa dan Aset
 
 - **Grafik digambar ulang dengan visx** (`@visx/scale`, `@visx/shape`, `@visx/group`, `@visx/curve`, MIT; dimuat lambat bersama halaman Analisa dan Aset, muatan awal tidak bertambah). Grafik kini digambar pada lebar wadahnya (`web/components/charts/useChartWidth.ts`), jadi teks sumbu tidak lagi membesar di desktop.

@@ -13,3 +13,6 @@ export { BalancePrivacyToggle, Money } from "./Money";
 export { RollingMoney } from "./RollingMoney";
 export { TxList } from "./TxList";
 export { SegInk } from "./SegInk";
+export { Medallion, type MedallionTone } from "./Medallion";
+export { Stamp } from "./Stamp";
+export { EngravedArt, type EngravedArtName } from "./EngravedArt";

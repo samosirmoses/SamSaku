@@ -85,4 +85,20 @@ describe("Aset dan pustaka pihak ketiga (UI_UX_RULES §11)", () => {
             assert.ok(/^(components\/charts|features\/(analytics|assets))\//.test(rel), `${rel}: visx hanya di grafik Analisa/Aset yang dimuat lambat`);
         }
     });
+
+    it("memakai komponen momen merek dengan satu sumber (UI_UX_RULES §4.6)", () => {
+        assert.match(read("features/savings/SavingsPage.tsx"), /<Medallion/);
+        assert.match(read("features/analytics/health/HealthScoreCard.tsx"), /<Medallion/);
+        assert.match(read("features/savings/GoalRow.tsx"), /<Stamp>Tercapai<\/Stamp>/);
+        assert.match(read("features/bills/BillsPage.tsx"), /<Stamp>Lunas<\/Stamp>/);
+        assert.match(read("features/bills/BillsPage.tsx"), /<BillCalendarStrip/);
+        assert.match(read("features/auth/AuthScreen.tsx"), /auth-guilloche/);
+        const art = read("components/ui/EngravedArt.tsx");
+        for (const name of ["receipt", "envelope", "wallet", "chart", "calendar"]) {
+            assert.match(art, new RegExp(`\\b${name}: hatch =>`), `ilustrasi ${name} wajib ada`);
+        }
+        assert.doesNotMatch(art, /#[0-9a-fA-F]{3,6}\b/, "ilustrasi memakai token, bukan hex");
+        const motion = read("styles/motion.css");
+        assert.match(motion, /\.stamp \{\n\s+animation: none;/);
+    });
 });

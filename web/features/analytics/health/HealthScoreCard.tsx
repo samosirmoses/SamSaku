@@ -1,4 +1,5 @@
 "use client";
+import { Medallion, type MedallionTone } from "../../../components/ui";
 import { usePrivacy } from "../../../hooks/usePrivacy";
 import { compactMoney } from "../../../lib/domain";
 import { GRADE_LABEL, type HealthData, type HealthRatio } from "../../../lib/health";
@@ -15,8 +16,8 @@ function ratioValue(r: HealthRatio): string {
     return r.unit === "months" ? `${r.value.toLocaleString("id-ID")} bln` : `${r.value}%`;
 }
 
-function scoreTone(score: number | null): string {
-    if (score === null) return "unknown";
+function scoreTone(score: number | null): MedallionTone {
+    if (score === null) return "pine";
     if (score >= 75) return "good";
     if (score >= 50) return "fair";
     return "poor";
@@ -37,23 +38,14 @@ export function HealthScoreCard({ health }: { health: HealthData }) {
     return (
         <section className="card">
             <div className="health-score-head">
-                <div
-                    className={`health-score-ring tone-${tone}`}
-                    aria-label={
-                        health.score === null
-                            ? "Skor kesehatan: Data belum cukup"
-                            : `Skor kesehatan ${health.score} dari 100`
-                    }
-                >
-                    {health.score === null ? (
-                        <small className="health-score-empty">Data belum cukup</small>
-                    ) : (
-                        <>
-                            <strong>{health.score}</strong>
-                            <small>/100</small>
-                        </>
-                    )}
-                </div>
+                <Medallion
+                    className="health-medallion"
+                    value={health.score ?? 0}
+                    headline={health.score ?? "–"}
+                    caption={health.score === null ? "Data belum cukup" : "dari 100"}
+                    tone={tone}
+                    ariaLabel={health.score === null ? "Skor kesehatan: Data belum cukup" : `Skor kesehatan ${health.score} dari 100`}
+                />
                 <div>
                     <h2>Kesehatan Keuangan</h2>
                     <small className="muted">

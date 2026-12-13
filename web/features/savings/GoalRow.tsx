@@ -1,7 +1,7 @@
 "use client";
 import { ArrowDownLeft, ArrowUpRight, Pencil } from "lucide-react";
 import type { CSSProperties } from "react";
-import { RollingMoney } from "../../components/ui";
+import { RollingMoney, Stamp } from "../../components/ui";
 import { ProgressRing } from "../../components/ui/ProgressRing";
 import { type Goal, compactMoney, money } from "../../lib/domain";
 
@@ -47,7 +47,7 @@ export function GoalRow({
     const meta = [`dari ${compactMoney(goal.target)}`, goal.target_date ? goalMonthLabel(goal.target_date) : ""]
         .filter(Boolean)
         .join(" · ");
-    const suggestion = !done && goal.monthly_suggestion ? `+${compactMoney(goal.monthly_suggestion)}/bln` : done ? "Tercapai" : "";
+    const suggestion = !done && goal.monthly_suggestion ? `+${compactMoney(goal.monthly_suggestion)}/bln` : "";
 
     return (
         <article className={"goal-row" + (done ? " is-done" : "")} style={{ "--i": index } as CSSProperties}>
@@ -64,7 +64,7 @@ export function GoalRow({
                     <strong>
                         <RollingMoney value={goal.reserved} />
                     </strong>
-                    {suggestion && <small>{suggestion}</small>}
+                    {done ? <Stamp>Tercapai</Stamp> : suggestion && <small>{suggestion}</small>}
                 </div>
             </div>
             <div className="goal-row-actions">

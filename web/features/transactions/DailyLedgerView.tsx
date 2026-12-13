@@ -46,6 +46,7 @@ export function DailyLedgerView({
                 <EmptyState
                     compact
                     icon={<ReceiptText size={20} />}
+                    art={hasFilters ? undefined : "receipt"}
                     title={hasFilters ? "Tidak ada transaksi yang cocok" : "Siklus ini masih bersih"}
                     description={
                         hasFilters

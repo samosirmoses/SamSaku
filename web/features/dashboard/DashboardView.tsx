@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, ReceiptText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BalancePrivacyToggle, EmptyState, RollingMoney, TxList } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Data, type SmartInsight, type Transaction } from "../../lib/domain";
@@ -125,7 +125,7 @@ export function DashboardView({
                     ) : (
                         <EmptyState
                             compact
-                            icon={<ReceiptText size={20} />}
+                            art="receipt"
                             title="Belum ada catatan di siklus ini"
                             description="Ketuk + Catat untuk mulai merekam pengeluaran atau pemasukan pertama Anda."
                             actionLabel={onNewEntry ? "Catat Sekarang" : undefined}
