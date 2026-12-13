@@ -4,7 +4,9 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Enhance UI/UX gelombang D: koreografi gerak
+## [5.2.1] — 2026-12-13
+
+### Enhance UI/UX gelombang D: koreografi gerak
 
 - **Halaman dibuka berurutan** (`PageStage`): ringkasan, Hero, lalu kartu naik satu per satu (jeda 70ms); kartu di bawah lipatan muncul saat digulir. Baris, bar progres, dan cincin di dalam kartu menunggu kartunya tampil. Panggung halaman kini hanya memudar, jadi elemen sticky tidak ikut bergeser.
 - **Grafik tergambar saat terlihat:** batang Tren Arus Kas dan tren per kategori naik dari garis dasar berurutan, garis Kekayaan Bersih dan Laju Pengeluaran ditarik dari kiri (diulang saat ganti pos), cincin Sebaran aset berputar masuk.
