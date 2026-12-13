@@ -4,7 +4,9 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
-## [Belum dirilis] — Rapikan design system: skala huruf, jarak, radius, lapisan
+## [5.3.0] — 2026-12-14
+
+### Rapikan design system: skala huruf, jarak, radius, lapisan
 
 - **Skala token baru di `web/styles/tokens.css`:** ukuran huruf `--fs-*` (10 sampai 32px plus ukuran cair untuk judul dan nominal), bobot `--fw-*` (500/600/700), jarak `--space-2` sampai `--space-32` (kelipatan 2px), radius `--radius-*`, lapisan `--z-*`, dan durasi koreografi `--dur-enter`/`--dur-stage`/`--dur-reveal`/`--dur-draw`.
 - **Semua CSS memakai skala itu:** 36 ukuran huruf berbeda (termasuk setengah piksel seperti 12,5px) dipetakan ke 13 langkah; 34 nilai jarak menjadi kelipatan 2px (nilai ganjil turun 1px); radius 99px/999px menjadi `--radius-pill`; `--radius-control` 13px menjadi 12px. Angka mentah di `style={{}}` TSX ikut diganti token. Perbedaan tampilan hanya 1px di beberapa tempat.
@@ -12,27 +14,21 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 - **Perbaikan:** tombol `btn ghost` (tampil/sembunyikan sandi di Cadangan & Pulihkan) kini punya gaya; sebelumnya kelas itu tidak ada di CSS.
 - Tes penjaga baru `web/tests/design-scale.test.ts` menolak nilai mentah, `var(--token)` yang tidak terdefinisi, dan kelas tombol tanpa gaya. Aturannya di `docs/UI_UX_RULES.md` §2.9 dan §3.8.
 
----
-
-## [Belum dirilis] — Perbaikan keamanan sesi dan pemulihan cadangan
+### Perbaikan keamanan sesi dan pemulihan cadangan
 
 - **Sesi yang sudah dicabut tidak hidup lagi setelah server restart.** Pengecekan nonaktif/ganti password memakai cache di memori; setelah API restart cache kosong dan cookie lama (berlaku 90 hari) diterima lagi, termasuk milik anggota yang sudah dinonaktifkan Admin. Kini bila cache kosong, server membaca status akun dari tabel `users` (1 query per akun per proses) dan menolak cookie bila pembacaan gagal.
 - **Pemulihan cadangan tahan *gzip bomb*:** isi `.samsaku.enc` dibuka maksimal 64 MB, jadi unggahan kecil yang mengembang jadi gigabyte tidak lagi bisa menghabiskan RAM dan mematikan API untuk semua pengguna.
 - **Pemulihan cadangan menolak rujukan ke data pengguna lain:** setiap foreign key dalam snapshot wajib menunjuk baris di dalam snapshot itu sendiri. Ikut diperbaiki: `budget_months.category_id` kini ikut dipetakan ulang saat memulihkan snapshot dari akun lain.
 - Tes regresi baru di `backend/tests/test_security_review.py`.
 
----
-
-## [Belum dirilis] — Rombak halaman Profil dan reset per user
+### Rombak halaman Profil dan reset per user
 
 - **Profil baru:** kepala identitas (avatar inisial berbingkai kuningan, nama, `@username`, peran, jumlah dompet dan kategori, bulan bergabung) lalu kelompok berjudul Akun, Preferensi & keamanan, Anggota & undangan (Admin), dan Data & laporan. Form panjang diganti baris pengaturan yang membuka sheet: nama tampilan, ganti password (dengan ulangi password baru), dan Bot Telegram (langkah tautan + status `Tertaut`). Tombol `Keluar dari akun` pindah ke bawah halaman.
 - **Anggota & undangan:** anggota tampil dengan inisial, peran, dan status nonaktif; kode undangan menampilkan tanggal kedaluwarsa, dan menghapus kode kini dua langkah.
 - **Reset per user dipertegas:** reset dan wipe di server memang sudah disaring per akun; kini ada tes dua akun (`test_reset_only_touches_the_caller_ledger`) yang membuktikan wipe Anggota tidak menyentuh data Admin dan sebaliknya. Zona Bahaya menyebut `@username` yang direset, dan snapshot offline di perangkat dikosongkan setelah reset.
 - Gaya di `web/styles/profile.css`.
 
----
-
-## [Belum dirilis] — Rombak halaman Tabungan, Dompet, dan Anggaran
+### Rombak halaman Tabungan, Dompet, dan Anggaran
 
 - **Tabungan: satu kartu per target** (`GoalCard`, kisi 2 kolom di desktop) menggantikan baris bercincin. Tiap kartu menampilkan tenggat dan sisa bulannya (`Jun 2027 · 7 bln lagi`), nominal terkumpul dari target, bar progres, dan satu kalimat langkah berikutnya: saran setoran per bulan, `Kurang Rp…` untuk target tanpa tenggat, peringatan `lewat tenggat`, atau cap `Tercapai`. Target diurutkan dari tenggat terdekat; yang tercapai paling akhir dan tidak lagi menampilkan tombol `Sisihkan`.
 - **Dompet: bar komposisi kas likuid** di ringkasan memecah kas menjadi uang bebas, amplop tabungan, dan tagihan bulan ini, dengan penanda warna di tiap angka; angka amplop dan tagihan menjadi tautan ke Tabungan dan Tagihan.
