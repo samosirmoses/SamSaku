@@ -5,15 +5,16 @@ import {
     alignPreviousCumulative,
     computePaceProjection,
 } from "../../lib/analyticsCycle";
+import { scaleLinear } from "@visx/scale";
+import { ChartBox, GridRows, tickMoney } from "../../components/charts/chartKit";
+import { useChartWidth } from "../../components/charts/useChartWidth";
 import { type RecurringBill, type Transaction, compactMoney, money, shortDate, today } from "../../lib/domain";
 
-const W = 360;
-const H = 170;
-const PAD_L = 12;
+const H = 180;
+const PAD_L = 44;
 const PAD_R = 12;
-const PAD_T = 18;
+const PAD_T = 14;
 const PAD_B = 26;
-const INNER_W = W - PAD_L - PAD_R;
 const INNER_H = H - PAD_T - PAD_B;
 
 function isoAtOffset(start: string, offset: number): string {
@@ -41,6 +42,9 @@ export function SpendingPaceChart({
     options: PaceOption[];
     previousDailyExpense?: number[];
 }) {
+    const { ref: boxRef, width } = useChartWidth();
+    const W = Math.max(240, width);
+    const INNER_W = W - PAD_L - PAD_R;
     const [selected, setSelected] = useState(options[0]?.key || "all");
     const [scrubIdx, setScrubIdx] = useState<number | null>(null);
     const dragStart = useRef<{ x: number; y: number; locked: boolean } | null>(null);
@@ -67,9 +71,9 @@ export function SpendingPaceChart({
     );
 
     const reference = option?.reference || 0;
-    const maxY = Math.max(1, pace.projected, reference, ...prevCurve);
+    const yScale = scaleLinear<number>({ domain: [0, Math.max(1, pace.projected, reference, ...prevCurve)], range: [PAD_T + INNER_H, PAD_T], nice: 3 });
     const x = (dayIdx: number) => PAD_L + (dayIdx / Math.max(1, days - 1)) * INNER_W;
-    const y = (v: number) => PAD_T + INNER_H - (v / maxY) * INNER_H;
+    const y = (v: number) => yScale(v);
 
     const line = pace.cumulative.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
     const lastIdx = Math.max(0, pace.cumulative.length - 1);
@@ -185,113 +189,108 @@ export function SpendingPaceChart({
                 </div>
             )}
 
-            <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="pace-svg"
-                style={{ touchAction: "pan-y" }}
-                role="img"
-                aria-label={`Grafik laju ${option?.label || ""}`}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={() => {
-                    dragStart.current = null;
-                }}
-                onPointerLeave={() => {
-                    dragStart.current = null;
-                    setScrubIdx(null);
-                }}
-            >
-                <defs>
-                    <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={tone} stopOpacity="0.22" />
-                        <stop offset="100%" stopColor={tone} stopOpacity="0.01" />
-                    </linearGradient>
-                </defs>
-                {[0.25, 0.5, 0.75, 1].map(frac => (
-                    <line
-                        key={frac}
-                        x1={PAD_L}
-                        y1={PAD_T + INNER_H * (1 - frac)}
-                        x2={W - PAD_R}
-                        y2={PAD_T + INNER_H * (1 - frac)}
-                        stroke="var(--line)"
-                        strokeWidth="1"
-                    />
-                ))}
-                {prevPath ? (
-                    <path
-                        d={prevPath}
-                        fill="none"
-                        stroke="var(--brass)"
-                        strokeWidth="2"
-                        strokeDasharray="5 5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                ) : (
-                    reference > 0 && (
-                        <line
-                            x1={PAD_L}
-                            y1={y(0)}
-                            x2={W - PAD_R}
-                            y2={y(reference)}
-                            stroke="var(--brass)"
-                            strokeWidth="2"
-                            strokeDasharray="5 5"
-                        />
-                    )
+            <ChartBox boxRef={boxRef} height={H}>
+                {width > 0 && (
+                    <svg
+                        width={W}
+                        height={H}
+                        className="pace-svg"
+                        style={{ touchAction: "pan-y" }}
+                        role="img"
+                        aria-label={`Grafik laju ${option?.label || ""}`}
+                        onPointerDown={onPointerDown}
+                        onPointerMove={onPointerMove}
+                        onPointerUp={() => {
+                            dragStart.current = null;
+                        }}
+                        onPointerLeave={() => {
+                            dragStart.current = null;
+                            setScrubIdx(null);
+                        }}
+                    >
+                        <defs>
+                            <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={tone} stopOpacity="0.22" />
+                                <stop offset="100%" stopColor={tone} stopOpacity="0.01" />
+                            </linearGradient>
+                        </defs>
+                        <GridRows ticks={yScale.ticks(3)} y={y} left={PAD_L} right={W - PAD_R} format={tickMoney} />
+                        {prevPath ? (
+                            <path
+                                d={prevPath}
+                                fill="none"
+                                stroke="var(--brass)"
+                                strokeWidth="2"
+                                strokeDasharray="5 5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        ) : (
+                            reference > 0 && (
+                                <line
+                                    x1={PAD_L}
+                                    y1={y(0)}
+                                    x2={W - PAD_R}
+                                    y2={y(reference)}
+                                    stroke="var(--brass)"
+                                    strokeWidth="2"
+                                    strokeDasharray="5 5"
+                                />
+                            )
+                        )}
+                        {area && <path d={area} fill="url(#paceFill)" />}
+                        {line && (
+                            <path
+                                d={line}
+                                fill="none"
+                                stroke={tone}
+                                strokeWidth="2.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        )}
+                        {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
+                            <line
+                                x1={lastX}
+                                y1={y(pace.spent)}
+                                x2={x(days - 1)}
+                                y2={y(pace.projected)}
+                                stroke={tone}
+                                strokeWidth="2"
+                                strokeDasharray="2 5"
+                                strokeLinecap="round"
+                                opacity="0.7"
+                            />
+                        )}
+                        {activeScrub !== null && (
+                            <line
+                                x1={x(activeScrub)}
+                                y1={PAD_T}
+                                x2={x(activeScrub)}
+                                y2={PAD_T + INNER_H}
+                                stroke="var(--ink)"
+                                strokeWidth="1"
+                                strokeDasharray="2 3"
+                                opacity="0.45"
+                            />
+                        )}
+                        {pace.cumulative.length > 0 && (
+                            <circle cx={lastX} cy={y(pace.spent)} r="4.5" fill={tone} stroke="var(--paper)" strokeWidth="2" />
+                        )}
+                        <text x={PAD_L} y={H - 6} fontSize="11" fill="var(--muted)">
+                            {Number(start.slice(8))}
+                        </text>
+                        {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
+                            <text x={lastX} y={H - 6} fontSize="11" fill="var(--ink)" fontWeight="600" textAnchor="middle">
+                                Hari ini
+                            </text>
+                        )}
+                        <text x={W - PAD_R} y={H - 6} fontSize="11" fill="var(--muted)" textAnchor="end">
+                            {Number(end.slice(8))}
+                        </text>
+                    </svg>
                 )}
-                {area && <path d={area} fill="url(#paceFill)" />}
-                {line && (
-                    <path
-                        d={line}
-                        fill="none"
-                        stroke={tone}
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                )}
-                {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
-                    <line
-                        x1={lastX}
-                        y1={y(pace.spent)}
-                        x2={x(days - 1)}
-                        y2={y(pace.projected)}
-                        stroke={tone}
-                        strokeWidth="2"
-                        strokeDasharray="2 5"
-                        strokeLinecap="round"
-                        opacity="0.7"
-                    />
-                )}
-                {activeScrub !== null && (
-                    <line
-                        x1={x(activeScrub)}
-                        y1={PAD_T}
-                        x2={x(activeScrub)}
-                        y2={PAD_T + INNER_H}
-                        stroke="var(--ink)"
-                        strokeWidth="1"
-                        strokeDasharray="2 3"
-                        opacity="0.45"
-                    />
-                )}
-                {pace.cumulative.length > 0 && (
-                    <circle cx={lastX} cy={y(pace.spent)} r="4.5" fill={tone} stroke="var(--paper)" strokeWidth="2" />
-                )}
-                <text x={PAD_L} y={H - 6} fontSize="11" fill="var(--muted)">
-                    {Number(start.slice(8))}
-                </text>
-                {pace.isCurrentCycle && pace.daysElapsed > 0 && pace.daysElapsed < days && (
-                    <text x={lastX} y={H - 6} fontSize="11" fill="var(--ink)" fontWeight="600" textAnchor="middle">
-                        Hari ini
-                    </text>
-                )}
-                <text x={W - PAD_R} y={H - 6} fontSize="11" fill="var(--muted)" textAnchor="end">
-                    {Number(end.slice(8))}
-                </text>
-            </svg>
+            </ChartBox>
             <small
                 className={`pace-status ${status ? (over ? "expense-amt" : willOver ? "warn" : "muted") : "is-empty"}`}
                 aria-hidden={status ? undefined : "true"}

@@ -42,6 +42,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 5. Tombol destruktif (hapus, reset) memakai kelas `.btn.danger`, yang membaca token `--danger-*`.
 6. `themeColor` di `web/app/layout.tsx` mengikuti kanvas tiap mode. Di `web/public/manifest.webmanifest`, `background_color` sama dengan kanvas terang dan `theme_color` sama dengan `--pine` terang. Bila token itu berubah, ketiga nilai ini ikut diubah.
 7. Pengeluaran biasa (baris transaksi, total hari/minggu, rekap Transaksi, detail transaksi, nominal kategori) memakai `--ink` dengan tanda `−`. `--expense-fg` dipakai untuk yang perlu perhatian: lewat batas anggaran, saldo atau proyeksi minus, tagihan terlambat, error, serta angka `Uang Keluar` di ringkasan arus kas (Hero, Analisa) yang berpasangan dengan `Uang Masuk`.
+8. Grafik memakai `web/components/charts` (visx) dan warna seri `--chart-1` sampai `--chart-5` dalam urutan tetap: seri pertama hijau, kedua kuningan, lalu biru, zaitun, ungu. Pasangan ini lolos uji buta warna (protan/deutan ΔE ≥ 8) dan kontras ≥ 3:1 di `--paper` terang dan gelap. Warna ikut entitas, bukan peringkat; lebih dari 5 seri dilipat ke `Lainnya` dengan `--muted`. Uang masuk vs keluar di grafik memakai seri 1 dan 2, bukan `--income-fg`/`--expense-fg`, karena merah disimpan untuk peringatan (butir 7). Grafik digambar pada lebar wadahnya (`useChartWidth`), bukan SVG ber-`viewBox` tetap, supaya teks sumbu tetap 10,5–11px di semua layar. Grafik ≥2 seri punya legenda; kisi dan sumbu memakai `--line` dan `--muted`; nilai tidak ditulis di setiap batang.
 
 **Panduan**
 
@@ -239,4 +240,5 @@ Aset (font, set ikon, ilustrasi, animasi) dan pustaka UI dari luar boleh dipakai
 | `@fontsource/dm-sans` | 5.2 | OFL | font teks | awal |
 | `@number-flow/react` | 0.6 | MIT | angka bergulir (`RollingMoney`) | awal, ±6 KB |
 | `motion` | 15.0 | MIT | gerak JS: tab meluncur, baris keluar-masuk, sheet diseret (`MotionProvider`) | awal ±12 KB; fitur drag dan layout ±38 KB dimuat lambat |
+| `@visx/scale`, `@visx/shape`, `@visx/group`, `@visx/curve` | 4.0 | MIT | grafik (`web/components/charts`, Analisa, Aset) | dimuat lambat bersama halaman Analisa dan Aset, ±11 KB |
 | `@phosphor-icons/react` | 2.1 | MIT | sumber ikon kategori duotone, hanya dipakai skrip saat pengembangan | ±9 KB glyph di `categoryGlyphs.ts` |

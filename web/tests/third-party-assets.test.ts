@@ -52,11 +52,37 @@ describe("Aset dan pustaka pihak ketiga (UI_UX_RULES §11)", () => {
     it("mencatat setiap pustaka dependensi di register §11", () => {
         const rules = fs.readFileSync(path.join(WEB_DIR, "..", "docs", "UI_UX_RULES.md"), "utf8");
         const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
-        const uiLibs = ["lucide-react", "@fontsource/dm-sans", "@number-flow/react", "motion"];
+        const uiLibs = ["lucide-react", "@fontsource/dm-sans", "@number-flow/react", "motion", "@visx/scale", "@visx/shape", "@visx/group", "@visx/curve"];
         for (const lib of uiLibs) {
             assert.ok(pkg.dependencies[lib], `${lib} tidak ada di dependencies`);
             assert.ok(rules.includes(`\`${lib}\``), `${lib} belum tercatat di register UI_UX_RULES §11`);
         }
         assert.ok(rules.includes("`@phosphor-icons/react`"), "Phosphor belum tercatat di register §11");
+    });
+
+    it("menggambar grafik dengan visx pada lebar wadah dan warna seri --chart-* (UI_UX_RULES §1 butir 8)", () => {
+        const tokens = read("styles/tokens.css");
+        const dark = tokens.slice(tokens.indexOf('[data-theme="dark"]'));
+        for (let i = 1; i <= 5; i++) {
+            assert.match(tokens, new RegExp(`--chart-${i}:\\s*#[0-9a-f]{6};`), `--chart-${i} terang`);
+            assert.match(dark, new RegExp(`--chart-${i}:\\s*#[0-9a-f]{6};`), `--chart-${i} gelap`);
+        }
+        const charts = [
+            "features/analytics/TrendCashflowCard.tsx",
+            "features/analytics/NetWorthTrendCard.tsx",
+            "features/analytics/SpendingPaceChart.tsx",
+            "components/charts/MonthBars.tsx",
+        ];
+        for (const rel of charts) {
+            const src = read(rel);
+            assert.match(src, /useChartWidth/, `${rel}: grafik wajib memakai lebar wadah`);
+            assert.doesNotMatch(src, /viewBox=/, `${rel}: jangan memakai viewBox tetap`);
+            // Laju memakai --expense-fg sebagai warna status (lewat batas), bukan warna seri.
+            if (!rel.includes("SpendingPace")) assert.doesNotMatch(src, /--income-fg|--expense-fg/, `${rel}: seri grafik memakai --chart-*`);
+        }
+        for (const rel of APP_SOURCES) {
+            if (!read(rel).includes("@visx/")) continue;
+            assert.ok(/^(components\/charts|features\/(analytics|assets))\//.test(rel), `${rel}: visx hanya di grafik Analisa/Aset yang dimuat lambat`);
+        }
     });
 });

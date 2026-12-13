@@ -1,17 +1,12 @@
 "use client";
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { MonthBars } from "../../components/charts/MonthBars";
 import { CatIcon, Modal } from "../../components/ui";
 import { useBackLayer } from "../../hooks/useBackStack";
 import { type CategoryTrendNode, type TrendsCyclePoint, compactMoney, money } from "../../lib/domain";
+import { shortMonthLabel } from "../../lib/trendHighlights";
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-function shortMonthLabel(ym: string): string {
-    const [y, m] = ym.split("-").map(Number);
-    const label = SHORT_MONTHS[(m || 1) - 1] || ym;
-    return `${label} ${String(y || "").slice(-2)}`;
-}
 
 /** In-place sheet displaying an interactive 6-12 cycle bar chart for any selected category and its subcategories. */
 export function CategoryTrendSheet({
@@ -42,12 +37,7 @@ export function CategoryTrendSheet({
     }
 
     const vals = current.series;
-    const maxVal = Math.max(1, ...vals);
     const avgVal = current.average ?? Math.round(current.total / Math.max(1, vals.length));
-    const chartW = Math.max(320, vals.length * 52);
-    const chartH = 152;
-    const plotH = 114;
-    const avgY = plotH + 8 - Math.round((avgVal / maxVal) * plotH);
     const safeIdx = Math.max(0, Math.min(vals.length - 1, activeIdx));
     const selMonth = series[safeIdx]?.month || "";
     const selAmt = vals[safeIdx] || 0;
@@ -85,65 +75,14 @@ export function CategoryTrendSheet({
                     )}
                 </div>
 
-                <div className="trend-svg-wrap">
-                    <svg
-                        viewBox={`0 0 ${chartW} ${chartH}`}
-                        className="trend-svg"
-                        style={{ touchAction: "pan-y" }}
-                        role="img"
-                        aria-label={`Grafik tren ${current.name}`}
-                    >
-                        <line x1="8" y1={plotH + 8} x2={chartW - 8} y2={plotH + 8} className="trend-axis" />
-                        {avgVal > 0 && (
-                            <line
-                                x1="8"
-                                y1={avgY}
-                                x2={chartW - 8}
-                                y2={avgY}
-                                stroke="var(--brass)"
-                                strokeWidth="1.5"
-                                strokeDasharray="4 4"
-                            />
-                        )}
-                        {vals.map((v, idx) => {
-                            const colW = (chartW - 16) / Math.max(1, vals.length);
-                            const x0 = 8 + idx * colW;
-                            const barW = Math.min(20, Math.max(10, colW * 0.45));
-                            const h = Math.max(2, Math.round((Math.max(0, v) / maxVal) * plotH));
-                            const isSel = idx === safeIdx;
-                            return (
-                                <g
-                                    key={series[idx]?.month || idx}
-                                    className="trend-col-group"
-                                    onClick={() => setActiveIdx(idx)}
-                                    style={{ cursor: "pointer" }}
-                                >
-                                    {isSel && (
-                                        <rect
-                                            x={x0 + 2}
-                                            y={4}
-                                            width={colW - 4}
-                                            height={chartH - 8}
-                                            rx={8}
-                                            className="trend-col-highlight"
-                                        />
-                                    )}
-                                    <rect
-                                        x={x0 + (colW - barW) / 2}
-                                        y={plotH + 8 - h}
-                                        width={barW}
-                                        height={h}
-                                        rx={4}
-                                        className="trend-bar-exp"
-                                    />
-                                    <text x={x0 + colW / 2} y={chartH - 10} textAnchor="middle" className="trend-label">
-                                        {shortMonthLabel(series[idx]?.month || "")}
-                                    </text>
-                                </g>
-                            );
-                        })}
-                    </svg>
-                </div>
+                <MonthBars
+                    labels={vals.map((_, idx) => shortMonthLabel(series[idx]?.month || ""))}
+                    values={vals}
+                    average={avgVal}
+                    activeIdx={safeIdx}
+                    onSelect={setActiveIdx}
+                    ariaLabel={`Grafik tren ${current.name}`}
+                />
 
                 {kids.length > 0 && (
                     <div>
