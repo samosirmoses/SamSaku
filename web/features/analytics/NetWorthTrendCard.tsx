@@ -1,62 +1,54 @@
 "use client";
-import { useRef, useState, type PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
+import { curveMonotoneX } from "@visx/curve";
+import { scalePoint, scaleLinear } from "@visx/scale";
+import { AreaClosed, LinePath } from "@visx/shape";
+import { CHART_SERIES, ChartBox, GridRows, tickMoney } from "../../components/charts/chartKit";
+import { useChartWidth } from "../../components/charts/useChartWidth";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import type { TrendsCyclePoint, TrendsData } from "../../lib/domain";
+import type { TrendsData } from "../../lib/domain";
+import { shortMonthLabel } from "../../lib/trendHighlights";
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const HEIGHT = 190;
+const M = { top: 14, right: 14, bottom: 26, left: 44 };
+const INK = CHART_SERIES[0];
 
-function shortMonthLabel(ym: string): string {
-    const [y, m] = ym.split("-").map(Number);
-    const label = SHORT_MONTHS[(m || 1) - 1] || ym;
-    return `${label} ${String(y || "").slice(-2)}`;
-}
+type NwPoint = TrendsData["net_worth_series"][number];
 
-/** Interactive Net Worth trend chart with period delta and touch scrubbing (Kas Likuid vs Nilai Pasar Aset). */
-export function NetWorthTrendCard({
-    nwSeries,
-    series,
-    chartW,
-}: {
-    nwSeries: TrendsData["net_worth_series"];
-    series: TrendsCyclePoint[];
-    chartW: number;
-}) {
+/** Kekayaan bersih per akhir siklus (visx): area + garis, garis bidik mengikuti jari atau mouse. */
+export function NetWorthTrendCard({ nwSeries }: { nwSeries: TrendsData["net_worth_series"] }) {
     const { fmtBalance, hideBalances } = usePrivacy();
+    const { ref, width } = useChartWidth();
     const [nwIdx, setNwIdx] = useState<number>(-1);
-    const nwDrag = useRef<{ x: number; y: number; locked: boolean } | null>(null);
+    const drag = useRef<{ x: number; y: number; locked: boolean } | null>(null);
+    const gradId = useId().replace(/:/g, "");
 
-    const nwValues = nwSeries.map(p => p.net_worth);
-    if (nwSeries.length === 0 || !nwValues.some(v => v !== 0)) return null;
+    const values = nwSeries.map(p => p.net_worth);
+    if (nwSeries.length === 0 || !values.some(v => v !== 0)) return null;
 
-    const nwMin = Math.min(0, ...nwValues);
-    const nwMax = Math.max(1, ...nwValues);
-    const nwSpan = Math.max(1, nwMax - nwMin);
-    const seriesIdxByMonth = new Map(series.map((p, idx) => [p.month, idx]));
-    const nwColW = (chartW - 16) / Math.max(1, series.length);
-    const nwX = (monthKey: string, fallbackIdx: number) => {
-        const idx = seriesIdxByMonth.get(monthKey);
-        if (idx !== undefined) return 8 + idx * nwColW + nwColW / 2;
-        return nwSeries.length <= 1 ? chartW / 2 : 24 + (fallbackIdx * (chartW - 48)) / (nwSeries.length - 1);
-    };
-    const nwPoints = nwSeries
-        .map((p, i) => `${nwX(p.month, i).toFixed(1)},${(18 + ((nwMax - p.net_worth) / nwSpan) * 96).toFixed(1)}`)
-        .join(" ");
+    const innerW = Math.max(0, width - M.left - M.right);
+    const innerH = HEIGHT - M.top - M.bottom;
+    const x = scalePoint<string>({ domain: nwSeries.map(p => p.month), range: [0, innerW], padding: 0.3 });
+    const y = scaleLinear<number>({ domain: [Math.min(0, ...values), Math.max(1, ...values)], range: [innerH, 0], nice: 3 });
+    const px = (p: NwPoint) => x(p.month) ?? 0;
+    const py = (p: NwPoint) => y(p.net_worth);
 
-    const activeNwIdx = nwIdx >= 0 && nwIdx < nwSeries.length ? nwIdx : nwSeries.length - 1;
-    const activeNw = nwSeries[activeNwIdx];
-    const nwFirst = nwSeries[0]?.net_worth ?? 0;
-    const nwLast = nwSeries[nwSeries.length - 1]?.net_worth ?? 0;
-    const nwDelta = nwLast - nwFirst;
-    const nwDeltaPct = nwFirst > 0 ? Math.round((100 * nwDelta) / nwFirst) : null;
+    const activeIdx = nwIdx >= 0 && nwIdx < nwSeries.length ? nwIdx : nwSeries.length - 1;
+    const active = nwSeries[activeIdx];
+    const first = nwSeries[0]?.net_worth ?? 0;
+    const last = nwSeries[nwSeries.length - 1]?.net_worth ?? 0;
+    const delta = last - first;
+    const deltaPct = first > 0 ? Math.round((100 * delta) / first) : null;
+    const step = nwSeries.length > 1 ? innerW / nwSeries.length : innerW;
+    const labelEvery = step < 40 ? 2 : 1;
 
-    function pickNwFromClientX(el: SVGSVGElement, clientX: number) {
+    function pick(el: SVGSVGElement, clientX: number) {
         const rect = el.getBoundingClientRect();
-        if (rect.width <= 0) return;
-        const svgX = ((clientX - rect.left) / rect.width) * chartW;
+        const rel = clientX - rect.left - M.left;
         let best = 0;
         let bestDist = Infinity;
         nwSeries.forEach((p, i) => {
-            const d = Math.abs(nwX(p.month, i) - svgX);
+            const d = Math.abs(px(p) - rel);
             if (d < bestDist) {
                 bestDist = d;
                 best = i;
@@ -65,24 +57,19 @@ export function NetWorthTrendCard({
         setNwIdx(best);
     }
 
-    function onNwPointerDown(e: PointerEvent<SVGSVGElement>) {
-        nwDrag.current = { x: e.clientX, y: e.clientY, locked: e.pointerType === "mouse" };
-        pickNwFromClientX(e.currentTarget, e.clientX);
-    }
-
-    function onNwPointerMove(e: PointerEvent<SVGSVGElement>) {
-        if (!nwDrag.current && e.pointerType !== "mouse") return;
-        if (nwDrag.current && !nwDrag.current.locked) {
-            const dx = Math.abs(e.clientX - nwDrag.current.x);
-            const dy = Math.abs(e.clientY - nwDrag.current.y);
+    function onPointerMove(e: PointerEvent<SVGSVGElement>) {
+        if (!drag.current && e.pointerType !== "mouse") return;
+        if (drag.current && !drag.current.locked) {
+            const dx = Math.abs(e.clientX - drag.current.x);
+            const dy = Math.abs(e.clientY - drag.current.y);
             if (dx < 6 && dy < 6) return;
             if (dy > dx) {
-                nwDrag.current = null;
+                drag.current = null;
                 return;
             }
-            nwDrag.current.locked = true;
+            drag.current.locked = true;
         }
-        pickNwFromClientX(e.currentTarget, e.clientX);
+        pick(e.currentTarget, e.clientX);
     }
 
     return (
@@ -91,52 +78,67 @@ export function NetWorthTrendCard({
                 <div>
                     <h2>Pertumbuhan Kekayaan Bersih</h2>
                     <small className="muted">
-                        {nwSeries.length > 1 && nwDelta !== 0
-                            ? `${nwDelta > 0 ? "+" : "−"}${fmtBalance(Math.abs(nwDelta))}${nwDeltaPct !== null ? (hideBalances ? " (••%)" : ` (${nwDeltaPct > 0 ? "+" : ""}${nwDeltaPct}%)`) : ""} selama periode · ketuk titik untuk rincian`
-                            : "Gabungan Kas Likuid + Nilai Pasar Aset pada akhir tiap siklus."}
+                        {nwSeries.length > 1 && delta !== 0
+                            ? `${delta > 0 ? "+" : "−"}${fmtBalance(Math.abs(delta))}${deltaPct !== null ? (hideBalances ? " (••%)" : ` (${deltaPct > 0 ? "+" : ""}${deltaPct}%)`) : ""} selama periode`
+                            : "Kas likuid ditambah nilai pasar aset di akhir tiap siklus."}
                     </small>
                 </div>
-                <strong>{fmtBalance(nwLast)}</strong>
+                <strong>{fmtBalance(last)}</strong>
             </div>
-            {activeNw && (
+            {active && (
                 <div className="trend-selected-strip">
-                    <strong>{shortMonthLabel(activeNw.month)}</strong>
-                    <span>Kas likuid {fmtBalance(activeNw.liquid_balance)}</span>
-                    <span>Aset {fmtBalance(activeNw.asset_balance)}</span>
+                    <strong>{shortMonthLabel(active.month)}</strong>
+                    <span>Kas likuid {fmtBalance(active.liquid_balance)}</span>
+                    <span>Aset {fmtBalance(active.asset_balance)}</span>
                     <span>
-                        Total <b>{fmtBalance(activeNw.net_worth)}</b>
+                        Total <b>{fmtBalance(active.net_worth)}</b>
                     </span>
                 </div>
             )}
-            <div className="trend-svg-wrap">
-                <svg
-                    viewBox={`0 0 ${chartW} 140`}
-                    className="trend-svg"
-                    style={{ touchAction: "pan-y" }}
-                    role="img"
-                    aria-label="Grafik kekayaan bersih"
-                    onPointerDown={onNwPointerDown}
-                    onPointerMove={onNwPointerMove}
-                    onPointerUp={() => {
-                        nwDrag.current = null;
-                    }}
-                >
-                    <polyline fill="none" points={nwPoints} className="trend-nw-line" />
-                    {nwSeries.map((p, i) => {
-                        const x = nwX(p.month, i);
-                        const y = 18 + ((nwMax - p.net_worth) / nwSpan) * 96;
-                        const isSel = i === activeNwIdx;
-                        return (
-                            <g key={p.month} onClick={() => setNwIdx(i)} style={{ cursor: "pointer" }}>
-                                <circle cx={x} cy={y} r={isSel ? 5.5 : 3.5} className="trend-nw-dot" />
-                                <text x={x} y={132} textAnchor="middle" className="trend-label">
-                                    {shortMonthLabel(p.month)}
-                                </text>
-                            </g>
-                        );
-                    })}
-                </svg>
-            </div>
+            <ChartBox boxRef={ref} height={HEIGHT}>
+                {width > 0 && (
+                    <svg
+                        width={width}
+                        height={HEIGHT}
+                        role="img"
+                        aria-label="Grafik kekayaan bersih per siklus"
+                        style={{ touchAction: "pan-y" }}
+                        onPointerDown={e => {
+                            drag.current = { x: e.clientX, y: e.clientY, locked: e.pointerType === "mouse" };
+                            pick(e.currentTarget, e.clientX);
+                        }}
+                        onPointerMove={onPointerMove}
+                        onPointerUp={() => {
+                            drag.current = null;
+                        }}
+                    >
+                        <defs>
+                            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={INK} stopOpacity="0.22" />
+                                <stop offset="100%" stopColor={INK} stopOpacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <g transform={`translate(${M.left},${M.top})`}>
+                            <GridRows ticks={y.ticks(3)} y={v => y(v)} left={0} right={innerW} format={v => (hideBalances ? "••" : tickMoney(v))} />
+                            <AreaClosed data={nwSeries} x={px} y={py} yScale={y} curve={curveMonotoneX} fill={`url(#${gradId})`} />
+                            <LinePath data={nwSeries} x={px} y={py} curve={curveMonotoneX} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+                            {active && (
+                                <g className="chart-crosshair" aria-hidden="true">
+                                    <line x1={px(active)} x2={px(active)} y1={0} y2={innerH} />
+                                    <circle cx={px(active)} cy={py(active)} r={5} fill={INK} className="chart-dot" />
+                                </g>
+                            )}
+                            {nwSeries.map((p, i) =>
+                                i % labelEvery === (nwSeries.length - 1) % labelEvery ? (
+                                    <text key={p.month} x={px(p)} y={innerH + 18} textAnchor="middle" className={`chart-x-label${i === activeIdx ? " is-active" : ""}`}>
+                                        {shortMonthLabel(p.month)}
+                                    </text>
+                                ) : null,
+                            )}
+                        </g>
+                    </svg>
+                )}
+            </ChartBox>
         </section>
     );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import type { Account, Data } from "../../lib/domain";
-import { PageSummary } from "../../components/ui";
+import { PageSummary, RollingMoney } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
 import { money } from "../../lib/domain";
 import { AccountsSection } from "../dashboard/AccountsSection";
@@ -33,7 +33,7 @@ export function WealthView({
                 <PageSummary
                     label="Kas likuid"
                     privacy
-                    amount={fmtBalance(wealth.liquid_balance)}
+                    amount={<RollingMoney value={wealth.liquid_balance} scope="balance" />}
                     action={
                         <button type="button" className="text-btn" onClick={onOpenAssets}>
                             Kekayaan bersih {fmtBalance(wealth.net_worth)} <ChevronRight size={15} aria-hidden="true" />

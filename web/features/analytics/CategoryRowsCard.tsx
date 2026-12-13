@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import { ArrowLeftRight, ChevronRight, Plus } from "lucide-react";
 import { CatIcon, EmptyState } from "../../components/ui";
 import type { CategoryRow } from "../../lib/analyticsCycle";
@@ -48,12 +49,13 @@ export function CategoryRowsCard({
             {categoryRows.length === 0 ? (
                 <EmptyState
                     compact
+                    art="chart"
                     title="Belum ada pengeluaran di siklus ini"
                     description="Pos kategori, progres anggaran, dan perbandingan bulan lalu akan muncul di sini."
                 />
             ) : (
-                <div>
-                    {categoryRows.map(row => {
+                <div className="cascade">
+                    {categoryRows.map((row, i) => {
                         const b = row.budget;
                         const delta = hasPrevCatSource
                             ? row.spent - (prevByCat.get(row.key) ?? 0)
@@ -64,23 +66,23 @@ export function CategoryRowsCard({
                         const pct = b ? Math.min(100, Math.max(2, b.percent)) : Math.min(100, Math.max(2, base));
                         const tone = b ? budgetTone(b) : "ok";
                         const barCls = b ? budgetBarClass(b) : "bar-safe";
+                        const share = row.sharePct !== null ? `${row.sharePct}% dari belanja` : `bagian dari ${row.parentName}`;
+                        const runsOut = b?.overrun_state === "will_overrun" && b.overrun_date ? `habis ±${shortDate(b.overrun_date)}` : "";
                         return (
                             <button
                                 key={row.key}
                                 type="button"
                                 className={`analytics-cat-row depth-${Math.min(2, row.depth)}`}
+                                style={{ "--i": i } as CSSProperties}
                                 onClick={() => onDrill(row)}
                             >
                                 <CatIcon name={row.name} icon={row.icon} size={18} squircle />
                                 <div className="analytics-cat-body">
                                     <div className="analytics-cat-top">
                                         <strong>{row.name}</strong>
-                                        <span className="analytics-cat-amt">
-                                            <b className={tone === "over" ? "expense-amt" : ""}>
-                                                {money(row.spent)}
-                                            </b>
-                                            {b && <small className="muted">/ {compactMoney(b.amount)}</small>}
-                                        </span>
+                                        <b className={"analytics-cat-amt" + (tone === "over" ? " expense-amt" : "")}>
+                                            {money(row.spent)}
+                                        </b>
                                     </div>
                                     <div className="bar-line">
                                         <span className="bar-track" style={{ height: 6 }}>
@@ -88,17 +90,12 @@ export function CategoryRowsCard({
                                         </span>
                                     </div>
                                     <div className="analytics-cat-meta">
-                                        <span>
-                                            {row.sharePct !== null
-                                                ? `${row.sharePct}% dari belanja`
-                                                : `bagian dari ${row.parentName}`}
-                                            {b ? ` · ${b.percent}% anggaran` : ""}
-                                            {b?.overrun_state === "will_overrun" && b.overrun_date ? (
-                                                <span className="warn"> · habis ±{shortDate(b.overrun_date)}</span>
-                                            ) : null}
+                                        <span className="analytics-cat-meta-main" title={b ? `${share} · ${b.percent}% anggaran` : share}>
+                                            {runsOut && <span className="warn">{runsOut} · </span>}
+                                            {b ? `${b.percent}% dari ${compactMoney(b.amount)}` : share}
                                         </span>
                                         {delta !== null && delta !== undefined && delta !== 0 && (
-                                            <span className="muted">
+                                            <span className="analytics-cat-delta">
                                                 {delta > 0 ? "+" : "−"}
                                                 {compactMoney(Math.abs(delta))} vs lalu
                                             </span>

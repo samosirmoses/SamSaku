@@ -317,7 +317,7 @@ export function BudgetsView({
                         ) : (
                             <EmptyState
                                 compact
-                                icon={<Wallet size={20} />}
+                                art="wallet"
                                 title="Belum ada batas anggaran di siklus ini"
                                 description="Pasang batas pada 3–4 kategori utama agar SamSaku bisa menghitung sisa uang aman harian Anda."
                                 actionLabel={expenseCategories.length ? "Atur Anggaran Pertama" : undefined}

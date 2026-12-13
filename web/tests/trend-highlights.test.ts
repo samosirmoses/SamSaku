@@ -215,7 +215,7 @@ describe("Analisa Tren: buildTrendHighlights (SAM-95)", () => {
 
         const cardSrc = fs.readFileSync(path.join(WEB_DIR, "features/analytics/TrendCashflowCard.tsx"), "utf8");
         const hlPos = cardSrc.indexOf("trend-highlights");
-        const svgPos = cardSrc.indexOf("trend-svg-wrap");
+        const svgPos = cardSrc.indexOf("<ChartBox");
         assert.ok(hlPos > 0 && svgPos > hlPos, "Sorotan must appear above the Arus Kas chart");
         assert.ok(cardSrc.includes("berjalan"), "Running cycle column must render 'berjalan' sublabel");
         assert.ok(cardSrc.includes("is-running"), "Running cycle bars must use muted 'is-running' styling");

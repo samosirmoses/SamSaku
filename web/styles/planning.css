@@ -129,15 +129,20 @@
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
+/* Sama dengan bar arus kas dan sebaran dompet: segmen terpisah 3px, sisa (belum dialokasikan) = trek. */
 .plan-stack-bar {
   display: flex;
+  gap: 3px;
   height: 10px;
-  border-radius: 99px;
-  overflow: hidden;
-  background: var(--track-bg);
   margin-bottom: 8px;
 }
-.plan-seg { display: block; height: 100%; }
+.plan-stack-bar::after {
+  content: "";
+  flex: 1;
+  border-radius: 4px;
+  background: var(--track-bg);
+}
+.plan-seg { display: block; height: 100%; border-radius: 4px; }
 .seg-bills { background: var(--warn-fg); }
 .seg-savings { background: var(--income-fg); }
 .seg-budgets { background: var(--pine); }
@@ -230,6 +235,14 @@
 .budget-card-name strong {
   display: block;
   font-size: 14.5px;
+}
+/* Keterangan dan kalimat laju satu baris (UI_UX_RULES §2.7). */
+.budget-card-name small,
+.budget-card-msg {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .budget-card-name small {
   font-size: 12.5px;

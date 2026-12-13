@@ -1,0 +1,138 @@
+/* === Analisa: arus kas sebagai buku besar ===
+ * Tiga baris dibaca seperti hitungan di buku kas: masuk, keluar, lalu total dengan garis jumlah di atasnya
+ * dan garis ganda di bawah angkanya (kebiasaan pembukuan). Di bawahnya satu bar: terpakai vs tersisa. */
+
+.cash-ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Label kiri dan nominal kanan di baris pertama; pembanding "lalu" di baris kedua selebar penuh. */
+.ledger-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ledger-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ledger-line > small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-line > strong {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-link {
+  cursor: pointer;
+}
+
+.ledger-link .ledger-label svg {
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .ledger-link:hover .ledger-label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ledger-link:hover .ledger-label svg {
+    transform: translateX(2px);
+  }
+}
+
+.ledger-total {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.ledger-total > strong {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  padding-bottom: 2px;
+  border-bottom: 3px double color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.cashflow-split-wrap {
+  margin-top: 16px;
+}
+
+.cashflow-split {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+
+.cashflow-split > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.split-out {
+  background: color-mix(in srgb, var(--expense-fg) 78%, transparent);
+}
+
+.split-left {
+  background: var(--income-fg);
+}
+
+.cashflow-split-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cashflow-split-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.split-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+@media (max-width: 440px) {
+  .ledger-line > strong {
+    font-size: 16.5px;
+  }
+
+  .ledger-total > strong {
+    font-size: 19px;
+  }
+}

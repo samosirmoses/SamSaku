@@ -1,0 +1,219 @@
+/* === Tabungan: medali guilloche, cincin progres, dan baris amplop target ===
+ * Medali adalah satu-satunya dekorasi besar halaman ini (roset ukir seperti uang kertas). Bagian yang
+ * sudah terkumpul dicetak dengan tinta --pine; sisanya emas pudar. Semua warna dari token. */
+
+.ps-head:has(.savings-medallion) {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.savings-medallion {
+  position: relative;
+  width: 132px;
+  aspect-ratio: 1;
+  margin: -6px 0 -10px;
+  flex: none;
+}
+
+/* Cincin progres per target. */
+.progress-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.progress-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ring-track {
+  stroke: var(--track-bg);
+  stroke-width: 3.5;
+}
+
+.ring-arc {
+  stroke: var(--pine);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.ring-value {
+  position: relative;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+.progress-ring.is-done {
+  background: var(--pine-soft);
+  border-radius: 50%;
+}
+
+.progress-ring.is-done .ring-value {
+  color: var(--pine);
+}
+
+/* Baris amplop target. */
+.goal-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.goal-row:first-child {
+  padding-top: 6px;
+}
+
+.goal-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.goal-row-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.goal-row-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-row-copy strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-row-copy small,
+.goal-row-amount small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-row-amount {
+  flex: none;
+  text-align: right;
+}
+
+.goal-row-amount strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal-row.is-done .goal-row-amount small {
+  color: var(--pine);
+  font-weight: 600;
+}
+
+/* Aksi sejajar teks (bukan di bawah cincin), Ubah di ujung kanan. */
+.goal-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 60px;
+}
+
+.goal-row-edit {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+@media (max-width: 440px) {
+  .savings-medallion {
+    width: 100px;
+    margin: -4px -4px -8px 0;
+  }
+
+  .savings-medallion figcaption strong {
+    font-size: 16px;
+  }
+
+  .savings-medallion figcaption small {
+    font-size: 10.5px;
+  }
+
+  /* HP: nama, lalu nominal terkumpul, lalu keterangan + saran setoran; cincin di kiri setinggi tiga baris.
+   * Nama tidak lagi berebut tempat dengan nominal. */
+  .goal-row-main {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 1px;
+    align-items: baseline;
+  }
+
+  .goal-row-main > .progress-ring {
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+
+  .goal-row-copy,
+  .goal-row-amount {
+    display: contents;
+  }
+
+  .goal-row-copy strong {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .goal-row-amount strong {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    font-size: 17px;
+    text-align: left;
+  }
+
+  .goal-row-copy small {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .goal-row-amount small {
+    grid-column: 3;
+    grid-row: 3;
+    text-align: right;
+  }
+
+  /* Nama dompet penyimpan tetap ada di tooltip; di HP baris keterangan cukup target dan bulannya. */
+  .goal-row-where {
+    display: none;
+  }
+
+  .goal-row-actions {
+    padding-left: 0;
+  }
+
+  .goal-row-actions .btn {
+    flex: 1;
+  }
+}

@@ -80,7 +80,6 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
     const populatedCount = series.filter(p => p.income > 0 || p.expense > 0).length;
     const expVsAvg = proj.current_expense - avg.expense;
 
-    const chartW = Math.max(340, series.length * 54);
     const highlights = buildTrendHighlights(trends, { todayIso, fmtBalance, hideBalances });
     const visibleCats = showAllCats ? trends.category_trends : trends.category_trends.slice(0, 6);
 
@@ -168,10 +167,9 @@ export function TrendsPanel({ month, refreshKey }: { month: string; refreshKey?:
                 onSelectIdx={setSelectedIdx}
                 todayIso={todayIso}
                 highlights={highlights}
-                chartW={chartW}
             />
 
-            <NetWorthTrendCard nwSeries={nwSeries} series={series} chartW={chartW} />
+            <NetWorthTrendCard nwSeries={nwSeries} />
 
             {trends.category_trends.length > 0 && (
                 <section className="card">

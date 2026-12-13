@@ -1,7 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from "lucide-react";
-import { ErrorNote, Field } from "../../components/ui";
+import { ErrorNote, Field, SegInk } from "../../components/ui";
+import { GuillocheRosette } from "../../components/ui/Guilloche";
 import {
     loginWithCredentials,
     registerWithInviteCode,
@@ -67,6 +68,9 @@ export function AuthScreen({
 
     return (
         <div className="auth-screen-shell">
+            <svg className="auth-guilloche" viewBox="0 0 120 120" aria-hidden="true">
+                <GuillocheRosette id="auth-rosette" />
+            </svg>
             <div className="auth-screen-card">
                 <div className="auth-brand-head">
                     <img src="/icon.svg" alt="SamSaku" />
@@ -81,7 +85,7 @@ export function AuthScreen({
                 </div>
 
                 {!needsSetup && (
-                    <div className="entry-v4-segments" role="tablist" aria-label="Mode masuk">
+                    <div className="entry-v4-segments is-glide" role="tablist" aria-label="Mode masuk">
                         <button
                             type="button"
                             role="tab"
@@ -92,6 +96,7 @@ export function AuthScreen({
                                 setError("");
                             }}
                         >
+                            {tab === "login" && <SegInk id="auth-tab" />}
                             Masuk
                         </button>
                         <button
@@ -104,6 +109,7 @@ export function AuthScreen({
                                 setError("");
                             }}
                         >
+                            {tab === "register" && <SegInk id="auth-tab" />}
                             Kode Undangan
                         </button>
                     </div>

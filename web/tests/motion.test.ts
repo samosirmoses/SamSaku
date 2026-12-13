@@ -58,12 +58,31 @@ describe("Gerak antarmuka (UI_UX_RULES.md §9.4)", () => {
             ".dialog.sheet-dialog.is-closing",
             ".dialog.drawer-dialog[open]",
             ".dialog.drawer-dialog.is-closing",
+            ".dial-arc",
+            ".cascade > *",
+            ".plan-stack-bar",
+            ".wallet-mix-bar",
+            ".cashflow-split",
+            ".is-glide > button",
+            ".dialog.is-dragged-out",
         ]) {
             assert.ok(reduced.includes(selector), `${selector} wajib dimatikan di prefers-reduced-motion`);
         }
         assert.match(reduced, /animation\s*:\s*none\s*;/);
         assert.doesNotMatch(motionCss, /!important/);
         assert.doesNotMatch(motionCss, /infinite/);
+    });
+
+    it("membatasi tunda baris .cascade dan durasi gambar cincin progres (UI_UX_RULES §9.4)", () => {
+        const motionCss = fs.readFileSync(path.join(STYLES_DIR, "motion.css"), "utf8");
+        assert.match(motionCss, /animation-delay:\s*calc\(min\(var\(--i, 0\), 7\) \* 36ms\)/);
+        for (const m of motionCss.matchAll(/(\d+)ms/g)) {
+            assert.ok(Number(m[1]) <= 700, `durasi ${m[0]} melebihi 700ms`);
+        }
+        const rolling = fs.readFileSync(path.join(WEB_DIR, "components/ui/RollingMoney.tsx"), "utf8");
+        assert.match(rolling, /duration: 640/);
+        assert.match(rolling, /cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+        assert.doesNotMatch(rolling, /respectMotionPreference=\{false\}/);
     });
 
     it("menunda unmount Modal untuk animasi keluar dan membungkus konten halaman dengan .page-stage", () => {

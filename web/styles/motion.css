@@ -210,6 +210,95 @@
   }
 }
 
+/* 8. Angka bergulir: nominal utama memakai <RollingMoney> (NumberFlow). Digit bergulir 640ms dengan kurva
+ * --ease-out saat nilainya berubah; saat pertama tampil angka langsung benar. Kurva dan durasinya diatur
+ * di komponen karena NumberFlow memakai Web Animations, dan NumberFlow sendiri menghormati reduced motion. */
+.rolling-money {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 9. Cincin dan medali progres tergambar sekali saat tampil, lalu bergeser halus saat nilainya berubah.
+ * Setara bar progres: paling lama 640ms. */
+.dial-arc {
+  transition: stroke-dashoffset 640ms var(--ease-out);
+  animation: samsakuDialDraw 640ms var(--ease-out);
+}
+
+@keyframes samsakuDialDraw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* Bar bertumpuk (rencana bulan, sebaran dompet, arus kas) terbuka dari kiri sebagai satu kesatuan. */
+.plan-stack-bar,
+.wallet-mix-bar,
+.cashflow-split {
+  animation: samsakuStripReveal 640ms var(--ease-out);
+}
+
+/* 10. Baris buku besar tercetak berurutan saat halaman dibuka: tiap baris tertunda 36ms (paling banyak
+ * 7 langkah), jadi seluruh daftar selesai di bawah 600ms. Hanya untuk daftar ber-kelas .cascade. */
+.cascade > * {
+  animation: samsakuRowIn var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * 36ms);
+}
+
+@keyframes samsakuRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* 11. Tab meluncur: wadah `.is-glide` menggambar latar tab aktif dengan .seg-ink (SegInk.tsx),
+ * yang dipindah Motion (layoutId) ke tab baru dalam --dur-slow. Wadah jadi konteks tumpukan
+ * sehingga tinta selalu di bawah semua label, juga saat melintasi tab lain. */
+.is-glide {
+  isolation: isolate;
+}
+
+.is-glide > button {
+  position: relative;
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.is-glide > button.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.seg-ink {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pine);
+}
+
+.entry-v4-segments .seg-ink {
+  background: var(--paper);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+}
+
+/* 12. Sheet yang diseret turun lalu dilepas: meluncur keluar dari posisi jarinya (Modal.tsx). */
+.dialog.is-dragged-out {
+  transition: transform var(--dur-fast) var(--ease-in);
+}
+
+.dialog.is-dragged-out::backdrop {
+  animation: samsakuFadeOut var(--dur-fast) var(--ease-in) forwards;
+}
+
+@media (max-width: 768px) {
+  .dialog.sheet-dialog .sheet-handle-wrap,
+  .dialog.drawer-dialog .sheet-handle-wrap,
+  .dialog.sheet-dialog .dialog-header,
+  .dialog.drawer-dialog .dialog-header {
+    touch-action: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn:active:not(:disabled),
   .icon-btn:active:not(:disabled),
@@ -233,7 +322,19 @@
   .dialog.drawer-dialog[open],
   .dialog.drawer-dialog.is-closing,
   .dialog.sheet-dialog[open],
-  .dialog.sheet-dialog.is-closing {
+  .dialog.sheet-dialog.is-closing,
+  .dial-arc,
+  .plan-stack-bar,
+  .wallet-mix-bar,
+  .cashflow-split,
+  .cascade > *,
+  .stamp {
     animation: none;
+  }
+
+  .dial-arc,
+  .is-glide > button,
+  .dialog.is-dragged-out {
+    transition: none;
   }
 }
