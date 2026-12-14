@@ -2,7 +2,7 @@
 
 > **Status:** Selesai — Tahap 1–4 telah diimplementasikan.
 > **Versi:** v3 (final) + 3 catatan teknis review putaran ketiga.
-> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
+> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
 Tujuan: menyempurnakan fitur **Analisa** (`Siklus Ini · Tren 6–12 Bulan · Kesehatan`) agar lebih akurat secara finansial, tajam secara diagnostik, interaktif di layar sentuh HP, dan setia pada konstitusi *Warm Quiet Luxury* serta prinsip **"Satu Pekerjaan, Satu Rumah"**.
 

@@ -2,7 +2,7 @@
 
 > **Status:** Selesai — Seluruh tahap T1–T10 selesai.
 > **Epic:** #64 (rencana Planner v2)
-> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
+> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
 Tujuan: menyeragamkan pola tombol, ukuran kontrol, token warna, serta menghilangkan pergeseran tata letak (*layout shift*) di seluruh halaman antarmuka web (`web/`) tanpa mengubah kontrak API `/v1/*` maupun logika bisnis backend.
 

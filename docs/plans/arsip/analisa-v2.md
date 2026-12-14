@@ -2,9 +2,9 @@
 
 > **Status:** Selesai — T1–T9 selesai.
 > **Epic:** #88 (rencana Planner v1)
-> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`. Blueprint pendahulu (`docs/plans/analytics-enhancement.md`) berstatus *Selesai* dan tidak diubah.
+> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`. Blueprint pendahulu (`docs/plans/analytics-enhancement.md`) berstatus *Selesai* dan tidak diubah.
 
-Tujuan: mengunci definisi kanonik perhitungan di tiga tab halaman **Analisa** (`Siklus Ini · Tren 6–12 Bulan · Kesehatan`) agar angka yang tampil jujur, konsisten, dan tidak menyesatkan, sekaligus menata struktur UI serta memperkaya insight yang menjaga kesehatan keuangan pengguna sesuai konstitusi [docs/UI_UX_RULES.md](../UI_UX_RULES.md).
+Tujuan: mengunci definisi kanonik perhitungan di tiga tab halaman **Analisa** (`Siklus Ini · Tren 6–12 Bulan · Kesehatan`) agar angka yang tampil jujur, konsisten, dan tidak menyesatkan, sekaligus menata struktur UI serta memperkaya insight yang menjaga kesehatan keuangan pengguna sesuai konstitusi [docs/UI_UX_RULES.md](../../UI_UX_RULES.md).
 
 ---
 
@@ -58,7 +58,7 @@ Seluruh tahap T1–T9 wajib mematuhi invarian berikut:
 - **Jumlah query SQL `GET /v1/bootstrap` tetap `<= 17`** (dijaga oleh `backend/tests/test_performance.py`).
 - **Field API baru hanya bersifat additive** (tidak menghapus, mengganti nama, atau mematahkan makna field eksisting pada `/v1/*` agar APK Android, konektor Gmail, Telegram, dan Beranda tetap kompatibel).
 - **Halaman selain Analisa tidak berubah** (Beranda, Transaksi, Anggaran, Tagihan, Tabungan, Dompet, Aset & Investasi, Kategori, Profil tidak diubah perilaku maupun tampilannya).
-- **Standar kode & UI:** setiap file komponen TSX `< 400` baris, mematuhi penuh [docs/UI_UX_RULES.md](../UI_UX_RULES.md) (palet *Warm Quiet Luxury*, anti *box-in-a-box*, anti badge redundan, `tabular-nums`, `fmtBalance` untuk saldo, target sentuh mobile `>= 44px`, anti *layout shift*).
+- **Standar kode & UI:** setiap file komponen TSX `< 400` baris, mematuhi penuh [docs/UI_UX_RULES.md](../../UI_UX_RULES.md) (palet *Warm Quiet Luxury*, anti *box-in-a-box*, anti badge redundan, `tabular-nums`, `fmtBalance` untuk saldo, target sentuh mobile `>= 44px`, anti *layout shift*).
 
 ---
 

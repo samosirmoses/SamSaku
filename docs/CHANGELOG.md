@@ -4,6 +4,15 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Tim AI v2 Tahap 0: blueprint & bersih-bersih dokumen
+
+- **Blueprint baru `docs/plans/tim-ai-v2.md`:** rencana enam tahap perombakan tim AI (PO lewat aplikasi Claude, Tech Lead + Kritikus, Dev Backend/Frontend, QA yang melihat screenshot, CHANGELOG otomatis, deploy produksi). `docs/plans/ai-team-pipeline.md` ditandai *Digantikan*; blueprint baru masuk zona merah (`AGENTS.md` §5 dan `ZONA_MERAH_RE` di `verify.yml`).
+- **Dokumen basi dihapus:** `ROADMAP.md`, `docs/ROADMAP.md`, dan `AUDIT.md`. `SPEC.md` §6 kini hanya menunjuk ke Epic GitHub, `docs/plans/`, dan CHANGELOG; `docs/ROADMAP.md` dikeluarkan dari dokumen wajib di `test_docs_sync.py`.
+- **Blueprint selesai diarsipkan** ke `docs/plans/arsip/` (`analisa-v2`, `analytics-enhancement`, `ui-konsistensi`, `lunasi-ui-ux-s10`).
+- **`AGENTS.md` §5 diringkas:** rincian label, Planner/BA, Dev, QA, dan klaim macet pindah ke `docs/agents/README.md` tanpa mengubah perilaku pipeline. Daftar file sensitif kini hanya ada di sana, dan `docs/agents/dev.md` merujuk `AGENTS.md` §4 untuk perintah verifikasi.
+
+---
+
 ## [5.3.0] — 2026-12-14
 
 ### Rapikan design system: skala huruf, jarak, radius, lapisan

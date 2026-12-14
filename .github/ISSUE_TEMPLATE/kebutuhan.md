@@ -6,7 +6,7 @@ labels: ["type:epic"]
 ---
 
 <!--
-Alur (AGENTS.md §5 Planner):
+Alur (docs/agents/README.md § Planner & BA):
 1. Issue ini dibuat dengan label `type:epic` → Planner + BA menyusun rencana sebagai komentar (± beberapa menit).
 2. Balas komentar diawali `/revisi` untuk meminta perubahan atau menjawab pertanyaan Planner.
 3. Pasang label `plan:approved` → tiket `status:ready` dibuat persis seperti rencana terakhir.
