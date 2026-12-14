@@ -8,14 +8,15 @@ Semua spesifikasi, arsitektur, kontrak API, skema database, dan panduan operasio
 
 | Dokumen | Isi |
 | --- | --- |
-| [SPEC.md](SPEC.md) | **Living Spec** — seluruh aturan pembukuan, fitur produk, dan ringkasan roadmap. |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Roadmap terpadu UI/UX minimalis 6-menu, penyelarasan anti-overlap Frontend ↔ Backend, dan tahapan fitur (`v2.8`–`v3.2`). |
+| [SPEC.md](SPEC.md) | **Living Spec** — seluruh aturan pembukuan dan fitur produk. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur folder berlapis (Backend & Frontend), diagram alur data, dan strategi efisiensi RAM/CPU. |
 | [docs/DATABASE.md](docs/DATABASE.md) | Diagram ERD PostgreSQL, penjelasan tabel, constraint, dan index performa. |
 | [docs/API.md](docs/API.md) | Ringkasan endpoint `/v1/*` dan WebSocket + snapshot otomatis [docs/openapi.json](docs/openapi.json). |
 | [docs/VPS_DEPLOYMENT.md](docs/VPS_DEPLOYMENT.md) | Panduan step-by-step deploy ke VPS murah (3 container), HTTPS Caddy, backup/restore, dan troubleshooting. |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Riwayat perubahan versi aplikasi. |
 | [AGENTS.md](AGENTS.md) | Aturan wajib bagi AI agent agar struktur kode, efisiensi VPS, dan dokumen selalu sinkron. |
+| [docs/agents/README.md](docs/agents/README.md) | Peran dan alur kerja tim AI (label, Planner, Dev, QA, klaim macet). |
+| [docs/plans/](docs/plans/) | Blueprint pekerjaan multi-tahap yang sedang berjalan (yang selesai ada di `docs/plans/arsip/`). |
 
 ---
 
@@ -58,13 +59,13 @@ repo/      node --test .github/scripts/planner.test.cjs .github/scripts/pesan.te
 
 Workflow GitHub Actions [verify.yml](.github/workflows/verify.yml) berjalan otomatis pada setiap `push` dan `pull_request` ke `main` dan `develop` untuk memverifikasi migrasi PostgreSQL, pengujian backend & sinkronisasi OpenAPI, uji backup/restore, tes skrip pipeline, dan build PWA.
 
-Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/`develop` dijelaskan di [AGENTS.md §5](AGENTS.md) dan [docs/plans/ai-team-pipeline.md](docs/plans/ai-team-pipeline.md).
+Alur kerja tim AI (PO → Planner/BA → Dev → QA) dan strategi branch `main`/`develop` dijelaskan di [AGENTS.md §5](AGENTS.md) dan [docs/agents/README.md](docs/agents/README.md); perombakan menuju Tim AI v2 direncanakan di [docs/plans/tim-ai-v2.md](docs/plans/tim-ai-v2.md).
 
 ---
 
 ## Bekerja dengan Tim AI
 
-Pemilik berperan sebagai **Product Owner (PO)**. Agen Planner, BA, Dev, dan QA berkoordinasi lewat issue, label ber-namespace, dan PR; aturan lengkapnya ada di [AGENTS.md §5](AGENTS.md).
+Pemilik berperan sebagai **Product Owner (PO)**. Agen Planner, BA, Dev, dan QA berkoordinasi lewat issue, label ber-namespace, dan PR; aturan lengkapnya ada di [AGENTS.md §5](AGENTS.md) dan [docs/agents/README.md](docs/agents/README.md).
 
 **1. Menyerahkan kebutuhan produk (Epic lewat Planner & BA — disarankan)**
 

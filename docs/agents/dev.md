@@ -49,11 +49,8 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
 2. Baca `SPEC.md`, dokumen di `docs/` yang relevan, dan blueprint di `docs/plans/` bila tiket menyebutnya. Untuk perubahan `web/`, baca `docs/UI_UX_RULES.md`.
 3. Implementasikan **hanya** yang diminta KP. Jangan menyentuh hal di *Non-Goals* atau merapikan kode di luar tiket.
 4. Perbarui dokumen sesuai `AGENTS.md` §1 (living spec) dalam commit yang sama, termasuk entri ringkas Bahasa Indonesia di bagian `[Belum dirilis]` paling atas `docs/CHANGELOG.md` dengan judul `## [Belum dirilis] — <judul tiket> (#<n>)`. Bila route/schema berubah: `python ops/export_openapi.py`.
-5. Verifikasi (`AGENTS.md` §4), semuanya wajib dijalankan:
-   - di `backend/`: `python -m pytest` (pakai Python dari virtualenv proyek, mis. `..\.venv\Scripts\python.exe -m pytest` di Windows)
-   - di `backend/`: `alembic upgrade head` bila ada migrasi baru
-   - di `web/`: `npm run typecheck`, `npm test`, lalu `npm run build`
-   - di root: `node --test .github/scripts/planner.test.cjs .github/scripts/pesan.test.cjs .github/scripts/rilis.test.cjs ops/dev-trigger.test.cjs ops/sync-labels.test.cjs`
+5. Verifikasi: jalankan **seluruh** perintah di `AGENTS.md` §4 (satu-satunya daftar perintah verifikasi). Catatan untuk mesin ini:
+   - `pytest` dan `alembic` memakai Python dari virtualenv proyek (mis. `..\.venv\Scripts\python.exe -m pytest` dari `backend/` di Windows).
    - Pengecualian yang diketahui: di Windows lokal tanpa Pango, `tests/test_http_journey.py::test_capture_to_report` gagal dengan 503 (PDF). Kegagalan **itu saja** boleh diabaikan; CI yang menentukan. Kegagalan lain wajib diperbaiki.
    - Setelah `npm run build`, kembalikan `web/next-env.d.ts` bila ikut berubah (`git restore web/next-env.d.ts`).
 6. Commit: pesan `<jenis>(<area>): <ringkasan>` dengan baris `SAM-<n>` di badan pesan. Jangan meng-commit file rahasia, `.env`, atau hasil build.
@@ -84,7 +81,7 @@ Semua perintah `gh` di bawah dijalankan di folder clone repo. Bila `gh` tidak di
    ```
    Pembaca utama deskripsi ini adalah PO: tulis pendek dan bisa dipindai. Detail implementasi panjang tidak perlu; QA membaca diff-nya langsung.
 9. `gh pr create --base develop --head <branch> --title "SAM-<n>: <judul tiket>" --label status:in-review --body-file <file>`
-   Tambah `--label review:visual` bila tampilan berubah berarti; `--label risk:high` bila menyentuh migrasi, ledger/refund/transfer, auth, atau backup.
+   Tambah `--label review:visual` bila tampilan berubah berarti; `--label risk:high` bila menyentuh file atau perilaku di `docs/agents/README.md` § *File sensitif*.
 10. `gh issue edit <n> --remove-label status:in-progress`, lalu **berhenti**.
 
 ## 5. Mode Revisi

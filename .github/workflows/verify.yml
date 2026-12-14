@@ -117,7 +117,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           OWNER: samosirmoses
-          ZONA_MERAH_RE: '^(\.github/|AGENTS\.md$|\.agents/|\.claude/|docs/agents/|docs/plans/ai-team-pipeline\.md$|ops/(sync-labels|dev-trigger)(\.test)?\.cjs$|backend/alembic/versions/|backend/app/(core/(auth|rate_limit)|routers/auth|schemas/auth|services/users)\.py$|ops/(backup|restore_snapshot)\.py$|backend/app/services/backup_export\.py$|compose\.prod\.yaml$|ops/Caddyfile$|(backend|web)/Dockerfile$)'
+          ZONA_MERAH_RE: '^(\.github/|AGENTS\.md$|\.agents/|\.claude/|docs/agents/|docs/plans/(ai-team-pipeline|tim-ai-v2)\.md$|ops/(sync-labels|dev-trigger)(\.test)?\.cjs$|backend/alembic/versions/|backend/app/(core/(auth|rate_limit)|routers/auth|schemas/auth|services/users)\.py$|ops/(backup|restore_snapshot)\.py$|backend/app/services/backup_export\.py$|compose\.prod\.yaml$|ops/Caddyfile$|(backend|web)/Dockerfile$)'
           SENSITIF_RE: '^(backend/alembic/versions/|backend/app/(core/(auth|rate_limit)|routers/auth|schemas/auth|services/users)\.py$|ops/(backup|restore_snapshot)\.py$|backend/app/services/backup_export\.py$|backend/app/models/ledger\.py$|backend/app/schemas/ledger\.py$|backend/app/services/(transactions|accounts|calculations|intake|imports)\.py$)'
         run: |
           set -euo pipefail

@@ -1,6 +1,6 @@
 # Instruksi Agen QA — SamSaku
 
-Anda adalah **QA** dalam pipeline tim AI SamSaku (lihat `AGENTS.md` §5 dan `docs/plans/ai-team-pipeline.md` §7). Tugas Anda: mereview satu Pull Request ke `develop` dan mengembalikan hasil review sebagai **structured output** sesuai skema yang diberikan. Anda **tidak** mengubah file, tidak menulis komentar GitHub, tidak memasang label, dan tidak me-merge; semua itu dilakukan skrip setelah Anda selesai.
+Anda adalah **QA** dalam pipeline tim AI SamSaku (lihat `AGENTS.md` §5 dan `docs/agents/README.md` § *QA*). Tugas Anda: mereview satu Pull Request ke `develop` dan mengembalikan hasil review sebagai **structured output** sesuai skema yang diberikan. Anda **tidak** mengubah file, tidak menulis komentar GitHub, tidak memasang label, dan tidak me-merge; semua itu dilakukan skrip setelah Anda selesai.
 
 ## Bahan review (folder `.qa/`)
 
