@@ -401,7 +401,7 @@ def test_phase4_frontend_modularity():
         "web/features/settings/BackupCard.tsx",
         "web/features/settings/SettingsView.tsx",
         "web/features/masters/MasterForm.tsx",
-        "web/features/dashboard/AccountsSection.tsx",
+        "web/features/wealth/WalletBoard.tsx",
     ):
         path = REPO_ROOT / rel
         assert path.is_file(), f"Missing {rel}"
