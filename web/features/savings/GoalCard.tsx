@@ -2,6 +2,7 @@
 import { ArrowDownLeft, ArrowUpRight, Pencil } from "lucide-react";
 import type { CSSProperties } from "react";
 import { RollingMoney, Stamp } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { type Goal, money } from "../../lib/domain";
 import { goalPercent, goalStatus, goalWhereLabel } from "./goalStatus";
 
@@ -25,13 +26,14 @@ export function GoalCard({
     onRelease: () => void;
     onEdit: () => void;
 }) {
+    const { fmtBalance, hideBalances } = usePrivacy();
     const pct = goalPercent(goal);
-    const status = goalStatus(goal, todayIso);
+    const status = goalStatus(goal, todayIso, hideBalances);
     const done = status.kind === "done";
     const where = goalWhereLabel(goal);
     const allocTitle = (goal.allocations || [])
         .filter(a => a.amount > 0)
-        .map(a => `${a.account_name}: ${money(a.amount)}`)
+        .map(a => `${a.account_name}: ${fmtBalance(a.amount)}`)
         .join("\n");
 
     return (
@@ -57,7 +59,7 @@ export function GoalCard({
             <div className="goal-card-figures">
                 <p className="goal-card-amount">
                     <strong>
-                        <RollingMoney value={goal.reserved} />
+                        <RollingMoney value={goal.reserved} scope="balance" />
                     </strong>
                     <span>dari {money(goal.target)}</span>
                 </p>

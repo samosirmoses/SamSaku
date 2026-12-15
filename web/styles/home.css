@@ -17,6 +17,25 @@
   text-decoration: underline;
 }
 
+button.hero-cf-item {
+  border: 0;
+  padding: var(--space-6) var(--space-8);
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-8));
+  border-radius: var(--radius-control);
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+
+button.hero-cf-item:hover {
+  background: color-mix(in srgb, var(--hero-fg-strong) 8%, transparent);
+}
+
+button.hero-cf-item:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
 /* Pita jatah harian: satu segmen per hari siklus, langsung di atas permukaan Hero (tanpa kotak di dalam kotak, §3.3). */
 .hero-pace {
   display: block;
@@ -115,17 +134,37 @@
 }
 
 .aside-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  padding: var(--space-10) 0;
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
 }
 
 .aside-list li:first-child {
   padding-top: 0;
   border-top: 0;
+}
+
+.aside-row-btn {
+  width: calc(100% + var(--space-16));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-8);
+  margin: 0 calc(-1 * var(--space-8));
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.aside-row-btn:hover {
+  background: var(--paper-subtle);
+}
+
+.aside-row-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .aside-row-main {
@@ -160,7 +199,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.aside-list li.aside-budget {
+.aside-list li.aside-budget .aside-row-btn {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-8);

@@ -1,46 +1,39 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
-import { CatIcon, SegInk } from "../../components/ui";
+import { AlertCircle, Calculator, Camera, Check, Grid2x2, RotateCcw, Zap } from "lucide-react";
+import { CatIcon, EmptyState, SegInk } from "../../components/ui";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
-import {
-    type Category, type Data, type Transaction,
-    formatDots, frequentCategories, generateUUID, matchCategoryClient, money, parseDigits, shortDate, today,
-} from "../../lib/domain";
+import { type Category, type Data, type Transaction, formatDots, frequentCategories, generateUUID, matchCategoryClient, money, parseDigits, today } from "../../lib/domain";
+import { humanDate } from "../../lib/format";
 import type { QuickParseResult } from "../../lib/quickParse";
+import { BudgetHint } from "../budgets/BudgetHint";
 import { CategoryGridSheet } from "./CategoryGridSheet";
 import { EntryBalanceHint } from "./EntryBalanceHint";
 import { EntryFormFooter } from "./EntryFormFooter";
+import { EntryMetaPills } from "./EntryMetaPills";
 import { EntryNumpad } from "./EntryNumpad";
 import { EntryOptionsSheet } from "./EntryOptionsSheet";
-import { BudgetHint } from "../budgets/BudgetHint";
 import { EntryQuickTextBar } from "./EntryQuickTextBar";
+import { EntryReceiptBanner } from "./EntryReceiptBanner";
 import { EntryTransferFields } from "./EntryTransferFields";
-import {
-    buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults, shiftIsoDays,
-} from "./entryPayload";
-import { BILL_FREQUENCY_LABELS, type BillFrequency, billDraftFromTx, findMatchingBill } from "./recurringFromTx";
+import { buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults } from "./entryPayload";
+import { type BillFrequency, billDraftFromTx, findMatchingBill } from "./recurringFromTx";
 import { useEntryCalculator } from "./useEntryCalculator";
 import { useReceiptAutoFill } from "./useReceiptAutoFill";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
-
-type EntryInitial = {
-    description?: string; amount?: number; date?: string; kind?: Transaction["kind"];
-    account_id?: string; to_account_id?: string; category_id?: string; fee?: number;
-};
-
+type EntryInitial = { description?: string; amount?: number; date?: string; kind?: Transaction["kind"]; account_id?: string; to_account_id?: string; category_id?: string; fee?: number };
 type EntryFormProps = {
-    data: Data; onDone: () => void; onDeleted?: () => void; onSavedKeepOpen?: () => void;
-    onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>;
-    tx?: Transaction | null; autoScan?: boolean; initialFile?: File | null;
-    submitPath?: string; wrap?: (t: Record<string, unknown>) => unknown; initial?: EntryInitial;
+    data: Data; onDone: () => void; onDeleted?: (deletedTx?: Transaction) => void; onSavedKeepOpen?: () => void;
+    onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>; onAddAccount?: () => void;
+    tx?: Transaction | null; autoScan?: boolean; initialFile?: File | null; submitPath?: string; wrap?: (t: Record<string, unknown>) => unknown; initial?: EntryInitial;
 };
 
 export function EntryForm({
-    data, onDone, onDeleted, onSavedKeepOpen, onQueueOffline, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
+    data, onDone, onDeleted, onSavedKeepOpen, onQueueOffline, onAddAccount, tx, autoScan = false, initialFile, submitPath, wrap, initial = {},
 }: EntryFormProps) {
     const { defaultAccId, secondAccId } = resolveEntryDefaults(data, tx, initial);
+    const { nonFeeSplits, hasMultiSplits, hasComplexSplits } = extractEditableSplits(tx);
 
     const [kind, setKind] = useState<Transaction["kind"]>(tx?.kind || initial.kind || "expense");
     const [amount, setAmount] = useState(tx?.amount != null ? String(tx.amount) : initial.amount != null ? String(initial.amount) : "");
@@ -50,8 +43,6 @@ export function EntryForm({
     const [toAccountId, setToAccountId] = useState(secondAccId);
     const [fee, setFee] = useState(tx?.fee != null ? String(tx.fee) : initial.fee != null ? String(initial.fee) : "0");
     const [originalId, setOriginalId] = useState(tx?.original_id || "");
-
-    const { nonFeeSplits, hasMultiSplits, hasComplexSplits } = extractEditableSplits(tx);
     const [split, setSplit] = useState(hasMultiSplits);
     const [catId, setCatId] = useState(tx?.category_id || (hasMultiSplits ? nonFeeSplits[0]?.category_id || "" : "") || initial.category_id || "");
     const [userPickedCat, setUserPickedCat] = useState(!!(tx?.category_id || initial.category_id));
@@ -74,13 +65,10 @@ export function EntryForm({
     const sourceRef = useRef("");
     const keepOpenAfterSubmit = useRef(false);
 
-    const { numpadOpen, setNumpadOpen, isTouch, calcState, calcExpr, handleNumpadKey, commitBeforeSubmit } = useEntryCalculator({
-        amount, autoOpenMobile: !tx && !autoScan && !submitPath, amountInputRef, onAmountChange: setAmount,
-    });
-
-    const { scanning, usedScan, scanInfo, fileInputRef, handleReceiptFile, resetScan } = useReceiptAutoFill({
+    const calc = useEntryCalculator({ amount, autoOpenMobile: !tx && !autoScan && !submitPath, amountInputRef, onAmountChange: setAmount });
+    const receipt = useReceiptAutoFill({
         accounts: data.accounts, categories, transactions: data.transactions, categoryHints: data.category_hints || [],
-        accountId, toAccountId, initialFile,
+        accountId, toAccountId, initialFile, autoTriggerScan: autoScan && !tx && data.accounts.length > 0,
         onDetectedKind: setKind, onAmount: setAmount, onDate: setTxDate, onDescription: setDescription,
         onAccountId: setAccountId, onToAccountId: setToAccountId, onFee: setFee,
         onSplitOff: () => setSplit(false), onCategorySuggested: setCatId,
@@ -88,7 +76,6 @@ export function EntryForm({
     });
 
     useEffect(() => { setCategories(data.categories); }, [data.categories]);
-
     useEffect(() => {
         let active = true;
         if (kind === "refund") {
@@ -101,15 +88,14 @@ export function EntryForm({
 
     const catKind: "expense" | "income" = kind === "income" ? "income" : "expense";
     const cats = useMemo(() => categories.filter(c => !c.archived && c.kind === catKind), [categories, catKind]);
-    const favCats = useMemo(() => frequentCategories(categories, data.transactions, catKind, catId, isTouch ? 3 : 5), [categories, data.transactions, catKind, catId, isTouch]);
+    const favCats = useMemo(() => frequentCategories(categories, data.transactions, catKind, catId, calc.isTouch ? 3 : 5), [categories, data.transactions, catKind, catId, calc.isTouch]);
 
     function applyQuickParse(parsed: QuickParseResult) {
         setKind(parsed.kind); setAmount(String(parsed.amount)); setTxDate(parsed.date); setDescription(parsed.description);
         if (parsed.accountId) setAccountId(parsed.accountId);
         if (parsed.kind === "transfer") {
-            setSplit(false);
+            setSplit(false); setFee(String(parsed.fee || 0)); setCatId("");
             if (parsed.toAccountId) setToAccountId(parsed.toAccountId);
-            setFee(String(parsed.fee || 0)); setCatId("");
         } else {
             setFee("0");
             if (parsed.categoryId) setCatId(parsed.categoryId);
@@ -119,7 +105,7 @@ export function EntryForm({
 
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        commitBeforeSubmit();
+        calc.commitBeforeSubmit();
         const wantKeepOpen = keepOpenAfterSubmit.current;
         keepOpenAfterSubmit.current = false;
         if (!sourceRef.current) sourceRef.current = generateUUID();
@@ -127,7 +113,7 @@ export function EntryForm({
         const built = buildTransactionPayload({
             isEdit: !!tx, submitPath, sourceRef: sourceRef.current, kind, txDate, description,
             accountId, toAccountId, amount, fee, catId, split, splitAmount, splitCatId, originalId,
-            learnMerchant: usedScan && userPickedCat,
+            learnMerchant: receipt.usedScan && userPickedCat,
             preservedSplits: hasComplexSplits ? nonFeeSplits : undefined,
         });
         if ("error" in built) {
@@ -140,32 +126,19 @@ export function EntryForm({
             let queuedOffline = false;
             if (tx) await put("/transactions/" + tx.id, built.payload);
             else if (!submitPath && !wrap) {
-                try {
-                    await postWithHeaders("/transactions", built.payload, { "Idempotency-Key": sourceRef.current });
-                } catch (netErr) {
-                    if (isNetworkOfflineError(netErr) && onQueueOffline) {
-                        await onQueueOffline(sourceRef.current, built.payload);
-                        queuedOffline = true;
-                    } else throw netErr;
+                try { await postWithHeaders("/transactions", built.payload, { "Idempotency-Key": sourceRef.current }); }
+                catch (netErr) {
+                    if (isNetworkOfflineError(netErr) && onQueueOffline) { await onQueueOffline(sourceRef.current, built.payload); queuedOffline = true; }
+                    else throw netErr;
                 }
-            } else {
-                await post(submitPath || "/transactions", wrap ? wrap(built.payload) : built.payload);
-            }
+            } else await post(submitPath || "/transactions", wrap ? wrap(built.payload) : built.payload);
 
             if (recurring && kind === "expense" && !submitPath && !wrap) {
-                if (queuedOffline) {
-                    setError("Transaksi disimpan offline. Tagihan rutin belum dibuat, buat dari detail transaksi saat online.");
-                    setRecurring(null);
-                    return;
-                }
+                if (queuedOffline) { setError("Transaksi disimpan offline. Tagihan rutin belum dibuat, buat dari detail transaksi saat online."); setRecurring(null); return; }
                 const catName = categories.find(c => c.id === catId)?.name;
                 try {
-                    await post("/recurring-bills", billDraftFromTx({
-                        description, amount: built.numAmount, date: txDate, account_id: accountId,
-                        category_id: split ? null : catId || null, category_name: catName,
-                    }, recurring));
+                    await post("/recurring-bills", billDraftFromTx({ description, amount: built.numAmount, date: txDate, account_id: accountId, category_id: split ? null : catId || null, category_name: catName }, recurring));
                 } catch (billErr) {
-                    // Transaksi sudah tersimpan (Idempotency-Key sama), jadi simpan ulang aman untuk mencoba lagi.
                     setError("Transaksi tersimpan, tapi tagihan rutin gagal dibuat: " + toErr(billErr) + " Tekan Simpan lagi untuk mencoba ulang.");
                     return;
                 }
@@ -175,58 +148,48 @@ export function EntryForm({
             if (wantKeepOpen && !tx && !submitPath) {
                 sourceRef.current = generateUUID();
                 setAmount(""); setDescription(""); setFee("0"); setSplit(false); setSplitAmount(""); setSplitCatId("");
-                resetScan(); setUserPickedCat(false);
-                if (numpadOpen) amountInputRef.current?.blur(); else if (!isTouch) amountInputRef.current?.focus();
+                receipt.resetScan(); setUserPickedCat(false);
+                if (calc.numpadOpen) amountInputRef.current?.blur(); else if (!calc.isTouch) amountInputRef.current?.focus();
                 setSavedFlash(queuedOffline ? `Disimpan offline (${money(built.numAmount)}). Lanjut catat!` : `Tersimpan (${money(built.numAmount)}). Lanjut catat!`);
                 if (!queuedOffline) onSavedKeepOpen?.();
             } else onDone();
-        } catch (err) {
-            setError(toErr(err));
-        } finally {
-            setBusy(false);
-        }
+        } catch (err) { setError(toErr(err)); }
+        finally { setBusy(false); }
     }
 
     async function removeTx() {
         if (!tx) return;
+        const snapshot = tx;
         setBusy(true); setError("");
-        try {
-            await del("/transactions/" + tx.id);
-            if (onDeleted) onDeleted(); else onDone();
-        } catch (err) {
-            setError(toErr(err));
-        } finally {
-            setBusy(false);
-        }
+        try { await del("/transactions/" + snapshot.id); if (onDeleted) onDeleted(snapshot); else onDone(); }
+        catch (err) { setError(toErr(err)); }
+        finally { setBusy(false); }
     }
 
-    if (!data.accounts.length) return <p className="empty">Buat dompet terlebih dahulu di tab Dompet.</p>;
+    if (!data.accounts.length) {
+        return <EmptyState art="wallet" title="Belum ada dompet"
+            description={onAddAccount ? "Buat dompet pertama untuk mulai mencatat transaksi." : "Buat dompet terlebih dahulu di tab Dompet."}
+            actionLabel={onAddAccount ? "Buat dompet pertama" : undefined} onAction={onAddAccount} />;
+    }
 
-    const numAmount = parseDigits(amount);
-    const numFee = parseDigits(fee);
-    const todayIso = today();
-    const yesterdayIso = shiftIsoDays(todayIso, -1);
+    const numAmount = parseDigits(amount), numFee = parseDigits(fee), todayIso = today();
     const activeAcc = data.accounts.find(a => a.id === accountId);
     const afterBalance = computeAfterBalance(activeAcc, kind, numAmount, numFee, tx);
-    const dateLabel = txDate === todayIso ? "Hari ini" : txDate === yesterdayIso ? "Kemarin" : shortDate(txDate);
-
     const matchingBill = kind === "expense" ? findMatchingBill(data.recurring_bills, { description, amount: numAmount }) : null;
     const balanceValue = activeAcc && activeAcc.balance != null ? afterBalance ?? activeAcc.balance : null;
     const balanceLabel = `${afterBalance !== null ? "Sisa" : "Saldo"} ${activeAcc?.name || "dompet"}`;
-    const hasError = !!error && !calcExpr;
-    const statusLine = calcExpr
-        ? calcState.current && !calcState.freshOperand ? `${calcExpr} =` : calcExpr
-        : error || savedFlash || (scanning ? "Membaca foto struk dengan AI…" : scanInfo);
-
+    const hasError = !!error && !calc.calcExpr;
+    const statusLine = calc.calcExpr
+        ? calc.calcState.current && !calc.calcState.freshOperand ? `${calc.calcExpr} =` : calc.calcExpr
+        : error || savedFlash || (receipt.scanning ? "Membaca foto struk dengan AI…" : receipt.scanInfo);
     const formattedAmount = formatDots(amount);
-    const amountSizeClass =
-        formattedAmount.length >= 14 ? " amt-sm" : formattedAmount.length >= 11 ? " amt-md" : "";
+    const amountSizeClass = formattedAmount.length >= 14 ? " amt-sm" : formattedAmount.length >= 11 ? " amt-md" : "";
+    const showReceiptBanner = autoScan || receipt.usedScan || receipt.scanning || !!receipt.receiptPreviewUrl || receipt.amountOptions.length > 1;
 
     return (
         <>
-            <form className={"form quick-entry-form" + (numpadOpen ? " numpad-open" : "")} onSubmit={submit}>
-                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleReceiptFile} />
-
+            <form className={"form quick-entry-form" + (calc.numpadOpen ? " numpad-open" : "")} onSubmit={submit}>
+                <input ref={receipt.fileInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={receipt.handleReceiptFile} />
                 {kind === "refund" ? (
                     <div className="refund-mode-banner">
                         <span><RotateCcw size={15} /> Mode <b>Refund Pengeluaran</b></span>
@@ -236,8 +199,7 @@ export function EntryForm({
                     <div className="entry-v4-topbar">
                         <div className="entry-v4-segments is-glide" role="tablist" aria-label="Jenis transaksi">
                             {([{ id: "expense", label: "Keluar" }, { id: "income", label: "Masuk" }, { id: "transfer", label: "Transfer" }] as const).map(item => (
-                                <button key={item.id} type="button" role="tab" aria-selected={kind === item.id}
-                                    className={`${item.id} ${kind === item.id ? "active" : ""}`}
+                                <button key={item.id} type="button" role="tab" aria-selected={kind === item.id} className={`${item.id} ${kind === item.id ? "active" : ""}`}
                                     onClick={() => { setKind(item.id); if (item.id === "transfer") setSplit(false); }}>
                                     {kind === item.id && <SegInk id="entry-kind" />}{item.label}
                                 </button>
@@ -245,9 +207,9 @@ export function EntryForm({
                         </div>
                         {!tx && !submitPath && (
                             <div className="entry-v4-tools">
-                                <button type="button" className={"icon-btn" + (numpadOpen ? " active-icon" : "")} title="Kalkulator angka" aria-label="Buka atau tutup kalkulator" onClick={() => { setNumpadOpen(v => !v); setQuickTextOpen(false); }}><Calculator size={17} /></button>
-                                <button type="button" className="icon-btn" title="Scan struk AI" aria-label="Scan struk AI" disabled={scanning} onClick={() => fileInputRef.current?.click()}><Camera size={17} /></button>
-                                <button type="button" className={"icon-btn" + (quickTextOpen ? " active-icon" : "")} title="Ketik kalimat cepat" aria-label="Ketik kalimat cepat" onClick={() => { setQuickTextOpen(v => !v); setNumpadOpen(false); }}><Zap size={17} /></button>
+                                <button type="button" className={"icon-btn" + (calc.numpadOpen ? " active-icon" : "")} title="Kalkulator angka" aria-label="Buka atau tutup kalkulator" onClick={() => { calc.setNumpadOpen(v => !v); setQuickTextOpen(false); }}><Calculator size={17} /></button>
+                                <button type="button" className="icon-btn" title="Scan struk AI" aria-label="Scan struk AI" disabled={receipt.scanning} onClick={() => receipt.fileInputRef.current?.click()}><Camera size={17} /></button>
+                                <button type="button" className={"icon-btn" + (quickTextOpen ? " active-icon" : "")} title="Ketik kalimat cepat" aria-label="Ketik kalimat cepat" onClick={() => { setQuickTextOpen(v => !v); calc.setNumpadOpen(false); }}><Zap size={17} /></button>
                             </div>
                         )}
                     </div>
@@ -258,38 +220,33 @@ export function EntryForm({
                         categoryHints={data.category_hints || []} defaultAccountId={data.settings?.default_account_id}
                         todayIso={todayIso} onApply={applyQuickParse} onClose={() => setQuickTextOpen(false)} />
                 )}
+                {showReceiptBanner && (
+                    <EntryReceiptBanner scanning={receipt.scanning} usedScan={receipt.usedScan} scanInfo={receipt.scanInfo}
+                        receiptPreviewUrl={receipt.receiptPreviewUrl} amountOptions={receipt.amountOptions} currentAmount={numAmount}
+                        onFileChange={receipt.handleReceiptFile} onSelectAmount={setAmount} />
+                )}
 
                 <div className="entry-v4-amount-stage">
-                    <div
-                        className={`entry-v4-amount-pill ${kind}${amountSizeClass}`}
-                        onClick={() => {
-                            // Di HP, ketuk nominal membuka numpad (bukan keyboard sistem) agar sheet tidak melompat.
-                            if (isTouch && !tx && !submitPath) { setNumpadOpen(true); setQuickTextOpen(false); amountInputRef.current?.blur(); }
-                            else amountInputRef.current?.focus();
-                        }}
-                    >
+                    <div className={`entry-v4-amount-pill ${kind}${amountSizeClass}`} onClick={() => {
+                        // Di HP, ketuk nominal membuka numpad (bukan keyboard sistem) agar sheet tidak melompat.
+                        if (calc.isTouch && !tx && !submitPath) { calc.setNumpadOpen(true); setQuickTextOpen(false); amountInputRef.current?.blur(); }
+                        else amountInputRef.current?.focus();
+                    }}>
                         <span className="entry-v4-currency" aria-hidden="true">Rp</span>
-                        <input
-                            ref={amountInputRef}
-                            type="text"
-                            className="entry-v4-amount-input"
-                            inputMode={numpadOpen ? "none" : "numeric"}
-                            readOnly={numpadOpen && isTouch}
-                            value={formattedAmount}
-                            size={Math.max(1, formattedAmount.length || 1)}
+                        <input ref={amountInputRef} type="text" className="entry-v4-amount-input"
+                            inputMode={calc.numpadOpen ? "none" : "numeric"} readOnly={calc.numpadOpen && calc.isTouch}
+                            value={formattedAmount} size={Math.max(1, formattedAmount.length || 1)}
                             style={{ width: `${Math.max(1, formattedAmount.length || 1) + 0.6}ch` }}
-                            onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
-                            placeholder="0"
-                            aria-label="Nominal transaksi"
-                        />
+                            onKeyDown={calc.handleAmountKeyDown} onChange={e => calc.handleAmountTextChange(e.target.value)}
+                            placeholder="0" aria-label="Nominal transaksi" />
                     </div>
-                    <small className={"entry-v4-status-line" + (hasError ? " err" : savedFlash && !calcExpr ? " ok" : "")}
+                    <small className={"entry-v4-status-line" + (hasError ? " err" : savedFlash && !calc.calcExpr ? " ok" : "")}
                         role={hasError ? "alert" : undefined} aria-live={hasError ? undefined : "polite"} title={hasError ? error : undefined}>
-                        {hasError ? <AlertCircle size={13} aria-hidden="true" /> : savedFlash && !calcExpr ? <Check size={13} aria-hidden="true" /> : null}
+                        {hasError ? <AlertCircle size={13} aria-hidden="true" /> : savedFlash && !calc.calcExpr ? <Check size={13} aria-hidden="true" /> : null}
                         <span>{statusLine || "\u00a0"}</span>
                     </small>
                     <input type="text" className="entry-v4-note-input" value={description}
-                        onFocus={() => { if (isTouch && numpadOpen) setNumpadOpen(false); }}
+                        onFocus={() => { if (calc.isTouch && calc.numpadOpen) calc.setNumpadOpen(false); }}
                         onChange={e => {
                             const val = e.target.value;
                             setDescription(val);
@@ -300,36 +257,21 @@ export function EntryForm({
                         }} placeholder="Catatan singkat (misal: Kopi pagi, Bensin…)" />
                 </div>
 
+                <EntryMetaPills kind={kind} accounts={data.accounts} accountId={accountId} txDate={txDate}
+                    recurring={recurring} split={split} onAccountId={setAccountId} onTxDate={setTxDate}
+                    onOpenOptions={() => setOptionsOpen(true)} />
+
                 {kind === "transfer" ? (
                     <EntryTransferFields accounts={data.accounts} accountId={accountId} toAccountId={toAccountId}
                         fee={fee} numAmount={numAmount} numFee={numFee} editingTx={tx} showBalances={showBalances}
                         onAccountId={setAccountId} onToAccountId={setToAccountId} onFee={setFee} />
                 ) : (
                     <>
-                        <div className="entry-v4-pills">
-                            <label className="entry-v4-pill" title="Pilih dompet">
-                                <WalletIco size={14} />
-                                <span className="entry-v4-pill-text">{activeAcc?.name || "Dompet"}</span>
-                                <select value={accountId} onChange={e => setAccountId(e.target.value)} aria-label="Dompet">
-                                    {data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                </select>
-                            </label>
-                            <label className="entry-v4-pill" title="Pilih tanggal">
-                                <CalendarDays size={14} />
-                                <span>{dateLabel}</span>
-                                <input type="date" value={txDate} onChange={e => e.target.value && setTxDate(e.target.value)} aria-label="Tanggal transaksi" />
-                            </label>
-                            <button type="button" className="entry-v4-pill" onClick={() => setOptionsOpen(true)} aria-label="Opsi lanjutan">
-                                {recurring && kind === "expense" ? <CalendarClock size={15} /> : <MoreHorizontal size={15} />}
-                                <span>{recurring && kind === "expense" ? `Rutin ${BILL_FREQUENCY_LABELS[recurring].toLowerCase()}` : split ? "Split aktif" : "Opsi"}</span>
-                            </button>
-                        </div>
-
                         {kind === "refund" ? (
                             <select value={originalId} onChange={e => setOriginalId(e.target.value)} required
                                 style={{ minHeight: 44, borderRadius: "var(--radius-control)", border: "1px solid var(--line)", padding: "0 var(--space-12)", background: "var(--paper-subtle)", color: "var(--ink)" }}>
                                 <option value="">Pilih transaksi pengeluaran asal…</option>
-                                {expenses.map(t => <option key={t.id} value={t.id}>{t.date} · {t.description || "Pengeluaran"} · {money(t.amount)}</option>)}
+                                {expenses.map(t => <option key={t.id} value={t.id}>{humanDate(t.date) || t.date} · {t.description || "Pengeluaran"} · {money(t.amount)}</option>)}
                             </select>
                         ) : (
                             <div className="entry-fav-cats" role="group" aria-label="Kategori cepat">
@@ -351,25 +293,15 @@ export function EntryForm({
                     </>
                 )}
 
-                <EntryBalanceHint label={balanceLabel} value={balanceValue} revealed={showBalances}
-                    onToggle={() => setShowBalances(v => !v)} />
+                <EntryBalanceHint label={balanceLabel} value={balanceValue} revealed={showBalances} onToggle={() => setShowBalances(v => !v)} />
                 <div className="entry-v4-spacer" aria-hidden="true" />
-
-                {numpadOpen && (
-                    <EntryNumpad state={calcState} onKey={handleNumpadKey} onDone={() => setNumpadOpen(false)} />
-                )}
+                {calc.numpadOpen && <EntryNumpad state={calc.calcState} onKey={calc.handleNumpadKey} onDone={() => calc.setNumpadOpen(false)} />}
 
                 <EntryFormFooter
-                    isEdit={!!tx}
-                    canKeepOpen={!tx && !submitPath}
-                    busy={busy}
-                    confirmDelete={confirmDelete}
-                    txAmount={tx?.amount}
+                    isEdit={!!tx} canKeepOpen={!tx && !submitPath} busy={busy} confirmDelete={confirmDelete} txAmount={tx?.amount}
                     onPrimaryClick={() => { keepOpenAfterSubmit.current = false; }}
                     onSaveAndAgainClick={() => { keepOpenAfterSubmit.current = true; }}
-                    onRequestDelete={() => setConfirmDelete(true)}
-                    onCancelDelete={() => setConfirmDelete(false)}
-                    onConfirmDelete={removeTx}
+                    onRequestDelete={() => setConfirmDelete(true)} onCancelDelete={() => setConfirmDelete(false)} onConfirmDelete={removeTx}
                 />
             </form>
 
@@ -379,7 +311,6 @@ export function EntryForm({
                     onCreated={created => setCategories(prev => [...prev, created])}
                     onClose={() => setCatSheetOpen(false)} onError={setError} />
             )}
-
             {optionsOpen && (
                 <EntryOptionsSheet submitPath={submitPath} catId={catId} cats={cats}
                     canRefund={!tx && kind === "expense"} split={split} splitAmount={splitAmount} splitCatId={splitCatId}

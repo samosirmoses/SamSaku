@@ -144,3 +144,43 @@ export function calcPress(state: CalcState, key: CalcKey): CalcState {
         freshOperand: false,
     };
 }
+
+/** Parse a keyboard expression (e.g. "50000+25000", "50.000 + 25.000 - 5000") into CalcState. */
+export function parseCalcExpression(raw: string): CalcState | null {
+    const cleaned = raw.replace(/[\s.]/g, "");
+    if (!cleaned || !/^\d+(?:[+-]\d+)*[+-]?$/.test(cleaned)) return null;
+    const tokens = cleaned.match(/\d+|[+-]/g);
+    if (!tokens || tokens.length === 0) return null;
+
+    let acc: number | null = null;
+    let op: CalcOp | null = null;
+    let current = tokens[0].replace(/^0+(?=\d)/, "");
+    let freshOperand = false;
+
+    for (let i = 1; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (tok === "+" || tok === "-") {
+            const rhs = current ? Number(current) : 0;
+            acc = op !== null && acc !== null ? clampInt(applyOp(acc, op, rhs)) : clampInt(rhs);
+            op = tok;
+            current = "";
+            freshOperand = true;
+        } else {
+            const cleanNum = tok.replace(/^0+(?=\d)/, "");
+            if (cleanNum.length > 16 || Number(cleanNum) > MAX_CALC_AMOUNT) return null;
+            current = cleanNum;
+            freshOperand = false;
+        }
+    }
+
+    if (op === null && (current.length > 16 || Number(current) > MAX_CALC_AMOUNT)) {
+        current = String(clampInt(Number(current)));
+    }
+
+    return {
+        current,
+        accumulator: acc,
+        operator: op,
+        freshOperand,
+    };
+}

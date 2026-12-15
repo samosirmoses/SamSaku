@@ -85,7 +85,7 @@ export function WalletCard({
                     {reserved > 0 && (
                         <span className="wallet-card-envelope">
                             <i aria-hidden="true" />
-                            Amplop {compactMoney(reserved)}
+                            {hideBalances ? "Amplop •••" : `Amplop ${compactMoney(reserved)}`}
                         </span>
                     )}
                 </span>

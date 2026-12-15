@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { useRealtimeTopics } from "../../hooks/useRealtimeTopics";
 import { del, get, post } from "../../lib/api";
 import { type Account, type AssetValuation, formatDots, money, parseDigits, shortDate, today } from "../../lib/domain";
@@ -15,11 +16,13 @@ export function ValuationModal({
     onClose: () => void;
     onDone: (msg?: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const initialVal = account.market_value ?? account.balance ?? 0;
     const [marketValue, setMarketValue] = useState(initialVal > 0 ? String(initialVal) : "");
     const [valuedAt, setValuedAt] = useState(today());
     const [note, setNote] = useState("");
     const [history, setHistory] = useState<AssetValuation[]>([]);
+    const [confirmId, setConfirmId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -63,12 +66,12 @@ export function ValuationModal({
     }
 
     async function removeVal(valId: string) {
-        if (!window.confirm("Hapus catatan valuasi nilai pasar ini?")) return;
         setBusy(true);
         setError("");
         try {
             await del(`/accounts/${account.id}/valuations/${valId}`);
             setHistory(prev => prev.filter(v => v.id !== valId));
+            setConfirmId(null);
             onDone("Riwayat valuasi aset dihapus.");
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal menghapus valuasi.");
@@ -81,7 +84,7 @@ export function ValuationModal({
         <Modal title={`Perbarui Nilai Pasar · ${account.name}`} onClose={onClose}>
             <form className="form" onSubmit={save}>
                 <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
-                    Modal / nilai buku tercatat: <b>{account.balance != null ? money(account.balance) : "Belum diatur"}</b>.
+                    Modal / nilai buku tercatat: <b>{account.balance != null ? fmtBalance(account.balance) : "Belum diatur"}</b>.
                     Pembaruan nilai pasar (<em>mark-to-market</em>) memperbarui Kekayaan Bersih tanpa mengotori laporan
                     Pemasukan atau Pengeluaran bulanan.
                 </p>
@@ -110,7 +113,7 @@ export function ValuationModal({
                     />
                 </Field>
 
-                <ErrorNote message={error} />
+                <ErrorNote message={error} reserveSpace />
                 <FormActions
                     busy={busy}
                     secondary={{ label: "Batal", onClick: onClose }}
@@ -125,23 +128,53 @@ export function ValuationModal({
                     </small>
                     <div className="flat-list">
                         {history.slice(0, 6).map(v => (
-                            <div key={v.id} className="paper-line">
-                                <span>
-                                    <strong>{money(v.market_value)}</strong>
-                                    <small>
-                                        {shortDate(v.valued_at)}
-                                        {v.note ? ` · ${v.note}` : ""}
-                                    </small>
-                                </span>
-                                <button
-                                    type="button"
-                                    className="icon-btn sm-icon"
-                                    disabled={busy}
-                                    title="Hapus valuasi"
-                                    onClick={() => removeVal(v.id)}
-                                >
-                                    <Trash2 size={14} />
-                                </button>
+                            <div key={v.id}>
+                                <div className="paper-line">
+                                    <span>
+                                        <strong>{fmtBalance(v.market_value)}</strong>
+                                        <small>
+                                            {shortDate(v.valued_at)}
+                                            {v.note ? ` · ${v.note}` : ""}
+                                        </small>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="icon-btn sm-icon"
+                                        disabled={busy}
+                                        aria-label={`Hapus valuasi ${shortDate(v.valued_at)}`}
+                                        title="Hapus valuasi"
+                                        onClick={() => setConfirmId(prev => (prev === v.id ? null : v.id))}
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                </div>
+                                {confirmId === v.id && (
+                                    <div className="form-actions is-confirming">
+                                        <p className="form-actions-confirm-text" role="alert">
+                                            Hapus catatan valuasi nilai pasar tanggal {shortDate(v.valued_at)}?
+                                        </p>
+                                        <div className="form-actions-confirm-btns">
+                                            <button
+                                                type="button"
+                                                className="btn sm"
+                                                disabled={busy}
+                                                onClick={() => setConfirmId(null)}
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn sm danger"
+                                                disabled={busy}
+                                                aria-busy={busy || undefined}
+                                                onClick={() => removeVal(v.id)}
+                                            >
+                                                {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : <Trash2 size={14} />}
+                                                Ya, hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

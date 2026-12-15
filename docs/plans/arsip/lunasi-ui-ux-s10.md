@@ -2,7 +2,7 @@
 
 > **Status:** Selesai — T1–T10 selesai (#111–#120).
 > **Epic:** #110 (rencana Planner v2)
-> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
+> **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../../AGENTS.md). Blueprint ini adalah *rencana*; perilaku yang sudah berjalan tetap bersumber dari `SPEC.md` dan `docs/*`.
 
 Tujuan: melunasi daftar pelanggaran lama pada tabel `docs/UI_UX_RULES.md` §10 secara bertahap dan aman — dimulai dari perbaikan aksesibilitas (kontras, fokus, *reduced motion*), pembersihan warna literal dan `rgba()`, perapian breakpoint baku / `money()` / komponen mati, hingga pemecahan file CSS `> 400` baris dan peleburan `v4.css` tanpa mengubah urutan cascade.
 

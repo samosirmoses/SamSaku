@@ -1,8 +1,10 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Field, FormActions, Modal } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { post } from "../../lib/api";
 import { type Account, type RecurringBill, formatDots, money, parseDigits, today } from "../../lib/domain";
+import { humanDate } from "../../lib/format";
 
 export function BillPayModal({
     bill,
@@ -17,6 +19,7 @@ export function BillPayModal({
     onClose: () => void;
     onDone: (msg?: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const [accountId, setAccountId] = useState(bill.account_id || defaultAccountId || accounts[0]?.id || "");
     const [amount, setAmount] = useState(String(bill.amount));
     const [payDate, setPayDate] = useState(today());
@@ -62,7 +65,7 @@ export function BillPayModal({
         <Modal title={`Catat Pembayaran · ${bill.name}`} onClose={onClose}>
             <form className="form" onSubmit={submit}>
                 <p className="muted" style={{ fontSize: "var(--fs-sm)" }}>
-                    Jatuh tempo terjadwal: <b>{bill.next_due_date}</b>
+                    Jatuh tempo terjadwal: <b>{humanDate(bill.next_due_date) || bill.next_due_date}</b>
                     {bill.kind === "installment" && bill.total_installments
                         ? ` · Cicilan ke-${Math.min(bill.total_installments, bill.paid_installments + 1)}/${bill.total_installments}`
                         : ""}
@@ -74,7 +77,7 @@ export function BillPayModal({
                         {accounts.map(a => (
                             <option key={a.id} value={a.id}>
                                 {a.name}
-                                {a.balance != null ? ` (${money(a.balance)})` : ""}
+                                {a.balance != null ? ` (${fmtBalance(a.balance)})` : ""}
                             </option>
                         ))}
                     </select>

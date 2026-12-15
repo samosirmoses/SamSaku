@@ -5,6 +5,9 @@
   .report-layout {
     grid-template-columns: 1fr;
   }
+  .report-settings {
+    order: -1;
+  }
 }
 
 @media (max-width: 768px) {
@@ -87,7 +90,11 @@
     place-items: center;
   }
   .toast {
-    bottom: 76px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .swap-wallets-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

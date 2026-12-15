@@ -12,6 +12,7 @@ import {
     money,
     today,
 } from "../../lib/domain";
+import { humanDate } from "../../lib/format";
 
 export type ScanResult = {
     kind?: Transaction["kind"];
@@ -38,6 +39,7 @@ export function useReceiptAutoFill({
     accountId,
     toAccountId,
     initialFile,
+    autoTriggerScan = false,
     onDetectedKind,
     onAmount,
     onDate,
@@ -56,6 +58,7 @@ export function useReceiptAutoFill({
     accountId: string;
     toAccountId: string;
     initialFile?: File | null;
+    autoTriggerScan?: boolean;
     onDetectedKind: (kind: Transaction["kind"]) => void;
     onAmount: (val: string) => void;
     onDate: (val: string) => void;
@@ -74,6 +77,14 @@ export function useReceiptAutoFill({
     const [amountOptions, setAmountOptions] = useState<number[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const consumedInitialRef = useRef<File | null>(null);
+    const autoTriggeredRef = useRef(false);
+
+    useEffect(() => {
+        if (autoTriggerScan && !initialFile && !autoTriggeredRef.current) {
+            autoTriggeredRef.current = true;
+            fileInputRef.current?.click();
+        }
+    }, [autoTriggerScan, initialFile]);
 
     useEffect(() => {
         return () => {
@@ -118,8 +129,9 @@ export function useReceiptAutoFill({
                     "Dompet tujuan";
                 const feeNote = res.fee ? ` · Admin ${money(res.fee)}` : "";
                 const guessNote = res.account_guessed ? " (dompet perkiraan)" : "";
+                const dateDisplay = humanDate(res.date || today()) || res.date || today();
                 setScanInfo(
-                    `Terdeteksi: Transfer · ${fromLabel} → ${toLabel}${feeNote}${guessNote} · ${res.date || today()}`
+                    `Terdeteksi: Transfer · ${fromLabel} → ${toLabel}${feeNote}${guessNote} · ${dateDisplay}`
                 );
             } else {
                 onFee("0");
@@ -132,8 +144,9 @@ export function useReceiptAutoFill({
                 const catLabel = res.category_name || categories.find(c => c.id === autoCat)?.name || "Otomatis";
                 const typeTag = res.transaction_type ? ` (${res.transaction_type})` : "";
                 const guessNote = res.account_guessed ? " · Dompet perkiraan" : "";
+                const dateDisplay = humanDate(res.date || today()) || res.date || today();
                 setScanInfo(
-                    `Terdeteksi: ${kindLabels[detectedKind]}${typeTag} · ${catLabel}${guessNote} · ${res.date || today()}`
+                    `Terdeteksi: ${kindLabels[detectedKind]}${typeTag} · ${catLabel}${guessNote} · ${dateDisplay}`
                 );
             }
         } catch (scanErr) {

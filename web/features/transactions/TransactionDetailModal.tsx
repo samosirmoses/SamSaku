@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { CalendarClock, Clock, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarClock, Clock, Copy, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { FormActions } from "../../components/ui";
 import { del } from "../../lib/api";
 import { type Data, type Transaction, kindLabels, money } from "../../lib/domain";
+import { formatTxSource, humanDate } from "../../lib/format";
 import { BillFormModal } from "../budgets/BillFormModal";
 import { BILL_FREQUENCY_LABELS, billDraftFromTx, findMatchingBill } from "./recurringFromTx";
 
@@ -11,6 +12,7 @@ export function TransactionDetailModal({
     doc,
     data,
     onEdit,
+    onDuplicate,
     onDeleted,
     onRetryPending,
     onRemovePending,
@@ -20,7 +22,8 @@ export function TransactionDetailModal({
     doc: Transaction;
     data: Data;
     onEdit: () => void;
-    onDeleted: () => void;
+    onDuplicate?: (tx: Transaction) => void;
+    onDeleted: (deletedTx?: Transaction) => void;
     onRetryPending?: () => Promise<void>;
     onRemovePending?: (id: string) => Promise<void>;
     onError: (msg: string) => void;
@@ -33,10 +36,11 @@ export function TransactionDetailModal({
     const matchingBill = canMakeBill ? findMatchingBill(data.recurring_bills, doc) : null;
 
     async function deleteCurrentTx() {
+        const snapshot = doc;
         setDeleting(true);
         try {
-            await del("/transactions/" + doc.id);
-            onDeleted();
+            await del("/transactions/" + snapshot.id);
+            onDeleted(snapshot);
         } catch (e) {
             onError(e instanceof Error ? e.message : "Gagal menghapus transaksi.");
         } finally {
@@ -61,7 +65,7 @@ export function TransactionDetailModal({
             </div>
             <h3>{doc.description || kindLabels[doc.kind]}</h3>
             {[
-                ["Tanggal", doc.date],
+                ["Tanggal", humanDate(doc.date) || doc.date],
                 ["Jenis", kindLabels[doc.kind]],
                 [
                     doc.kind === "transfer" ? "Dompet asal" : "Dompet",
@@ -76,7 +80,7 @@ export function TransactionDetailModal({
                     doc.category_name || data.categories.find(c => c.id === doc.category_id)?.name,
                 ],
                 ["Biaya admin", doc.fee ? money(doc.fee) : null],
-                ["Sumber", doc.source],
+                ["Sumber", formatTxSource(doc.source)],
             ].map(([key, val]) =>
                 val ? (
                     <div className="paper-line" key={key}>
@@ -125,7 +129,10 @@ export function TransactionDetailModal({
                                 ? {
                                       label: "Batalkan dari antrean",
                                       icon: <Trash2 size={14} />,
-                                      requireConfirm: false,
+                                      confirmMessage:
+                                          "Batalkan transaksi dari antrean offline? Transaksi ini belum tersimpan di server dan akan hilang.",
+                                      confirmLabel: "Ya, batalkan",
+                                      cancelLabel: "Kembali",
                                       busy: deleting,
                                       onConfirm: async () => {
                                           setDeleting(true);
@@ -172,6 +179,16 @@ export function TransactionDetailModal({
                             busy: deleting,
                             onConfirm: deleteCurrentTx,
                         }}
+                        secondary={
+                            onDuplicate
+                                ? {
+                                      id: "duplicate",
+                                      label: "Catat lagi",
+                                      icon: <Copy size={15} />,
+                                      onClick: () => onDuplicate(doc),
+                                  }
+                                : null
+                        }
                         primary={{
                             label: "Ubah transaksi",
                             icon: <Pencil size={15} />,

@@ -1,6 +1,6 @@
 # Blueprint Pipeline Tim AI (PO → Planner/BA → Dev → QA) — SamSaku
 
-> **Status:** Aktif — Tahap 2B selesai (rilis pertama v4.1.0); Tahap 2A selesai sebagian (KP-5 & KP-6 terbuka); berikutnya Tahap 3 (belum dijadwalkan PO).
+> **Status:** Digantikan oleh [`tim-ai-v2.md`](tim-ai-v2.md) (15 Desember 2026). Tahap 0–2B tetap menjadi dasar mesin GitHub yang berjalan; Tahap 3 (Dev cloud + akun bot) tidak dilanjutkan. Dokumen ini tidak diperbarui lagi.
 > **Aturan pemakaian:** lihat [AGENTS.md §1 — Blueprint Multi-Tahap](../../AGENTS.md). Blueprint ini adalah *rencana*; aturan kerja yang sudah berlaku tetap bersumber dari `AGENTS.md` dan `docs/*`. Bagian yang sudah berjalan wajib dipindahkan ke `AGENTS.md` (§5 baru) pada tahap yang mengimplementasikannya.
 
 Tujuan: pemilik proyek cukup berperan sebagai **Product Owner (PO)**: mendefinisikan kebutuhan/masalah, menyetujui rencana, dan menyetujui rilis. Sisanya, yaitu memecah rencana menjadi tiket, mengerjakan tiket, mereview, dan merge ke `develop`, berjalan otomatis oleh agen AI yang berkomunikasi **hanya lewat GitHub** (issue, label, PR, komentar).

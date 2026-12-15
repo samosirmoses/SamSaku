@@ -7,7 +7,7 @@ import { WEB_DIR } from "./cssTestHelper";
 function sourceFiles(dir: string): string[] {
     const out: string[] = [];
     for (const entry of fs.readdirSync(path.join(WEB_DIR, dir), { withFileTypes: true })) {
-        const rel = path.join(dir, entry.name);
+        const rel = path.join(dir, entry.name).replace(/\\/g, "/");
         if (entry.isDirectory()) out.push(...sourceFiles(rel));
         else if (/\.tsx?$/.test(entry.name)) out.push(rel);
     }
@@ -15,7 +15,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const APP_SOURCES = ["app", "components", "features", "hooks", "lib"].flatMap(sourceFiles);
-const read = (rel: string) => fs.readFileSync(path.join(WEB_DIR, rel), "utf8");
+const read = (rel: string) => fs.readFileSync(path.join(WEB_DIR, rel), "utf8").replace(/\r\n/g, "\n");
 
 describe("Aset dan pustaka pihak ketiga (UI_UX_RULES §11)", () => {
     it("memuat fitur Motion secara lambat dan menghormati kurangi gerakan", () => {
@@ -99,6 +99,6 @@ describe("Aset dan pustaka pihak ketiga (UI_UX_RULES §11)", () => {
         }
         assert.doesNotMatch(art, /#[0-9a-fA-F]{3,6}\b/, "ilustrasi memakai token, bukan hex");
         const motion = read("styles/motion.css");
-        assert.match(motion, /\.stamp \{\n\s+animation: none;/);
+        assert.match(motion, /\.stamp \{\r?\n\s+animation: none;/);
     });
 });

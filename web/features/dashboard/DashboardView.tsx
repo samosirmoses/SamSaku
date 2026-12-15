@@ -15,6 +15,8 @@ export function DashboardView({
     onAll,
     onNavigate,
     onNewEntry,
+    onAddAccount,
+    onOpenCashflow,
     onReviewResolved,
     onError,
 }: {
@@ -24,6 +26,8 @@ export function DashboardView({
     onAll: () => void;
     onNavigate: (page: SmartInsight["action_page"] | string, tab?: string) => void;
     onNewEntry?: () => void;
+    onAddAccount?: () => void;
+    onOpenCashflow?: (kind: "income" | "expense") => void;
     onReviewResolved: (msg: string) => void;
     onError?: (msg: string) => void;
 }) {
@@ -84,18 +88,26 @@ export function DashboardView({
                     )}
 
                     <div className="hero-cashflow-bar">
-                        <div className="hero-cf-item">
+                        <button
+                            type="button"
+                            className="hero-cf-item"
+                            onClick={() => onOpenCashflow?.("income")}
+                        >
                             <span>Uang masuk</span>
                             <strong className="cf-in">
                                 <RollingMoney value={s.income} signed intro="hero-in" />
                             </strong>
-                        </div>
-                        <div className="hero-cf-item">
+                        </button>
+                        <button
+                            type="button"
+                            className="hero-cf-item"
+                            onClick={() => onOpenCashflow?.("expense")}
+                        >
                             <span>Uang keluar</span>
                             <strong className="cf-out">
                                 <RollingMoney value={-s.expense} intro="hero-out" />
                             </strong>
-                        </div>
+                        </button>
                     </div>
                 </section>
 
@@ -124,6 +136,15 @@ export function DashboardView({
                             categories={data.categories}
                             open={onTx}
                             highlightIds={highlightIds}
+                        />
+                    ) : data.accounts.length === 0 ? (
+                        <EmptyState
+                            compact
+                            art="wallet"
+                            title="Belum ada dompet"
+                            description="Buat dompet atau rekening pertama Anda untuk mulai mencatat transaksi."
+                            actionLabel="Buat dompet pertama"
+                            onAction={onAddAccount || (() => onNavigate("wallets"))}
                         />
                     ) : (
                         <EmptyState

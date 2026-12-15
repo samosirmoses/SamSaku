@@ -4,6 +4,24 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [5.4.0] — 2026-12-15
+
+### Peningkatan UI/UX menyeluruh v5.3.0 (Gelombang 1–3)
+
+- **Gelombang 1 (Form Transfer/Scan, Privasi, Overlay & Semantik):** menambahkan pemilih tanggal di mode Transfer (`EntryMetaPills`), tombol tukar dompet searah susunan (`44px`, `aria-label`), serta pratinjau struk & pilihan nominal AI pada alur `autoScan` (`EntryReceiptBanner`); menutup seluruh kebocoran mode privasi saldo di Tabungan, Dompet, Aset, dan dropdown modal (`GoalCard`, `WealthView`, `WalletCard`, `WalletActionsSheet`, `AssetsPage`, `AssetAllocation`, `ValuationModal`, `BillPayModal`, `GoalActionModal`); memindahkan `ToastBar` ke `popover="manual"` top-layer ber-`aria-live="polite"` + tombol tutup + jarak `env(safe-area-inset-bottom)` di HP dan `AppLockOverlay` ke `<dialog>` top-layer; mengganti seluruh `window.confirm()` tersisa (`ValuationModal`, `SchemeManageTab`, `MerchantRulesPanel`) serta hapus antrean offline 1-klik ke konfirmasi dua langkah inline; memformat tanggal ISO & sumber transaksi manusiawi, menambahkan auto-scaling nominal `PageSummary` di 360px, skip link `#main-content`, `role="tab"`/`SegInk` di Kategori & Profil, serta atribusi lisensi §11 di Profil.
+- **Gelombang 2 (Alur Harian & *Product Polish*):** menghilangkan jalan buntu akun 0 dompet di Beranda & `EntryForm`, membuat baris arus kas Hero dan daftar kolom kanan desktop (`DashboardAside`) dapat diketuk langsung; mendukung pengetikan ekspresi kalkulator langsung via keyboard desktop (`50000+25000`), pintasan keyboard global `C`/`N` (`useGlobalShortcuts`), tombol **Catat lagi / Duplikat** pada detail transaksi, dan toast **Urungkan (Undo)** 1-klik pasca hapus (`web/lib/undoTx.ts`); menambahkan tombol 1-ketuk **Cari di seluruh waktu** saat pencarian siklus aktif kosong & filter kategori berhirarki berbasis ID (`TransactionsFilterDrawer`); mengganti teks memuat polos dengan `PageSkeleton` serta indikator halus saat berpindah bulan (`switchingMonth`).
+- **Gelombang 3 (Penyetaraan Halaman & Pembersihan Kode Mati):** merombak **Aset & Investasi** ke kisi kartu 2 kolom (`AssetCard`, `AssetActionsSheet`, `AssetHistorySheet`, `web/styles/assets.css`) dengan `%` imbal hasil & lencana valuasi usang; menambahkan `BudgetDetailSheet` di **Anggaran** untuk meninjau transaksi kategori; memindahkan kontrol Laporan ke atas pratinjau pada layar `≤1080px`, menambahkan aksi massal *Simpan semua yang siap* di **Tinjauan**, serta *drag-and-drop*, filter *Hanya butuh perhatian*, dan *Perbarui pratinjau* di tempat pada **Impor**; menghapus `web/styles/pages.css` (1.687 baris) dan 11 file TSX legacy tak terpakai sehingga seluruh file di luar `demo.ts`/`domain.ts` berada di bawah batas 400 baris.
+- **Tes & Living Docs:** menambahkan `web/tests/ui-ux-waves.test.ts` serta menyinkronkan `SPEC.md`, `docs/ARCHITECTURE.md`, dan `docs/UI_UX_RULES.md`.
+
+### Tim AI v2 Tahap 0: blueprint & bersih-bersih dokumen
+
+- **Blueprint baru `docs/plans/tim-ai-v2.md`:** rencana enam tahap perombakan tim AI (PO lewat aplikasi Claude, Tech Lead + Kritikus, Dev Backend/Frontend, QA yang melihat screenshot, CHANGELOG otomatis, deploy produksi). `docs/plans/ai-team-pipeline.md` ditandai *Digantikan*; blueprint baru masuk zona merah (`AGENTS.md` §5 dan `ZONA_MERAH_RE` di `verify.yml`).
+- **Dokumen basi dihapus:** `ROADMAP.md`, `docs/ROADMAP.md`, dan `AUDIT.md`. `SPEC.md` §6 kini hanya menunjuk ke Epic GitHub, `docs/plans/`, dan CHANGELOG; `docs/ROADMAP.md` dikeluarkan dari dokumen wajib di `test_docs_sync.py`.
+- **Blueprint selesai diarsipkan** ke `docs/plans/arsip/` (`analisa-v2`, `analytics-enhancement`, `ui-konsistensi`, `lunasi-ui-ux-s10`).
+- **`AGENTS.md` §5 diringkas:** rincian label, Planner/BA, Dev, QA, dan klaim macet pindah ke `docs/agents/README.md` tanpa mengubah perilaku pipeline. Daftar file sensitif kini hanya ada di sana, dan `docs/agents/dev.md` merujuk `AGENTS.md` §4 untuk perintah verifikasi.
+
+---
+
 ## [5.3.0] — 2026-12-14
 
 ### Rapikan design system: skala huruf, jarak, radius, lapisan

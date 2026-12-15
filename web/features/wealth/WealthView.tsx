@@ -55,10 +55,10 @@ export function WealthView({
               },
               {
                   label: "Amplop tabungan",
-                  value: money(wealth.reserved_balance),
+                  value: fmtBalance(wealth.reserved_balance),
                   swatch: composition ? 2 : undefined,
                   onClick: onOpenPage ? () => onOpenPage("savings") : undefined,
-                  linkLabel: `Amplop tabungan ${money(wealth.reserved_balance)}, buka Tabungan`,
+                  linkLabel: `Amplop tabungan ${fmtBalance(wealth.reserved_balance)}, buka Tabungan`,
               },
               {
                   label: "Tagihan bulan ini",

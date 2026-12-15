@@ -17,6 +17,7 @@
 
 .ps-balance {
   min-width: 0;
+  max-width: 100%;
 }
 
 .ps-label-row {
@@ -39,6 +40,14 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.ps-amount.ps-amt-md {
+  font-size: var(--fs-display-md);
+}
+
+.ps-amount.ps-amt-sm {
+  font-size: var(--fs-display-sm);
 }
 
 .ps-action {
@@ -109,8 +118,16 @@
   }
 
   .ps-amount {
-    font-size: var(--fs-6xl);
+    font-size: var(--fs-5xl);
     letter-spacing: -0.9px;
+  }
+
+  .ps-amount.ps-amt-md {
+    font-size: var(--fs-4xl);
+  }
+
+  .ps-amount.ps-amt-sm {
+    font-size: var(--fs-2xl);
   }
 
   .ps-items {

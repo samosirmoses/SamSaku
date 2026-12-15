@@ -7,12 +7,14 @@ import { AppStatusBanners, ToastBar, type ToastData } from "../components/layout
 import { PageContent } from "../components/layout/PageContent";
 import { PageStage } from "../components/layout/PageStage";
 import { ErrorNote } from "../components/ui";
+import { PageSkeleton } from "../components/ui/PageSkeleton";
 import { AppLockOverlay } from "../features/auth/AppLockOverlay";
 import { AuthScreen } from "../features/auth/AuthScreen";
 import { useAppLock } from "../hooks/useAppLock";
 import { useAppNavigation } from "../hooks/useAppNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useBackExitGuard } from "../hooks/useBackStack";
+import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
 import { useLedgerData } from "../hooks/useLedgerData";
 import { useLiveSelection } from "../hooks/useLiveSelection";
 import { useOfflineOutbox } from "../hooks/useOfflineOutbox";
@@ -21,8 +23,9 @@ import { useRealtimeDispatcher } from "../hooks/useRealtimeDispatcher";
 import { useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useShareTarget } from "../hooks/useShareTarget";
 import { useTheme } from "../hooks/useTheme";
-import type { Account, Category, Review, Transaction } from "../lib/domain";
+import { type Account, type Category, type Review, type Transaction, today } from "../lib/domain";
 import { mergePendingTransactions } from "../lib/offlineMerge";
+import { restoreDeletedTransaction } from "../lib/undoTx";
 
 type ToastState = ToastData | null;
 
@@ -33,7 +36,7 @@ function SamSakuAppInner() {
     const navState = useAppNavigation();
     const { page, canGoBack, goBack, resetFilters, nav } = navState;
     const canLoadLedger = ready && ((authed && !needsSetup) || demoMode);
-    const { month, pickMonth, data: rawData, loading, refreshing, recentIds, error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt } =
+    const { month, pickMonth, data: rawData, loading, refreshing, switchingMonth, recentIds, error, setError, refresh, lastFetchedAt, lastSyncedAt, offlineMode, cachedAt } =
         useLedgerData({ ready: canLoadLedger, demoMode });
 
     const [dialog, setDialog] = useState<Dialog>(null);
@@ -115,32 +118,48 @@ function SamSakuAppInner() {
         onToast: showToast,
     });
 
-    const openDialog = (nextDialog: Dialog) => setDialog(nextDialog);
-
-    function openEntry(opts: EntryPreset = {}) {
+    const openDialog = useCallback((nextDialog: Dialog) => setDialog(nextDialog), []);
+    const openEntry = useCallback((opts: EntryPreset = {}) => {
         setEntryPreset(opts);
         setDialog(opts.autoScan ? "receipt" : "entry");
-    }
-
-    function openAssetDialog() {
+    }, []);
+    const openNewAccount = useCallback((kind = "bank") => {
         setSelectedAccount(null);
-        setAccountDefaultKind("investment");
+        setAccountDefaultKind(kind);
         setDialog("account");
-    }
+    }, []);
+    const openAssetDialog = useCallback(() => openNewAccount("investment"), [openNewAccount]);
 
-    const syncNow = () => {
-        void flushOutbox();
-        refresh();
-    };
+    useGlobalShortcuts({ enabled: canLoadLedger && !appLock.locked && !dialog && !navSheet, onNewEntry: () => openEntry() });
+
+    const syncNow = () => { void flushOutbox(); refresh(); };
+
+    function clearSelection() {
+        setDialog(null); setSelectedTx(null); setSelectedAccount(null); setSelectedCategory(null); setSelectedReview(null);
+    }
 
     function finishMutation(message = "Perubahan tersimpan.") {
-        setDialog(null);
+        clearSelection(); refresh(true); showToast(message);
+    }
+
+    function handleTxDeleted(deletedTx?: Transaction) {
+        clearSelection(); refresh(true);
+        if (!deletedTx) return showToast("Transaksi dihapus.");
+        showToast("Transaksi dihapus.", "Urungkan", () => {
+            setToast(null);
+            void restoreDeletedTransaction(deletedTx)
+                .then(() => { refresh(true); showToast("Transaksi dipulihkan."); })
+                .catch(e => showToast(e instanceof Error ? e.message : "Gagal memulihkan transaksi."));
+        });
+    }
+
+    function handleDuplicateTx(tx: Transaction) {
         setSelectedTx(null);
-        setSelectedAccount(null);
-        setSelectedCategory(null);
-        setSelectedReview(null);
-        refresh(true);
-        showToast(message);
+        openEntry({
+            kind: tx.kind, amount: tx.amount, date: today(), description: tx.description,
+            account_id: tx.account_id, to_account_id: tx.to_account_id ?? undefined,
+            category_id: tx.category_id ?? undefined, fee: tx.fee || undefined,
+        });
     }
 
     async function handleLogout() {
@@ -213,7 +232,7 @@ function SamSakuAppInner() {
                 />
             </aside>
 
-            <main className="workspace">
+            <main id="main-content" tabIndex={-1} className="workspace">
                 <Topbar
                     page={page}
                     canGoBack={canGoBack}
@@ -268,48 +287,26 @@ function SamSakuAppInner() {
                         </div>
                     )}
 
-                    {loading && !data && <div role="status" className="card loading">Memuat data keuangan…</div>}
+                    {loading && !data && <PageSkeleton />}
 
                     {data && (
                         <PageContent
-                            page={page}
-                            data={data}
-                            month={month}
-                            user={user}
-                            demoMode={demoMode}
-                            theme={theme}
-                            txView={navState.txView}
-                            setTxView={navState.setTxView}
-                            analyticsTab={navState.analyticsTab}
-                            setAnalyticsTab={navState.setAnalyticsTab}
-                            profileTab={navState.profileTab}
-                            setProfileTab={navState.setProfileTab}
-                            appLock={appLock}
-                            recentIds={recentIds}
-                            filter={navState.filter}
-                            setFilter={navState.setFilter}
-                            accountFilter={navState.accountFilter}
-                            setAccountFilter={navState.setAccountFilter}
-                            search={navState.search}
-                            setSearch={navState.setSearch}
-                            onNav={nav}
-                            onOpenDialog={d => {
-                                if (d === "account") setAccountDefaultKind("bank");
-                                openDialog(d);
-                            }}
-                            onOpenAssetDialog={openAssetDialog}
-                            onOpenEntry={openEntry}
-                            onPickMonth={pickMonth}
-                            onRefresh={refresh}
-                            onShowToast={showToast}
-                            onError={setError}
-                            onToggleTheme={applyTheme}
-                            onUserUpdated={setUser}
-                            onLogout={handleLogout}
-                            onSelectTx={setSelectedTx}
-                            onSelectReview={setSelectedReview}
-                            onSelectAccount={setSelectedAccount}
-                            onSelectCategory={setSelectedCategory}
+                            page={page} data={data} month={month} user={user} demoMode={demoMode} theme={theme}
+                            txView={navState.txView} setTxView={navState.setTxView}
+                            analyticsTab={navState.analyticsTab} setAnalyticsTab={navState.setAnalyticsTab}
+                            profileTab={navState.profileTab} setProfileTab={navState.setProfileTab}
+                            appLock={appLock} recentIds={recentIds} switchingMonth={switchingMonth}
+                            filter={navState.filter} setFilter={navState.setFilter}
+                            accountFilter={navState.accountFilter} setAccountFilter={navState.setAccountFilter}
+                            kindFilter={navState.kindFilter} setKindFilter={navState.setKindFilter}
+                            search={navState.search} setSearch={navState.setSearch}
+                            onNav={nav} onOpenCashflow={navState.openCashflow}
+                            onOpenDialog={d => (d === "account" ? openNewAccount("bank") : openDialog(d))}
+                            onOpenAssetDialog={openAssetDialog} onOpenEntry={openEntry}
+                            onPickMonth={pickMonth} onRefresh={refresh} onShowToast={showToast} onError={setError}
+                            onToggleTheme={applyTheme} onUserUpdated={setUser} onLogout={handleLogout}
+                            onSelectTx={setSelectedTx} onSelectReview={setSelectedReview}
+                            onSelectAccount={setSelectedAccount} onSelectCategory={setSelectedCategory}
                         />
                     )}
                     </PageStage>
@@ -337,40 +334,23 @@ function SamSakuAppInner() {
                 onAddAsset={openAssetDialog}
             />
 
-            <ToastBar toast={toast} />
+            <ToastBar toast={toast} onDismiss={() => setToast(null)} />
 
             <AppDialogs
-                dialog={dialog}
-                entryPreset={entryPreset}
-                accountDefaultKind={accountDefaultKind}
-                authed={authed}
-                data={data}
+                dialog={dialog} entryPreset={entryPreset} accountDefaultKind={accountDefaultKind}
+                authed={authed} data={data}
                 selectedTx={dialog === "detail" ? liveTx : selectedTx}
-                selectedAccount={selectedAccount}
-                selectedCategory={selectedCategory}
-                selectedReview={selectedReview}
-                onClose={() => setDialog(null)}
-                onOpenDialog={openDialog}
-                onFinishMutation={finishMutation}
-                onRefresh={refresh}
-                onConnected={u => {
-                    markConnected(u);
-                    setDialog(null);
-                    refresh();
-                }}
-                onLogout={handleLogout}
-                onQueueOffline={handleQueueOffline}
+                selectedAccount={selectedAccount} selectedCategory={selectedCategory} selectedReview={selectedReview}
+                onClose={() => setDialog(null)} onOpenDialog={openDialog}
+                onAddAccount={() => openNewAccount("bank")} onDuplicate={handleDuplicateTx}
+                onDeletedTx={handleTxDeleted} onFinishMutation={finishMutation} onRefresh={refresh}
+                onConnected={u => { markConnected(u); setDialog(null); refresh(); }}
+                onLogout={handleLogout} onQueueOffline={handleQueueOffline}
                 onRetryPending={async () => {
-                    const count = await flushOutbox();
-                    if (count > 0) {
-                        setDialog(null);
-                        setSelectedTx(null);
-                    }
+                    if ((await flushOutbox()) > 0) { setDialog(null); setSelectedTx(null); }
                 }}
                 onRemovePending={async id => {
-                    await removePendingItem(id);
-                    setDialog(null);
-                    setSelectedTx(null);
+                    await removePendingItem(id); setDialog(null); setSelectedTx(null);
                     showToast("Transaksi pending dibatalkan dari antrean.");
                 }}
                 onError={setError}

@@ -125,3 +125,32 @@
   pointer-events: none;
 }
 
+.skip-link {
+  position: fixed;
+  top: var(--space-12);
+  left: var(--space-12);
+  z-index: var(--z-toast);
+  padding: var(--space-10) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--pine);
+  color: var(--btn-fg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  box-shadow: var(--card-shadow);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.skip-link:focus-visible {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+

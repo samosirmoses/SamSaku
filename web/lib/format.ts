@@ -119,3 +119,55 @@ export function formatRelativeSync(timestampMs: number | null, nowMs: number = D
     const diffDay = Math.floor(diffHr / 24);
     return `${diffDay} hr lalu`;
 }
+
+function currentJakartaYear(): number {
+    return Number(
+        new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Jakarta",
+            year: "numeric",
+        }).format(new Date())
+    );
+}
+
+/** Format ISO date (`YYYY-MM-DD`) in `id-ID` (`15 Des` if current WIB year, else `15 Des 2025`). */
+export function humanDate(iso?: string | null): string {
+    if (!iso || typeof iso !== "string") return "";
+    const match = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!match) return "";
+    const y = Number(match[1]);
+    const m = Number(match[2]);
+    const d = Number(match[3]);
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    if (
+        Number.isNaN(dt.getTime()) ||
+        dt.getUTCFullYear() !== y ||
+        dt.getUTCMonth() !== m - 1 ||
+        dt.getUTCDate() !== d
+    ) {
+        return "";
+    }
+    const opts: Intl.DateTimeFormatOptions =
+        y === currentJakartaYear()
+            ? { timeZone: "Asia/Jakarta", day: "numeric", month: "short" }
+            : { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" };
+    return dt.toLocaleDateString("id-ID", opts);
+}
+
+const TX_SOURCE_LABELS: Record<string, string> = {
+    manual: "Input manual",
+    telegram: "Bot Telegram",
+    receipt: "Scan struk AI",
+    import: "Impor Excel",
+    recurring: "Tagihan rutin",
+    reconcile: "Opname saldo",
+    bca: "myBCA",
+    gopay: "GoPay",
+    web: "Web",
+};
+
+/** Human-readable label for transaction `source` field. */
+export function formatTxSource(source?: string | null): string {
+    const trimmed = (source || "").trim();
+    if (!trimmed) return "";
+    return TX_SOURCE_LABELS[trimmed.toLowerCase()] ?? trimmed;
+}

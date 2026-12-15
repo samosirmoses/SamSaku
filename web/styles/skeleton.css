@@ -1,0 +1,115 @@
+/* === Cold-load Skeleton & Non-shifting Month-Transition Overlay === */
+.page-skeleton {
+  display: grid;
+  gap: var(--space-20);
+}
+
+.skeleton-hero {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--card-shadow);
+  padding: var(--space-24);
+  display: grid;
+  gap: var(--space-14);
+}
+
+.skeleton-card {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-14);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+
+.skeleton-bone {
+  display: block;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--paper-subtle) 0%,
+    color-mix(in srgb, var(--paper) 65%, var(--paper-subtle)) 50%,
+    var(--paper-subtle) 100%
+  );
+  background-size: 200% 100%;
+  animation: samsakuSkeletonShimmer 1.4s var(--ease-standard) infinite;
+}
+
+.skeleton-eyebrow {
+  width: 120px;
+  height: 14px;
+}
+
+.skeleton-amount {
+  width: 220px;
+  max-width: 72%;
+  height: 36px;
+  border-radius: var(--radius-control);
+}
+
+.skeleton-kpi {
+  width: 100%;
+  height: 36px;
+}
+
+.skeleton-heading {
+  width: 160px;
+  height: 18px;
+}
+
+.skeleton-line {
+  width: 100%;
+  height: 14px;
+}
+
+.skeleton-line.is-short {
+  width: 62%;
+}
+
+@keyframes samsakuSkeletonShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.page-content-switching {
+  position: relative;
+  opacity: 0.65;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+.month-switching-pill {
+  position: fixed;
+  top: 76px;
+  right: var(--space-20);
+  z-index: var(--z-float);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--card-shadow);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone {
+    animation: none;
+    background: var(--paper-subtle);
+  }
+
+  .page-content-switching {
+    transition: none;
+  }
+}

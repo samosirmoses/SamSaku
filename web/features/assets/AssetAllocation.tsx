@@ -70,7 +70,7 @@ export function AssetAllocation({ assets }: { assets: Account[] }) {
                         </Group>
                     </svg>
                     <figcaption>
-                        <strong>{active ? `${pct(active.value)}%` : slices.length}</strong>
+                        <strong>{active ? (hideBalances ? "••%" : `${pct(active.value)}%`) : slices.length}</strong>
                         <small>{active ? active.label : "aset"}</small>
                     </figcaption>
                 </figure>

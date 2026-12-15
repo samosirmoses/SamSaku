@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import {
     type CalcKey,
     type CalcState,
@@ -8,6 +8,7 @@ import {
     calcPress,
     calcPreviewValue,
     createCalcState,
+    parseCalcExpression,
 } from "../../lib/calculator";
 
 export function useEntryCalculator({
@@ -25,6 +26,8 @@ export function useEntryCalculator({
     const [isTouch, setIsTouch] = useState(false);
     const [calcState, setCalcState] = useState<CalcState>(() => createCalcState(amount));
     const lastEmitted = useRef<string | null>(null);
+    const amountRef = useRef(amount);
+    amountRef.current = amount;
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -55,10 +58,55 @@ export function useEntryCalculator({
                 const next = calcPress(prev, key);
                 const val = calcPreviewValue(next);
                 const nextStr = val > 0 ? String(val) : "";
-                lastEmitted.current = nextStr;
-                onAmountChange(nextStr);
+                if (nextStr !== amountRef.current) {
+                    lastEmitted.current = nextStr;
+                    onAmountChange(nextStr);
+                }
                 return next;
             });
+        },
+        [onAmountChange]
+    );
+
+    const handleAmountKeyDown = useCallback(
+        (e: KeyboardEvent<HTMLInputElement>) => {
+            if ((isTouch && numpadOpen) || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === "+" || e.key === "-" || e.key === "=") {
+                e.preventDefault();
+                handleNumpadKey(e.key);
+                return;
+            }
+            if (calcState.operator !== null) {
+                if (e.key >= "0" && e.key <= "9") {
+                    e.preventDefault();
+                    handleNumpadKey(e.key as CalcKey);
+                    return;
+                }
+                if (e.key === "Backspace") {
+                    e.preventDefault();
+                    handleNumpadKey("backspace");
+                }
+            }
+        },
+        [isTouch, numpadOpen, calcState.operator, handleNumpadKey]
+    );
+
+    const handleAmountTextChange = useCallback(
+        (raw: string) => {
+            if (/[+-]/.test(raw)) {
+                const parsed = parseCalcExpression(raw);
+                if (parsed) {
+                    setCalcState(parsed);
+                    const val = calcPreviewValue(parsed);
+                    const nextStr = val > 0 ? String(val) : "";
+                    if (nextStr !== amountRef.current) {
+                        lastEmitted.current = nextStr;
+                        onAmountChange(nextStr);
+                    }
+                    return;
+                }
+            }
+            onAmountChange(raw.replace(/\D/g, ""));
         },
         [onAmountChange]
     );
@@ -74,6 +122,8 @@ export function useEntryCalculator({
         calcState,
         calcExpr: calcExpressionLabel(calcState),
         handleNumpadKey,
+        handleAmountKeyDown,
+        handleAmountTextChange,
         commitBeforeSubmit,
     };
 }

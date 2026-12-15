@@ -24,6 +24,19 @@ export type CalendarCell = {
     isToday: boolean;
 };
 
+function formatCalendarCellLabel(cell: CalendarCell): string {
+    const dateLabel = fullDate(cell.date);
+    if (!cell.items.length && cell.inc === 0 && cell.exp === 0) {
+        return `${dateLabel}, Tidak ada transaksi`;
+    }
+    const parts: string[] = [];
+    if (cell.inc > 0) parts.push(`Masuk ${money(cell.inc)}`);
+    if (cell.exp > 0) parts.push(`Keluar ${money(cell.exp)}`);
+    else if (cell.exp < 0) parts.push(`Refund ${money(Math.abs(cell.exp))}`);
+    if (!parts.length) parts.push(`${cell.items.length} transaksi`);
+    return `${dateLabel}, ${parts.join(", ")}`;
+}
+
 export function CalendarLedgerView({
     cells,
     weekStart,
@@ -77,6 +90,8 @@ export function CalendarLedgerView({
                                     (cell.date === activeDate ? "selected " : "") +
                                     (cell.isToday ? "today " : "")
                                 }
+                                aria-pressed={cell.date === activeDate}
+                                aria-label={formatCalendarCellLabel(cell)}
                                 onClick={() => onSelectDate(cell.date)}
                             >
                                 <span className="cal-day-num">
