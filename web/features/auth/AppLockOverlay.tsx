@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Delete, Fingerprint, Lock, LogOut } from "lucide-react";
 import type { AppLockConfig } from "../../lib/appLock";
 import { getLockoutRemainingSeconds } from "../../lib/appLock";
@@ -25,6 +25,55 @@ export function AppLockOverlay({
     const [busy, setBusy] = useState(false);
     const [confirmReset, setConfirmReset] = useState(false);
     const [lockoutSec, setLockoutSec] = useState(() => getLockoutRemainingSeconds(config));
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const d = dialogRef.current;
+        const prevFocus = document.activeElement as HTMLElement | null;
+        if (d && !d.open) {
+            try {
+                d.showModal?.();
+            } catch {}
+        }
+        const firstFocusable = cardRef.current?.querySelector<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        firstFocusable?.focus();
+        return () => {
+            try {
+                if (d?.open) d.close?.();
+            } catch {}
+            prevFocus?.focus?.();
+        };
+    }, []);
+
+    function handleDialogKeyDown(e: ReactKeyboardEvent<HTMLDialogElement>) {
+        if (e.key !== "Tab") return;
+        const root = cardRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+            root.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+        ).filter(el => el.offsetParent !== null || el.getClientRects().length > 0);
+        if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+            if (!active || active === first || !root.contains(active)) {
+                e.preventDefault();
+                last.focus();
+            }
+        } else if (!active || active === last || !root.contains(active)) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
 
     useEffect(() => {
         setLockoutSec(getLockoutRemainingSeconds(config));
@@ -109,8 +158,15 @@ export function AppLockOverlay({
         lockoutSec > 0 ? `Terlalu banyak percobaan salah. Tunggu ${lockoutSec} detik…` : error;
 
     return (
-        <div className="app-lock-overlay" role="dialog" aria-modal="true" aria-label="Kunci layar SamSaku">
-            <div className="app-lock-card">
+        <dialog
+            ref={dialogRef}
+            className="app-lock-overlay"
+            aria-modal="true"
+            aria-label="Kunci layar SamSaku"
+            onCancel={e => e.preventDefault()}
+            onKeyDown={handleDialogKeyDown}
+        >
+            <div ref={cardRef} className="app-lock-card">
                 <div className="app-lock-brand">
                     <img src="/icon.svg" alt="" width="40" height="40" />
                     <span className="app-lock-badge">
@@ -223,6 +279,6 @@ export function AppLockOverlay({
                     </div>
                 )}
             </div>
-        </div>
+        </dialog>
     );
 }

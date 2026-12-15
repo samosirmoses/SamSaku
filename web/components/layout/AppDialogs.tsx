@@ -32,8 +32,11 @@ export type Dialog =
 export type EntryPreset = {
     date?: string;
     kind?: Transaction["kind"];
+    amount?: number;
     account_id?: string;
     to_account_id?: string;
+    category_id?: string;
+    fee?: number;
     description?: string;
     autoScan?: boolean;
     sharedFile?: File | null;
@@ -52,6 +55,9 @@ export function AppDialogs({
     selectedReview,
     onClose,
     onOpenDialog,
+    onAddAccount,
+    onDuplicate,
+    onDeletedTx,
     onFinishMutation,
     onRefresh,
     onConnected,
@@ -72,6 +78,9 @@ export function AppDialogs({
     selectedReview: Review | null;
     onClose: () => void;
     onOpenDialog: (d: Dialog) => void;
+    onAddAccount?: () => void;
+    onDuplicate?: (tx: Transaction) => void;
+    onDeletedTx?: (tx?: Transaction) => void;
     onFinishMutation: (msg?: string) => void;
     onRefresh: (silent?: boolean) => void;
     onConnected: (user?: AuthUser | null) => void;
@@ -119,11 +128,15 @@ export function AppDialogs({
                             initial={{
                                 date: entryPreset.date,
                                 kind: entryPreset.kind,
+                                amount: entryPreset.amount,
                                 account_id: entryPreset.account_id,
                                 to_account_id: entryPreset.to_account_id,
+                                category_id: entryPreset.category_id,
+                                fee: entryPreset.fee,
                                 description: entryPreset.description,
                             }}
                             autoScan={entryPreset.autoScan}
+                            onAddAccount={onAddAccount}
                             onQueueOffline={authed ? onQueueOffline : undefined}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}
@@ -134,7 +147,7 @@ export function AppDialogs({
                         <EntryForm
                             data={data}
                             tx={selectedTx}
-                            onDeleted={() => onFinishMutation("Transaksi dihapus.")}
+                            onDeleted={tx => (onDeletedTx ? onDeletedTx(tx) : onFinishMutation("Transaksi dihapus."))}
                             onDone={() => onFinishMutation("Perubahan transaksi disimpan.")}
                         />
                     )}
@@ -174,7 +187,8 @@ export function AppDialogs({
                             doc={selectedTx}
                             data={data}
                             onEdit={() => onOpenDialog("edit-entry")}
-                            onDeleted={() => onFinishMutation("Transaksi dihapus.")}
+                            onDuplicate={onDuplicate}
+                            onDeleted={tx => (onDeletedTx ? onDeletedTx(tx) : onFinishMutation("Transaksi dihapus."))}
                             onRetryPending={onRetryPending}
                             onRemovePending={onRemovePending}
                             onError={onError}
@@ -200,6 +214,7 @@ export function AppDialogs({
                             }}
                             autoScan={true}
                             initialFile={entryPreset.sharedFile}
+                            onAddAccount={onAddAccount}
                             onQueueOffline={authed ? onQueueOffline : undefined}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}

@@ -176,3 +176,34 @@ export function buildTransactionPayload(
 
     return { payload, numAmount };
 }
+
+/** Reconstruct a POST /v1/transactions payload from a deleted transaction (omits source_ref to prevent 409). */
+export function buildUndoTransactionPayload(tx: Transaction): Record<string, unknown> {
+    const { nonFeeSplits } = extractEditableSplits(tx);
+    const payload: Record<string, unknown> = {
+        date: tx.date.slice(0, 10),
+        kind: tx.kind,
+        account_id: tx.account_id,
+        amount: tx.amount,
+        description: tx.description || "",
+        category_id: tx.kind === "transfer" || nonFeeSplits.length > 1 ? null : tx.category_id || null,
+    };
+
+    if (tx.kind === "transfer") {
+        payload.to_account_id = tx.to_account_id;
+        payload.fee = tx.fee || 0;
+    }
+
+    if (tx.kind === "refund") {
+        payload.original_id = tx.original_id;
+    }
+
+    if (nonFeeSplits.length > 1) {
+        payload.splits = nonFeeSplits.map(s => ({
+            category_id: s.category_id,
+            amount: Math.abs(s.amount),
+        }));
+    }
+
+    return payload;
+}

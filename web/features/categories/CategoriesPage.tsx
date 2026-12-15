@@ -2,7 +2,7 @@
 import { Archive, ChevronRight, Plus, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { ErrorNote } from "../../components/ui";
+import { ErrorNote, SegInk } from "../../components/ui";
 import { rollupPreviousByCategory } from "../../lib/analyticsCycle";
 import { post } from "../../lib/api";
 import { type CategoryNode, MAX_CATEGORY_DEPTH, buildTree, categoryDepth, childrenMap, descendantIds } from "../../lib/categoryTree";
@@ -111,11 +111,25 @@ export function CategoriesPage({
         <div className="stack" style={{ gap: "var(--space-20)" }}>
             <section className="card">
                 <div className="section-title cat-tree-head">
-                    <div className="segmented-pills" role="tablist" aria-label="Jenis kategori">
-                        <button type="button" className={kind === "expense" ? "active" : ""} onClick={() => setKind("expense")}>
+                    <div className="segmented-pills is-glide" role="tablist" aria-label="Jenis kategori">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={kind === "expense"}
+                            className={kind === "expense" ? "active" : ""}
+                            onClick={() => setKind("expense")}
+                        >
+                            {kind === "expense" && <SegInk id="categories-kind" />}
                             Pengeluaran
                         </button>
-                        <button type="button" className={kind === "income" ? "active" : ""} onClick={() => setKind("income")}>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={kind === "income"}
+                            className={kind === "income" ? "active" : ""}
+                            onClick={() => setKind("income")}
+                        >
+                            {kind === "income" && <SegInk id="categories-kind" />}
                             Pemasukan
                         </button>
                     </div>

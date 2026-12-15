@@ -11,15 +11,12 @@ import {
     type SmartInsight,
     type Transaction,
 } from "../../lib/domain";
+import { PageSkeleton } from "../ui/PageSkeleton";
 import type { AppLockControl } from "../../features/settings/SettingsView";
 import type { Dialog, EntryPreset } from "./AppDialogs";
 import type { AnalyticsTab, Page, ProfileTab, TxViewMode } from "./navigation";
 
-const LoadingCard = () => (
-    <div role="status" className="card loading">
-        Memuat tampilan…
-    </div>
-);
+const LoadingCard = () => <PageSkeleton label="Memuat tampilan" />;
 
 const TransactionsView = dynamic(
     () => import("../../features/transactions/TransactionsView").then(m => m.TransactionsView),
@@ -68,9 +65,13 @@ export function PageContent({
     setFilter,
     accountFilter,
     setAccountFilter,
+    kindFilter,
+    setKindFilter,
     search,
     setSearch,
+    switchingMonth = false,
     onNav,
+    onOpenCashflow,
     onOpenDialog,
     onOpenAssetDialog,
     onOpenEntry,
@@ -104,9 +105,13 @@ export function PageContent({
     setFilter: (v: string) => void;
     accountFilter: string;
     setAccountFilter: (v: string) => void;
+    kindFilter?: string;
+    setKindFilter?: (v: string) => void;
     search: string;
     setSearch: (v: string) => void;
+    switchingMonth?: boolean;
     onNav: (nextPage: string, tab?: string) => void;
+    onOpenCashflow?: (kind: "income" | "expense") => void;
     onOpenDialog: (d: Dialog) => void;
     onOpenAssetDialog: () => void;
     onOpenEntry: (opts?: EntryPreset) => void;
@@ -122,178 +127,185 @@ export function PageContent({
     onSelectAccount: (a: Account | null) => void;
     onSelectCategory: (c: Category | null) => void;
 }) {
-    if (page === "home") {
-        return (
-            <DashboardView
-                data={data}
-                highlightIds={recentIds}
-                onTx={t => {
-                    onSelectTx(t);
-                    onOpenDialog("detail");
-                }}
-                onAll={() => onNav("transactions", "daily")}
-                onNavigate={(targetPage: SmartInsight["action_page"] | string, tab?: string) => onNav(targetPage, tab)}
-                onNewEntry={() => onOpenEntry()}
-                onReviewResolved={msg => {
-                    onRefresh(true);
-                    onShowToast(msg);
-                }}
-                onError={onError}
-            />
-        );
-    }
-
-    if (page === "transactions") {
-        return (
-            <TransactionsView
-                data={data}
-                month={month}
-                view={txView}
-                setView={setTxView}
-                highlightIds={recentIds}
-                onPickMonth={m => onPickMonth(m, true)}
-                filter={filter}
-                setFilter={setFilter}
-                accountFilter={accountFilter}
-                setAccountFilter={setAccountFilter}
-                search={search}
-                setSearch={setSearch}
-                onOpenTx={t => {
-                    onSelectTx(t);
-                    onOpenDialog("detail");
-                }}
-                onAddAtDate={(date, kind) => onOpenEntry({ date, kind: kind || "expense" })}
-                onScanAtDate={date => onOpenEntry({ date, kind: "expense", autoScan: true })}
-                onTransferAtDate={date => onOpenEntry({ date, kind: "transfer" })}
-                onSelectReview={r => {
-                    onSelectReview(r);
-                    onOpenDialog("review");
-                }}
-                onReviewResolved={msg => {
-                    onRefresh(true);
-                    onShowToast(msg);
-                }}
-            />
-        );
-    }
-
-    if (page === "analytics") {
-        return (
-            <AnalyticsView
-                data={data}
-                month={month}
-                tab={analyticsTab}
-                setTab={setAnalyticsTab}
-                onNav={onNav}
-                onPickMonth={m => onPickMonth(m, true)}
-                onOpenTx={t => {
-                    onSelectTx(t);
-                    onOpenDialog("detail");
-                }}
-                onDone={msg => {
-                    onRefresh(true);
-                    if (msg) onShowToast(msg);
-                }}
-            />
-        );
-    }
-
+    const openTx = (t: Transaction) => {
+        onSelectTx(t);
+        onOpenDialog("detail");
+    };
     const done = (msg?: string) => {
         onRefresh(true);
         if (msg) onShowToast(msg);
     };
 
-    if (page === "budgets") return <BudgetsPage data={data} month={month} onNav={p => onNav(p)} onDone={done} />;
-    if (page === "bills") return <BillsPage data={data} onDone={done} />;
-    if (page === "savings") return <SavingsPage data={data} onDone={done} />;
-    if (page === "categories") {
-        return (
-            <CategoriesPage
-                data={data}
-                onEditCategory={c => {
-                    onSelectCategory(c);
-                    onOpenDialog("edit-category");
-                }}
-                onOpenTx={t => {
-                    onSelectTx(t);
-                    onOpenDialog("detail");
-                }}
-                onDone={done}
-            />
-        );
-    }
+    const renderPage = () => {
+        if (page === "home") {
+            return (
+                <DashboardView
+                    data={data}
+                    highlightIds={recentIds}
+                    onTx={openTx}
+                    onAll={() => onNav("transactions", "daily")}
+                    onNavigate={(targetPage: SmartInsight["action_page"] | string, tab?: string) => onNav(targetPage, tab)}
+                    onNewEntry={() => onOpenEntry()}
+                    onAddAccount={() => {
+                        onSelectAccount(null);
+                        onOpenDialog("account");
+                    }}
+                    onOpenCashflow={onOpenCashflow}
+                    onReviewResolved={msg => {
+                        onRefresh(true);
+                        onShowToast(msg);
+                    }}
+                    onError={onError}
+                />
+            );
+        }
 
-    if (page === "assets") {
-        const liquid = data.accounts.find(a => !isAssetAccount(a) && a.id === data.settings?.default_account_id) ||
-            data.accounts.find(a => !isAssetAccount(a));
-        return (
-            <AssetsPage
-                data={data}
-                onBuy={asset => {
-                    const target = asset || data.accounts.find(a => isAssetAccount(a));
-                    if (!target) return onOpenAssetDialog();
-                    onOpenEntry({ kind: "transfer", account_id: liquid?.id, to_account_id: target.id, description: `Beli ${target.name}` });
-                }}
-                onSell={asset =>
-                    onOpenEntry({ kind: "transfer", account_id: asset.id, to_account_id: liquid?.id, description: `Jual ${asset.name}` })
-                }
-                onAddAsset={onOpenAssetDialog}
-                onEditAccount={a => {
-                    onSelectAccount(a);
-                    onOpenDialog("edit-account");
-                }}
-                onDone={done}
-            />
-        );
-    }
+        if (page === "transactions") {
+            return (
+                <TransactionsView
+                    data={data}
+                    month={month}
+                    view={txView}
+                    setView={setTxView}
+                    highlightIds={recentIds}
+                    onPickMonth={m => onPickMonth(m, true)}
+                    filter={filter}
+                    setFilter={setFilter}
+                    accountFilter={accountFilter}
+                    setAccountFilter={setAccountFilter}
+                    kindFilter={kindFilter}
+                    setKindFilter={setKindFilter}
+                    search={search}
+                    setSearch={setSearch}
+                    onOpenTx={openTx}
+                    onAddAtDate={(date, kind) => onOpenEntry({ date, kind: kind || "expense" })}
+                    onScanAtDate={date => onOpenEntry({ date, kind: "expense", autoScan: true })}
+                    onTransferAtDate={date => onOpenEntry({ date, kind: "transfer" })}
+                    onSelectReview={r => {
+                        onSelectReview(r);
+                        onOpenDialog("review");
+                    }}
+                    onReviewResolved={msg => {
+                        onRefresh(true);
+                        onShowToast(msg);
+                    }}
+                />
+            );
+        }
 
-    if (page === "wallets") {
+        if (page === "analytics") {
+            return (
+                <AnalyticsView
+                    data={data}
+                    month={month}
+                    tab={analyticsTab}
+                    setTab={setAnalyticsTab}
+                    onNav={onNav}
+                    onPickMonth={m => onPickMonth(m, true)}
+                    onOpenTx={openTx}
+                    onDone={done}
+                />
+            );
+        }
+
+        if (page === "budgets") return <BudgetsPage data={data} month={month} onNav={p => onNav(p)} onOpenTx={openTx} onDone={done} />;
+        if (page === "bills") return <BillsPage data={data} onDone={done} />;
+        if (page === "savings") return <SavingsPage data={data} onDone={done} />;
+        if (page === "categories") {
+            return (
+                <CategoriesPage
+                    data={data}
+                    onEditCategory={c => {
+                        onSelectCategory(c);
+                        onOpenDialog("edit-category");
+                    }}
+                    onOpenTx={openTx}
+                    onDone={done}
+                />
+            );
+        }
+
+        if (page === "assets") {
+            const liquid = data.accounts.find(a => !isAssetAccount(a) && a.id === data.settings?.default_account_id) ||
+                data.accounts.find(a => !isAssetAccount(a));
+            return (
+                <AssetsPage
+                    data={data}
+                    onBuy={asset => {
+                        const target = asset || data.accounts.find(a => isAssetAccount(a));
+                        if (!target) return onOpenAssetDialog();
+                        onOpenEntry({ kind: "transfer", account_id: liquid?.id, to_account_id: target.id, description: `Beli ${target.name}` });
+                    }}
+                    onSell={asset =>
+                        onOpenEntry({ kind: "transfer", account_id: asset.id, to_account_id: liquid?.id, description: `Jual ${asset.name}` })
+                    }
+                    onAddAsset={onOpenAssetDialog}
+                    onEditAccount={a => {
+                        onSelectAccount(a);
+                        onOpenDialog("edit-account");
+                    }}
+                    onOpenTx={openTx}
+                    onDone={done}
+                />
+            );
+        }
+
+        if (page === "wallets") {
+            return (
+                <WealthView
+                    data={data}
+                    onEditAccount={a => {
+                        onSelectAccount(a);
+                        onOpenDialog("edit-account");
+                    }}
+                    onReconcileAccount={a => {
+                        onSelectAccount(a);
+                        onOpenDialog("reconcile-account");
+                    }}
+                    onAddAccount={() => {
+                        onSelectAccount(null);
+                        onOpenDialog("account");
+                    }}
+                    onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
+                    onFilterAccount={accId => {
+                        onNav("transactions", "daily");
+                        setAccountFilter(accId);
+                    }}
+                    onOpenAssets={() => onNav("assets")}
+                    onOpenPage={p => onNav(p)}
+                />
+            );
+        }
+
         return (
-            <WealthView
+            <ProfileView
                 data={data}
-                onEditAccount={a => {
-                    onSelectAccount(a);
-                    onOpenDialog("edit-account");
-                }}
-                onReconcileAccount={a => {
-                    onSelectAccount(a);
-                    onOpenDialog("reconcile-account");
-                }}
-                onAddAccount={() => {
-                    onSelectAccount(null);
-                    onOpenDialog("account");
-                }}
-                onTransfer={fromAccId => onOpenEntry({ kind: "transfer", account_id: fromAccId })}
-                onFilterAccount={accId => {
-                    onNav("transactions", "daily");
-                    setAccountFilter(accId);
-                }}
-                onOpenAssets={() => onNav("assets")}
-                onOpenPage={p => onNav(p)}
+                month={month}
+                tab={profileTab}
+                setTab={setProfileTab}
+                user={user}
+                demoMode={demoMode}
+                theme={theme}
+                appLock={appLock}
+                onUserUpdated={onUserUpdated}
+                onToggleTheme={onToggleTheme}
+                onPickMonth={onPickMonth}
+                onOpenCategories={() => onNav("categories")}
+                onDone={done}
+                onToast={onShowToast}
+                onLogout={onLogout}
             />
         );
-    }
+    };
 
     return (
-        <ProfileView
-            data={data}
-            month={month}
-            tab={profileTab}
-            setTab={setProfileTab}
-            user={user}
-            demoMode={demoMode}
-            theme={theme}
-            appLock={appLock}
-            onUserUpdated={onUserUpdated}
-            onToggleTheme={onToggleTheme}
-            onPickMonth={onPickMonth}
-            onOpenCategories={() => onNav("categories")}
-            onDone={msg => {
-                onRefresh(true);
-                if (msg) onShowToast(msg);
-            }}
-            onToast={onShowToast}
-            onLogout={onLogout}
-        />
+        <div className={switchingMonth ? "page-content-switching" : undefined} aria-busy={switchingMonth || undefined}>
+            {switchingMonth && (
+                <div className="month-switching-pill" role="status" aria-live="polite">
+                    Memuat bulan…
+                </div>
+            )}
+            {renderPage()}
+        </div>
     );
 }

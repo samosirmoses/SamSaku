@@ -25,22 +25,27 @@ export function DailyLedgerView({
     categories = [],
     highlightIds,
     hasFilters,
+    canSearchAll = false,
     defaultDate,
     onOpenTx,
     onAddAtDate,
     onClearFilters,
+    onSearchAllTime,
 }: {
     groups: DailyGroup[];
     accounts: Account[];
     categories?: Category[];
     highlightIds?: Set<string>;
     hasFilters: boolean;
+    canSearchAll?: boolean;
     defaultDate: string;
     onOpenTx: (t: Transaction) => void;
     onAddAtDate: (date: string) => void;
     onClearFilters: () => void;
+    onSearchAllTime?: () => void;
 }) {
     if (!groups.length) {
+        const showCrossCycleCta = canSearchAll && Boolean(onSearchAllTime);
         return (
             <section className="card empty-state-card">
                 <EmptyState
@@ -49,13 +54,32 @@ export function DailyLedgerView({
                     art={hasFilters ? undefined : "receipt"}
                     title={hasFilters ? "Tidak ada transaksi yang cocok" : "Siklus ini masih bersih"}
                     description={
-                        hasFilters
-                            ? "Coba longgarkan kata kunci atau reset filter untuk melihat seluruh riwayat."
-                            : "Belum ada transaksi tercatat pada periode ini. Mulai catat satu pengeluaran atau pemasukan untuk membuka ringkasan harian."
+                        showCrossCycleCta
+                            ? "Tidak ditemukan pada siklus ini. Cari langsung di seluruh waktu atau reset filter."
+                            : hasFilters
+                              ? "Coba longgarkan kata kunci atau reset filter untuk melihat seluruh riwayat."
+                              : "Belum ada transaksi tercatat pada periode ini. Mulai catat satu pengeluaran atau pemasukan untuk membuka ringkasan harian."
                     }
-                    actionLabel={hasFilters ? "Reset Filter" : "Catat Transaksi"}
-                    onAction={hasFilters ? onClearFilters : () => onAddAtDate(defaultDate)}
+                    actionLabel={
+                        showCrossCycleCta
+                            ? "Cari di seluruh waktu"
+                            : hasFilters
+                              ? "Reset Filter"
+                              : "Catat Transaksi"
+                    }
+                    onAction={
+                        showCrossCycleCta
+                            ? onSearchAllTime
+                            : hasFilters
+                              ? onClearFilters
+                              : () => onAddAtDate(defaultDate)
+                    }
                 />
+                {showCrossCycleCta && (
+                    <button type="button" className="btn sm" onClick={onClearFilters}>
+                        Reset Filter
+                    </button>
+                )}
             </section>
         );
     }

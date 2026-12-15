@@ -2,7 +2,7 @@
 import { ArrowLeftRight, ListFilter, Pencil, Scale } from "lucide-react";
 import { Modal } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, money } from "../../lib/domain";
+import { type Account } from "../../lib/domain";
 
 /** Per-wallet actions behind the row's `⋯` button: each action is named, not just an icon. */
 export function WalletActionsSheet({
@@ -26,7 +26,7 @@ export function WalletActionsSheet({
         fn?.();
     };
     const subtitle = account.reserved
-        ? `Bebas ${fmtBalance(account.free_balance ?? 0)} · Amplop ${money(account.reserved)}`
+        ? `Bebas ${fmtBalance(account.free_balance ?? 0)} · Amplop ${fmtBalance(account.reserved)}`
         : undefined;
 
     return (

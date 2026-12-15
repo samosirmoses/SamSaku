@@ -61,7 +61,7 @@ Sistem desain SamSaku bernama Warm Quiet Luxury: hijau pine tua dan emas kalem d
 2. Nominal, persentase, tanggal, dan angka tabel memakai `font-variant-numeric: tabular-nums`.
 3. Rupiah diformat hanya lewat `web/lib/format.ts` (`money()`, `compactMoney()`, `formatDots()`). Bentuk ringkas memakai koma desimal Indonesia: `Rp2,6jt`, `Rp1,3M`, bukan `Rp2.6jt` (titik adalah pemisah ribuan).
 4. Tanda arah di baris transaksi: `+` untuk pemasukan, `−` (U+2212, bukan tanda hubung) untuk pengeluaran, `⇄` untuk transfer.
-5. Nominal di Hero dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx`).
+5. Nominal di Hero, `PageSummary`, dan kalkulator tidak boleh terpotong atau pindah baris. Ukurannya mengecil bertahap mulai 12 dan 15 karakter (lihat `DashboardView.tsx` dan `PageSummary.tsx`).
 6. Judul halaman (`h1`) memakai `--fs-display-sm` (`clamp(20px, 2.2vw, 24px)`), tebal `--fw-bold`.
 7. Keterangan di bawah item daftar maksimal satu baris, warna `--muted`, dipisah titik tengah. Contoh: `BCA · Makan · 6 Des`.
 8. Mode privasi menyamarkan saldo (`MoneyScope` `balance`: saldo dompet, kas bebas, kekayaan bersih, proyeksi kas) menjadi `Rp ••••••`. Transaksi, arus kas, anggaran, dan grafik (`activity`) tetap terbaca.
@@ -228,7 +228,7 @@ Aturan main:
 
 | Aturan | Lokasi | Masalah |
 |---|---|---|
-| §9.3 | `lib/demo.ts` (2005), `lib/domain.ts` (720) | melebihi 400 baris (ditunda ke Epic berikutnya) |
+| §9.3 | `lib/demo.ts` (2001), `lib/domain.ts` (720) | melebihi 400 baris (ditunda ke Epic berikutnya) |
 
 ---
 

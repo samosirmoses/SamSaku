@@ -36,13 +36,15 @@ export function DashboardAside({ data, onNavigate }: { data: Data; onNavigate: (
                         <ul className="aside-list">
                             {shownBills.map(b => (
                                 <li key={b.id}>
-                                    <span className="aside-row-main">
-                                        <strong>{b.name}</strong>
-                                        <small className={b.days_until_due < 0 ? "is-late" : undefined}>
-                                            {dueLabel(b, shortDate)}
-                                        </small>
-                                    </span>
-                                    <span className="aside-amt">{money(b.amount)}</span>
+                                    <button type="button" className="aside-row-btn" onClick={() => onNavigate("bills")}>
+                                        <span className="aside-row-main">
+                                            <strong>{b.name}</strong>
+                                            <small className={b.days_until_due < 0 ? "is-late" : undefined}>
+                                                {dueLabel(b, shortDate)}
+                                            </small>
+                                        </span>
+                                        <span className="aside-amt">{money(b.amount)}</span>
+                                    </button>
                                 </li>
                             ))}
                         </ul>
@@ -69,18 +71,20 @@ export function DashboardAside({ data, onNavigate }: { data: Data; onNavigate: (
                             const left = b.remaining;
                             return (
                                 <li key={b.id} className="aside-budget">
-                                    <span className="aside-row-main">
-                                        <strong>{b.category_name}</strong>
-                                        <small className={left < 0 ? "is-late" : undefined}>
-                                            {left < 0 ? `Lewat ${money(-left)}` : `Sisa ${money(left)}`}
-                                        </small>
-                                    </span>
-                                    <span className="bar-track" role="img" aria-label={`${b.percent}% terpakai`}>
-                                        <span
-                                            className={`bar ${budgetBarClass(b)}`}
-                                            style={{ width: `${Math.min(100, Math.max(2, b.percent))}%` }}
-                                        />
-                                    </span>
+                                    <button type="button" className="aside-row-btn" onClick={() => onNavigate("budgets")}>
+                                        <span className="aside-row-main">
+                                            <strong>{b.category_name}</strong>
+                                            <small className={left < 0 ? "is-late" : undefined}>
+                                                {left < 0 ? `Lewat ${money(-left)}` : `Sisa ${money(left)}`}
+                                            </small>
+                                        </span>
+                                        <span className="bar-track" role="img" aria-label={`${b.percent}% terpakai`}>
+                                            <span
+                                                className={`bar ${budgetBarClass(b)}`}
+                                                style={{ width: `${Math.min(100, Math.max(2, b.percent))}%` }}
+                                            />
+                                        </span>
+                                    </button>
                                 </li>
                             );
                         })}

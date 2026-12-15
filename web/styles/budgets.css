@@ -65,3 +65,119 @@
 .plan-lines > * {
   min-width: 0;
 }
+
+/* Sheet rincian anggaran per kategori */
+.budget-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.budget-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-bottom: var(--space-14);
+  border-bottom: 1px solid var(--line);
+}
+
+.budget-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.budget-detail-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.budget-detail-title strong {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.budget-detail-title small {
+  font-size: var(--fs-sm);
+}
+
+.budget-detail-pct {
+  flex: none;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-detail-pct.warn,
+.budget-detail-msg.warn {
+  color: var(--warn-fg);
+}
+
+.budget-detail-pct.over,
+.budget-detail-msg.over {
+  color: var(--expense-fg);
+}
+
+.budget-detail-pct.ok {
+  color: var(--income-fg);
+}
+
+.budget-detail-pct.muted,
+.budget-detail-msg.muted {
+  color: var(--muted);
+}
+
+.budget-detail-figures {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-detail-spent {
+  font-size: var(--fs-display-md);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.budget-detail-limit {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.budget-detail-msg {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-detail-txs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.budget-detail-txs-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-detail-empty {
+  margin: var(--space-8) 0 var(--space-4);
+  text-align: center;
+}

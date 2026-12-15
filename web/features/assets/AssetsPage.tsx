@@ -1,13 +1,27 @@
 "use client";
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw } from "lucide-react";
-import { EmptyState, PageSummary, RollingMoney, WalletIcon } from "../../components/ui";
+import { Plus } from "lucide-react";
+import { EmptyState, PageSummary, RollingMoney } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
+import { type Account, type Data, type Transaction, isAssetAccount } from "../../lib/domain";
+import { MASKED_FULL } from "../../lib/privacy";
+import { AssetActionsSheet } from "./AssetActionsSheet";
 import { AssetAllocation } from "./AssetAllocation";
+import { AssetCard } from "./AssetCard";
+import { AssetHistorySheet } from "./AssetHistorySheet";
 import { ValuationModal } from "./ValuationModal";
 
-/** Aset & Investasi: dedicated page with explicit Buy / Sell / Update-value actions per asset. */
+export type AssetsPageProps = {
+    data: Data;
+    onBuy: (asset?: Account) => void;
+    onSell: (asset: Account) => void;
+    onAddAsset: () => void;
+    onEditAccount: (a: Account) => void;
+    onDone: (msg?: string) => void;
+    onOpenTx?: (t: Transaction) => void;
+};
+
+/** Aset & Investasi: kisi kartu 2 kolom dengan aksi `⋯`, `%` imbal hasil, lencana valuasi, dan riwayat mutasi. */
 export function AssetsPage({
     data,
     onBuy,
@@ -15,16 +29,12 @@ export function AssetsPage({
     onAddAsset,
     onEditAccount,
     onDone,
-}: {
-    data: Data;
-    onBuy: (asset?: Account) => void;
-    onSell: (asset: Account) => void;
-    onAddAsset: () => void;
-    onEditAccount: (a: Account) => void;
-    onDone: (msg?: string) => void;
-}) {
-    const { fmtBalance } = usePrivacy();
+    onOpenTx,
+}: AssetsPageProps) {
+    const { fmtBalance, hideBalances } = usePrivacy();
     const [valuing, setValuing] = useState<Account | null>(null);
+    const [actionFor, setActionFor] = useState<Account | null>(null);
+    const [historyFor, setHistoryFor] = useState<Account | null>(null);
     const wealth = data.wealth_overview;
     const assets = data.accounts.filter(a => isAssetAccount(a));
     const gain = wealth?.unrealized_gain ?? 0;
@@ -45,91 +55,94 @@ export function AssetsPage({
                 }
                 items={[
                     { label: "Modal ditempatkan", value: fmtBalance(cost) },
-                    {
-                        label: "Imbal hasil",
-                        tone: gain > 0 ? "pos" : gain < 0 ? "neg" : undefined,
-                        value: `${gain >= 0 ? "+" : "−"}${fmtBalance(Math.abs(gain))}${cost > 0 ? ` (${String(gainPct).replace(".", ",")}%)` : ""}`,
-                    },
-                    { label: "Porsi kekayaan", value: `${sharePct}%` },
+                    hideBalances
+                        ? { label: "Imbal hasil", value: MASKED_FULL }
+                        : {
+                              label: "Imbal hasil",
+                              tone: gain > 0 ? "pos" : gain < 0 ? "neg" : undefined,
+                              value: `${gain >= 0 ? "+" : "−"}${fmtBalance(Math.abs(gain))}${cost > 0 ? ` (${String(gainPct).replace(".", ",")}%)` : ""}`,
+                          },
+                    { label: "Porsi kekayaan", value: hideBalances ? "••%" : `${sharePct}%` },
                 ]}
             />
 
             <AssetAllocation assets={assets} />
 
-            <section className="card">
-                <div className="section-title">
+            <section className="asset-board" aria-labelledby="asset-board-title">
+                <div className="section-title page-section-head">
                     <div>
-                        <h2>Portofolio</h2>
+                        <h2 id="asset-board-title">Portofolio</h2>
                         <small className="muted">
-                            Beli dan jual dicatat sebagai transfer dari/ke kas, jadi tidak mengotori pengeluaran bulanan.
-                            Perubahan harga dicatat lewat Update Nilai.
+                            {assets.length ? (
+                                <>
+                                    {assets.length} aset
+                                    <span className="hint-wide"> · ketuk kartu untuk riwayat mutasi</span>
+                                </>
+                            ) : (
+                                "Beli dan jual dicatat sebagai transfer, nilai pasar diperbarui lewat Update nilai"
+                            )}
                         </small>
                     </div>
-                    <button type="button" className="btn sm" onClick={onAddAsset}>
-                        <Plus size={14} /> Aset baru
+                    <button type="button" className="btn primary sm" onClick={onAddAsset}>
+                        <Plus size={14} aria-hidden="true" /> Aset baru
                     </button>
                 </div>
 
                 {assets.length ? (
-                    <div className="flat-list">
-                        {assets.map(a => {
-                            const mv = a.market_value ?? a.balance ?? 0;
-                            const g = a.unrealized_gain ?? 0;
-                            return (
-                                <div key={a.id} className="flat-row asset-row">
-                                    <div className="asset-row-head">
-                                        <WalletIcon kind={a.kind} name={a.name} badge />
-                                        <div className="asset-row-copy">
-                                            <strong>{a.name}</strong>
-                                            <small className="muted">
-                                                {accountKindLabels[a.kind || "investment"] || "Aset"}
-                                                {a.cost_basis != null ? ` · Modal ${fmtBalance(a.cost_basis)}` : ""}
-                                                {a.valuation_date ? ` · Nilai per ${shortDate(a.valuation_date)}` : ""}
-                                            </small>
-                                        </div>
-                                        <div className="asset-row-value">
-                                            <strong>{fmtBalance(mv)}</strong>
-                                            {g !== 0 && (
-                                                <small className={g > 0 ? "income" : "expense-amt"}>
-                                                    {g > 0 ? "+" : "−"}
-                                                    {fmtBalance(Math.abs(g))}
-                                                </small>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="btns asset-row-actions">
-                                        <button type="button" className="btn sm primary" onClick={() => onBuy(a)}>
-                                            <ArrowDownLeft size={13} /> Beli
-                                        </button>
-                                        <button type="button" className="btn sm" onClick={() => onSell(a)}>
-                                            <ArrowUpRight size={13} /> Jual / Tarik
-                                        </button>
-                                        <button type="button" className="btn sm" onClick={() => setValuing(a)}>
-                                            <RefreshCw size={13} /> Update nilai
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="icon-btn sm-icon"
-                                            aria-label={`Ubah ${a.name}`}
-                                            onClick={() => onEditAccount(a)}
-                                        >
-                                            <Pencil size={14} />
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div className="asset-grid">
+                        {assets.map((a, i) => (
+                            <AssetCard
+                                key={a.id}
+                                account={a}
+                                index={i}
+                                onOpen={() => setHistoryFor(a)}
+                                onMore={() => setActionFor(a)}
+                            />
+                        ))}
+                        {assets.length % 2 === 1 && (
+                            <button type="button" className="add-tile" onClick={onAddAsset}>
+                                <span className="cat-squircle" aria-hidden="true">
+                                    <Plus size={18} />
+                                </span>
+                                <strong>Tambah aset</strong>
+                                <small>Reksa dana, emas, saham, atau deposito</small>
+                            </button>
+                        )}
                     </div>
                 ) : (
-                    <EmptyState
-                        art="chart"
-                        title="Belum ada aset"
-                        description="Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian dengan tombol Beli agar kekayaan bersih terlacak."
-                        actionLabel="Tambah aset pertama"
-                        onAction={onAddAsset}
-                    />
+                    <div className="card">
+                        <EmptyState
+                            art="chart"
+                            title="Belum ada aset"
+                            description="Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian dengan tombol Beli agar kekayaan bersih terlacak."
+                            actionLabel="Tambah aset pertama"
+                            onAction={onAddAsset}
+                        />
+                    </div>
                 )}
             </section>
+
+            {actionFor && (
+                <AssetActionsSheet
+                    account={actionFor}
+                    onClose={() => setActionFor(null)}
+                    onBuy={() => onBuy(actionFor)}
+                    onSell={() => onSell(actionFor)}
+                    onValue={() => setValuing(actionFor)}
+                    onHistory={() => setHistoryFor(actionFor)}
+                    onEdit={() => onEditAccount(actionFor)}
+                />
+            )}
+
+            {historyFor && (
+                <AssetHistorySheet
+                    asset={historyFor}
+                    accounts={data.accounts}
+                    onClose={() => setHistoryFor(null)}
+                    onUpdateValuation={() => setValuing(historyFor)}
+                    onOpenTx={onOpenTx}
+                />
+            )}
 
             {valuing && <ValuationModal account={valuing} onClose={() => setValuing(null)} onDone={onDone} />}
         </div>

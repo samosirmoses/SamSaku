@@ -11,6 +11,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
     const [data, setData] = useState<Data | null>(null);
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [switchingMonth, setSwitchingMonth] = useState(false);
     const [error, setError] = useState("");
     const [refreshTick, setRefreshTick] = useState(0);
     const [recentIds, setRecentIds] = useState<Set<string>>(EMPTY_SET);
@@ -90,6 +91,9 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
             }
         } else if (!isSilent) {
             setRefreshing(true);
+            if (!sameMonth && loadedMonth.current) {
+                setSwitchingMonth(true);
+            }
         }
 
         const params = new URLSearchParams();
@@ -168,6 +172,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
                 if (seq === requestSeq.current) {
                     setLoading(false);
                     setRefreshing(false);
+                    setSwitchingMonth(false);
                 }
             });
     }, [month, ready, demoMode, refreshTick]);
@@ -178,6 +183,7 @@ export function useLedgerData({ ready, demoMode }: { ready: boolean; demoMode: b
         data,
         loading,
         refreshing,
+        switchingMonth,
         recentIds,
         error,
         setError,

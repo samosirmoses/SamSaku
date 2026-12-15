@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Check, Inbox, Pencil, X } from "lucide-react";
-import { ErrorNote, FormActions } from "../../components/ui";
+import { Check, Inbox, Loader2, Pencil, X } from "lucide-react";
+import { EmptyState, ErrorNote, FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Data, type Review, kindLabels, money, shortDate } from "../../lib/domain";
 import { buildQuickReviewPayload, sourceLabel } from "./reviewHelpers";
@@ -20,9 +20,14 @@ export function ReviewsView({
     onResolved: (msg: string) => void;
 }) {
     const [busyState, setBusyState] = useState<{ id: string; action: "post" | "ignore" } | null>(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
     const [error, setError] = useState("");
+    const readyItems = reviews
+        .map(r => ({ review: r, payload: buildQuickReviewPayload(r, data) }))
+        .filter((item): item is { review: Review; payload: Record<string, unknown> } => item.payload !== null);
 
     async function resolveQuick(r: Review, action: "post" | "ignore") {
+        if (bulkBusy) return;
         const quickPayload = action === "post" ? buildQuickReviewPayload(r, data) : null;
         setBusyState({ id: r.id, action });
         setError("");
@@ -41,6 +46,35 @@ export function ReviewsView({
         }
     }
 
+    async function resolveAllReady() {
+        if (bulkBusy || busyState !== null || readyItems.length === 0) return;
+        setBulkBusy(true);
+        setError("");
+        let ok = 0;
+        let fail = 0;
+        let lastErr = "";
+        try {
+            for (const { review, payload } of readyItems) {
+                try {
+                    await post(`/reviews/${review.id}/resolve`, { action: "post", transaction: payload });
+                    ok += 1;
+                } catch (err) {
+                    fail += 1;
+                    lastErr = err instanceof Error ? err.message : "Gagal memproses bukti.";
+                }
+            }
+            if (fail === 0) {
+                onResolved(`${ok} draf berhasil disimpan.`);
+            } else {
+                const summary = `${ok} disimpan, ${fail} gagal: ${lastErr}`;
+                setError(summary);
+                if (ok > 0) onResolved(summary);
+            }
+        } finally {
+            setBulkBusy(false);
+        }
+    }
+
     return (
         <section className="card">
             <div className="section-title">
@@ -50,10 +84,27 @@ export function ReviewsView({
                         Pesan dari Telegram, myBCA, atau GoPay yang menunggu persetujuan sebelum masuk ke Buku Kas.
                     </small>
                 </div>
-                <Inbox size={18} />
+                {readyItems.length > 0 ? (
+                    <button
+                        type="button"
+                        className="btn primary sm"
+                        disabled={bulkBusy || busyState !== null}
+                        aria-busy={bulkBusy || undefined}
+                        onClick={resolveAllReady}
+                    >
+                        {bulkBusy ? (
+                            <Loader2 size={14} className="spin-icon" aria-hidden="true" />
+                        ) : (
+                            <Check size={14} aria-hidden="true" />
+                        )}
+                        Simpan semua yang siap
+                    </button>
+                ) : (
+                    <Inbox size={18} aria-hidden="true" />
+                )}
             </div>
 
-            <ErrorNote message={error} />
+            <ErrorNote message={error} reserveSpace />
 
             {reviews.length ? (
                 <div className="review-cards-stack">
@@ -90,14 +141,14 @@ export function ReviewsView({
                                     {p?.amount ? (
                                         <strong
                                             className={
-                                                pKind === "income"
+                                                pKind === "income" || pKind === "refund"
                                                     ? "income"
                                                     : pKind === "transfer"
                                                       ? "transfer-amt"
-                                                      : "expense-amt"
+                                                      : undefined
                                             }
                                         >
-                                            {pKind === "income" ? "+" : pKind === "transfer" ? "⇄ " : "−"}
+                                            {pKind === "income" || pKind === "refund" ? "+" : pKind === "transfer" ? "⇄ " : "−"}
                                             {money(p.amount)}
                                         </strong>
                                     ) : (
@@ -121,7 +172,7 @@ export function ReviewsView({
 
                                 <FormActions
                                     className="review-item-actions"
-                                    busy={busyState?.id === r.id}
+                                    busy={bulkBusy || busyState?.id === r.id}
                                     secondary={[
                                         {
                                             id: "ignore",
@@ -168,7 +219,12 @@ export function ReviewsView({
                     })}
                 </div>
             ) : (
-                <p className="empty">Semua bukti sudah ditinjau. Tidak ada antrean tertunda.</p>
+                <EmptyState
+                    art="receipt"
+                    title="Semua bukti sudah ditinjau"
+                    description="Tidak ada pesan atau draf yang menunggu persetujuan saat ini."
+                    compact
+                />
             )}
         </section>
     );

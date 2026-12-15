@@ -1,4 +1,6 @@
 "use client";
+import { RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { Field } from "../../components/ui";
 import { type Category, money } from "../../lib/domain";
 import {
@@ -23,6 +25,7 @@ export function ImportPreviewCard({
     onMapCategory,
     onShowMore,
     onDownloadErrors,
+    onRefreshPreview,
     onCommit,
 }: {
     preview: PreviewResult;
@@ -37,8 +40,12 @@ export function ImportPreviewCard({
     onMapCategory: (sheetName: string, label: string, value: string) => void;
     onShowMore: () => void;
     onDownloadErrors: () => void;
+    onRefreshPreview?: () => void;
     onCommit: () => void;
 }) {
+    const [onlyAttention, setOnlyAttention] = useState(false);
+    const attentionCount = preview.rows.filter(needsAttention).length;
+    const filteredRows = onlyAttention ? preview.rows.filter(needsAttention) : preview.rows;
     const blocked = preview.rows.some(
         r => needsAttention(r) && !excluded.includes(rowKey(r)) && !accepted.includes(rowKey(r))
     );
@@ -66,8 +73,35 @@ export function ImportPreviewCard({
                 </p>
             ))}
 
+            <div className="import-preview-toolbar">
+                <button
+                    type="button"
+                    className={"chip" + (onlyAttention ? " active" : "")}
+                    aria-pressed={onlyAttention}
+                    onClick={() => setOnlyAttention(v => !v)}
+                >
+                    Hanya butuh perhatian
+                    <span className="import-attn-badge">{attentionCount}</span>
+                </button>
+                {onRefreshPreview && (
+                    <button
+                        type="button"
+                        className="btn sm"
+                        disabled={busy}
+                        aria-busy={busy || undefined}
+                        onClick={onRefreshPreview}
+                    >
+                        <RefreshCw size={14} className={busy ? "spin-icon" : ""} aria-hidden="true" />
+                        Perbarui pratinjau
+                    </button>
+                )}
+            </div>
+
             <div className="import-preview">
-                {preview.rows.slice(0, visibleLimit).map(r => {
+                {onlyAttention && filteredRows.length === 0 && (
+                    <p className="empty">Tidak ada baris yang membutuhkan perhatian.</p>
+                )}
+                {filteredRows.slice(0, visibleLimit).map(r => {
                     const key = rowKey(r);
                     return (
                         <div className="preview-row" key={key}>
@@ -138,17 +172,17 @@ export function ImportPreviewCard({
                 })}
             </div>
 
-            {preview.rows.length > visibleLimit && (
-                <button className="text-btn" onClick={onShowMore}>
+            {filteredRows.length > visibleLimit && (
+                <button type="button" className="text-btn" onClick={onShowMore}>
                     Tampilkan 100 baris berikutnya
                 </button>
             )}
 
-            <button className="text-btn" onClick={onDownloadErrors}>
+            <button type="button" className="text-btn" onClick={onDownloadErrors}>
                 Unduh daftar kesalahan
             </button>
 
-            <button disabled={busy || blocked} className="btn primary" onClick={onCommit}>
+            <button type="button" disabled={busy || blocked} aria-busy={busy || undefined} className="btn primary" onClick={onCommit}>
                 Terapkan {applyCount} baris
             </button>
         </section>

@@ -5,8 +5,9 @@ import { describe, it } from "node:test";
 import { readCombinedStylesCss, STYLES_DIR, WEB_DIR } from "./cssTestHelper";
 
 function extractCssBlock(css: string, selector: string): string {
+    const normalized = css.replace(/\r\n/g, "\n");
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = css.match(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([\\s\\S]*?)\\}`, "m"));
+    const match = normalized.match(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([\\s\\S]*?)\\}`, "m"));
     assert.ok(match, `Blok CSS untuk "${selector}" tidak ditemukan`);
     return match[1];
 }

@@ -44,6 +44,9 @@ export default function Layout({
                 <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
             </head>
             <body>
+                <a href="#main-content" className="skip-link">
+                    Lewati ke konten utama
+                </a>
                 <MotionProvider>{children}</MotionProvider>
             </body>
         </html>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { post } from "../../lib/api";
 import { type Data, type Review, money } from "../../lib/domain";
+import { formatTxSource, humanDate } from "../../lib/format";
 import { EntryForm } from "../transactions/EntryForm";
 
 export function ReviewModal({ r, data, done }: { r: Review; data: Data; done: () => void }) {
@@ -26,13 +27,14 @@ export function ReviewModal({ r, data, done }: { r: Review; data: Data; done: ()
 
     return (
         <div className="form">
+            {r.source && <small className="muted">Sumber: {formatTxSource(r.source)}</small>}
             <p className="evidence">{r.text}</p>
             <Field label="Transaksi terkait">
                 <select value={id} onChange={e => setId(e.target.value)}>
                     <option value="">Pilih transaksi</option>
                     {data.transactions.map(t => (
                         <option key={t.id} value={t.id}>
-                            {t.date} · {t.description} · {money(t.amount)}
+                            {humanDate(t.date) || t.date} · {t.description} · {money(t.amount)}
                         </option>
                     ))}
                 </select>
@@ -64,7 +66,7 @@ export function ReviewModal({ r, data, done }: { r: Review; data: Data; done: ()
                     wrap={transaction => ({ action: "post", transaction })}
                 />
             </details>
-            <ErrorNote message={error} />
+            <ErrorNote message={error} reserveSpace />
         </div>
     );
 }

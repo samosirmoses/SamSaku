@@ -1,16 +1,25 @@
 "use client";
-import { ArrowLeftRight, Plus, Target } from "lucide-react";
+import { ArrowLeftRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CatIcon, PageSummary, RollingMoney } from "../../components/ui";
+import { CatIcon, EmptyState, PageSummary, RollingMoney } from "../../components/ui";
 import { budgetTone } from "../../lib/budgetTone";
 import { ancestorIds, buildTree, flattenTree } from "../../lib/categoryTree";
-import { type Budget, type Data, compactMoney, money, period } from "../../lib/domain";
+import { type Budget, type Data, type Transaction, compactMoney, money, period } from "../../lib/domain";
 import { BudgetCard } from "./BudgetCard";
+import { BudgetDetailSheet } from "./BudgetDetailSheet";
 import { BudgetFormModal } from "./BudgetFormModal";
 import { BudgetTransferModal } from "./BudgetTransferModal";
 import { MonthPlanCard } from "./MonthPlanCard";
 
 type Group = { rootId: string; rootName: string; rows: { budget: Budget; depth: number }[]; total: number; spent: number };
+
+export type BudgetsPageProps = {
+    data: Data;
+    month: string;
+    onNav: (page: string) => void;
+    onDone: (msg?: string) => void;
+    onOpenTx?: (t: Transaction) => void;
+};
 
 /**
  * Anggaran: a light summary (what is left of all category limits, with a "where you should be today" marker),
@@ -21,14 +30,12 @@ export function BudgetsPage({
     month,
     onNav,
     onDone,
-}: {
-    data: Data;
-    month: string;
-    onNav: (page: string) => void;
-    onDone: (msg?: string) => void;
-}) {
+    onOpenTx,
+}: BudgetsPageProps) {
     const [form, setForm] = useState<{ catId?: string; amount?: number } | null>(null);
+    const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null);
     const [transferOpen, setTransferOpen] = useState(false);
+    const [transferToCatId, setTransferToCatId] = useState<string | undefined>(undefined);
     const budgets = useMemo(() => data.budgets || [], [data.budgets]);
     const cats = data.categories;
     const range = period(month, data.settings?.monthly_start_day || 1);
@@ -91,6 +98,13 @@ export function BudgetsPage({
         .filter(Boolean)
         .join(" · ");
 
+    const activeBudgets = budgets.filter(b => b.status !== "paused");
+    const activeExpenseCats = cats.filter(c => c.kind === "expense" && !c.archived);
+    const canShift = activeBudgets.length > 0 && activeExpenseCats.length >= 2;
+    const activeBudget = selectedBudget
+        ? budgets.find(b => b.id === selectedBudget.id) || selectedBudget
+        : null;
+
     return (
         <div className="stack" style={{ gap: "var(--space-20)" }}>
             {totalBudget > 0 && (
@@ -135,7 +149,10 @@ export function BudgetsPage({
                             <button
                                 type="button"
                                 className="btn sm budget-shift-btn"
-                                onClick={() => setTransferOpen(true)}
+                                onClick={() => {
+                                    setTransferToCatId(undefined);
+                                    setTransferOpen(true);
+                                }}
                                 title="Geser pos: pindahkan sisa batas antar kategori"
                                 aria-label="Geser pos"
                             >
@@ -150,13 +167,13 @@ export function BudgetsPage({
 
                 <div className="card budget-list-card">
                 {groups.length === 0 ? (
-                    <div className="empty-hint-box">
-                        <Target size={22} />
-                        <p className="empty" style={{ margin: 0 }}>
-                            Belum ada anggaran. Anggaran dibuat sekali dan otomatis berlaku tiap bulan; Anda tetap bisa mengubah khusus
-                            bulan tertentu.
-                        </p>
-                    </div>
+                    <EmptyState
+                        art="chart"
+                        title="Belum ada anggaran"
+                        description="Anggaran dibuat sekali dan otomatis berlaku tiap bulan; Anda tetap bisa mengubah khusus bulan tertentu."
+                        actionLabel="Buat anggaran pertama"
+                        onAction={() => setForm({})}
+                    />
                 ) : (
                     groups.map(g => {
                         const showHeader = g.rows.length > 1 || g.rows[0].budget.category_id !== g.rootId;
@@ -179,7 +196,7 @@ export function BudgetsPage({
                                         depth={depth}
                                         elapsedPercent={elapsed}
                                         daysRemaining={daysRemaining}
-                                        onOpen={() => setForm({ catId: budget.category_id })}
+                                        onOpen={() => setSelectedBudget(budget)}
                                     />
                                 ))}
                             </div>
@@ -220,6 +237,23 @@ export function BudgetsPage({
                 </section>
             )}
 
+            {activeBudget && (
+                <BudgetDetailSheet
+                    budget={activeBudget}
+                    data={data}
+                    elapsedPercent={elapsed}
+                    daysRemaining={daysRemaining}
+                    canShift={canShift}
+                    onClose={() => setSelectedBudget(null)}
+                    onEditLimit={() => setForm({ catId: activeBudget.category_id })}
+                    onShiftBudget={() => {
+                        setTransferToCatId(activeBudget.category_id);
+                        setTransferOpen(true);
+                    }}
+                    onOpenTx={onOpenTx}
+                />
+            )}
+
             {form && (
                 <BudgetFormModal
                     categories={cats}
@@ -234,10 +268,14 @@ export function BudgetsPage({
             )}
             {transferOpen && (
                 <BudgetTransferModal
-                    categories={cats.filter(c => c.kind === "expense" && !c.archived)}
-                    budgets={budgets.filter(b => b.status !== "paused")}
+                    categories={activeExpenseCats}
+                    budgets={activeBudgets}
+                    initialToCategoryId={transferToCatId}
                     cycleStart={cycleStart}
-                    onClose={() => setTransferOpen(false)}
+                    onClose={() => {
+                        setTransferOpen(false);
+                        setTransferToCatId(undefined);
+                    }}
                     onDone={onDone}
                 />
             )}

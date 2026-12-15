@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { ErrorNote, Field, FormActions } from "../../components/ui";
 import { del, post } from "../../lib/api";
 import { type Data, type Scheme, type SchemeRule, money } from "../../lib/domain";
@@ -21,6 +21,7 @@ export function SchemeManageTab({
     onCreated: (id: string) => void;
 }) {
     const [schemeName, setSchemeName] = useState("");
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [rules, setRules] = useState<SchemeRule[]>([
         {
@@ -67,12 +68,12 @@ export function SchemeManageTab({
         }
     }
 
-    async function removeScheme(id: string, name: string) {
-        if (!window.confirm(`Hapus skema bagi gaji "${name}"?`)) return;
+    async function removeScheme(id: string) {
         setBusy(true);
         setError("");
         try {
             await del(`/schemes/${id}`);
+            setConfirmDeleteId(null);
             await onRefresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Skema gagal dihapus.");
@@ -86,30 +87,60 @@ export function SchemeManageTab({
             {schemes.length > 0 && (
                 <div className="flat-list">
                     {schemes.map(s => (
-                        <div key={s.id} className="paper-line">
-                            <span>
-                                <strong>{s.name}</strong>
-                                <small>
-                                    {s.rules
-                                        .map(r =>
-                                            r.mode === "percent"
-                                                ? `${r.name} ${r.value}%`
-                                                : r.mode === "fixed"
-                                                  ? `${r.name} ${money(r.value)}`
-                                                  : `${r.name} (Sisa)`
-                                        )
-                                        .join(" · ")}
-                                </small>
-                            </span>
-                            <button
-                                type="button"
-                                className="icon-btn sm-icon"
-                                title="Hapus skema"
-                                disabled={busy}
-                                onClick={() => removeScheme(s.id, s.name)}
-                            >
-                                <Trash2 size={14} />
-                            </button>
+                        <div key={s.id}>
+                            <div className="paper-line">
+                                <span>
+                                    <strong>{s.name}</strong>
+                                    <small>
+                                        {s.rules
+                                            .map(r =>
+                                                r.mode === "percent"
+                                                    ? `${r.name} ${r.value}%`
+                                                    : r.mode === "fixed"
+                                                      ? `${r.name} ${money(r.value)}`
+                                                      : `${r.name} (Sisa)`
+                                            )
+                                            .join(" · ")}
+                                    </small>
+                                </span>
+                                <button
+                                    type="button"
+                                    className="icon-btn sm-icon"
+                                    aria-label={`Hapus skema ${s.name}`}
+                                    title="Hapus skema"
+                                    disabled={busy}
+                                    onClick={() => setConfirmDeleteId(prev => (prev === s.id ? null : s.id))}
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </div>
+                            {confirmDeleteId === s.id && (
+                                <div className="form-actions is-confirming">
+                                    <p className="form-actions-confirm-text" role="alert">
+                                        Hapus skema bagi gaji &ldquo;{s.name}&rdquo;?
+                                    </p>
+                                    <div className="form-actions-confirm-btns">
+                                        <button
+                                            type="button"
+                                            className="btn sm"
+                                            disabled={busy}
+                                            onClick={() => setConfirmDeleteId(null)}
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn sm danger"
+                                            disabled={busy}
+                                            aria-busy={busy || undefined}
+                                            onClick={() => removeScheme(s.id)}
+                                        >
+                                            {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : <Trash2 size={14} />}
+                                            Ya, hapus
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -177,6 +208,7 @@ export function SchemeManageTab({
                             <button
                                 type="button"
                                 className="icon-btn sm-icon"
+                                aria-label={`Hapus baris pos ${r.name || idx + 1}`}
                                 title="Hapus baris pos"
                                 onClick={() => setRules(prev => prev.filter((_, i) => i !== idx))}
                             >
@@ -197,7 +229,7 @@ export function SchemeManageTab({
                 >
                     <Plus size={13} /> Tambah baris pos
                 </button>
-                <ErrorNote message={error} />
+                <ErrorNote message={error} reserveSpace />
                 <FormActions
                     busy={busy}
                     primary={{ label: "Simpan Skema", type: "submit" }}
