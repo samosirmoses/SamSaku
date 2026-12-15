@@ -102,12 +102,17 @@ export function AppDialogs({
         receipt: "Foto Struk (Auto-Fill)",
     };
 
+    const modalKey =
+        dialog === "receipt" || dialog === "entry"
+            ? `${dialog}-${entryPreset.autoScan ? "scan" : "std"}-${entryPreset.kind || ""}-${entryPreset.date || ""}-${entryPreset.sharedFile?.name || ""}-${entryPreset.sharedNote || ""}`
+            : dialog;
+
     return (
         <Modal
             title={dialogTitles[dialog]}
             onClose={onClose}
             wide={["entry", "edit-entry", "receipt", "review", "account", "edit-account"].includes(dialog)}
-            key={dialog === "receipt" ? `${dialog}-${entryPreset.sharedFile?.name || ""}-${entryPreset.sharedNote || ""}` : dialog}
+            key={modalKey}
         >
             {dialog === "login" && <LoginModal authed={authed} onLogout={onLogout} onConnected={onConnected} />}
 
@@ -123,7 +128,8 @@ export function AppDialogs({
                                 to_account_id: entryPreset.to_account_id,
                                 description: entryPreset.description,
                             }}
-                            autoScan={entryPreset.autoScan}
+                            autoScan={Boolean(entryPreset.autoScan)}
+                            initialFile={entryPreset.sharedFile}
                             onQueueOffline={authed ? onQueueOffline : undefined}
                             onSavedKeepOpen={() => onRefresh(true)}
                             onDone={() => onFinishMutation("Transaksi tersimpan.")}

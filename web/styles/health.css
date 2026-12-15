@@ -16,12 +16,20 @@
 
 .bridge-stat-btn {
   border: 0;
-  background: transparent;
-  padding: 0;
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.bridge-stat.bridge-stat-btn {
+  background: var(--paper-subtle);
+  padding: 14px 16px;
+}
+
+.bridge-stat-btn:hover {
+  background: var(--pine-soft);
 }
 
 .bridge-stat-btn:hover strong {
@@ -399,7 +407,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .health-chevron {
+  .health-chevron,
+  .bridge-stat-btn {
     transition: none;
   }
 }

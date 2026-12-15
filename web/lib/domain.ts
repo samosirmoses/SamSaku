@@ -1,12 +1,14 @@
 import { descendantIds } from "./categoryTree";
 import type { BillsOverview, BudgetPace, CategoryNature, MonthPlan } from "./planTypes";
 import {
+    type HeroAmountClass,
     compactMoney,
     formatDots,
     formatRelativeSync,
     formatSignedDots,
     fullDate,
     generateUUID,
+    heroAmountClass,
     money,
     monthLabel,
     parseDigits,
@@ -16,12 +18,14 @@ import {
 } from "./format";
 
 export {
+    type HeroAmountClass,
     compactMoney,
     formatDots,
     formatRelativeSync,
     formatSignedDots,
     fullDate,
     generateUUID,
+    heroAmountClass,
     money,
     monthLabel,
     parseDigits,

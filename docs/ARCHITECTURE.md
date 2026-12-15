@@ -115,7 +115,7 @@ web/
 ├── app/
 │   ├── layout.tsx           # Metadata PWA + Safari iOS (viewportFit cover, appleWebApp), anti-FOUC dark/privacy & font DM Sans
 │   ├── page.tsx             # Shell utama ringkas (< 400 baris) + PrivacyProvider pengatur state global & navigasi
-│   └── globals.css          # Entry import 4 file CSS modular
+│   └── globals.css          # Entry import 9 file CSS modular (tokens → categories)
 ├── styles/
 │   ├── tokens.css           # Variabel warna tema terang/gelap & tipografi
 │   ├── base.css             # Reset, layout shell, sidebar, topbar, bottom-nav
@@ -141,7 +141,7 @@ web/
 │   ├── csv.ts               # Sanitasi sel formula injection CSV klien (identik dengan safe_cell backend)
 │   ├── realtimeBus.ts       # CLIENT_ID per tab (header X-Client-Id), peta event → topik, pub/sub panel realtime (teruji node --test)
 │   ├── domain.ts            # Tipe data (termasuk pending/source_ref, Goal, CyclePacing, CategoryDelta) & logika periode/filter
-│   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal & formatRelativeSync
+│   ├── format.ts            # Formatter Rupiah, input bertanda, UUID fallback, tanggal, heroAmountClass & formatRelativeSync
 │   ├── offlineDb.ts         # Penyimpanan IndexedDB lokal (samsaku-offline-v1): snapshot /bootstrap per siklus & antrean outbox Pending
 │   ├── offlineMerge.ts      # Penggabungan transaksi Pending ke siklus aktif dengan deduplikasi source_ref
 │   ├── privacy.ts           # Kontrak semantik MoneyScope ("balance" | "activity") & helper formatScopedMoney untuk Hide Balance khusus saldo dompet
@@ -169,9 +169,9 @@ web/
 │   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
 ├── features/
 │   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
-│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection, CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
-│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalActionModal, SchemeWizardModal
+│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), SmartInsightStrip, WalletStrip, AccountsSection (baris datar + EmptyState), AccountDetailSheet, CategoriesBreakdown
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryQuickTextBar, EntryReceiptCard (pratinjau & CTA scan AI), EntryNumpad, EntryBalanceHint (saldo tersamar), EntryTransferFields, EntryOptionsSheet, EntryAdvancedSection, EntryDescriptionField, EntryFormFooter, CategoryGridSheet (grid 4 kolom), recurringFromTx (transaksi → tagihan rutin), useEntryCalculator, useReceiptAutoFill, entryPayload, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
+│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalsPanel, GoalDetailSheet, GoalActionModal, SchemeManageTab, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
 │   ├── savings/             # SavingsPage (target tabungan & bagi gaji)
 │   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
@@ -183,10 +183,14 @@ web/
 │   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
 │   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone
 └── tests/
-    ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
-    ├── core-utils.test.ts   # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
-    ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
-    └── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    ├── analytics-cycle.test.ts    # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
+    ├── categories-row-meta.test.ts # Unit test ringkasan baris pohon kategori tanpa teks kosong (node --test)
+    ├── core-utils.test.ts         # Unit test csv, format, domain, charts, entryPayload, privacy, calculator, quickParse, offlineMerge, pwaDetect, appLock & useRealtimeSync (node --test)
+    ├── demo-sandbox.test.ts       # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
+    ├── hero-scaling.test.ts       # Unit test auto-scaling nominal hero heroAmountClass (node --test)
+    ├── recurring-from-tx.test.ts  # Unit test konversi transaksi menjadi tagihan rutin (node --test)
+    ├── server-health.test.ts      # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
+    └── ui-contracts.test.ts       # Unit test kontrak statis & regresi UI/UX R1–R5 (node --test)
 ```
 
 ---

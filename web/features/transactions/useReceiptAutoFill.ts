@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { request } from "../../lib/api";
 import {
     type Account,
@@ -38,6 +38,8 @@ export function useReceiptAutoFill({
     accountId,
     toAccountId,
     initialFile,
+    autoScan = false,
+    disabled = false,
     onDetectedKind,
     onAmount,
     onDate,
@@ -56,6 +58,8 @@ export function useReceiptAutoFill({
     accountId: string;
     toAccountId: string;
     initialFile?: File | null;
+    autoScan?: boolean;
+    disabled?: boolean;
     onDetectedKind: (kind: Transaction["kind"]) => void;
     onAmount: (val: string) => void;
     onDate: (val: string) => void;
@@ -74,6 +78,7 @@ export function useReceiptAutoFill({
     const [amountOptions, setAmountOptions] = useState<number[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const consumedInitialRef = useRef<File | null>(null);
+    const autoTriggeredRef = useRef(false);
 
     useEffect(() => {
         return () => {
@@ -158,6 +163,17 @@ export function useReceiptAutoFill({
         }
     }, [initialFile]);
 
+    useEffect(() => {
+        if (!autoScan || initialFile || disabled || autoTriggeredRef.current) return;
+        autoTriggeredRef.current = true;
+        fileInputRef.current?.click();
+    }, [autoScan, initialFile, disabled]);
+
+    const triggerPicker = useCallback(() => {
+        if (disabled || scanning) return;
+        fileInputRef.current?.click();
+    }, [disabled, scanning]);
+
     function resetScan() {
         setScanInfo("");
         setAmountOptions([]);
@@ -172,6 +188,7 @@ export function useReceiptAutoFill({
         receiptPreviewUrl,
         amountOptions,
         fileInputRef,
+        triggerPicker,
         handleReceiptFile,
         resetScan,
     };

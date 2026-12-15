@@ -21,6 +21,7 @@ export function MerchantRulesPanel({
     const [categoryId, setCategoryId] = useState("");
     const [aliasesText, setAliasesText] = useState("");
     const [busyId, setBusyId] = useState<string | null>(null);
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [busyModal, setBusyModal] = useState(false);
     const [error, setError] = useState("");
     const [modalError, setModalError] = useState("");
@@ -41,6 +42,7 @@ export function MerchantRulesPanel({
         setCategoryId(activeCategories.find(c => c.kind === "expense")?.id || activeCategories[0]?.id || "");
         setAliasesText("");
         setModalError("");
+        setConfirmDeleteId(null);
         setEditing(null);
     }
 
@@ -49,6 +51,7 @@ export function MerchantRulesPanel({
         setCategoryId(rule.default_category_id || activeCategories[0]?.id || "");
         setAliasesText(rule.aliases.filter(a => a.toLowerCase() !== rule.name.trim().toLowerCase()).join(", "));
         setModalError("");
+        setConfirmDeleteId(null);
         setEditing(rule);
     }
 
@@ -103,11 +106,11 @@ export function MerchantRulesPanel({
     }
 
     async function removeRule(rule: MerchantRule) {
-        if (!window.confirm(`Hapus aturan kamus merchant "${rule.name}"?`)) return;
         setBusyId(rule.id);
         setError("");
         try {
             await del(`/merchants/${rule.id}`);
+            setConfirmDeleteId(null);
             onDone(`Aturan kamus "${rule.name}" dihapus.`);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal menghapus aturan kamus.");
@@ -167,37 +170,63 @@ export function MerchantRulesPanel({
                                     )}
                                 </div>
                                 <div className="btns bill-row-actions">
-                                    <select
-                                        aria-label={`Kategori default ${r.name}`}
-                                        value={r.default_category_id || ""}
-                                        disabled={isBusy}
-                                        onChange={e => quickChangeCategory(r, e.target.value)}
-                                        style={{ maxWidth: 165, fontSize: 12.5, padding: "5px 8px" }}
-                                    >
-                                        {activeCategories.map(c => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.name} ({c.kind === "income" ? "Masuk" : "Keluar"})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <button
-                                        type="button"
-                                        className="icon-btn sm-icon"
-                                        title="Ubah nama / alias"
-                                        disabled={isBusy}
-                                        onClick={() => openEdit(r)}
-                                    >
-                                        <Pencil size={14} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="icon-btn sm-icon"
-                                        title="Hapus dari kamus"
-                                        disabled={isBusy}
-                                        onClick={() => removeRule(r)}
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
+                                    {confirmDeleteId === r.id ? (
+                                        <div className="inline-confirm-row">
+                                            <span className="inline-confirm-label">Hapus?</span>
+                                            <button
+                                                type="button"
+                                                className="btn sm"
+                                                disabled={isBusy}
+                                                onClick={() => setConfirmDeleteId(null)}
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn sm danger"
+                                                disabled={isBusy}
+                                                onClick={() => removeRule(r)}
+                                            >
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <select
+                                                aria-label={`Kategori default ${r.name}`}
+                                                value={r.default_category_id || ""}
+                                                disabled={isBusy}
+                                                onChange={e => quickChangeCategory(r, e.target.value)}
+                                                style={{ maxWidth: 165, fontSize: 12.5, padding: "5px 8px" }}
+                                            >
+                                                {activeCategories.map(c => (
+                                                    <option key={c.id} value={c.id}>
+                                                        {c.name} ({c.kind === "income" ? "Masuk" : "Keluar"})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                className="icon-btn sm-icon"
+                                                title="Ubah nama / alias"
+                                                aria-label={`Ubah aturan ${r.name}`}
+                                                disabled={isBusy}
+                                                onClick={() => openEdit(r)}
+                                            >
+                                                <Pencil size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="icon-btn sm-icon"
+                                                title="Hapus dari kamus"
+                                                aria-label={`Hapus aturan ${r.name}`}
+                                                disabled={isBusy}
+                                                onClick={() => setConfirmDeleteId(r.id)}
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         );

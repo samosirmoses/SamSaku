@@ -47,7 +47,7 @@
   place-items: center;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  border: 1px solid var(--warn-ring);
 }
 
 .view-switcher button.active .tab-count-badge {
@@ -76,17 +76,17 @@
 
 .smart-insight-strip.severity-action {
   background: var(--warn-bg);
-  border-color: rgba(217, 119, 6, 0.35);
+  border-color: var(--warn-ring);
 }
 
 .smart-insight-strip.severity-warning {
-  background: color-mix(in srgb, #d97706 7%, var(--paper));
-  border-color: color-mix(in srgb, #d97706 32%, var(--line));
+  background: color-mix(in srgb, var(--warn-fg) 7%, var(--paper));
+  border-color: color-mix(in srgb, var(--warn-fg) 32%, var(--line));
 }
 
 .smart-insight-strip.severity-positive {
-  background: color-mix(in srgb, #15803d 6%, var(--paper));
-  border-color: color-mix(in srgb, #15803d 25%, var(--line));
+  background: color-mix(in srgb, var(--income-fg) 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--income-fg) 25%, var(--line));
 }
 
 .sis-main {
@@ -156,13 +156,13 @@
   background: transparent;
   border: 0;
   padding: 0;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--hero-fg-muted);
   font-size: 12px;
   font-weight: 500;
 }
 
 .hero-wealth-meta button:hover {
-  color: #ffffff;
+  color: var(--hero-fg-strong);
   text-decoration: underline;
 }
 
@@ -363,7 +363,7 @@
 .kind-tab.active {
   background: var(--pine);
   color: var(--btn-fg);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(var(--shadow-ink), 0.12);
 }
 
 /* === Budgets & Safe Daily Allowance === */
@@ -932,7 +932,7 @@
 .calendar-cell.selected {
   border: 2px solid var(--pine);
   background: var(--paper);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 8px rgba(var(--shadow-ink), 0.08);
 }
 
 .cal-day-num {
@@ -1081,7 +1081,7 @@
   border-radius: 99px;
   font-weight: 600;
   z-index: 20;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(var(--shadow-ink), 0.25);
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1180,7 +1180,7 @@
     color: var(--btn-fg);
     display: grid;
     place-items: center;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    box-shadow: 0 6px 16px rgba(var(--shadow-ink), 0.25);
   }
   .bottom-nav-icon-wrap {
     position: relative;
@@ -1195,8 +1195,8 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 99px;
-    background: #b45309;
-    color: #ffffff;
+    background: var(--badge-warn-bg);
+    color: var(--badge-warn-fg);
     font-size: 10px;
     font-weight: 700;
     display: grid;
@@ -1379,11 +1379,11 @@
   }
   :root,
   [data-theme="dark"] {
-    --paper: #ffffff !important;
-    --paper-subtle: #f7f5f0 !important;
-    --ink: #14231f !important;
-    --muted: #61706b !important;
-    --line: rgba(24, 61, 53, 0.14) !important;
+    --paper: var(--print-paper) !important;
+    --paper-subtle: var(--print-subtle) !important;
+    --ink: var(--print-ink) !important;
+    --muted: var(--print-muted) !important;
+    --line: var(--print-line) !important;
   }
   body,
   .workspace,
@@ -1391,8 +1391,8 @@
   .page-body,
   .report-layout {
     display: block !important;
-    background: white !important;
-    color: black !important;
+    background: var(--print-paper) !important;
+    color: var(--print-ink) !important;
     width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -1504,8 +1504,8 @@
 }
 
 .bill-badge.due_soon {
-  background: var(--warn-bg, #fff7e6);
-  color: var(--warn-fg, #b45309);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
   border-color: transparent;
 }
 

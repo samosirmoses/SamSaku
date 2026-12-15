@@ -1,8 +1,7 @@
 "use client";
-import { ArrowRight, ArrowUpDown } from "lucide-react";
-import { Field, WalletIcon } from "../../components/ui";
+import { ArrowRight, ArrowUpDown, ChevronDown } from "lucide-react";
+import { WalletIcon } from "../../components/ui";
 import { type Account, type Transaction, formatDots, money } from "../../lib/domain";
-import { MASKED_FULL } from "../../lib/privacy";
 import { computeTransferAfterBalances } from "./entryPayload";
 
 export function EntryTransferFields({
@@ -31,92 +30,107 @@ export function EntryTransferFields({
     onToAccountId: (id: string) => void;
     onFee: (val: string) => void;
 }) {
-    const fmtBalance = (v: number) => (showBalances ? money(v) : MASKED_FULL);
     const fromAcc = accounts.find(a => a.id === accountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
     const sim = computeTransferAfterBalances(fromAcc, toAcc, numAmount, numFee, editingTx);
 
+    function handleFromChange(nextId: string) {
+        onAccountId(nextId);
+        if (nextId === toAccountId) {
+            const alt = accounts.find(x => x.id !== nextId);
+            if (alt) onToAccountId(alt.id);
+        }
+    }
+
+    function handleToChange(nextId: string) {
+        onToAccountId(nextId);
+        if (nextId === accountId) {
+            const alt = accounts.find(x => x.id !== nextId);
+            if (alt) onAccountId(alt.id);
+        }
+    }
+
     return (
         <div className="transfer-box">
-            <div className="transfer-wallets-grid">
-                <div className="field">
-                    <span>Dari Dompet Asal</span>
-                    <div className="wallet-chip-grid">
+            <div className="transfer-route-card">
+                <label className="transfer-wallet-row">
+                    <span className="transfer-wallet-icon" aria-hidden="true">
+                        <WalletIcon kind={fromAcc?.kind || "bank"} name={fromAcc?.name || "Dompet"} size={17} />
+                    </span>
+                    <span className="transfer-wallet-meta">
+                        <small>Dari Dompet Asal</small>
+                        <strong>{fromAcc?.name || "Pilih dompet asal"}</strong>
+                    </span>
+                    <ChevronDown size={16} className="transfer-wallet-chevron" aria-hidden="true" />
+                    <select
+                        aria-label="Dari Dompet Asal"
+                        value={accountId}
+                        onChange={e => handleFromChange(e.target.value)}
+                    >
                         {accounts.map(a => (
-                            <button
-                                type="button"
-                                key={a.id}
-                                className={"wallet-pick-card " + (accountId === a.id ? "active" : "")}
-                                onClick={() => {
-                                    onAccountId(a.id);
-                                    if (a.id === toAccountId) {
-                                        const alt = accounts.find(x => x.id !== a.id);
-                                        if (alt) onToAccountId(alt.id);
-                                    }
-                                }}
-                            >
-                                <WalletIcon kind={a.kind} name={a.name} size={16} />
-                                <div>
-                                    <strong>{a.name}</strong>
-                                    <small>{a.balance != null ? fmtBalance(a.balance) : "—"}</small>
-                                </div>
-                            </button>
+                            <option key={a.id} value={a.id}>
+                                {a.name}
+                            </option>
                         ))}
-                    </div>
+                    </select>
+                </label>
+
+                <div className="transfer-route-divider">
+                    <button
+                        type="button"
+                        className="swap-wallets-btn transfer-swap-btn"
+                        title="Tukar dompet asal dan tujuan"
+                        aria-label="Tukar dompet asal dan tujuan"
+                        onClick={() => {
+                            const prevFrom = accountId;
+                            onAccountId(toAccountId);
+                            onToAccountId(prevFrom);
+                        }}
+                    >
+                        <ArrowUpDown size={17} />
+                    </button>
                 </div>
 
-                <button
-                    type="button"
-                    className="swap-wallets-btn"
-                    title="Tukar dompet asal dan tujuan"
-                    onClick={() => {
-                        const prevFrom = accountId;
-                        onAccountId(toAccountId);
-                        onToAccountId(prevFrom);
-                    }}
-                >
-                    <ArrowUpDown size={18} />
-                </button>
-
-                <div className="field">
-                    <span>Ke Dompet Tujuan</span>
-                    <div className="wallet-chip-grid">
+                <label className="transfer-wallet-row">
+                    <span className="transfer-wallet-icon" aria-hidden="true">
+                        <WalletIcon kind={toAcc?.kind || "bank"} name={toAcc?.name || "Dompet"} size={17} />
+                    </span>
+                    <span className="transfer-wallet-meta">
+                        <small>Ke Dompet Tujuan</small>
+                        <strong>{toAcc?.name || "Pilih dompet tujuan"}</strong>
+                    </span>
+                    <ChevronDown size={16} className="transfer-wallet-chevron" aria-hidden="true" />
+                    <select
+                        aria-label="Ke Dompet Tujuan"
+                        value={toAccountId}
+                        onChange={e => handleToChange(e.target.value)}
+                    >
                         {accounts.map(a => (
-                            <button
-                                type="button"
-                                key={a.id}
-                                className={"wallet-pick-card to " + (toAccountId === a.id ? "active" : "")}
-                                onClick={() => {
-                                    onToAccountId(a.id);
-                                    if (a.id === accountId) {
-                                        const alt = accounts.find(x => x.id !== a.id);
-                                        if (alt) onAccountId(alt.id);
-                                    }
-                                }}
-                            >
-                                <WalletIcon kind={a.kind} name={a.name} size={16} />
-                                <div>
-                                    <strong>{a.name}</strong>
-                                    <small>{a.balance != null ? fmtBalance(a.balance) : "—"}</small>
-                                </div>
-                            </button>
+                            <option key={a.id} value={a.id}>
+                                {a.name}
+                            </option>
                         ))}
-                    </div>
-                </div>
+                    </select>
+                </label>
             </div>
 
-            <div className="fee-inline-row">
-                <Field label="Biaya admin (opsional)">
-                    <input
-                        type="text"
-                        inputMode="numeric"
-                        name="fee"
-                        value={formatDots(fee)}
-                        onChange={e => onFee(e.target.value.replace(/\D/g, ""))}
-                        placeholder="0"
-                    />
-                </Field>
-                <div className="quick-nominal-row fee-presets">
+            <div className="transfer-fee-box">
+                <label className="transfer-fee-input-row">
+                    <span>Biaya admin</span>
+                    <div className="transfer-fee-input-wrap">
+                        <span aria-hidden="true">Rp</span>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            name="fee"
+                            aria-label="Biaya admin"
+                            value={formatDots(fee)}
+                            onChange={e => onFee(e.target.value.replace(/\D/g, ""))}
+                            placeholder="0"
+                        />
+                    </div>
+                </label>
+                <div className="transfer-fee-presets" role="group" aria-label="Preset biaya admin">
                     {[0, 1000, 2500, 6500].map(f => (
                         <button
                             key={f}
@@ -137,8 +151,8 @@ export function EntryTransferFields({
                             <b>{fromAcc.name}</b>
                         </span>
                         <span>
-                            {fmtBalance(sim.fromBefore)} <ArrowRight size={13} />{" "}
-                            <b className="expense-amt">{fmtBalance(sim.fromAfter)}</b>
+                            {money(sim.fromBefore)} <ArrowRight size={13} />{" "}
+                            <b className="expense-amt">{money(sim.fromAfter)}</b>
                         </span>
                     </div>
                     <div className="transfer-sim-row">
@@ -146,8 +160,8 @@ export function EntryTransferFields({
                             <b>{toAcc.name}</b>
                         </span>
                         <span>
-                            {fmtBalance(sim.toBefore)} <ArrowRight size={13} />{" "}
-                            <b className="income">{fmtBalance(sim.toAfter)}</b>
+                            {money(sim.toBefore)} <ArrowRight size={13} />{" "}
+                            <b className="income">{money(sim.toAfter)}</b>
                         </span>
                     </div>
                 </div>

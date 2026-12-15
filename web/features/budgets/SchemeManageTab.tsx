@@ -21,6 +21,7 @@ export function SchemeManageTab({
     onCreated: (id: string) => void;
 }) {
     const [schemeName, setSchemeName] = useState("");
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [rules, setRules] = useState<SchemeRule[]>([
         {
@@ -67,12 +68,12 @@ export function SchemeManageTab({
         }
     }
 
-    async function removeScheme(id: string, name: string) {
-        if (!window.confirm(`Hapus skema bagi gaji "${name}"?`)) return;
+    async function removeScheme(id: string) {
         setBusy(true);
         setError("");
         try {
             await del(`/schemes/${id}`);
+            setConfirmDeleteId(null);
             await onRefresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : "Skema gagal dihapus.");
@@ -101,15 +102,38 @@ export function SchemeManageTab({
                                         .join(" · ")}
                                 </small>
                             </span>
-                            <button
-                                type="button"
-                                className="icon-btn sm-icon"
-                                title="Hapus skema"
-                                disabled={busy}
-                                onClick={() => removeScheme(s.id, s.name)}
-                            >
-                                <Trash2 size={14} />
-                            </button>
+                            {confirmDeleteId === s.id ? (
+                                <div className="inline-confirm-row">
+                                    <span className="inline-confirm-label">Hapus?</span>
+                                    <button
+                                        type="button"
+                                        className="btn sm"
+                                        disabled={busy}
+                                        onClick={() => setConfirmDeleteId(null)}
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn sm danger"
+                                        disabled={busy}
+                                        onClick={() => removeScheme(s.id)}
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="icon-btn sm-icon"
+                                    title="Hapus skema"
+                                    aria-label={`Hapus skema ${s.name}`}
+                                    disabled={busy}
+                                    onClick={() => setConfirmDeleteId(s.id)}
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            )}
                         </div>
                     ))}
                 </div>

@@ -88,7 +88,7 @@ export function CategoryGridSheet({
             onClose={onClose}
             variant="sheet"
         >
-            <div className="form" style={{ gap: 14 }}>
+            <div className="form cat-sheet-form">
                 <div className="cat-search-bar">
                     <Search size={15} />
                     <input
@@ -114,18 +114,9 @@ export function CategoryGridSheet({
                 </div>
 
                 {focusedParent && subCategories.length > 0 && (
-                    <div
-                        style={{
-                            background: "var(--paper-subtle)",
-                            borderRadius: 16,
-                            padding: "12px 14px",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 10,
-                        }}
-                    >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong style={{ fontSize: 13 }}>Subkategori {focusedParent.name}</strong>
+                    <div className="cat-sub-panel">
+                        <div className="cat-sub-header">
+                            <strong>Subkategori {focusedParent.name}</strong>
                             <button
                                 type="button"
                                 className="btn sm"
@@ -181,21 +172,13 @@ export function CategoryGridSheet({
                     })}
                 </div>
 
-                <div style={{ display: "flex", gap: 8, paddingTop: 6, borderTop: "1px solid var(--line)" }}>
+                <div className="cat-quick-create">
                     <input
                         type="text"
+                        className="cat-quick-input"
                         value={newName}
                         onChange={e => setNewName(e.target.value)}
                         placeholder={search ? `Buat "${search}"` : "Nama kategori baru…"}
-                        style={{
-                            flex: 1,
-                            minHeight: 42,
-                            borderRadius: 12,
-                            border: "1px solid var(--line)",
-                            padding: "0 12px",
-                            background: "var(--paper-subtle)",
-                            color: "var(--ink)",
-                        }}
                     />
                     <button
                         type="button"

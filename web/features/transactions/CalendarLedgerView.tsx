@@ -1,6 +1,6 @@
 "use client";
-import { ArrowLeftRight, Camera, Plus } from "lucide-react";
-import { TxList } from "../../components/ui";
+import { CalendarDays, Camera, Plus } from "lucide-react";
+import { EmptyState, TxList } from "../../components/ui";
 import {
     type Account,
     type Category,
@@ -37,7 +37,6 @@ export function CalendarLedgerView({
     onOpenTx,
     onAddAtDate,
     onScanAtDate,
-    onTransferAtDate,
 }: {
     cells: (CalendarCell | null)[];
     weekStart: number;
@@ -51,7 +50,7 @@ export function CalendarLedgerView({
     onOpenTx: (t: Transaction) => void;
     onAddAtDate: (date: string, kind?: Transaction["kind"]) => void;
     onScanAtDate: (date?: string) => void;
-    onTransferAtDate: (date?: string) => void;
+    onTransferAtDate?: (date?: string) => void;
 }) {
     const orderedWeekdayHeaders = Array.from({ length: 7 }, (_, i) => weekdayShort[(weekStart + i) % 7]);
     const todayIso = today();
@@ -130,19 +129,11 @@ export function CalendarLedgerView({
                         className="btn primary sm"
                         onClick={() => onAddAtDate(activeDate, "expense")}
                     >
-                        <Plus size={14} /> Pengeluaran
-                    </button>
-                    <button type="button" className="btn sm" onClick={() => onAddAtDate(activeDate, "income")}>
-                        <Plus size={14} /> Pemasukan
+                        <Plus size={14} /> Catat
                     </button>
                     <button type="button" className="btn sm" onClick={() => onScanAtDate(activeDate)}>
                         <Camera size={14} /> Struk
                     </button>
-                    {accounts.length >= 2 && (
-                        <button type="button" className="btn sm" onClick={() => onTransferAtDate(activeDate)}>
-                            <ArrowLeftRight size={14} /> Transfer
-                        </button>
-                    )}
                 </div>
                 {selectedDayStat.items.length ? (
                     <TxList
@@ -154,10 +145,14 @@ export function CalendarLedgerView({
                         highlightIds={highlightIds}
                     />
                 ) : (
-                    <p className="empty">
-                        Tidak ada transaksi pada tanggal {shortDate(activeDate)}. Gunakan tombol di atas untuk langsung
-                        mencatat di tanggal ini.
-                    </p>
+                    <EmptyState
+                        compact
+                        icon={<CalendarDays size={20} />}
+                        title="Belum ada transaksi"
+                        description={`Tidak ada transaksi pada tanggal ${shortDate(activeDate)}.`}
+                        actionLabel="Catat Transaksi"
+                        onAction={() => onAddAtDate(activeDate, "expense")}
+                    />
                 )}
             </section>
         </div>

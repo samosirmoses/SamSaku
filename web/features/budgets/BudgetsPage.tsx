@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeftRight, Plus, Target } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CatIcon } from "../../components/ui";
+import { CatIcon, EmptyState } from "../../components/ui";
 import { ancestorIds, buildTree, flattenTree } from "../../lib/categoryTree";
 import { type Budget, type Data, compactMoney, money, period } from "../../lib/domain";
 import { BudgetCard } from "./BudgetCard";
@@ -116,13 +116,14 @@ export function BudgetsPage({
                 )}
 
                 {groups.length === 0 ? (
-                    <div className="empty-hint-box">
-                        <Target size={22} />
-                        <p className="empty" style={{ margin: 0 }}>
-                            Belum ada anggaran. Anggaran dibuat sekali dan otomatis berlaku tiap bulan; Anda tetap bisa mengubah khusus
-                            bulan tertentu.
-                        </p>
-                    </div>
+                    <EmptyState
+                        compact
+                        icon={<Target size={20} />}
+                        title="Belum ada anggaran"
+                        description="Anggaran dibuat sekali dan otomatis berlaku tiap bulan; Anda tetap bisa mengubah khusus bulan tertentu."
+                        actionLabel="Pasang Anggaran"
+                        onAction={() => setForm({})}
+                    />
                 ) : (
                     groups.map(g => {
                         const showHeader = g.rows.length > 1 || g.rows[0].budget.category_id !== g.rootId;

@@ -111,3 +111,12 @@ export function formatRelativeSync(timestampMs: number | null, nowMs: number = D
     const diffDay = Math.floor(diffHr / 24);
     return `${diffDay} hr lalu`;
 }
+
+export type HeroAmountClass = "" | "hero-amt-md" | "hero-amt-sm";
+
+export function heroAmountClass(formatted: string, hidden = false): HeroAmountClass {
+    if (hidden) return "";
+    if (formatted.length >= 15) return "hero-amt-sm";
+    if (formatted.length >= 12) return "hero-amt-md";
+    return "";
+}

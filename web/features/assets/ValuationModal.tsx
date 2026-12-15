@@ -20,6 +20,7 @@ export function ValuationModal({
     const [valuedAt, setValuedAt] = useState(today());
     const [note, setNote] = useState("");
     const [history, setHistory] = useState<AssetValuation[]>([]);
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -63,12 +64,12 @@ export function ValuationModal({
     }
 
     async function removeVal(valId: string) {
-        if (!window.confirm("Hapus catatan valuasi nilai pasar ini?")) return;
         setBusy(true);
         setError("");
         try {
             await del(`/accounts/${account.id}/valuations/${valId}`);
             setHistory(prev => prev.filter(v => v.id !== valId));
+            setConfirmDeleteId(null);
             onDone("Riwayat valuasi aset dihapus.");
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal menghapus valuasi.");
@@ -136,15 +137,38 @@ export function ValuationModal({
                                         {v.note ? ` · ${v.note}` : ""}
                                     </small>
                                 </span>
-                                <button
-                                    type="button"
-                                    className="icon-btn sm-icon"
-                                    disabled={busy}
-                                    title="Hapus valuasi"
-                                    onClick={() => removeVal(v.id)}
-                                >
-                                    <Trash2 size={14} />
-                                </button>
+                                {confirmDeleteId === v.id ? (
+                                    <div className="inline-confirm-row">
+                                        <span className="inline-confirm-label">Hapus?</span>
+                                        <button
+                                            type="button"
+                                            className="btn sm"
+                                            disabled={busy}
+                                            onClick={() => setConfirmDeleteId(null)}
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn sm danger"
+                                            disabled={busy}
+                                            onClick={() => removeVal(v.id)}
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="icon-btn sm-icon"
+                                        disabled={busy}
+                                        title="Hapus valuasi"
+                                        aria-label="Hapus valuasi"
+                                        onClick={() => setConfirmDeleteId(v.id)}
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                )}
                             </div>
                         ))}
                     </div>

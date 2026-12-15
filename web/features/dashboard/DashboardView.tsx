@@ -2,7 +2,7 @@
 import { ArrowRight, ReceiptText, Sparkles } from "lucide-react";
 import { BalancePrivacyToggle, EmptyState, TxList } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Data, type SmartInsight, type Transaction, money } from "../../lib/domain";
+import { type Data, type SmartInsight, type Transaction, heroAmountClass, money } from "../../lib/domain";
 import { SmartInsightStrip } from "./SmartInsightStrip";
 
 export function DashboardView({
@@ -33,12 +33,7 @@ export function DashboardView({
     const heroLabel = hasAllocationOrBills ? "Uang Siap Pakai" : "Total Kas Likuid";
     const heroBalance = wealth ? (hasAllocationOrBills ? wealth.free_liquid_balance : wealth.liquid_balance) : 0;
     const heroFormatted = fmtBalance(heroBalance);
-    const heroSizeClass =
-        !hideBalances && heroFormatted.length >= 15
-            ? "hero-amt-sm"
-            : !hideBalances && heroFormatted.length >= 12
-              ? "hero-amt-md"
-              : "";
+    const heroSizeClass = heroAmountClass(heroFormatted, hideBalances);
 
     const showSafeDaily = !!pacing && pacing.allowance_basis !== "none";
     const totalFlow = Math.max(1, Math.max(0, s.income) + Math.max(0, s.expense));

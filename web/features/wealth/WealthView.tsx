@@ -1,8 +1,7 @@
 "use client";
-import type { Account, Data } from "../../lib/domain";
 import { BalancePrivacyToggle } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { money } from "../../lib/domain";
+import { type Account, type Data, heroAmountClass, money } from "../../lib/domain";
 import { AccountsSection } from "../dashboard/AccountsSection";
 
 /** Dompet page: liquid wallets only (assets, savings and bills have their own menus). */
@@ -23,8 +22,9 @@ export function WealthView({
     onFilterAccount: (accId: string) => void;
     onOpenAssets: () => void;
 }) {
-    const { fmtBalance } = usePrivacy();
+    const { hideBalances, fmtBalance } = usePrivacy();
     const wealth = data.wealth_overview;
+    const heroFormatted = wealth ? fmtBalance(wealth.liquid_balance) : "";
 
     return (
         <div className="stack" style={{ gap: 20 }}>
@@ -36,7 +36,7 @@ export function WealthView({
                                 <p className="hero-eyebrow">Kas Likuid</p>
                                 <BalancePrivacyToggle variant="hero" />
                             </div>
-                            <h2>{fmtBalance(wealth.liquid_balance)}</h2>
+                            <h2 className={heroAmountClass(heroFormatted, hideBalances)}>{heroFormatted}</h2>
                         </div>
                         <button type="button" className="hero-safe-pill" onClick={onOpenAssets}>
                             Kekayaan bersih {fmtBalance(wealth.net_worth)} →
@@ -49,7 +49,7 @@ export function WealthView({
                         </div>
                         <div className="hero-cf-item">
                             <span>Amplop Tabungan</span>
-                            <strong>{money(wealth.reserved_balance)}</strong>
+                            <strong>{fmtBalance(wealth.reserved_balance)}</strong>
                         </div>
                         <div className="hero-cf-item">
                             <span>Tagihan Bulan Ini</span>

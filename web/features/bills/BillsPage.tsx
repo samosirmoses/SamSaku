@@ -1,8 +1,8 @@
 "use client";
 import { CalendarClock, Check, ChevronRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ErrorNote } from "../../components/ui";
-import { type Data, type RecurringBill, money, shortDate } from "../../lib/domain";
+import { EmptyState, ErrorNote } from "../../components/ui";
+import { type Data, type RecurringBill, heroAmountClass, money, shortDate } from "../../lib/domain";
 import { BillFormModal } from "../budgets/BillFormModal";
 import { BillPayModal } from "../budgets/BillPayModal";
 import { BILL_GROUP_LABELS, type BillGroupKey, FREQ_LABEL, dueLabel, groupBills } from "./billGroups";
@@ -27,6 +27,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
     const paid = ov?.paid_cycle ?? 0;
     const cycleTotal = unpaid + paid;
     const paidPct = cycleTotal > 0 ? Math.round((100 * paid) / cycleTotal) : 0;
+    const heroFormatted = money(ov?.monthly_equivalent_total ?? 0);
 
     function pay(b: RecurringBill) {
         if (!actions.quickPay(b)) setPayBill(b);
@@ -38,7 +39,7 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
                 <div className="clean-hero-main">
                     <div className="hero-balance-col">
                         <p className="hero-eyebrow">Total tagihan per bulan</p>
-                        <h2>{money(ov?.monthly_equivalent_total ?? 0)}</h2>
+                        <h2 className={heroAmountClass(heroFormatted)}>{heroFormatted}</h2>
                     </div>
                     <button type="button" className="hero-safe-pill" onClick={() => setFormBill(null)}>
                         <Plus size={14} /> Tagihan baru
@@ -71,15 +72,15 @@ export function BillsPage({ data, onDone }: { data: Data; onDone: (msg?: string)
             <ErrorNote message={actions.error} />
 
             {bills.length === 0 && (
-                <section className="card empty-hint-box">
-                    <CalendarClock size={22} />
-                    <p className="empty" style={{ margin: 0 }}>
-                        Belum ada tagihan. Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total kewajiban
-                        bulanan dan sisa uang bebas selalu akurat.
-                    </p>
-                    <button type="button" className="btn primary sm" onClick={() => setFormBill(null)}>
-                        <Plus size={14} /> Tambah tagihan
-                    </button>
+                <section className="card">
+                    <EmptyState
+                        compact
+                        icon={<CalendarClock size={20} />}
+                        title="Belum ada tagihan"
+                        description="Tambahkan listrik, internet, langganan, kos, atau cicilan supaya total kewajiban bulanan dan sisa uang bebas selalu akurat."
+                        actionLabel="Tambah tagihan"
+                        onAction={() => setFormBill(null)}
+                    />
                 </section>
             )}
 

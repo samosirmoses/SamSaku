@@ -4,6 +4,16 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Penyempurnaan UI/UX produksi PWA (R1–R5)
+
+- **Input Transaksi, Transfer, & Scan Struk (`EntryForm.tsx`, `EntryTransferFields.tsx`, `EntryReceiptCard.tsx`, `useReceiptAutoFill.ts`, `entry.css`):** Menambahkan pemilih tanggal pada mode **Transfer**, merapikan pemilih dompet asal/tujuan & biaya admin agar nyaman di layar `360px` tanpa *card sprawl* dan tanpa mengekspos saldo berulang, mengekstrak `EntryReceiptCard` sebagai CTA `autoScan` yang andal di iOS/Safari (pratinjau foto, status AI, tombol `<label>` langsung ke input berkas, serta pilihan kandidat total), mengganti sizer nominal lintas browser tanpa `style` inline di `EntryForm` dan `CategoryGridSheet`, serta menghapus kode mati v3 (`EntryHeaderControls.tsx`, `EntryAmountBox.tsx`, `EntryStandardFields.tsx`, `CategoryPicker.tsx`).
+- **Perbaikan Cascade Cashflow Bridge (`web/styles/health.css`):** Menghapus reset `background: transparent` dan `padding: 0` pada `.bridge-stat-btn` agar kartu interaktif *Uang Masuk* di Analisa → Siklus Ini tetap mempertahankan permukaan `--paper-subtle` dan *padding* dari `.bridge-stat`.
+- **Privasi Saldo, Konfirmasi Inline, & Sheet Detail Dompet/Target (`GoalsPanel.tsx`, `GoalDetailSheet.tsx`, `AccountsSection.tsx`, `AccountDetailSheet.tsx`, `WealthView.tsx`, `ValuationModal.tsx`, `SchemeManageTab.tsx`, `MerchantRulesPanel.tsx`):** Menutup kebocoran saldo amplop/tersisih (`fmtBalance`) dan memformat tanggal target (`shortDate`), mengganti seluruh `window.confirm()` dengan konfirmasi inline tenang, menghilangkan *box-in-a-box* serta 4 tombol aksi sebaris pada daftar dompet dan target tabungan dengan *sheet* detail terpadu (`AccountDetailSheet`, `GoalDetailSheet`).
+- **Auto-Scaling Hero Halaman Sekunder (`web/lib/format.ts`, `web/tests/hero-scaling.test.ts`):** Mengekstrak helper `heroAmountClass` (re-ekspor via `domain.ts`) dan menerapkannya pada `DashboardView`, `WealthView`, `AssetsPage`, `SavingsPage`, dan `BillsPage` agar nominal panjang tidak terpotong.
+- **Tokenisasi CSS, Target Sentuh 44 px, & Penyederhanaan Transaksi (`tokens.css`, `base.css`, `components.css`, `pages.css`, `v4.css`, `TransactionsToolbar.tsx`, `CalendarLedgerView.tsx`, `EmptyState`):** Menghilangkan warna *Tailwind Slate*, variabel tak terdefinisi, dan *hardcoded hex* di CSS fitur ke token tema terang/gelap (`--danger-*`, `--badge-warn-*`, `--hero-*`, `--shadow-ink`, `--print-*`), memperbesar target sentuh mobile `<= 768px` menjadi minimal `44 × 44 px`, menyeragamkan `<EmptyState>` di 7 komponen, memindahkan `Siklus Ini | Semua Waktu` ke laci filter `TransactionsToolbar`, dan menyederhanakan aksi kalender menjadi `+ Catat` dan `Struk`.
+
+---
+
 ## [Belum dirilis] — Pesan agen tim AI lebih rapi & mudah dibaca
 
 - **Format seragam untuk PO:** komentar QA, CI gagal, rencana Planner, tiket dibuat, klaim/QA macet, dan penutupan tiket kini dimulai dengan judul status (✅/❌/🛑/⚠️) dan kutipan **Langkah Anda**, lalu tabel pemeriksaan dan temuan bernomor (*Masalah* / *Perbaikan* terpisah); saran opsional (NIT), rincian tiket, dan catatan BA dilipat.

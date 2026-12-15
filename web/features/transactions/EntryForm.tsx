@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Calculator, CalendarClock, CalendarDays, Camera, Check, Grid2x2, MoreHorizontal, Plus, RotateCcw, Wallet as WalletIco, Zap } from "lucide-react";
 import { CatIcon, ErrorNote } from "../../components/ui";
 import { del, get, isNetworkOfflineError, post, postWithHeaders, put } from "../../lib/api";
@@ -14,6 +14,7 @@ import { EntryNumpad } from "./EntryNumpad";
 import { EntryOptionsSheet } from "./EntryOptionsSheet";
 import { BudgetHint } from "../budgets/BudgetHint";
 import { EntryQuickTextBar } from "./EntryQuickTextBar";
+import { EntryReceiptCard } from "./EntryReceiptCard";
 import { EntryTransferFields } from "./EntryTransferFields";
 import {
     buildTransactionPayload, computeAfterBalance, extractEditableSplits, resolveEntryDefaults, shiftIsoDays,
@@ -24,11 +25,7 @@ import { useReceiptAutoFill } from "./useReceiptAutoFill";
 
 const toErr = (e: unknown) => (e instanceof Error ? e.message : "Gagal menyimpan perubahan.");
 
-type EntryInitial = {
-    description?: string; amount?: number; date?: string; kind?: Transaction["kind"];
-    account_id?: string; to_account_id?: string; category_id?: string; fee?: number;
-};
-
+type EntryInitial = { description?: string; amount?: number; date?: string; kind?: Transaction["kind"]; account_id?: string; to_account_id?: string; category_id?: string; fee?: number; };
 type EntryFormProps = {
     data: Data; onDone: () => void; onDeleted?: () => void; onSavedKeepOpen?: () => void;
     onQueueOffline?: (id: string, payload: Record<string, unknown>) => Promise<void>;
@@ -72,14 +69,15 @@ export function EntryForm({
     const amountInputRef = useRef<HTMLInputElement>(null);
     const sourceRef = useRef("");
     const keepOpenAfterSubmit = useRef(false);
+    const receiptInputId = useId();
 
     const { numpadOpen, setNumpadOpen, isTouch, calcState, calcExpr, handleNumpadKey, commitBeforeSubmit } = useEntryCalculator({
         amount, autoOpenMobile: !tx && !autoScan && !submitPath, amountInputRef, onAmountChange: setAmount,
     });
 
-    const { scanning, usedScan, scanInfo, fileInputRef, handleReceiptFile, resetScan } = useReceiptAutoFill({
+    const { scanning, usedScan, scanInfo, receiptPreviewUrl, amountOptions, fileInputRef, triggerPicker, handleReceiptFile, resetScan } = useReceiptAutoFill({
         accounts: data.accounts, categories, transactions: data.transactions, categoryHints: data.category_hints || [],
-        accountId, toAccountId, initialFile,
+        accountId, toAccountId, initialFile, autoScan, disabled: busy,
         onDetectedKind: setKind, onAmount: setAmount, onDate: setTxDate, onDescription: setDescription,
         onAccountId: setAccountId, onToAccountId: setToAccountId, onFee: setFee,
         onSplitOff: () => setSplit(false), onCategorySuggested: setCatId,
@@ -89,12 +87,11 @@ export function EntryForm({
     useEffect(() => { setCategories(data.categories); }, [data.categories]);
 
     useEffect(() => {
+        if (kind !== "refund") return;
         let active = true;
-        if (kind === "refund") {
-            get<Transaction[]>("/transactions?kind=expense&limit=200")
-                .then(rows => { if (active) setExpenses(rows.filter(t => t.kind === "expense" && t.id !== tx?.id)); })
-                .catch(() => {});
-        }
+        get<Transaction[]>("/transactions?kind=expense&limit=200")
+            .then(rows => { if (active) setExpenses(rows.filter(t => t.kind === "expense" && t.id !== tx?.id)); })
+            .catch(() => {});
         return () => { active = false; };
     }, [kind, tx?.id]);
 
@@ -179,24 +176,14 @@ export function EntryForm({
                 setSavedFlash(queuedOffline ? `Disimpan offline (${money(built.numAmount)}). Lanjut catat!` : `Tersimpan (${money(built.numAmount)}). Lanjut catat!`);
                 if (!queuedOffline) onSavedKeepOpen?.();
             } else onDone();
-        } catch (err) {
-            setError(toErr(err));
-        } finally {
-            setBusy(false);
-        }
+        } catch (err) { setError(toErr(err)); } finally { setBusy(false); }
     }
 
     async function removeTx() {
         if (!tx) return;
         setBusy(true); setError("");
-        try {
-            await del("/transactions/" + tx.id);
-            if (onDeleted) onDeleted(); else onDone();
-        } catch (err) {
-            setError(toErr(err));
-        } finally {
-            setBusy(false);
-        }
+        try { await del("/transactions/" + tx.id); if (onDeleted) onDeleted(); else onDone(); }
+        catch (err) { setError(toErr(err)); } finally { setBusy(false); }
     }
 
     if (!data.accounts.length) return <p className="empty">Buat dompet terlebih dahulu di tab Dompet.</p>;
@@ -219,11 +206,13 @@ export function EntryForm({
     const formattedAmount = formatDots(amount);
     const amountSizeClass =
         formattedAmount.length >= 14 ? " amt-sm" : formattedAmount.length >= 11 ? " amt-md" : "";
+    const showReceiptCard =
+        autoScan || scanning || usedScan || !!receiptPreviewUrl || amountOptions.length > 1;
 
     return (
         <>
             <form className={"form quick-entry-form" + (numpadOpen ? " numpad-open" : "")} onSubmit={submit}>
-                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleReceiptFile} />
+                <input ref={fileInputRef} id={receiptInputId} type="file" accept="image/*" className="sr-only" disabled={scanning || busy} onChange={handleReceiptFile} />
 
                 {kind === "refund" ? (
                     <div className="refund-mode-banner">
@@ -244,7 +233,7 @@ export function EntryForm({
                         {!tx && !submitPath && (
                             <div className="entry-v4-tools">
                                 <button type="button" className={"icon-btn" + (numpadOpen ? " active-icon" : "")} title="Kalkulator angka" aria-label="Buka atau tutup kalkulator" onClick={() => { setNumpadOpen(v => !v); setQuickTextOpen(false); }}><Calculator size={17} /></button>
-                                <button type="button" className="icon-btn" title="Scan struk AI" aria-label="Scan struk AI" disabled={scanning} onClick={() => fileInputRef.current?.click()}><Camera size={17} /></button>
+                                <button type="button" className="icon-btn" title="Scan struk AI" aria-label="Scan struk AI" disabled={scanning || busy} onClick={triggerPicker}><Camera size={17} /></button>
                                 <button type="button" className={"icon-btn" + (quickTextOpen ? " active-icon" : "")} title="Ketik kalimat cepat" aria-label="Ketik kalimat cepat" onClick={() => { setQuickTextOpen(v => !v); setNumpadOpen(false); }}><Zap size={17} /></button>
                             </div>
                         )}
@@ -257,6 +246,11 @@ export function EntryForm({
                         todayIso={todayIso} onApply={applyQuickParse} onClose={() => setQuickTextOpen(false)} />
                 )}
 
+                {showReceiptCard && (
+                    <EntryReceiptCard inputId={receiptInputId} scanning={scanning} usedScan={usedScan} scanInfo={scanInfo}
+                        receiptPreviewUrl={receiptPreviewUrl} amountOptions={amountOptions} numAmount={numAmount} disabled={busy}
+                        onPickAmount={val => { setAmount(String(val)); setError(""); }} />
+                )}
 
                 <div className="entry-v4-amount-stage">
                     <div
@@ -268,19 +262,12 @@ export function EntryForm({
                         }}
                     >
                         <span className="entry-v4-currency" aria-hidden="true">Rp</span>
-                        <input
-                            ref={amountInputRef}
-                            type="text"
-                            className="entry-v4-amount-input"
-                            inputMode={numpadOpen ? "none" : "numeric"}
-                            readOnly={numpadOpen && isTouch}
-                            value={formattedAmount}
-                            size={Math.max(1, formattedAmount.length || 1)}
-                            style={{ width: `${Math.max(1, formattedAmount.length || 1) + 0.6}ch` }}
-                            onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
-                            placeholder="0"
-                            aria-label="Nominal transaksi"
-                        />
+                        <span className="entry-v4-amount-sizer" data-value={formattedAmount || "0"}>
+                            <input ref={amountInputRef} type="text" className="entry-v4-amount-input"
+                                inputMode={numpadOpen ? "none" : "numeric"} readOnly={numpadOpen && isTouch}
+                                value={formattedAmount} onChange={e => setAmount(e.target.value.replace(/\D/g, ""))}
+                                placeholder="0" aria-label="Nominal transaksi" />
+                        </span>
                     </div>
                     <small className={"entry-v4-status-line" + (savedFlash && !calcExpr ? " ok" : "")} aria-live="polite">
                         {savedFlash && !calcExpr && <Check size={13} aria-hidden="true" />}
@@ -298,34 +285,37 @@ export function EntryForm({
                         }} placeholder="Catatan singkat (misal: Kopi pagi, Bensin…)" />
                 </div>
 
+                <div className="entry-v4-pills">
+                    {kind !== "transfer" && (
+                        <label className="entry-v4-pill" title="Pilih dompet">
+                            <WalletIco size={14} />
+                            <span className="entry-v4-pill-text">{activeAcc?.name || "Dompet"}</span>
+                            <select value={accountId} onChange={e => setAccountId(e.target.value)} aria-label="Dompet">
+                                {data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                            </select>
+                        </label>
+                    )}
+                    <label className="entry-v4-pill" title="Pilih tanggal">
+                        <CalendarDays size={14} />
+                        <span>{dateLabel}</span>
+                        <input type="date" value={txDate} onChange={e => e.target.value && setTxDate(e.target.value)} aria-label="Tanggal transaksi" />
+                    </label>
+                    {kind !== "transfer" && (
+                        <button type="button" className="entry-v4-pill" onClick={() => setOptionsOpen(true)} aria-label="Opsi lanjutan">
+                            {recurring && kind === "expense" ? <CalendarClock size={15} /> : <MoreHorizontal size={15} />}
+                            <span>{recurring && kind === "expense" ? `Rutin ${BILL_FREQUENCY_LABELS[recurring].toLowerCase()}` : split ? "Split aktif" : "Opsi"}</span>
+                        </button>
+                    )}
+                </div>
+
                 {kind === "transfer" ? (
                     <EntryTransferFields accounts={data.accounts} accountId={accountId} toAccountId={toAccountId}
                         fee={fee} numAmount={numAmount} numFee={numFee} editingTx={tx} showBalances={showBalances}
                         onAccountId={setAccountId} onToAccountId={setToAccountId} onFee={setFee} />
                 ) : (
                     <>
-                        <div className="entry-v4-pills">
-                            <label className="entry-v4-pill" title="Pilih dompet">
-                                <WalletIco size={14} />
-                                <span className="entry-v4-pill-text">{activeAcc?.name || "Dompet"}</span>
-                                <select value={accountId} onChange={e => setAccountId(e.target.value)} aria-label="Dompet">
-                                    {data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                </select>
-                            </label>
-                            <label className="entry-v4-pill" title="Pilih tanggal">
-                                <CalendarDays size={14} />
-                                <span>{dateLabel}</span>
-                                <input type="date" value={txDate} onChange={e => e.target.value && setTxDate(e.target.value)} aria-label="Tanggal transaksi" />
-                            </label>
-                            <button type="button" className="entry-v4-pill" onClick={() => setOptionsOpen(true)} aria-label="Opsi lanjutan">
-                                {recurring && kind === "expense" ? <CalendarClock size={15} /> : <MoreHorizontal size={15} />}
-                                <span>{recurring && kind === "expense" ? `Rutin ${BILL_FREQUENCY_LABELS[recurring].toLowerCase()}` : split ? "Split aktif" : "Opsi"}</span>
-                            </button>
-                        </div>
-
                         {kind === "refund" ? (
-                            <select value={originalId} onChange={e => setOriginalId(e.target.value)} required
-                                style={{ minHeight: 44, borderRadius: 12, border: "1px solid var(--line)", padding: "0 12px", background: "var(--paper-subtle)", color: "var(--ink)" }}>
+                            <select className="entry-refund-select" value={originalId} onChange={e => setOriginalId(e.target.value)} required>
                                 <option value="">Pilih transaksi pengeluaran asal…</option>
                                 {expenses.map(t => <option key={t.id} value={t.id}>{t.date} · {t.description || "Pengeluaran"} · {money(t.amount)}</option>)}
                             </select>

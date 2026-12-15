@@ -77,6 +77,7 @@ export function TransactionsToolbar({
     onClearFilters: () => void;
 }) {
     const activeFilterCount =
+        (scope === "all" ? 1 : 0) +
         (filter ? 1 : 0) +
         (accountFilter ? 1 : 0) +
         (kindFilter ? 1 : 0) +
@@ -169,26 +170,6 @@ export function TransactionsToolbar({
                             )}
                         </label>
 
-                        <div className="segmented-pills scope-toggle" role="group" aria-label="Cakupan pencarian">
-                            <button
-                                type="button"
-                                className={scope === "cycle" ? "active" : ""}
-                                onClick={() => setScope("cycle")}
-                            >
-                                Siklus Ini
-                            </button>
-                            <button
-                                type="button"
-                                className={scope === "all" ? "active" : ""}
-                                onClick={() => {
-                                    setScope("all");
-                                    if (view !== "daily") setView("daily");
-                                }}
-                            >
-                                Semua Waktu
-                            </button>
-                        </div>
-
                         <button
                             type="button"
                             className={"btn filter-toggle-btn " + (filterOpen || activeFilterCount > 0 ? "active" : "")}
@@ -201,6 +182,15 @@ export function TransactionsToolbar({
 
                     {!filterOpen && activeFilterCount > 0 && (
                         <div className="active-filters-strip">
+                            {scope === "all" && (
+                                <button
+                                    type="button"
+                                    className="filter-pill active"
+                                    onClick={() => setScope("cycle")}
+                                >
+                                    Semua Waktu <X size={12} />
+                                </button>
+                            )}
                             {activeAccountObj && (
                                 <button
                                     type="button"
@@ -233,7 +223,14 @@ export function TransactionsToolbar({
                                     {maxAmount ? money(Number(maxAmount)) : "∞"} <X size={12} />
                                 </button>
                             )}
-                            <button type="button" className="text-btn sm" onClick={onClearFilters}>
+                            <button
+                                type="button"
+                                className="text-btn sm"
+                                onClick={() => {
+                                    onClearFilters();
+                                    setScope("cycle");
+                                }}
+                            >
                                 Reset semua
                             </button>
                         </div>
@@ -241,6 +238,29 @@ export function TransactionsToolbar({
 
                     {filterOpen && (
                         <div className="filter-drawer">
+                            <div className="filter-drawer-group">
+                                <small className="filter-drawer-label">Cakupan Waktu</small>
+                                <div className="segmented-pills scope-toggle" role="group" aria-label="Cakupan pencarian">
+                                    <button
+                                        type="button"
+                                        className={scope === "cycle" ? "active" : ""}
+                                        onClick={() => setScope("cycle")}
+                                    >
+                                        Siklus Ini
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={scope === "all" ? "active" : ""}
+                                        onClick={() => {
+                                            setScope("all");
+                                            if (view !== "daily") setView("daily");
+                                        }}
+                                    >
+                                        Semua Waktu
+                                    </button>
+                                </div>
+                            </div>
+
                             <div className="filter-drawer-group">
                                 <small className="filter-drawer-label">Dompet</small>
                                 <div className="quick-filter-pills wrap">
@@ -323,7 +343,14 @@ export function TransactionsToolbar({
 
                             {activeFilterCount > 0 && (
                                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                                    <button type="button" className="text-btn sm" onClick={onClearFilters}>
+                                    <button
+                                        type="button"
+                                        className="text-btn sm"
+                                        onClick={() => {
+                                            onClearFilters();
+                                            setScope("cycle");
+                                        }}
+                                    >
                                         Reset semua filter
                                     </button>
                                 </div>
@@ -341,11 +368,9 @@ export function TransactionsToolbar({
                                 </>
                             )}
                         </span>
-                        <span className="summary-dot">·</span>
                         <span>
                             Masuk <strong className="income">+{money(filteredIncome)}</strong>
                         </span>
-                        <span className="summary-dot">·</span>
                         <span>
                             Keluar{" "}
                             <strong className={filteredExpense < 0 ? "income" : "expense-amt"}>
@@ -354,7 +379,6 @@ export function TransactionsToolbar({
                                     : `−${money(filteredExpense)}`}
                             </strong>
                         </span>
-                        <span className="summary-dot">·</span>
                         <span>
                             Selisih{" "}
                             <strong className={filteredIncome - filteredExpense >= 0 ? "income" : "expense-amt"}>

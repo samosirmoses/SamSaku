@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, TrendingUp } from "lucide-react";
-import { BalancePrivacyToggle, WalletIcon } from "../../components/ui";
+import { BalancePrivacyToggle, EmptyState, WalletIcon } from "../../components/ui";
 import { usePrivacy } from "../../hooks/usePrivacy";
-import { type Account, type Data, accountKindLabels, isAssetAccount, shortDate } from "../../lib/domain";
+import { type Account, type Data, accountKindLabels, heroAmountClass, isAssetAccount, shortDate } from "../../lib/domain";
 import { ValuationModal } from "./ValuationModal";
 
 /** Aset & Investasi: dedicated page with explicit Buy / Sell / Update-value actions per asset. */
@@ -22,7 +22,7 @@ export function AssetsPage({
     onEditAccount: (a: Account) => void;
     onDone: (msg?: string) => void;
 }) {
-    const { fmtBalance } = usePrivacy();
+    const { hideBalances, fmtBalance } = usePrivacy();
     const [valuing, setValuing] = useState<Account | null>(null);
     const wealth = data.wealth_overview;
     const assets = data.accounts.filter(a => isAssetAccount(a));
@@ -30,6 +30,7 @@ export function AssetsPage({
     const cost = wealth?.asset_cost_basis ?? 0;
     const gainPct = cost > 0 ? Math.round((gain * 1000) / cost) / 10 : 0;
     const sharePct = wealth && wealth.net_worth > 0 ? Math.round((100 * wealth.asset_balance) / wealth.net_worth) : 0;
+    const heroFormatted = fmtBalance(wealth?.asset_balance ?? 0);
 
     return (
         <div className="stack" style={{ gap: 20 }}>
@@ -40,7 +41,7 @@ export function AssetsPage({
                             <p className="hero-eyebrow">Nilai Aset &amp; Investasi</p>
                             <BalancePrivacyToggle variant="hero" />
                         </div>
-                        <h2>{fmtBalance(wealth?.asset_balance ?? 0)}</h2>
+                        <h2 className={heroAmountClass(heroFormatted, hideBalances)}>{heroFormatted}</h2>
                     </div>
                     <button type="button" className="hero-safe-pill" onClick={() => onBuy()}>
                         <Plus size={14} /> Beli / Top-up
@@ -130,16 +131,14 @@ export function AssetsPage({
                         })}
                     </div>
                 ) : (
-                    <div className="empty-hint-box">
-                        <TrendingUp size={22} />
-                        <p className="empty" style={{ margin: 0 }}>
-                            Belum ada aset. Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian
-                            dengan tombol Beli agar kekayaan bersih terlacak.
-                        </p>
-                        <button type="button" className="btn primary sm" onClick={onAddAsset}>
-                            <Plus size={14} /> Tambah aset pertama
-                        </button>
-                    </div>
+                    <EmptyState
+                        compact
+                        icon={<TrendingUp size={20} />}
+                        title="Belum ada aset"
+                        description="Tambahkan reksa dana, emas, saham, atau deposito, lalu catat pembelian dengan tombol Beli agar kekayaan bersih terlacak."
+                        actionLabel="Tambah aset pertama"
+                        onAction={onAddAsset}
+                    />
                 )}
             </section>
 

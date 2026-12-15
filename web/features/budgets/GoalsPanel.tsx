@@ -1,10 +1,12 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { ErrorNote, Field, Modal } from "../../components/ui";
+import { ChevronRight, Plus, Sparkles, Target } from "lucide-react";
+import { EmptyState, ErrorNote, Field, Modal } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { del, patch, post } from "../../lib/api";
-import { type Data, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
+import { type Data, type Goal, formatDots, money, parseDigits, shortDate } from "../../lib/domain";
 import { GoalActionModal } from "./GoalActionModal";
+import { GoalDetailSheet } from "./GoalDetailSheet";
 import { SchemeWizardModal } from "./SchemeWizardModal";
 
 export function GoalsPanel({
@@ -14,7 +16,9 @@ export function GoalsPanel({
     data: Data;
     onDone: (msg?: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const goals = data.goals || [];
+    const [detailGoalId, setDetailGoalId] = useState<string | null>(null);
     const [formModal, setFormModal] = useState<{ mode: "create" | "edit"; goal?: Goal } | null>(null);
     const [transferModal, setTransferModal] = useState<{ goal: Goal; mode: "allocate" | "release" } | null>(null);
     const [schemeOpen, setSchemeOpen] = useState(false);
@@ -24,6 +28,8 @@ export function GoalsPanel({
     const [targetDate, setTargetDate] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+
+    const detailGoal = goals.find(g => g.id === detailGoalId) || null;
 
     function openCreate() {
         setName("");
@@ -75,17 +81,16 @@ export function GoalsPanel({
         }
     }
 
-    async function removeGoal(goal: Goal) {
-        if (!window.confirm(`Hapus target "${goal.name}"? Dana amplop langsung akan dikembalikan ke saldo bebas.`)) {
-            return;
-        }
+    async function removeGoal(goal: Goal): Promise<boolean> {
         setBusy(true);
         setError("");
         try {
             await del("/goals/" + goal.id);
             onDone(`Target ${goal.name} dihapus.`);
+            return true;
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal menghapus tujuan.");
+            return false;
         } finally {
             setBusy(false);
         }
@@ -110,7 +115,7 @@ export function GoalsPanel({
                 </div>
             </div>
 
-            <ErrorNote message={!formModal ? error : ""} />
+            <ErrorNote message={!formModal && !detailGoal ? error : ""} />
 
             {goals.length ? (
                 <div className="flat-list">
@@ -118,77 +123,84 @@ export function GoalsPanel({
                         const pct = g.percent ?? (g.target > 0 ? Math.min(100, Math.round((100 * g.reserved) / g.target)) : 0);
                         return (
                             <div key={g.id} className="flat-row budget-flat-row">
-                                <div className="budget-row-top">
-                                    <div>
-                                        <strong>{g.name}</strong>
-                                        <small className="muted" style={{ display: "block" }}>
-                                            Terkumpul <b>{money(g.reserved)}</b> dari <b>{money(g.target)}</b> ({pct}%)
-                                            {g.target_date ? ` · Target ${g.target_date}` : ""}
-                                            {g.monthly_suggestion ? ` · Saran ${money(g.monthly_suggestion)}/bln` : ""}
-                                        </small>
-                                    </div>
-                                    <div className="btns">
-                                        <button
-                                            type="button"
-                                            className="btn sm"
-                                            disabled={busy}
-                                            onClick={() => setTransferModal({ goal: g, mode: "allocate" })}
-                                        >
-                                            <ArrowDownLeft size={13} /> Sisihkan
-                                        </button>
-                                        {g.reserved > 0 && (
-                                            <button
-                                                type="button"
-                                                className="btn sm"
-                                                disabled={busy}
-                                                onClick={() => setTransferModal({ goal: g, mode: "release" })}
-                                            >
-                                                <ArrowUpRight size={13} /> Tarik
-                                            </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            className="icon-btn sm-icon"
-                                            title={`Ubah target ${g.name}`}
-                                            disabled={busy}
-                                            onClick={() => openEdit(g)}
-                                        >
-                                            <Pencil size={14} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="icon-btn sm-icon"
-                                            title={`Hapus target ${g.name}`}
-                                            disabled={busy}
-                                            onClick={() => removeGoal(g)}
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="bar-line">
-                                    <span className="bar-track" style={{ height: 7 }}>
-                                        <span className="bar bar-safe" style={{ width: Math.max(2, pct) + "%" }} />
-                                    </span>
-                                </div>
-                                {g.allocations && g.allocations.length > 0 && (
-                                    <div className="review-parsed-tags">
-                                        {g.allocations.map(al => (
-                                            <span key={al.account_id} className="tx-split-pill">
-                                                {al.account_name}: {money(al.amount)}
+                                <button
+                                    type="button"
+                                    className="wallet-row-btn"
+                                    onClick={() => {
+                                        setError("");
+                                        setDetailGoalId(g.id);
+                                    }}
+                                    aria-label={`Detail target ${g.name}`}
+                                >
+                                    <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 6 }}>
+                                        <div className="budget-row-top">
+                                            <div style={{ minWidth: 0 }}>
+                                                <strong>{g.name}</strong>
+                                                <small className="muted" style={{ display: "block" }}>
+                                                    Terkumpul <b>{fmtBalance(g.reserved)}</b> dari <b>{money(g.target)}</b> ({pct}%)
+                                                    {g.target_date ? ` · Target ${shortDate(g.target_date)}` : ""}
+                                                    {g.monthly_suggestion ? ` · Saran ${money(g.monthly_suggestion)}/bln` : ""}
+                                                </small>
+                                            </div>
+                                            <ChevronRight size={15} className="muted" aria-hidden="true" />
+                                        </div>
+                                        <div className="bar-line">
+                                            <span className="bar-track" style={{ height: 7 }}>
+                                                <span className="bar bar-safe" style={{ width: Math.max(2, pct) + "%" }} />
                                             </span>
-                                        ))}
+                                        </div>
+                                        {g.allocations && g.allocations.length > 0 && (
+                                            <div className="review-parsed-tags">
+                                                {g.allocations.map(al => (
+                                                    <span key={al.account_id} className="tx-split-pill">
+                                                        {al.account_name}: {fmtBalance(al.amount)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
+                                </button>
                             </div>
                         );
                     })}
                 </div>
             ) : (
-                <p className="empty">
-                    Belum ada target tabungan. Klik <b>+ Tambah Target</b> untuk mulai menyisihkan dana darurat atau
-                    rencana belanja besar.
-                </p>
+                <EmptyState
+                    compact
+                    icon={<Target size={20} />}
+                    title="Belum ada target tabungan"
+                    description="Mulai menyisihkan dana darurat atau rencana belanja besar ke amplop tabungan."
+                    actionLabel="Tambah Target"
+                    onAction={openCreate}
+                />
+            )}
+
+            {detailGoal && (
+                <GoalDetailSheet
+                    goal={detailGoal}
+                    busy={busy}
+                    error={error}
+                    onAllocate={() => {
+                        const targetGoal = detailGoal;
+                        setDetailGoalId(null);
+                        setTransferModal({ goal: targetGoal, mode: "allocate" });
+                    }}
+                    onRelease={() => {
+                        const targetGoal = detailGoal;
+                        setDetailGoalId(null);
+                        setTransferModal({ goal: targetGoal, mode: "release" });
+                    }}
+                    onEdit={() => {
+                        const targetGoal = detailGoal;
+                        setDetailGoalId(null);
+                        openEdit(targetGoal);
+                    }}
+                    onDelete={() => removeGoal(detailGoal)}
+                    onClose={() => {
+                        setError("");
+                        setDetailGoalId(null);
+                    }}
+                />
             )}
 
             {formModal && (

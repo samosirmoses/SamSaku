@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Field, Modal } from "../../components/ui";
+import { usePrivacy } from "../../hooks/usePrivacy";
 import { post } from "../../lib/api";
 import { type Account, type Goal, formatDots, money, parseDigits } from "../../lib/domain";
 
@@ -19,6 +20,7 @@ export function GoalActionModal({
     onClose: () => void;
     onDone: (msg: string) => void;
 }) {
+    const { fmtBalance } = usePrivacy();
     const isAllocate = mode === "allocate";
     const eligibleAccounts = isAllocate
         ? accounts.filter(a => a.balance != null && (a.free_balance ?? a.balance) > 0)
@@ -88,14 +90,14 @@ export function GoalActionModal({
                                       .filter(a => a.balance != null && (a.free_balance ?? a.balance) > 0)
                                       .map(a => (
                                           <option key={a.id} value={a.id}>
-                                              {a.name} · Bebas {money(a.free_balance ?? a.balance ?? 0)}
+                                              {a.name} · Bebas {fmtBalance(a.free_balance ?? a.balance ?? 0)}
                                           </option>
                                       ))
                                 : (goal.allocations || [])
                                       .filter(al => al.amount > 0)
                                       .map(al => (
                                           <option key={al.account_id} value={al.account_id}>
-                                              {al.account_name} · Tersimpan {money(al.amount)}
+                                              {al.account_name} · Tersimpan {fmtBalance(al.amount)}
                                           </option>
                                       ))}
                         </select>
@@ -103,7 +105,7 @@ export function GoalActionModal({
 
                     <div className="amount-hero-box">
                         <span className="amount-hero-label">
-                            {isAllocate ? "Nominal disisihkan" : "Nominal ditarik"} (maks {money(selectedAvailable)})
+                            {isAllocate ? "Nominal disisihkan" : "Nominal ditarik"} (maks {fmtBalance(selectedAvailable)})
                         </span>
                         <div className="amount-hero-input-row">
                             <span className="currency-prefix">Rp</span>
