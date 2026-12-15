@@ -321,7 +321,7 @@ def test_pwa_share_target_and_phase3_frontend_modularity():
 
     for rel in (
         "web/features/masters/MerchantRulesPanel.tsx",
-        "web/features/masters/MastersView.tsx",
+        "web/features/categories/CategoriesPage.tsx",
         "web/features/transactions/EntryForm.tsx",
         "web/features/transactions/useReceiptAutoFill.ts",
         "web/features/transactions/entryPayload.ts",

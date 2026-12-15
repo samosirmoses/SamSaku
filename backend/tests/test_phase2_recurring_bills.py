@@ -324,10 +324,10 @@ def test_recurring_bills_query_budget_and_anti_n_plus_1(monkeypatch):
 def test_phase2_frontend_modularity():
     repo_root = Path(__file__).resolve().parents[2]
     checked = [
-        repo_root / "web" / "features" / "budgets" / "BillsPanel.tsx",
+        repo_root / "web" / "features" / "bills" / "BillsPage.tsx",
         repo_root / "web" / "features" / "budgets" / "BillFormModal.tsx",
         repo_root / "web" / "features" / "budgets" / "BillPayModal.tsx",
-        repo_root / "web" / "features" / "budgets" / "BudgetsView.tsx",
+        repo_root / "web" / "features" / "budgets" / "BudgetsPage.tsx",
         repo_root / "web" / "features" / "dashboard" / "DashboardView.tsx",
     ]
     for path in checked:
