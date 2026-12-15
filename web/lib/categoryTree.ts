@@ -1,5 +1,5 @@
 /** Pure helpers for the category tree (max 3 levels). Mirrors backend services/categories.py. */
-import type { Category } from "./domain";
+import type { Category, Transaction } from "./domain";
 
 export const MAX_CATEGORY_DEPTH = 3;
 
@@ -114,4 +114,30 @@ export function eligibleParents(cats: Category[], kind: Category["kind"], selfId
 /** Sum a per-category amount map over a category and all its descendants. */
 export function rollup(cats: Category[], id: string, amounts: Map<string, number>): number {
     return [id, ...descendantIds(cats, id)].reduce((sum, cid) => sum + (amounts.get(cid) || 0), 0);
+}
+
+export const FILTER_UNCATEGORIZED = "__uncategorized__";
+export const FILTER_ADMIN_FEE = "__fee__";
+
+export function categoryIdMatches(t: Transaction, filterId: string, categories: Category[]): boolean {
+    if (!filterId) return true;
+    if (filterId === FILTER_UNCATEGORIZED) {
+        const nonFeeSplits = t.splits?.filter(s => s.role !== "fee") || [];
+        if (nonFeeSplits.length > 0) return nonFeeSplits.some(s => !s.category_id);
+        return !t.category_id && t.kind !== "transfer";
+    }
+    if (filterId === FILTER_ADMIN_FEE) {
+        return Boolean(t.splits?.some(s => s.role === "fee") || (t.kind === "transfer" && (t.fee || 0) > 0));
+    }
+    const allowedIds = new Set([filterId, ...descendantIds(categories, filterId)]);
+    if (t.splits?.length) {
+        return t.splits.some(s => s.role !== "fee" && !!s.category_id && allowedIds.has(s.category_id));
+    }
+    return !!t.category_id && allowedIds.has(t.category_id);
+}
+
+export function categoryFilterLabel(filterId: string, categories: Category[]): string {
+    if (filterId === FILTER_UNCATEGORIZED) return "Belum dikategorikan";
+    if (filterId === FILTER_ADMIN_FEE) return "Biaya admin";
+    return categories.find(c => c.id === filterId)?.name || filterId;
 }

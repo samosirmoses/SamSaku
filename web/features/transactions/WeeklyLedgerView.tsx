@@ -43,6 +43,7 @@ export function WeeklyLedgerView({
                             <button
                                 type="button"
                                 className="weekly-toggle"
+                                aria-expanded={isOpen}
                                 onClick={() => setOpenWeekIdx(isOpen ? null : idx)}
                             >
                                 {isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}

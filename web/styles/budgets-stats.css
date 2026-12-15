@@ -140,8 +140,22 @@
   color: var(--muted);
 }
 
+.segmented-pills button:hover:not(.active) {
+  color: var(--ink);
+}
+
+.segmented-pills button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .segmented-pills button.active {
   background: var(--pine);
+  color: var(--btn-fg);
+}
+
+.segmented-pills.is-glide > button.active {
+  background: transparent;
   color: var(--btn-fg);
 }
 

@@ -1,6 +1,8 @@
 "use client";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
+import { usePrivacy } from "../../hooks/usePrivacy";
+import { money } from "../../lib/format";
 import { BalancePrivacyToggle } from "./Money";
 
 /** Warna seri grafik untuk bar komposisi dan penanda di labelnya (UI_UX_RULES §1.8: urutan tetap). */
@@ -33,6 +35,7 @@ export type SummaryComposition = {
 export function PageSummary({
     label,
     amount,
+    amountLength,
     privacy = false,
     action,
     progress,
@@ -41,6 +44,7 @@ export function PageSummary({
 }: {
     label: string;
     amount: ReactNode;
+    amountLength?: number;
     privacy?: boolean;
     action?: ReactNode;
     progress?: {
@@ -55,6 +59,20 @@ export function PageSummary({
     composition?: SummaryComposition;
     items: PageSummaryItem[];
 }) {
+    const { hideBalances } = usePrivacy();
+    const amountScope = isValidElement(amount) ? (amount.props as { scope?: string })?.scope : undefined;
+    const skipShrink = hideBalances && (privacy || amountScope === "balance");
+    const measuredLength = skipShrink
+        ? 0
+        : typeof amountLength === "number"
+          ? amountLength
+          : isValidElement(amount) && typeof (amount.props as { value?: unknown })?.value === "number"
+            ? money((amount.props as { value: number }).value).length
+            : typeof amount === "string"
+              ? amount.length
+              : 0;
+    const amtSizeClass = measuredLength >= 15 ? "ps-amt-sm" : measuredLength >= 12 ? "ps-amt-md" : "";
+
     return (
         <section className="page-summary" aria-label={label}>
             <div className="ps-head">
@@ -63,7 +81,7 @@ export function PageSummary({
                         <p className="ps-label">{label}</p>
                         {privacy && <BalancePrivacyToggle variant="card" />}
                     </div>
-                    <p className="ps-amount">{amount}</p>
+                    <p className={"ps-amount" + (amtSizeClass ? " " + amtSizeClass : "")}>{amount}</p>
                 </div>
                 {action && <div className="ps-action">{action}</div>}
             </div>

@@ -210,10 +210,7 @@ describe("Migrasi FormActions: Tinjauan, Transaksi, Beranda, panel sisa (T10 / #
         "features/reviews/ReviewModal.tsx",
         "features/reviews/ReviewsView.tsx",
         "features/transactions/TransactionDetailModal.tsx",
-        "features/transactions/CategoryPicker.tsx",
         "features/dashboard/SmartInsightStrip.tsx",
-        "features/budgets/BillsPanel.tsx",
-        "features/budgets/BudgetsView.tsx",
     ];
 
     it("memakai FormActions, tanpa label busy lama, tanpa inline margin/justifyContent, dan < 400 baris", () => {

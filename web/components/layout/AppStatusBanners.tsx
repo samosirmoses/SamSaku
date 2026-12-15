@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { CloudOff, Clock, RefreshCw, Share, Smartphone, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CloudOff, Clock, Loader2, RefreshCw, Share, Smartphone, X } from "lucide-react";
 import type { PendingOutboxItem } from "../../lib/offlineDb";
 import {
     detectCurrentIosSafariNonStandalone,
@@ -85,10 +85,15 @@ export function AppStatusBanners({
                                 type="button"
                                 className="btn primary sm"
                                 disabled={syncingOutbox}
+                                aria-busy={syncingOutbox || undefined}
                                 onClick={onFlushOutbox}
                             >
-                                <RefreshCw size={13} className={syncingOutbox ? "spin-icon" : ""} />{" "}
-                                {syncingOutbox ? "Mengirim…" : "Kirim sekarang"}
+                                {syncingOutbox ? (
+                                    <Loader2 size={14} className="spin-icon" aria-hidden="true" />
+                                ) : (
+                                    <RefreshCw size={13} aria-hidden="true" />
+                                )}{" "}
+                                Kirim sekarang
                             </button>
                         )}
                         {isOffline && (
@@ -137,16 +142,46 @@ export function AppStatusBanners({
 
 export type ToastData = { text: string; actionLabel?: string; onAction?: () => void };
 
-export function ToastBar({ toast }: { toast: ToastData | null }) {
-    if (!toast) return null;
+export function ToastBar({
+    toast,
+    onDismiss,
+}: {
+    toast: ToastData | string | null;
+    onDismiss?: () => void;
+}) {
+    const ref = useRef<HTMLDivElement>(null);
+    const normalized = typeof toast === "string" ? (toast ? { text: toast } : null) : toast;
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !normalized) return;
+        try {
+            el.showPopover?.();
+        } catch {}
+        return () => {
+            try {
+                el.hidePopover?.();
+            } catch {}
+        };
+    }, [normalized]);
+
+    if (!normalized) return null;
     return (
-        <div className="toast" role="status">
-            <span>{toast.text}</span>
-            {toast.actionLabel && toast.onAction && (
-                <button type="button" className="toast-action-btn" onClick={toast.onAction}>
-                    {toast.actionLabel}
+        <div ref={ref} popover="manual" className="toast" role="status" aria-live="polite">
+            <span>{normalized.text}</span>
+            {normalized.actionLabel && normalized.onAction && (
+                <button type="button" className="toast-action-btn" onClick={normalized.onAction}>
+                    {normalized.actionLabel}
                 </button>
             )}
+            <button
+                type="button"
+                className="toast-close-btn"
+                aria-label="Tutup notifikasi"
+                onClick={onDismiss}
+            >
+                <X size={14} aria-hidden="true" />
+            </button>
         </div>
     );
 }

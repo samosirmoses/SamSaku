@@ -1,4 +1,5 @@
 import { compactMoney } from "../../lib/format";
+import { MASKED_COMPACT } from "../../lib/privacy";
 import type { Goal } from "../../lib/domain";
 
 /** "Jun 2027" dari tanggal ISO, untuk keterangan target yang singkat. */
@@ -39,25 +40,27 @@ export type GoalStatus = {
  * Status satu target: tercapai, lewat tenggat, punya rencana setoran, atau terbuka (tanpa tenggat).
  * Kalimatnya menjawab "apa yang perlu saya lakukan", bukan mengulang angka yang sudah tampil.
  */
-export function goalStatus(g: Goal, todayIso: string): GoalStatus {
+export function goalStatus(g: Goal, todayIso: string, hideBalances = false): GoalStatus {
     const remaining = goalRemaining(g);
     const date = g.target_date ? g.target_date.slice(0, 10) : "";
     const monthLabel = date ? goalMonthLabel(date) : "";
     if (remaining <= 0 && g.target > 0) {
         return { kind: "done", when: monthLabel || "Tanpa tenggat", note: "Target terpenuhi. Dana tetap aman di amplop." };
     }
+    const remLabel = hideBalances ? MASKED_COMPACT : compactMoney(remaining);
     if (!date) {
-        return { kind: "open", when: "Tanpa tenggat", note: `Kurang ${compactMoney(remaining)} lagi` };
+        return { kind: "open", when: "Tanpa tenggat", note: `Kurang ${remLabel} lagi` };
     }
     const months = goalMonthsLeft(date, todayIso);
     if (months === 0) {
-        return { kind: "overdue", when: `${monthLabel} · lewat tenggat`, note: `Kurang ${compactMoney(remaining)}. Geser tanggal atau tambah setoran.` };
+        return { kind: "overdue", when: `${monthLabel} · lewat tenggat`, note: `Kurang ${remLabel}. Geser tanggal atau tambah setoran.` };
     }
     const monthly = g.monthly_suggestion || Math.ceil(remaining / months);
+    const monthlyLabel = hideBalances ? MASKED_COMPACT : compactMoney(monthly);
     return {
         kind: "plan",
         when: `${monthLabel} · ${months} bln lagi`,
-        note: `Sisihkan ${compactMoney(monthly)}/bln agar tercapai tepat waktu`,
+        note: `Sisihkan ${monthlyLabel}/bln agar tercapai tepat waktu`,
     };
 }
 

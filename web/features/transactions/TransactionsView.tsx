@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TxViewMode } from "../../components/layout/navigation";
 import { get } from "../../lib/api";
+import { FILTER_ADMIN_FEE, FILTER_UNCATEGORIZED, categoryIdMatches } from "../../lib/categoryTree";
 import { aggregateCalendarByDate } from "../../lib/charts";
 import {
     type Data,
     type Review,
     type Transaction,
-    categoryMatches,
     expense,
     income,
     period,
@@ -34,6 +34,8 @@ export function TransactionsView({
     setFilter,
     accountFilter,
     setAccountFilter,
+    kindFilter: controlledKindFilter,
+    setKindFilter: onKindFilterChange,
     search,
     setSearch,
     onOpenTx,
@@ -53,6 +55,8 @@ export function TransactionsView({
     setFilter: (v: string) => void;
     accountFilter: string;
     setAccountFilter: (v: string) => void;
+    kindFilter?: string;
+    setKindFilter?: (v: string) => void;
     search: string;
     setSearch: (v: string) => void;
     onOpenTx: (t: Transaction) => void;
@@ -62,7 +66,9 @@ export function TransactionsView({
     onSelectReview: (r: Review) => void;
     onReviewResolved: (msg: string) => void;
 }) {
-    const [kindFilter, setKindFilter] = useState("");
+    const [internalKindFilter, setInternalKindFilter] = useState("");
+    const kindFilter = controlledKindFilter ?? internalKindFilter;
+    const setKindFilter = onKindFilterChange ?? setInternalKindFilter;
     const [minAmount, setMinAmount] = useState("");
     const [maxAmount, setMaxAmount] = useState("");
     const [filterOpen, setFilterOpen] = useState(false);
@@ -111,8 +117,8 @@ export function TransactionsView({
             if (search.trim()) params.set("q", search.trim());
             if (accountFilter) params.set("account_id", accountFilter);
             if (kindFilter) params.set("kind", kindFilter);
-            const matchedCat = filter ? data.categories.find(c => c.name === filter) : undefined;
-            if (matchedCat) params.set("category_id", matchedCat.id);
+            const isSyntheticFilter = filter === FILTER_UNCATEGORIZED || filter === FILTER_ADMIN_FEE;
+            if (filter && !isSyntheticFilter) params.set("category_id", filter);
             if (minAmount) params.set("min_amount", minAmount);
             if (maxAmount) params.set("max_amount", maxAmount);
             params.set("limit", String(globalLimit));
@@ -122,7 +128,7 @@ export function TransactionsView({
                     if (!active) return;
                     const list = rows || [];
                     // Synthetic categories ("Belum dikategorikan", "Biaya admin") are filtered client-side.
-                    setGlobalRows(filter && !matchedCat ? list.filter(t => categoryMatches(t, filter, data.categories)) : list);
+                    setGlobalRows(isSyntheticFilter ? list.filter(t => categoryIdMatches(t, filter, data.categories)) : list);
                 })
                 .catch(err => {
                     if (!active) return;
@@ -146,7 +152,7 @@ export function TransactionsView({
         const minNum = minAmount ? Number(minAmount) : null;
         const maxNum = maxAmount ? Number(maxAmount) : null;
         return data.transactions.filter(t => {
-            if (!categoryMatches(t, filter, data.categories)) return false;
+            if (!categoryIdMatches(t, filter, data.categories)) return false;
             if (accountFilter && t.account_id !== accountFilter && t.to_account_id !== accountFilter) return false;
             if (kindFilter && t.kind !== kindFilter) return false;
             if (minNum != null && t.amount < minNum) return false;
@@ -252,10 +258,13 @@ export function TransactionsView({
     const activeCalendarDate =
         selectedDate >= range.start && selectedDate <= range.end ? selectedDate : defaultSelectedDate;
     const selectedDayStat = calendarData.byDate.get(activeCalendarDate) || { inc: 0, exp: 0, items: [] };
-    const allCategoryNames = [
-        ...new Set([...data.categories.map(c => c.name), ...data.summary.categories.map(c => c.name)]),
-    ];
     const hasFilters = !!(filter || accountFilter || kindFilter || minAmount || maxAmount || search);
+    const canSearchAll = scope === "cycle" && Boolean(search.trim());
+
+    function handleScopeChange(next: SearchScope) {
+        setScope(next);
+        setGlobalLimit(PAGE_SIZE);
+    }
 
     function clearAllFilters() {
         setFilter("");
@@ -276,10 +285,7 @@ export function TransactionsView({
                 view={view}
                 setView={setView}
                 scope={scope}
-                setScope={next => {
-                    setScope(next);
-                    setGlobalLimit(PAGE_SIZE);
-                }}
+                setScope={handleScopeChange}
                 searchingAll={searchingAll}
                 reviewCount={data.reviews?.length || 0}
                 onPickMonth={onPickMonth}
@@ -297,7 +303,6 @@ export function TransactionsView({
                 setMaxAmount={setMaxAmount}
                 filterOpen={filterOpen}
                 setFilterOpen={setFilterOpen}
-                allCategoryNames={allCategoryNames}
                 filteredCount={filteredRows.length}
                 filteredIncome={filteredIncome}
                 filteredExpense={filteredExpense}
@@ -333,10 +338,12 @@ export function TransactionsView({
                         categories={data.categories}
                         highlightIds={highlightIds}
                         hasFilters={hasFilters}
+                        canSearchAll={canSearchAll}
                         defaultDate={defaultSelectedDate}
                         onOpenTx={onOpenTx}
                         onAddAtDate={date => onAddAtDate(date)}
                         onClearFilters={clearAllFilters}
+                        onSearchAllTime={() => handleScopeChange("all")}
                     />
                     {scope === "all" && globalRows.length >= globalLimit && globalLimit < 500 && (
                         <div style={{ display: "flex", justifyContent: "center" }}>

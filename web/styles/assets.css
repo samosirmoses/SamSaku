@@ -1,0 +1,303 @@
+/* === Aset & Investasi: kisi kartu 2 kolom, lencana valuasi, dan sheet riwayat ===
+ * Mengikuti pola WalletBoard/GoalsBoard (UI_UX_RULES §1, §3). Semua warna dari token. */
+
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.asset-card {
+  position: relative;
+  padding: 0;
+  transition: border-color var(--dur-base) var(--ease-standard);
+}
+
+.asset-card:hover:has(.asset-card-main:not(:disabled)) {
+  border-color: color-mix(in srgb, var(--pine) 18%, transparent);
+}
+
+.asset-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--space-18) var(--space-20) var(--space-16);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.asset-card-main:disabled {
+  cursor: default;
+}
+
+.asset-card-main:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.asset-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  padding-right: 36px;
+}
+
+.asset-card-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asset-card-title strong {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-card-title small {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.asset-card-balance {
+  margin-top: var(--space-16);
+  font-size: var(--fs-5xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.7px;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.asset-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-10);
+  margin-top: var(--space-10);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--line);
+  min-height: 30px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.asset-card-gain {
+  font-weight: var(--fw-semibold);
+}
+
+.asset-card-gain.income {
+  color: var(--income-fg);
+}
+
+.asset-card-gain.expense-amt {
+  color: var(--expense-fg);
+}
+
+.asset-stale-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border: 1px solid var(--warn-border);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.asset-card-more {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  color: var(--muted);
+}
+
+/* Sheet riwayat aset */
+.asset-history-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.asset-history-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-14);
+  background: var(--paper-subtle);
+  border-radius: var(--radius-control);
+}
+
+.asset-history-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.asset-history-stat small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.asset-history-stat strong {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.asset-history-stat strong.income {
+  color: var(--income-fg);
+}
+
+.asset-history-stat strong.expense-amt {
+  color: var(--expense-fg);
+}
+
+.asset-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.asset-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.asset-history-head h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.asset-history-tx-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.asset-history-tx {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-10) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+
+.asset-history-tx:last-child {
+  border-bottom: 0;
+}
+
+button.asset-history-tx {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.asset-history-tx:hover {
+    background: var(--paper-subtle);
+    border-radius: var(--radius-control);
+  }
+}
+
+.asset-history-tx-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.asset-history-tx-copy strong {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-history-tx-copy small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-history-tx-amt {
+  flex-shrink: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.asset-history-tx-amt.income {
+  color: var(--income-fg);
+}
+
+.asset-history-tx-amt.transfer-amt {
+  color: var(--transfer-fg);
+}
+
+@media (max-width: 768px) {
+  .asset-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+
+  .asset-history-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 440px) {
+  .asset-card-main {
+    padding: var(--space-16) var(--space-16) var(--space-14);
+  }
+
+  .asset-card-balance {
+    margin-top: var(--space-14);
+    font-size: var(--fs-4xl);
+  }
+
+  .asset-card-more {
+    top: 8px;
+    right: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asset-card {
+    transition: none;
+  }
+}

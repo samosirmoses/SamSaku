@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, ArrowUpDown } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ArrowUpDown } from "lucide-react";
 import { Field, WalletIcon } from "../../components/ui";
 import { type Account, type Transaction, formatDots, money } from "../../lib/domain";
 import { MASKED_FULL } from "../../lib/privacy";
@@ -69,13 +69,15 @@ export function EntryTransferFields({
                     type="button"
                     className="swap-wallets-btn"
                     title="Tukar dompet asal dan tujuan"
+                    aria-label="Tukar dompet asal dan tujuan"
                     onClick={() => {
                         const prevFrom = accountId;
                         onAccountId(toAccountId);
                         onToAccountId(prevFrom);
                     }}
                 >
-                    <ArrowUpDown size={18} />
+                    <ArrowLeftRight size={18} className="swap-icon-horiz" aria-hidden="true" />
+                    <ArrowUpDown size={18} className="swap-icon-vert" aria-hidden="true" />
                 </button>
 
                 <div className="field">

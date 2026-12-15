@@ -18,6 +18,7 @@ export function useAppNavigation() {
     const [profileTab, setProfileTab] = useState<ProfileTab>("account");
     const [filter, setFilter] = useState("");
     const [accountFilter, setAccountFilter] = useState("");
+    const [kindFilter, setKindFilter] = useState("");
     const [search, setSearch] = useState("");
 
     useEffect(() => {
@@ -39,6 +40,7 @@ export function useAppNavigation() {
     const resetFilters = useCallback(() => {
         setFilter("");
         setAccountFilter("");
+        setKindFilter("");
         setSearch("");
     }, []);
 
@@ -64,7 +66,23 @@ export function useAppNavigation() {
         [setTxView, resetFilters]
     );
 
-    const hasActiveDrillFilter = page === "transactions" && Boolean(filter || accountFilter || search);
+    const openCashflow = useCallback(
+        (kind: "income" | "expense") => {
+            setPage(current => {
+                if (current !== "transactions") setPrevPage(current);
+                return "transactions";
+            });
+            setTxView("daily");
+            setFilter("");
+            setAccountFilter("");
+            setSearch("");
+            setKindFilter(kind);
+            window.scrollTo({ top: 0 });
+        },
+        [setTxView]
+    );
+
+    const hasActiveDrillFilter = page === "transactions" && Boolean(filter || accountFilter || kindFilter || search);
     const isMenuPage = (MENU_PAGES as Page[]).includes(page);
     const canGoBack = page === "profile" || isMenuPage || hasActiveDrillFilter;
 
@@ -110,6 +128,9 @@ export function useAppNavigation() {
         setFilter,
         accountFilter,
         setAccountFilter,
+        kindFilter,
+        setKindFilter,
+        openCashflow,
         search,
         setSearch,
         resetFilters,

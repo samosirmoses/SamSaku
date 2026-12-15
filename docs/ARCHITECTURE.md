@@ -151,6 +151,14 @@ web/
 │   ├── home.css             # Beranda: pita jatah harian di Hero, tautan kas likuid, kolom kanan desktop ≥1080px
 │   ├── page-summary.css     # Ringkasan terang di kanvas untuk Tagihan, Dompet, Aset & Investasi, Tabungan
 │   ├── profile.css          # Halaman Profil: kepala identitas, kelompok berjudul, baris pengaturan, anggota & undangan, cakupan Zona Bahaya
+│   ├── savings.css          # Halaman Tabungan: kisi kartu target, bar progres & status tenggat
+│   ├── wallets.css          # Halaman Dompet: bar komposisi kas & kisi kartu dompet
+│   ├── budgets.css          # Halaman Anggaran: ringkasan batas, kartu anggaran & sheet rincian
+│   ├── assets.css           # Halaman Aset & Investasi: kisi kartu aset 2 kolom, imbal hasil & lencana valuasi
+│   ├── skeleton.css         # Skeleton muatan awal (PageSkeleton) & indikator transisi pindah bulan
+│   ├── charts.css           # Grafik visx (Analisa & Sebaran aset)
+│   ├── brand.css            # Momen merek: Guilloche, Medallion, Stamp & EngravedArt
+│   ├── choreography.css     # Koreografi masuk halaman & kilau kuningan Hero
 │   └── motion.css           # Gerak antarmuka: tekan tombol, pindah halaman, dialog/sheet masuk-keluar, toast, bar progres, pita jatah harian Beranda, topbar scroll-driven
 ├── lib/
 │   ├── api.ts               # HTTP client (cookie credentials, NetworkOfflineError, postWithHeaders Idempotency-Key, lazy @supabase & ./demo)
@@ -180,11 +188,13 @@ web/
 │   ├── quickParse.ts        # Pengurai teks transaksi Indonesia deterministik lokal (0 ms, expense/income/transfer + admin)
 │   ├── serverHealth.ts      # Pembentukan URL /health dari endpoint /v1, pembacaan versi server (tanpa auth) & format baris versi web/server
 │   ├── shareTarget.ts       # Penerima gambar bukti dari PWA Web Share Target (sw.js Cache Storage)
+│   ├── undoTx.ts            # Pemulihan 1-klik (Undo) transaksi yang baru dihapus ke POST /v1/transactions
 │   ├── webauthnLock.ts      # Verifikasi biometrik perangkat lokal opsional (WebAuthn platform authenticator, tanpa enkripsi DB)
 │   └── demo.ts              # Sandbox interaktif di localStorage (paritas penuh termasuk POST /budgets/transfer)
 ├── hooks/
 │   ├── useAppLock.ts        # Manajemen state App Lock (kunci saat buka/latar belakang, buka PIN/biometrik, reset saat logout)
-│   ├── useAppNavigation.ts  # State navigasi 6 menu, sub-tab, filter & persistensi sessionStorage tampilan transaksi
+│   ├── useAppNavigation.ts  # State navigasi fokus, sub-tab, filter (termasuk kindFilter & openCashflow) & persistensi sessionStorage tampilan transaksi
+│   ├── useGlobalShortcuts.ts # Pintasan keyboard desktop (C/N) untuk membuka Catat Cepat saat idle
 │   ├── useAuth.ts           # Status login cookie HttpOnly / Supabase, preservasi sesi offline tercache & bersih IndexedDB saat logout
 │   ├── useTheme.ts          # Persistensi tema terang/gelap
 │   ├── usePrivacy.tsx       # Context & hook Hide Balance khusus saldo dompet (fmtBalance, fmtScoped, persistensi localStorage + Alt+H)
@@ -196,24 +206,24 @@ web/
 │   ├── useLiveSelection.ts  # Detail transaksi yang sedang terbuka ikut data terbaru (termasuk re-fetch lintas siklus via GET /v1/transactions/{id} saat event realtime); tutup otomatis bila terhapus (404) di perangkat lain
 │   └── useShareTarget.ts    # Hook penerima file gambar dari PWA Web Share Target ke EntryForm
 ├── components/
-│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, PageSummary (ringkasan terang halaman), EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
-│   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending & panduan Safari iOS), PageContent, AppDialogs
+│   ├── ui/                  # Modal (useId ARIA + ref-counted scroll lock), FormActions (footer standar, busy stabil, hapus 2-langkah), Money + BalancePrivacyToggle, PageSummary (ringkasan terang halaman + auto-scale 360px), PageSkeleton (skeleton muatan tenang), EmptyState, Field, ErrorNote, CatIcon, WalletIcon, TxList (+ lencana Pending)
+│   └── layout/              # navigation (menu fokus berkelompok Rencana/Harta/Wawasan + legacy route), MobileNav (BottomNav Beranda·Transaksi·[+]·Anggaran·Menu, MenuSheet, QuickActionSheet, NavSheets), AppChrome (SidebarNav berkelompok + badge tagihan, Topbar + Lock/Offline dot & sync pill, PageHeader + pemilih siklus), AppStatusBanners (Offline/Pending, panduan Safari iOS & ToastBar popover top-layer), PageContent (+ indikator transisi bulan), AppDialogs
 ├── features/
-│   ├── auth/                # LoginModal, AppLockOverlay (overlay PIN + biometrik + Lupa PIN keluar aman)
-│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero dynamic font & Hide toggle), HeroPace (pita jatah harian), DashboardAside (kolom kanan desktop ≥1080px), SmartInsightStrip, AccountsSection (+ WalletActionsSheet), CategoriesBreakdown
-│   ├── transactions/        # TransactionsView, TransactionsToolbar, Daily/Calendar/WeeklyLedgerView, EntryForm (+ Idempotency-Key & fallback offline), EntryFormFooter (urutan tombol standar, busy stabil, hapus 2-langkah), EntryQuickTextBar, EntryNumpad, EntryBalanceHint (saldo tersamar), recurringFromTx (transaksi → tagihan rutin), EntryDescriptionField, useEntryCalculator, CategoryPicker, TransactionDetailModal (+ aksi Pending & Jadikan tagihan rutin)
-│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalActionModal, SchemeWizardModal
+│   ├── auth/                # LoginModal, AppLockOverlay (<dialog> top-layer PIN + biometrik + Lupa PIN keluar aman)
+│   ├── dashboard/           # DashboardView (3-lapis tenang + Hero interaktif & CTA akun baru 0 dompet), HeroPace (pita jatah harian), DashboardAside (kolom kanan desktop ≥1080px interaktif), SmartInsightStrip, WalletActionsSheet
+│   ├── transactions/        # TransactionsView, TransactionsToolbar, TransactionsFilterDrawer, Daily/Calendar/WeeklyLedgerView, EntryForm (+ tanggal di Transfer, kalkulator keyboard desktop, Idempotency-Key & fallback offline), EntryMetaPills, EntryReceiptBanner (pratinjau struk & opsi nominal), EntryFormFooter, EntryQuickTextBar, EntryNumpad, EntryBalanceHint, CategoryGridSheet, EntryOptionsSheet, recurringFromTx, useEntryCalculator, TransactionDetailModal (+ Duplikat, Undo, aksi Pending & Jadikan tagihan rutin)
+│   ├── budgets/             # BudgetsPage (Rencana Bulan Ini + batas per kategori berkelompok), BudgetDetailSheet (transaksi kategori + ubah batas), MonthPlanCard (+IncomePlanModal), BudgetCard (penanda laju), BudgetHint (sisa anggaran di form input), BudgetFormModal (Setiap bulan/Hanya bulan ini, rollover, saran), BudgetTransferModal, BillFormModal, BillPayModal, GoalActionModal, SchemeWizardModal
 │   ├── bills/               # BillsPage (ringkasan total + linimasa jatuh tempo), BillDetailSheet (CRUD), billGroups, useBillActions
-│   ├── savings/             # SavingsPage (ringkasan + medali), GoalsBoard (kisi kartu target + Bagi Gaji), GoalCard (bar progres, status tenggat, Sisihkan/Tarik), GoalFormModal, goalStatus (sisa bulan, status, urutan target)
+│   ├── savings/             # SavingsPage (ringkasan + medali), GoalsBoard (kisi kartu target + Bagi Gaji), GoalCard (bar progres, status tenggat, privasi saldo, Sisihkan/Tarik), GoalFormModal, goalStatus (sisa bulan, status, urutan target)
 │   ├── wealth/              # WealthView (Dompet: ringkasan + bar komposisi kas), WalletBoard (kisi kartu dompet + sheet aksi), WalletCard (porsi kas, amplop, masuk/keluar siklus), walletStats (arus per dompet, komposisi kas likuid)
-│   ├── assets/              # AssetsPage (aset & investasi, tombol Beli/Jual via transfer), ValuationModal (mark-to-market)
+│   ├── assets/              # AssetsPage (kisi kartu 2 kolom + Sebaran aset), AssetCard (imbal hasil % & lencana valuasi usang), AssetActionsSheet (menu ⋯), AssetHistorySheet (riwayat mutasi), AssetAllocation (donat visx), ValuationModal (mark-to-market + konfirmasi inline)
 │   ├── categories/          # CategoriesPage (pohon 3 tingkat + urutkan), CategoryTreeRow (bar progres & selisih siklus), CategoryDetailSheet (sheet rincian di tempat), CategoryOptions (opsi berindentasi), AddCategoryModal, categoryStats
 │   ├── analytics/           # AnalyticsView (Analisa: Siklus Ini · Tren · Kesehatan), CycleBridge (baris ringkasan status siklus + Cashflow Bridge), CategoryRowsCard (pohon pengeluaran & anggaran), SpendingPaceChart (laju bebas distorsi tagihan + kurva lalu + scrub pan-y), CategoryDrillSheet (anggaran + riwayat 3 siklus + Top Merchant + TxList), IncomeBreakdownSheet (pohon pemasukan), TrendsPanel (KPI kontekstual + pohon kategori), TrendCashflowCard (daftar datar sorotan naratif + grafik SVG arus kas 6-12 siklus + garis rata-rata + batang tersamar & label berjalan pada siklus aktif), CategoryTrendSheet (grafik 6-12 siklus per kategori & subkategori), health/ (HealthPanel 6 kartu: HealthScoreCard skor & 4 rasio, CoverageCard rencana vs pemasukan, RecommendationsCard daftar datar bersekat semua insight + CTA, NeedsWantsCard, ForecastCard + scrub pan-y, PatternsCard, SmallLeaksSheet)
-│   ├── reports/             # ReportsView (di dalam Pengaturan & Data)
-│   ├── importer/            # ImporterView, ImportMappingCard, ImportPreviewCard, importTypes (di dalam Pengaturan & Data)
-│   ├── masters/             # MastersView (Dompet & Kategori 2 tab), MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn)
-│   ├── profile/             # ProfileView (tab Akun berkelompok + tab Laporan/Impor), ProfileHeader (identitas, angka pendukung, pengingat buku kas pribadi), UserAccessPanel (SettingRow + sheet nama, password, Telegram), MembersPanel (Admin: anggota & kode undangan)
-│   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi), ReviewModal, reviewHelpers
+│   ├── reports/             # ReportsView (di dalam Pengaturan & Data; kontrol di atas pratinjau pada layar ≤1080px)
+│   ├── importer/            # ImporterView (+ drag-and-drop), ImportMappingCard, ImportPreviewCard (+ filter butuh perhatian & perbarui pratinjau di tempat), importTypes
+│   ├── masters/             # MasterForm (likuid & aset), ReconcileAccountModal (Opname 2-mode), CategoryEdit, MerchantRulesPanel (Kamus Merchant Auto-Learn + konfirmasi inline)
+│   ├── profile/             # ProfileView (tab Akun berkelompok + atribusi lisensi §11 + tab Laporan/Impor), ProfileHeader (identitas, angka pendukung, pengingat buku kas pribadi), UserAccessPanel (SettingRow + sheet nama, password, Telegram), MembersPanel (Admin: anggota & kode undangan)
+│   ├── reviews/             # ReviewsView (tab Tinjauan di Transaksi + simpan massal), ReviewModal, reviewHelpers
 │   └── settings/            # SettingsView (Pengaturan & Data 3 tab + kesehatan konektor), AppLockSection (PIN/Biometrik & kompatibilitas PWA), BackupCard (AES-256 & Excel), BackupRestoreSection (Verify & Restore UI), DangerZone (reset/wipe per akun + menyebut @username + kosongkan snapshot offline)
 └── tests/
     ├── analytics-cycle.test.ts # Unit test pohon kategori Analisa & guard proyeksi is_current_cycle (node --test)
@@ -221,7 +231,8 @@ web/
     ├── demo-sandbox.test.ts # Unit test paritas rute & invarian Sandbox demo.ts (node --test)
     ├── form-actions.test.ts # Unit test urutan aksi & atribut busy FormActions (node --test)
     ├── server-health.test.ts # Unit test derivasi URL /health, pembacaan versi server & format baris versi (node --test)
-    └── trend-highlights.test.ts # Unit test buildTrendHighlights, isRunningCycle, urutan sorotan & penanda siklus berjalan (node --test)
+    ├── trend-highlights.test.ts # Unit test buildTrendHighlights, isRunningCycle, urutan sorotan & penanda siklus berjalan (node --test)
+    └── ui-ux-waves.test.ts  # Unit test kontrak peningkatan UI/UX v5.3.0 (Gelombang 1–3, nol window.confirm, top-layer, kode mati)
 ```
 
 ---

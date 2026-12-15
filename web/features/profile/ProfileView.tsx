@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Database, FileText, LogOut, Tags, User as UserIcon } from "lucide-react";
+import { SegInk } from "../../components/ui";
 import type { ProfileTab } from "../../components/layout/navigation";
 import type { AuthUser, Data } from "../../lib/domain";
 import {
@@ -13,6 +14,15 @@ import { type AppLockControl, SettingsView } from "../settings/SettingsView";
 import { MembersPanel } from "./MembersPanel";
 import { ProfileHeader } from "./ProfileHeader";
 import { SettingRow, UserAccessPanel } from "./UserAccessPanel";
+
+const THIRD_PARTY_LICENSES = [
+    { name: "lucide-react", license: "ISC", role: "Ikon antarmuka" },
+    { name: "@fontsource/dm-sans", license: "OFL", role: "Font teks DM Sans" },
+    { name: "@number-flow/react", license: "MIT", role: "Angka bergulir" },
+    { name: "motion", license: "MIT", role: "Gerak antarmuka & sheet" },
+    { name: "visx (scale, shape, group, curve)", license: "MIT", role: "Grafik analisa & sebaran aset" },
+    { name: "Phosphor Icons (duotone)", license: "MIT", role: "Ikon kategori duotone" },
+] as const;
 
 function AppVersionLine({ demoMode }: { demoMode: boolean }) {
     const [server, setServer] = useState<ServerVersionState>(() =>
@@ -77,7 +87,7 @@ export function ProfileView({
 
     return (
         <div className="stack profile-page">
-            <div className="subtab-bar" role="tablist" aria-label="Menu Profil dan Pengaturan">
+            <div className="subtab-bar is-glide" role="tablist" aria-label="Menu Profil dan Pengaturan">
                 <button
                     type="button"
                     role="tab"
@@ -85,6 +95,7 @@ export function ProfileView({
                     className={onAccountTab ? "active" : ""}
                     onClick={() => setTab("account")}
                 >
+                    {onAccountTab && <SegInk id="profile-tabs" />}
                     <UserIcon size={14} /> Akun
                 </button>
                 <button type="button" role="tab" aria-selected={false} onClick={onOpenCategories}>
@@ -97,6 +108,7 @@ export function ProfileView({
                     className={tab === "reports" ? "active" : ""}
                     onClick={() => setTab("reports")}
                 >
+                    {tab === "reports" && <SegInk id="profile-tabs" />}
                     <FileText size={14} /> Laporan
                 </button>
                 <button
@@ -106,6 +118,7 @@ export function ProfileView({
                     className={tab === "data" ? "active" : ""}
                     onClick={() => setTab("data")}
                 >
+                    {tab === "data" && <SegInk id="profile-tabs" />}
                     <Database size={14} /> Impor &amp; Backup
                 </button>
             </div>
@@ -168,6 +181,26 @@ export function ProfileView({
                                 label="Impor, backup & reset"
                                 onClick={() => setTab("data")}
                             />
+                        </section>
+                    </div>
+
+                    <div className="profile-group">
+                        <h2 className="profile-group-title">Lisensi &amp; pustaka pihak ketiga</h2>
+                        <section className="card" aria-label="Atribusi lisensi pustaka pihak ketiga">
+                            <p className="members-lede muted">
+                                SamSaku menggunakan pustaka sumber terbuka berikut yang di-host mandiri:
+                            </p>
+                            <div className="flat-list">
+                                {THIRD_PARTY_LICENSES.map(item => (
+                                    <div key={item.name} className="paper-line">
+                                        <span>
+                                            <strong>{item.name}</strong>
+                                            <small>{item.role}</small>
+                                        </span>
+                                        <span className="license-badge">{item.license}</span>
+                                    </div>
+                                ))}
+                            </div>
                         </section>
                     </div>
 

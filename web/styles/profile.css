@@ -306,7 +306,21 @@
   color: var(--ink);
 }
 
-/* --- Penutup halaman --- */
+/* --- Penutup halaman & lisensi --- */
+.subtab-bar.is-glide > button.active:hover {
+  color: var(--btn-fg);
+}
+
+.license-badge {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--paper-subtle);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .btn.profile-logout {
   width: 100%;
   justify-content: center;

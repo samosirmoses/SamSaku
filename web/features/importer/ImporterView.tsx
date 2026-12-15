@@ -39,6 +39,7 @@ export function ImporterView({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [file, setFile] = useState<File | null>(null);
+    const [dragOver, setDragOver] = useState(false);
     const [history, setHistory] = useState<ImportHistoryItem[]>([]);
     const [savedMaps, setSavedMaps] = useState<SavedMapping[]>([]);
     const [mappingName, setMappingName] = useState("");
@@ -116,6 +117,18 @@ export function ImporterView({
         setConfigs(prev => prev.map((item, j) => (j === index ? { ...item, ...patch } : item)));
         if (!preservePreview) setPreview(null);
         setDoneMessage("");
+    }
+
+    function pickFile(picked: File | null) {
+        if (picked && !picked.name.toLowerCase().endsWith(".xlsx")) {
+            setError("Pilih file Excel berformat .xlsx.");
+            return;
+        }
+        setFile(picked);
+        setBatch(null);
+        setPreview(null);
+        setDoneMessage("");
+        setError("");
     }
 
     async function uploadWorkbook() {
@@ -233,21 +246,50 @@ export function ImporterView({
                             >
                                 <Download size={15} /> Unduh template Excel
                             </button>
-                            <Field label="Workbook Excel (.xlsx)">
-                                <input
-                                    type="file"
-                                    key={doneMessage}
-                                    accept=".xlsx"
-                                    onChange={e => {
-                                        setFile(e.target.files?.[0] || null);
-                                        setBatch(null);
-                                        setPreview(null);
-                                        setDoneMessage("");
+                            <div className="field">
+                                <span>Workbook Excel (.xlsx)</span>
+                                <label
+                                    className={"import-dropzone" + (dragOver ? " is-dragover" : "")}
+                                    onDragOver={e => {
+                                        e.preventDefault();
+                                        setDragOver(true);
                                     }}
-                                />
-                            </Field>
-                            <button className="btn primary" disabled={!file || busy} onClick={uploadWorkbook}>
-                                <Upload size={16} /> Baca workbook
+                                    onDragEnter={e => {
+                                        e.preventDefault();
+                                        setDragOver(true);
+                                    }}
+                                    onDragLeave={() => setDragOver(false)}
+                                    onDrop={e => {
+                                        e.preventDefault();
+                                        setDragOver(false);
+                                        pickFile(e.dataTransfer.files?.[0] || null);
+                                    }}
+                                >
+                                    <Upload size={20} aria-hidden="true" />
+                                    <span className="import-dropzone-copy">
+                                        <strong>{file ? file.name : "Seret file .xlsx ke sini atau klik untuk memilih"}</strong>
+                                        <small>
+                                            {file ? `${Math.max(1, Math.round(file.size / 1024))} KB · Siap dibaca` : "Format Excel .xlsx"}
+                                        </small>
+                                    </span>
+                                    <input
+                                        type="file"
+                                        className="import-dropzone-input"
+                                        key={doneMessage}
+                                        accept=".xlsx"
+                                        disabled={busy}
+                                        onChange={e => pickFile(e.target.files?.[0] || null)}
+                                    />
+                                </label>
+                            </div>
+                            <button
+                                type="button"
+                                className="btn primary"
+                                disabled={!file || busy}
+                                aria-busy={busy || undefined}
+                                onClick={uploadWorkbook}
+                            >
+                                <Upload size={16} aria-hidden="true" /> Baca workbook
                             </button>
                         </>
                     )}
@@ -302,6 +344,7 @@ export function ImporterView({
                     onDownloadErrors={() =>
                         runAction(() => download(`/imports/${batch.id}/errors`, "SamSaku_kesalahan.csv"))
                     }
+                    onRefreshPreview={generatePreview}
                     onCommit={commitImport}
                 />
             )}
