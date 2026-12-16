@@ -1,4 +1,5 @@
 """Pydantic schema exports."""
+from .antigravity import AntigravityConfigIn, AntigravityLoginCodeIn
 from .auth import (
     AdminSetupIn,
     InviteCreateIn,
@@ -51,6 +52,8 @@ __all__ = [
     "AccountIn",
     "AccountReconcileIn",
     "AdminSetupIn",
+    "AntigravityConfigIn",
+    "AntigravityLoginCodeIn",
     "ApplyIn",
     "AssetValuationIn",
     "BudgetEdit",

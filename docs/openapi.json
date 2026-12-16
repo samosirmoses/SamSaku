@@ -254,6 +254,68 @@
         "title": "AdminSetupIn",
         "type": "object"
       },
+      "AntigravityConfigIn": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "antigravity",
+                  "gemini",
+                  "disabled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "telegram_text_fallback": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Text Fallback"
+          }
+        },
+        "title": "AntigravityConfigIn",
+        "type": "object"
+      },
+      "AntigravityLoginCodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 512,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "AntigravityLoginCodeIn",
+        "type": "object"
+      },
       "ApplyIn": {
         "properties": {
           "date": {
@@ -2817,6 +2879,514 @@
         "summary": "Delete Valuation Route",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/config": {
+      "patch": {
+        "operationId": "patch_config_v1_admin_antigravity_config_patch",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntigravityConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Config",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/install": {
+      "post": {
+        "operationId": "post_install_v1_admin_antigravity_install_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Install",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/login/cancel": {
+      "post": {
+        "operationId": "post_login_cancel_v1_admin_antigravity_login_cancel_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Login Cancel",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/login/code": {
+      "post": {
+        "operationId": "post_login_code_v1_admin_antigravity_login_code_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntigravityLoginCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Login Code",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/login/start": {
+      "post": {
+        "operationId": "post_login_start_v1_admin_antigravity_login_start_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Login Start",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/logout": {
+      "post": {
+        "operationId": "post_logout_v1_admin_antigravity_logout_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Logout",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/status": {
+      "get": {
+        "operationId": "get_status_v1_admin_antigravity_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Status",
+        "tags": [
+          "antigravity"
+        ]
+      }
+    },
+    "/v1/admin/antigravity/test": {
+      "post": {
+        "operationId": "post_test_v1_admin_antigravity_test_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Authorization",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-dev-token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Dev-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "samsaku_session",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Samsaku Session",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Test",
+        "tags": [
+          "antigravity"
         ]
       }
     },

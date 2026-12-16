@@ -46,6 +46,11 @@ CORS_ORIGINS=https://keuangan.domainanda.com
 PUBLIC_API_URL=https://keuangan.domainanda.com
 GEMINI_API_KEY=<api-key-google-ai-studio-anda>
 GEMINI_MODEL=gemini-3.5-flash-lite
+# Opsional: pakai Antigravity CLI (default model ringan gemini-4-hydrogen) tanpa GEMINI_API_KEY
+# Pasang & login langsung dari Profil Admin → AI & Pemindai Struk (volume persisten sudah terpasang di compose.prod.yaml)
+# SAMSAKU_AI_PROVIDER=auto
+# ANTIGRAVITY_MODEL=gemini-4-hydrogen
+# SAMSAKU_API_MEM_LIMIT=1g
 ```
 - Jika belum memakai domain (akses via IP), biarkan `SAMSAKU_DOMAIN=:80` dan isi `CORS_ORIGINS=http://<IP-VPS-ANDA>`.
 - **CORS Produksi Wajib Eksplisit:** Saat `SAMSAKU_ENV=production`, `CORS_ORIGINS` **wajib** diisi domain origin asli (misalnya `CORS_ORIGINS=https://keuangan.domainanda.com`) tanpa wildcard `*`; API akan menolak startup jika kosong atau memakai `*`.

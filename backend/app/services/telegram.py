@@ -21,6 +21,7 @@ from ..core.realtime import notify as realtime_notify
 from ..models import Account, Category, Evidence, Transaction, User
 from ..schemas import EventIn, TransactionIn
 from .accounts import balance, list_accounts_with_stats
+from .antigravity_ai import parse_telegram_text_with_antigravity
 from .bills import list_due_bills_for_insights, list_recurring_bills
 from .calculations import cycle
 from .common import owned
@@ -28,6 +29,7 @@ from .intake import ingest_with_status
 from .jobs import get_job
 from .merchants import list_merchant_rules
 from .ocr import create_receipt, process_receipt
+from .receipt_text import infer_category
 from .settings import get_settings
 from .summary import list_budgets, summary as build_summary
 from .users import consume_telegram_link_code, resolve_owner_telegram_chat_id
@@ -287,6 +289,142 @@ def _handle_multiline_batch(
     return reply(chat_id, "\n".join(out_lines))
 
 
+def _needs_telegram_ai_fallback(parsed: dict) -> bool:
+    amount = parsed.get("amount")
+    if not isinstance(amount, int) or amount <= 0:
+        return True
+    if parsed.get("kind") == "transfer":
+        src = parsed.get("account_id")
+        dst = parsed.get("to_account_id")
+        if not src or not dst or src == dst:
+            return True
+    return False
+
+
+def _match_named_account(accounts: list[Account], hint: str | None) -> Account | None:
+    if not hint:
+        return None
+    needle = hint.strip().lower()
+    if not needle:
+        return None
+    exact = next((a for a in accounts if a.name.strip().lower() == needle or a.code.strip().lower() == needle), None)
+    if exact:
+        return exact
+    return next(
+        (a for a in accounts if needle in a.name.strip().lower() or a.name.strip().lower() in needle),
+        None,
+    )
+
+
+def _match_named_category(cats: list[dict], kind: str, hint: str | None) -> tuple[str | None, str | None]:
+    if not hint or kind == "transfer":
+        return None, None
+    needle = hint.strip().lower()
+    target = [c for c in cats if c["kind"] == kind and not c["archived"]]
+    exact = next((c for c in target if c["name"].strip().lower() == needle), None)
+    if not exact:
+        exact = next(
+            (c for c in target if needle in c["name"].strip().lower() or c["name"].strip().lower() in needle),
+            None,
+        )
+    return (exact["id"], exact["name"]) if exact else (None, None)
+
+
+def _maybe_enrich_telegram_text_with_ai(
+    db,
+    owner_id: str,
+    event_id: str,
+    event_text: str,
+    parsed: dict,
+) -> dict:
+    """Invoke Antigravity fallback outside DB locks when regex cannot parse ambiguous Telegram text."""
+    if not _needs_telegram_ai_fallback(parsed):
+        return parsed
+
+    accounts = list(db.scalars(select(Account).where(Account.owner_id == owner_id)).all())
+    all_cats = [
+        {"id": c.id, "name": c.name, "kind": c.kind, "archived": c.archived}
+        for c in db.scalars(select(Category).where(Category.owner_id == owner_id)).all()
+    ]
+    default_account_id = get_settings(db, owner_id).get("default_account_id")
+    learned_rules = list_merchant_rules(db, owner_id)
+    account_names = [a.name for a in accounts]
+    expense_cat_names = [c["name"] for c in all_cats if c["kind"] == "expense" and not c["archived"]]
+    income_cat_names = [c["name"] for c in all_cats if c["kind"] == "income" and not c["archived"]]
+    try:
+        ev_date = date.fromisoformat(str(parsed.get("date") or ""))
+    except ValueError:
+        ev_date = datetime.now(JAKARTA).date()
+    db.rollback()
+
+    ai_res = parse_telegram_text_with_antigravity(
+        event_text,
+        ev_date,
+        account_names=account_names,
+        expense_category_names=expense_cat_names,
+        income_category_names=income_cat_names,
+    )
+    if not ai_res:
+        return parsed
+
+    kind = ai_res.get("kind") or parsed.get("kind") or "expense"
+    amount = ai_res.get("amount") if ai_res.get("amount") is not None else parsed.get("amount")
+    fee = int(ai_res.get("fee") or 0) if kind == "transfer" else 0
+    tx_date = ai_res.get("date") or parsed.get("date") or ev_date.isoformat()
+    description = (ai_res.get("description") or parsed.get("description") or event_text)[:500]
+
+    acc = _match_named_account(accounts, ai_res.get("account_hint"))
+    if acc is None and parsed.get("account_id"):
+        acc = next((a for a in accounts if a.id == parsed.get("account_id")), None)
+    account_guessed = bool(parsed.get("account_guessed"))
+    if acc is None and kind != "transfer" and default_account_id:
+        acc = next((a for a in accounts if a.id == default_account_id), None)
+        account_guessed = acc is not None
+    elif ai_res.get("account_hint") and acc is not None:
+        account_guessed = False
+
+    to_acc = _match_named_account(accounts, ai_res.get("to_account_hint")) if kind == "transfer" else None
+    if to_acc is None and kind == "transfer" and parsed.get("to_account_id"):
+        to_acc = next((a for a in accounts if a.id == parsed.get("to_account_id")), None)
+    if acc is not None and to_acc is not None and acc.id == to_acc.id:
+        to_acc = None
+
+    cat_id: str | None = None
+    cat_name: str | None = None
+    if kind != "transfer":
+        cat_id, cat_name = _match_named_category(all_cats, kind, ai_res.get("category_hint"))
+        if not cat_id:
+            cat_id, cat_name = infer_category(
+                all_cats,
+                [],
+                event_text,
+                description,
+                kind=kind,
+                learned_rules=learned_rules,
+            )
+
+    updated = {
+        **parsed,
+        "kind": kind,
+        "amount": amount,
+        "fee": fee,
+        "date": tx_date,
+        "description": description,
+        "account_id": acc.id if acc else None,
+        "to_account_id": to_acc.id if (kind == "transfer" and to_acc) else None,
+        "account_guessed": account_guessed,
+        "category_id": cat_id,
+        "category_name": cat_name,
+        "engine": "antigravity",
+    }
+    lock_owner(db, owner_id)
+    ev = owned(db, Evidence, owner_id, event_id)
+    if ev.status == "review":
+        ev.parsed = updated
+    db.commit()
+    return updated
+
+
 def handle_webhook_update(
     update: dict,
     db,
@@ -524,6 +662,7 @@ def handle_webhook_update(
         active_event.parsed = parsed
         db.commit()
     else:
+        parsed = _maybe_enrich_telegram_text_with_ai(db, owner_id, event_id, event_text, parsed)
         kind = parsed.get("kind") or "expense"
         candidates = _find_duplicate_candidates(
             db,
@@ -614,7 +753,11 @@ def handle_webhook_update(
         meta_parts = [p for p in (tx_date, cat_name, tx_type) if p]
 
     meta_line = f"\n{' · '.join(meta_parts)}" if meta_parts else ""
-    engine_line = "\n(AI Vision)" if engine == "gemini" else ""
+    engine_line = (
+        "\n(Antigravity AI)"
+        if engine == "antigravity"
+        else ("\n(AI Vision)" if engine == "gemini" else "")
+    )
     detail = f"{header}{meta_line}\n{parsed.get('description', event_text)}{engine_line}"
     buttons = [{"text": "Batalkan", "callback_data": "cancel|" + active_event.id}]
     reasons = []
