@@ -22,6 +22,9 @@ services:
       DATABASE_URL: postgresql+psycopg://samsaku:${LOCAL_DB_PASSWORD}@db:5432/samsaku
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       PORT: "8000"
+    volumes:
+      - antigravity_bin:/home/samsaku/.local
+      - antigravity_state:/home/samsaku/.gemini
     depends_on:
       db:
         condition: service_healthy
@@ -36,3 +39,5 @@ services:
     ports: ["127.0.0.1:3000:80"]
 volumes:
   ledger:
+  antigravity_bin:
+  antigravity_state:

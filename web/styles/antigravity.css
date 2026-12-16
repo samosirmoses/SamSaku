@@ -1,0 +1,127 @@
+/* === Panel Admin: Antigravity & Pemindai Struk === */
+
+.agy-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--paper-subtle);
+}
+
+.agy-stat {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.agy-stat-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.agy-stat-value {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agy-setup-box {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-14);
+  border-radius: var(--radius-control);
+  background: var(--paper-subtle);
+}
+
+.agy-setup-note {
+  margin: 0;
+  min-height: 20px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.agy-setup-note.is-empty {
+  visibility: hidden;
+}
+
+.agy-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.agy-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.agy-code-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.agy-confirm {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.agy-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-10);
+  cursor: pointer;
+}
+
+.agy-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: var(--space-2);
+  flex: none;
+  accent-color: var(--pine);
+}
+
+.agy-check-text {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.agy-check-text strong {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.agy-check-text small {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.agy-divider {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: var(--space-4) 0;
+}
+
+@media (max-width: 440px) {
+  .agy-status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agy-action-row .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

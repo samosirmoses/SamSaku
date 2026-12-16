@@ -307,7 +307,9 @@ def _format_saved_text(db, owner_id: str, tx: Transaction, meta: dict | None = N
         lines.append(" · ".join(meta_parts))
     if tx.description:
         lines.append(tx.description)
-    if engine == "gemini":
+    if engine == "antigravity":
+        lines.append("(Antigravity AI)")
+    elif engine == "gemini":
         lines.append("(AI Vision)")
 
     budget_line = _budget_feedback_line(db, owner_id, tx, cat, settings.get("monthly_start_day", 1))

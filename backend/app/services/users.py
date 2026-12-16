@@ -214,6 +214,11 @@ def _require_admin(db: Session, owner_id: str) -> User:
     return user
 
 
+def require_admin(db: Session, owner_id: str) -> User:
+    """Public admin role guard for admin-only routers/services."""
+    return _require_admin(db, owner_id)
+
+
 def create_invite_code(db: Session, admin_id: str, *, note: str = "", expires_days: int = 7) -> dict:
     _require_admin(db, admin_id)
     code_str = _generate_invite_code_str()

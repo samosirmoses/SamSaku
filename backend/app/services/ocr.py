@@ -1,4 +1,4 @@
-"""Lightweight receipt scanner powered exclusively by Gemini Vision AI (no local Tesseract)."""
+"""Lightweight receipt scanner powered by Antigravity CLI (Gemini 4 Hydrogen) or Gemini Vision AI."""
 import base64
 import json
 import logging
@@ -17,6 +17,8 @@ from ..core.db import lock_owner
 from ..core.http_client import get_http_client
 from ..models import Account, Category, Evidence, Transaction
 from ..schemas import ConfirmReceipt
+from .antigravity import find_agy_bin, get_ai_config, is_antigravity_ready
+from .antigravity_ai import last_antigravity_error, scan_receipt_with_antigravity
 from .common import owned
 from .jobs import get_job, load_remote_file, now, purge_remote_file, store_file
 from .merchants import learn_merchant_category, list_merchant_rules
@@ -377,6 +379,58 @@ def _call_gemini_for_receipt(
     account_names: list[str],
     extra_context: str | None = None,
 ) -> dict:
+    cfg = get_ai_config()
+    provider = cfg["provider"]
+
+    if provider == "disabled":
+        raise HTTPException(
+            503,
+            "Pemindaian struk AI sedang dinonaktifkan oleh Admin (ubah di Profil → AI & Pemindai Struk).",
+        )
+
+    if provider == "antigravity":
+        if not find_agy_bin():
+            raise HTTPException(
+                503,
+                "Antigravity CLI belum terpasang di server. Admin dapat memasangnya lewat Profil → AI & Pemindai Struk.",
+            )
+        if not is_antigravity_ready():
+            raise HTTPException(
+                503,
+                "Akun Google Antigravity belum terhubung. Admin dapat masuk lewat Profil → AI & Pemindai Struk.",
+            )
+        agy_res = scan_receipt_with_antigravity(
+            content,
+            expense_cat_names,
+            account_names,
+            income_category_names=income_cat_names,
+            extra_context=extra_context,
+        )
+        if agy_res:
+            return agy_res
+        detail = last_antigravity_error()
+        raise HTTPException(
+            503,
+            f"Antigravity belum berhasil membaca struk ini{f' ({detail})' if detail else ''}. Coba foto ulang yang lebih jelas atau isi manual.",
+        )
+
+    if provider == "auto" and is_antigravity_ready():
+        agy_res = scan_receipt_with_antigravity(
+            content,
+            expense_cat_names,
+            account_names,
+            income_category_names=income_cat_names,
+            extra_context=extra_context,
+        )
+        if agy_res:
+            return agy_res
+        if not gemini_api_key():
+            detail = last_antigravity_error()
+            raise HTTPException(
+                503,
+                f"Antigravity belum berhasil membaca struk ini{f' ({detail})' if detail else ''}. Coba foto ulang yang lebih jelas atau isi manual.",
+            )
+
     ai_res = _scan_with_gemini(
         content,
         expense_cat_names,
@@ -388,7 +442,7 @@ def _call_gemini_for_receipt(
         if not gemini_api_key():
             raise HTTPException(
                 503,
-                "Scan struk memerlukan GEMINI_API_KEY pada konfigurasi server (OCR lokal dinonaktifkan agar hemat RAM).",
+                "Scan struk memerlukan Antigravity (atur di Profil Admin) atau GEMINI_API_KEY pada konfigurasi server (OCR lokal dinonaktifkan agar hemat RAM).",
             )
         last_status = _LAST_GEMINI_STATUS.get("status")
         if last_status in (401, 403):

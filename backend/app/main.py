@@ -21,6 +21,7 @@ from .core.realtime import ClientIdMiddleware, hub as realtime_hub, router as re
 from .routers import (
     accounts_router,
     analytics_router,
+    antigravity_router,
     auth_router,
     bills_router,
     bootstrap_router,
@@ -50,7 +51,7 @@ async def lifespan(_app: FastAPI):
         close_http_client()
 
 
-app = FastAPI(title="SamSaku", version="5.3.0", lifespan=lifespan)
+app = FastAPI(title="SamSaku", version="5.4.0", lifespan=lifespan)
 
 _allowed_origins = cors_origins()
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -112,6 +113,7 @@ def health():
 
 for _router in (
     auth_router,
+    antigravity_router,
     bootstrap_router,
     accounts_router,
     categories_router,
