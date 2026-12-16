@@ -52,6 +52,7 @@ backend/app/
 │   ├── ledger.py            # 17 model buku kas termasuk RecurringBill, RecurringBillLog & AssetValuation (SQLAlchemy 2.0 Mapped style)
 │   └── jobs.py              # FileJob & ImportEntry (SQLAlchemy 2.0 Mapped style)
 ├── schemas/
+│   ├── antigravity.py       # Validasi Pydantic untuk konfigurasi AI & kode otorisasi login Antigravity
 │   ├── ledger.py            # Validasi Pydantic untuk dompet, kategori, transaksi, dll.
 │   └── tools.py             # Validasi Pydantic untuk impor Excel & konfirmasi struk
 ├── services/
@@ -82,13 +83,16 @@ backend/app/
 │   ├── intake.py            # Redaksi PII (termasuk rek/rekening/OTP), cache parser-rules JSON, ingest bukti
 │   ├── imports.py           # Evaluasi savepoint, riwayat impor, & publikasi atomik workbook Excel (I/O jarak jauh di luar lock_owner)
 │   ├── jobs.py              # Penyimpanan file sementara (DB lokal / Supabase Storage) & tick job
-│   ├── ocr.py               # Scan struk & bukti transfer Gemini Vision only (skip thought parts, retry 429/503, lease recovery 5 menit)
+│   ├── ocr.py               # Scan struk & bukti transfer Antigravity CLI (gemini-4-hydrogen) / Gemini Vision (skip thought parts, retry 429/503, lease recovery 5 menit)
+│   ├── antigravity.py       # Discovery binary agy, auto-install asinkron, login Google --no-browser via PTY, & simpan konfigurasi AI persisten
+│   ├── antigravity_ai.py    # Inferensi headless `agy -p` ber-semaphore untuk scan struk, fallback teks Telegram ambigu, & uji koneksi
 │   ├── receipt_matching.py  # Pencocokan nomor rekening/VA (suffix match), klasifikasi transfer/income/expense & redaksi PII
 │   ├── receipt_text.py      # Ekstraksi tanggal, inferensi kategori & ekspor category_hints tunggal untuk klien/server
 │   ├── reports.py           # CSV & render PDF WeasyPrint di subprocess spawn terisolasi (deteksi dini OOMKill + semaphore tunggal)
 │   └── xlsx.py              # Parser/generator workbook openpyxl yang aman
 └── routers/
     ├── auth.py              # Thin routes GET/POST/DELETE /v1/auth/session (HttpOnly cookie)
+    ├── antigravity.py       # Thin routes khusus Admin /v1/admin/antigravity/* (setup, login Google, config AI)
     ├── bootstrap.py         # Thin route GET /v1/bootstrap
     ├── accounts.py          # Thin routes /v1/accounts
     ├── categories.py        # Thin routes /v1/categories

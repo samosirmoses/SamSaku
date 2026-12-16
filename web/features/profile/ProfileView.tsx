@@ -11,6 +11,7 @@ import {
     formatVersionLine,
 } from "../../lib/serverHealth";
 import { type AppLockControl, SettingsView } from "../settings/SettingsView";
+import { AntigravityPanel } from "./AntigravityPanel";
 import { MembersPanel } from "./MembersPanel";
 import { ProfileHeader } from "./ProfileHeader";
 import { SettingRow, UserAccessPanel } from "./UserAccessPanel";
@@ -151,6 +152,13 @@ export function ProfileView({
                             onDone={() => onDone("Pengaturan disimpan.")}
                         />
                     </div>
+
+                    {isAdmin && user && (
+                        <div className="profile-group">
+                            <h2 className="profile-group-title">AI &amp; pemindai struk</h2>
+                            <AntigravityPanel onToast={onToast} />
+                        </div>
+                    )}
 
                     {isAdmin && user && (
                         <div className="profile-group">

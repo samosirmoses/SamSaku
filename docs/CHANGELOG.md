@@ -4,6 +4,14 @@ Seluruh perubahan penting pada arsitektur, fitur, skema database, dan performa d
 
 ---
 
+## [Belum dirilis] — Integrasi Antigravity CLI (Gemini 4 Hydrogen) & Setup Awal dari UI Admin
+
+- **Integrasi Antigravity CLI (`backend/app/services/antigravity.py`, `antigravity_ai.py`, `ocr.py`, `telegram.py`):** Menambahkan dukungan pemindaian foto struk/bukti transfer serta fallback parsing teks Telegram yang ambigu melalui Antigravity CLI headless (`agy -p --model gemini-4-hydrogen`, dibatasi semaphore konkurensi dan berjalan di luar `lock_owner`). Pada mode default `auto`, backend memprioritaskan Antigravity jika terpasang dan tertaut, lalu jatuh kembali ke `GEMINI_API_KEY`.
+- **Setup Awal Antigravity dari UI Profil Admin (`/v1/admin/antigravity/*`, `web/features/profile/AntigravityPanel.tsx`, `AntigravitySetupBox.tsx`):** Admin dapat memasang binary `agy` secara otomatis, menautkan akun Google lewat alur `--no-browser` (tautan login + tempel kode otorisasi), menguji koneksi, memilih mesin AI (`auto`/`antigravity`/`gemini`/`disabled`) dan model (`gemini-4-hydrogen` default), serta menyalakan/mematikan fallback teks Telegram tanpa perlu SSH ke server.
+- **Volume persisten Docker (`backend/Dockerfile`, `compose.yaml`, `compose.prod.yaml`, `.env.example`):** Menambahkan `curl`/`ca-certificates` di image backend, volume persisten `antigravity_bin` (`/home/samsaku/.local`) dan `antigravity_state` (`/home/samsaku/.gemini`), serta env `SAMSAKU_API_MEM_LIMIT` agar pemasangan dan sesi login Antigravity bertahan lintas restart container.
+
+---
+
 ## [5.4.0] — 2026-12-15
 
 ### Peningkatan UI/UX menyeluruh v5.3.0 (Gelombang 1–3)

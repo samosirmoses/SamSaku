@@ -21,6 +21,7 @@ from .core.realtime import ClientIdMiddleware, hub as realtime_hub, router as re
 from .routers import (
     accounts_router,
     analytics_router,
+    antigravity_router,
     auth_router,
     bills_router,
     bootstrap_router,
@@ -112,6 +113,7 @@ def health():
 
 for _router in (
     auth_router,
+    antigravity_router,
     bootstrap_router,
     accounts_router,
     categories_router,
